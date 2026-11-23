@@ -322,6 +322,40 @@ void applyMatrixRelaxation(
     // the unrelaxed fixed point. Off-diagonal sum + diagonal algebra are in MatrixValueType;
     // the source-correction cross term (dRelaxed - dAug)*field is MatrixValueType * RHSValueType
     // (scalar * Vec3 in the segregated momentum form).
+    // Implicit transform boundaries (slip/symmetry) of a vector field keep their diagonal outside
+    // the matrix (LinearSystem::diagCmpt). fvMatrix::relax() treats every non-coupled patch alike:
+    // D += cmptMax(|internalCoeffs|) before the dominance clamp and the division by alpha,
+    // D -= cmptMin(internalCoeffs) after it. For a patch baked into the diagonal (fixedValue) that
+    // is the plain scaling below; for a transform patch max and min differ and the relaxed scalar
+    // diagonal becomes (D + bMax)/alpha - bMin, which changes rAU (hence the converged SIMPLE
+    // solution) in the cells next to the patch.
+    if constexpr (std::is_same_v<MatrixValueType, scalar> && std::is_same_v<RHSValueType, Vec3>)
+    {
+        if (ls.diagCmptBounds() && ls.diagCmptBounds()->size() > 0)
+        {
+            const auto boundsV = ls.diagCmptBounds()->view();
+            parallelFor(
+                ls.exec(),
+                {0, nCells},
+                NEON_LAMBDA(const localIdx celli) {
+                    scalar sumOff = 0;
+                    for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
+                    {
+                        if (colIdxs[idx] != celli) sumOff += Kokkos::abs(matrix.values[idx]);
+                    }
+                    const auto diagIdx = ma.diagIdx(celli);
+                    const scalar dAug = matrix.values[diagIdx];
+                    const scalar dDom = Kokkos::max(Kokkos::abs(dAug) + boundsV[celli][0], sumOff);
+                    const scalar dRelaxed = convention * (dDom * invAlpha - boundsV[celli][1]);
+                    matrix.values[diagIdx] = dRelaxed;
+                    rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli];
+                },
+                "applyMatrixRelaxationTransform"
+            );
+            return;
+        }
+    }
+
     parallelFor(
         ls.exec(),
         {0, nCells},
