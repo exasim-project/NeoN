@@ -45,6 +45,47 @@ public:
 
     void implicitOperation(la::LinearSystem<ValueType>& ls) const;
 
+    /* Scalar-matrix / ValueType-rhs (segregated vector-solve) form, the one the DSL assembles a
+     * momentum equation in: the coefficient is the same for every component, so the Sp and SuSp
+     * contributions go on the shared scalar diagonal. */
+    template<typename U = ValueType>
+        requires(!std::is_same_v<U, scalar>)
+    void implicitOperation(la::LinearSystem<scalar, U>& ls) const
+    {
+        if (!spCoeff_)
+        {
+            NF_ERROR_EXIT("Not implemented");
+        }
+        const auto operatorScaling = this->getCoefficient();
+        const auto vol = spCoeff_->mesh().cellVolumes().view();
+        const auto coeff = spCoeff_->internalVector().view();
+        auto values = ls.matrix().values().view();
+        const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
+        auto rhs = ls.rhs().view();
+        const auto fieldView = this->field_.internalVector().view();
+        const bool suSp = suSp_;
+        NeoN::parallelFor(
+            ls.exec(),
+            {0, coeff.size()},
+            NEON_LAMBDA(const localIdx celli) {
+                const scalar c = coeff[celli];
+                const scalar scaling = operatorScaling[celli];
+                if (suSp)
+                {
+                    const scalar cPos = c > scalar(0) ? c : scalar(0);
+                    const scalar cNeg = c < scalar(0) ? c : scalar(0);
+                    values[ma.diagIdx(celli)] += scaling * cPos * vol[celli];
+                    rhs[celli] += -scaling * cNeg * vol[celli] * fieldView[celli];
+                }
+                else
+                {
+                    values[ma.diagIdx(celli)] += scaling * c * vol[celli];
+                }
+            },
+            "Sp::implicitOperationScalarMtx"
+        );
+    }
+
     void read(const Input&) {}
 
     std::string getName() const { return "sourceTerm"; }
