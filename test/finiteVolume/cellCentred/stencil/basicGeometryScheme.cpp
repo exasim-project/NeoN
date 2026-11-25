@@ -139,4 +139,39 @@ TEST_CASE("uncorrected snGrad exposes nonOrthDeltaCoeffs")
 
     REQUIRE(&uncorrected.deltaCoeffs() == &scheme->nonOrthDeltaCoeffs());
 }
+
+// The mesh's callers (output, coupling) read its points and centres after the geometry scheme is
+// built: reading the scheme's cached fields must leave them as they were.
+TEST_CASE("GeometryScheme keeps the mesh geometry")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = create3DUniformMesh(exec, 3, 2, 2, 1.0, 1.0, 1.0);
+    const auto points = mesh.points().copyToHost();
+    const auto faceCenters = mesh.faceCenters().copyToHost();
+    const auto cellCenters = mesh.cellCenters().copyToHost();
+
+    auto scheme = fvcc::GeometryScheme::readOrCreate(mesh);
+    scheme->weights();
+    scheme->nonOrthDeltaCoeffs();
+    scheme->nonOrthCorrectionVec3s();
+    scheme->faceDeltaOwner();
+    scheme->faceDeltaNeighbour();
+
+    const auto same = [](const vectorVector& kept, const auto& before)
+    {
+        REQUIRE(kept.size() == before.size());
+        const auto keptHost = kept.copyToHost();
+        const auto [k, b] = views(keptHost, before);
+        for (localIdx i = 0; i < b.size(); ++i)
+        {
+            REQUIRE(mag(k[i] - b[i]) == 0.0);
+        }
+    };
+    REQUIRE(cellCenters.size() == 12);
+    same(mesh.points(), points);
+    same(mesh.faceCenters(), faceCenters);
+    same(mesh.cellCenters(), cellCenters);
+}
 }

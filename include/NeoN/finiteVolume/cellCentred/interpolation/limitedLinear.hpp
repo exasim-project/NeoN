@@ -104,8 +104,7 @@ public:
         : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
           twoByk_(readTwoByk(input)), cellLimitedGradient_(readCellLimited(input))
     {
-        // Opt in to the per-face cell-to-face offsets while the mesh centres are still alive; the
-        // geometry scheme frees them on the first read of any cached geometry field.
+        // Opt in to the per-face cell-to-face offsets.
         geometryScheme_->ensureFaceDeltas();
     };
 
