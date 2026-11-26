@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <concepts>
@@ -172,6 +173,57 @@ KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
     );
 }
 
+//! @brief Positive part of value times sign, per component (scalar overload).
+KOKKOS_INLINE_FUNCTION scalar signedPositivePart(const scalar value, const scalar sign)
+{
+    return Kokkos::max(value * sign, scalar(0));
+}
+
+//! @brief Positive part of value times sign, per component (Vec3 overload).
+KOKKOS_INLINE_FUNCTION Vec3 signedPositivePart(const Vec3& value, const Vec3& sign)
+{
+    return Vec3(
+        Kokkos::max(value[0] * sign[0], scalar(0)),
+        Kokkos::max(value[1] * sign[1], scalar(0)),
+        Kokkos::max(value[2] * sign[2], scalar(0))
+    );
+}
+
+//! @brief Componentwise product (scalar overload).
+KOKKOS_INLINE_FUNCTION scalar componentMultiply(const scalar lhs, const scalar rhs)
+{
+    return lhs * rhs;
+}
+
+//! @brief Componentwise product (Vec3 overload).
+KOKKOS_INLINE_FUNCTION Vec3 componentMultiply(const Vec3& lhs, const Vec3& rhs)
+{
+    return Vec3(lhs[0] * rhs[0], lhs[1] * rhs[1], lhs[2] * rhs[2]);
+}
+
+//! @brief Atomic add (scalar overload).
+KOKKOS_INLINE_FUNCTION void atomicAddValue(scalar* dest, const scalar value)
+{
+    Kokkos::atomic_add(dest, value);
+}
+
+//! @brief Atomic add, component by component (Vec3 overload).
+KOKKOS_INLINE_FUNCTION void atomicAddValue(Vec3* dest, const Vec3& value)
+{
+    Kokkos::atomic_add(&(*dest)[0], value[0]);
+    Kokkos::atomic_add(&(*dest)[1], value[1]);
+    Kokkos::atomic_add(&(*dest)[2], value[2]);
+}
+
+//! @brief Sum of the components (scalar overload).
+KOKKOS_INLINE_FUNCTION scalar componentSum(const scalar value) { return value; }
+
+//! @brief Sum of the components (Vec3 overload).
+KOKKOS_INLINE_FUNCTION scalar componentSum(const Vec3& value)
+{
+    return value[0] + value[1] + value[2];
+}
+
 /* @brief Apply equation (matrix) under-relaxation to an assembled LinearSystem.
  *
  * NeoN bakes boundary contributions permanently into the CSR diagonal at assembly time,
@@ -307,6 +359,52 @@ void applyMatrixRelaxation(
             "applyMatrixRelaxation::sumOffProc"
         );
     }
+    // fvMatrix::relax() adds the MAGNITUDE of the diagonal coefficient of every non-coupled
+    // boundary face before the dominance clamp, and takes the coefficient itself out again after
+    // the division by alpha. A negative coefficient -- convection into the domain through a face
+    // that takes the cell value, e.g. backflow through a zeroGradient outlet -- therefore counts
+    // with its magnitude: the diagonal that is clamped and divided by alpha is larger than the
+    // assembled one by the sum of |b| - b = 2 max(-b, 0) over the boundary faces of the cell. The
+    // boundary matrix holds -b per boundary face (see removeBoundaryContributions). The scratch
+    // vector is allocated only when such a face exists.
+    Vector<MatrixValueType> negBoundary(ls.exec(), 0);
+    {
+        const auto& bMesh = solution.mesh().boundaryMesh();
+        const auto bValues = lsView.boundaryMatrix.values;
+        const localIdx nBnd = std::min(
+            static_cast<localIdx>(solution.mesh().nBoundaryFaces()),
+            static_cast<localIdx>(bValues.size())
+        );
+        scalar nNegative = 0;
+        if (nBnd > 0)
+        {
+            parallelReduce(
+                ls.exec(),
+                {0, nBnd},
+                NEON_LAMBDA(const localIdx bfi, scalar& sum) {
+                    if (componentSum(signedPositivePart(bValues[bfi], convention)) > 0) sum += 1;
+                },
+                nNegative
+            );
+        }
+        if (nNegative > 0)
+        {
+            negBoundary = Vector<MatrixValueType>(ls.exec(), nCells, zero<MatrixValueType>());
+            auto negV = negBoundary.view();
+            const auto bCells = bMesh.faceOwners().view();
+            parallelFor(
+                ls.exec(),
+                {0, nBnd},
+                NEON_LAMBDA(const localIdx bfi) {
+                    const auto extra = scalar(2) * signedPositivePart(bValues[bfi], convention);
+                    if (componentSum(extra) > 0) atomicAddValue(&negV[bCells[bfi]], extra);
+                },
+                "applyMatrixRelaxationBoundaryMagnitude"
+            );
+        }
+    }
+    const bool hasNegBoundary = negBoundary.size() > 0;
+    const auto negBoundaryV = negBoundary.view();
 
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
@@ -345,7 +443,10 @@ void applyMatrixRelaxation(
                     }
                     const auto diagIdx = ma.diagIdx(celli);
                     const scalar dAug = matrix.values[diagIdx];
-                    const scalar dDom = Kokkos::max(Kokkos::abs(dAug) + boundsV[celli][0], sumOff);
+                    const scalar dMag =
+                        hasNegBoundary ? Kokkos::abs(convention * dAug + negBoundaryV[celli])
+                                       : Kokkos::abs(dAug);
+                    const scalar dDom = Kokkos::max(dMag + boundsV[celli][0], sumOff);
                     const scalar dRelaxed = convention * (dDom * invAlpha - boundsV[celli][1]);
                     matrix.values[diagIdx] = dRelaxed;
                     rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli];
@@ -375,7 +476,12 @@ void applyMatrixRelaxation(
             }
             const auto diagIdx = ma.diagIdx(celli);
             const auto dAug = matrix.values[diagIdx];                   // augmented, boundary-baked
-            const auto dDom = componentMax(componentMag(dAug), sumOff); // dominance clamp
+            const auto dMag = hasNegBoundary
+                                ? componentMag(
+                                    componentMultiply(dAug, convention) + negBoundaryV[celli]
+                                )
+                                : componentMag(dAug);
+            const auto dDom = componentMax(dMag, sumOff); // dominance clamp
             // scale whole augmented diag by 1/alpha
             const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
             matrix.values[diagIdx] = dRelaxed;
