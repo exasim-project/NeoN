@@ -436,7 +436,8 @@ void applyMatrixRelaxation(
                 ls.exec(),
                 {0, nCells},
                 NEON_LAMBDA(const localIdx celli) {
-                    scalar sumOff = 0;
+                    // couplings across processor faces count too (sumOffProc above)
+                    scalar sumOff = nOffDiag > 0 ? sumOffProcV[celli] : scalar(0);
                     for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
                     {
                         if (colIdxs[idx] != celli) sumOff += Kokkos::abs(matrix.values[idx]);
