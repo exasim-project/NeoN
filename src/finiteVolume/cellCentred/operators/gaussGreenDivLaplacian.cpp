@@ -248,8 +248,9 @@ static void computeDivLaplacianBoundImpl(
             bValues[bfi] = valueA * (-1.0);
 
             // div rhs
-            auto valueRhsA = (fluxDiv * coeffAOwn * (valFrac1 * refValue[bfi]))
-                           + valFrac2 * refGradient[bfi] * (1.0 / deltaCoeffsA[bfi]);
+            auto valueRhsA = fluxDiv * coeffAOwn
+                           * (valFrac1 * refValue[bfi]
+                              + valFrac2 * refGradient[bfi] * (1.0 / deltaCoeffsA[bfi]));
             // lap rhs
             auto valueRhsB =
                 fluxLap * coeffBOwn
