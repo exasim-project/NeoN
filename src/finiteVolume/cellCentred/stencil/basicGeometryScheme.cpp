@@ -161,6 +161,9 @@ void BasicGeometryScheme::updateWeights(const Executor& exec, SurfaceField<scala
 
     const auto [weightS, weightB] = views(weights.internalVector(), weights.boundaryData().value());
     const auto nInternalFaces = mesh_.nInternalFaces();
+    // periodic faces: the neighbour centre as seen across the face
+    const auto shift = mesh_.neighbourCentreShift().view();
+    const bool shifted = mesh_.neighbourCentreShift().size() > 0;
 
     parallelFor(
         exec,
@@ -173,8 +176,9 @@ void BasicGeometryScheme::updateWeights(const Executor& exec, SurfaceField<scala
             // (failing loud) is impractical inside a device kernel.
             scalar sfdOwn =
                 std::abs(faceNormals[facei] & (faceCenters[facei] - cellCenters[owners[facei]]));
-            scalar sfdNei =
-                std::abs(faceNormals[facei] & (cellCenters[neighbors[facei]] - faceCenters[facei]));
+            const Vec3 neiCenter =
+                shifted ? cellCenters[neighbors[facei]] + shift[facei] : cellCenters[neighbors[facei]];
+            scalar sfdNei = std::abs(faceNormals[facei] & (neiCenter - faceCenters[facei]));
 
             if (std::abs(sfdOwn + sfdNei) > ROOTVSMALL)
             {
@@ -244,12 +248,15 @@ void BasicGeometryScheme::updateNonOrthDeltaCoeffs(
 
     auto nonOrthDeltaCoeff = nonOrthDeltaCoeffs.internalVector().view();
     auto nonOrthDeltaCoeffB = nonOrthDeltaCoeffs.boundaryData().value().view();
+    const auto shift = mesh_.neighbourCentreShift().view();
+    const bool shifted = mesh_.neighbourCentreShift().size() > 0;
 
     parallelFor(
         exec,
         {0, mesh_.nInternalFaces()},
         NEON_LAMBDA(const localIdx facei) {
             Vec3 cellToCellDist = cellCenters[neighbors[facei]] - cellCenters[owners[facei]];
+            if (shifted) cellToCellDist += shift[facei];
             Vec3 faceUnitNormal = 1 / faceAreas[facei] * faceNormals[facei];
             scalar orthoDist = faceUnitNormal & cellToCellDist;
             // floor with ROOTVSMALL so a degenerate (coincident-centre) face cannot
@@ -341,6 +348,8 @@ void BasicGeometryScheme::updateNonOrthCorrectionVec3s(
     // 1/max(n.d, 0.05|d|) formula: single source of truth, and the clamped/floored
     // coefficient is inherited automatically.
     const auto nonOrthDeltaCoeff = nonOrthDeltaCoeffs.internalVector().view();
+    const auto shift = mesh_.neighbourCentreShift().view();
+    const bool shifted = mesh_.neighbourCentreShift().size() > 0;
 
     const auto nInternalFaces = mesh_.nInternalFaces();
     const auto nBoundaryFaces = mesh_.nBoundaryFaces();
@@ -350,6 +359,7 @@ void BasicGeometryScheme::updateNonOrthCorrectionVec3s(
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx facei) {
             Vec3 delta = cellCenters[neighbors[facei]] - cellCenters[owners[facei]];
+            if (shifted) delta += shift[facei];
             Vec3 n = (1.0 / faceAreas[facei]) * faceNormals[facei];
             corrVec[facei] = n - delta * nonOrthDeltaCoeff[facei];
         },

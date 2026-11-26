@@ -55,7 +55,8 @@ UnstructuredMesh::UnstructuredMesh(
 )
     : exec_(exec), points_(points), cellVolumes_(cellVolumes), cellCenters_(cellCenters),
       faceNormals_(faceNormals), faceCenters_(faceCenters), faceAreas_(faceAreas),
-      faceOwners_(faceOwners), faceNeighbors_(faceNeighbors), nCells_(cellVolumes.size()),
+      faceOwners_(faceOwners), faceNeighbors_(faceNeighbors), neighbourCentreShift_(exec, 0),
+      nCells_(cellVolumes.size()),
       nInternalFaces_(faceNeighbors.size()), boundaryMesh_(boundaryMesh),
       globalOffset_(computeGlobalOffset(boundaryMesh, cellVolumes.size())), stencilDataBase_()
 {}
