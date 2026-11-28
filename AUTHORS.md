@@ -16,4 +16,5 @@ Marcel Koch <marcel.koch@kit.edu>, Karlsruhe Institute of Technology\
 Michael Alletto <michael.alletto@gmx.de>\
 Roman Mishchuk <roman.mishchuk@tum.de>, Technical University of Munich\
 Srey Pheak Sang <pheakcmsang@gmail.com>, University of Minho\
-Yu-Hsiang Tsai <yhmtsai@gmail.com>, Technical University of Munich
+Yu-Hsiang Tsai <yhmtsai@gmail.com>, Technical University of Munich\
+Matvey Kraposhin <mkraposhin@gmail.com>
