@@ -21,8 +21,8 @@ namespace detail
 {
 // Kernel behind outletInlet, the mirror image of inletOutlet. Per boundary face it switches
 // between two mixed-BC states according to the sign of the face flux phi:
-//   outflow (phi >  0): Dirichlet    -> valueFraction = 1, refValue = outletValue, refGrad = 0
-//   inflow  (phi <= 0): zeroGradient -> valueFraction = 0, refGrad = 0
+//   outflow (phi >= 0): Dirichlet    -> valueFraction = 1, refValue = outletValue, refGrad = 0
+//   inflow  (phi <  0): zeroGradient -> valueFraction = 0, refGrad = 0
 // as OpenFOAM's outletInlet (a mixedFvPatchField with valueFraction = pos0(phi) evaluated on the
 // patch flux; OpenFOAM uses pos0, i.e. phi = 0 counts as outflow, which is reproduced here).
 // The explicit face value is
