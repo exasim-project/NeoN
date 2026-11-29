@@ -137,6 +137,60 @@ TEMPLATE_TEST_CASE("laplacianOperator fixedValue", "[template]", scalar, Vec3)
     }
 }
 
+TEMPLATE_TEST_CASE("explicit laplacianOperator scales with gamma", "[template]", scalar, Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    auto snGradScheme = GENERATE(std::string("uncorrected"), std::string("corrected"));
+
+    const NeoN::localIdx nCells = 10;
+    const scalar cellWidth = 1.0 / scalar(nCells);
+    auto mesh = create1DUniformMesh(exec, nCells);
+
+    // a gamma of 1 hides a laplacian that drops gamma, so use a different value
+    const scalar gammaValue = 2.0;
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    fill(gamma.internalVector(), gammaValue);
+    fill(gamma.boundaryData().value(), gammaValue);
+
+    std::vector<fvcc::VolumeBoundary<TestType>> bcs;
+    for (localIdx patchi = 0; patchi < 2; patchi++)
+    {
+        bcs.push_back(fvcc::VolumeBoundary<TestType>(
+            mesh,
+            Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", zero<TestType>()}}),
+            patchi
+        ));
+    }
+
+    // phi_i = (i+1)^2: its second difference is 2 in every cell
+    auto phi = fvcc::VolumeField<TestType>(exec, "phi", mesh, bcs);
+    parallelFor(
+        phi.internalVector(),
+        NEON_LAMBDA(const localIdx i) { return scalar((i + 1) * (i + 1)) * one<TestType>(); }
+    );
+    phi.correctBoundaryConditions();
+
+    SECTION("Gauss linear " + snGradScheme + " on " + execName)
+    {
+        dsl::SpatialOperator lapOp = dsl::exp::laplacian(gamma, phi);
+        lapOp.read(TokenList({std::string("Gauss"), std::string("linear"), snGradScheme}));
+        Vector<TestType> source(exec, nCells, zero<TestType>());
+        lapOp.explicitOperation(source);
+
+        auto sourceHost = source.copyToHost();
+        auto sourceV = sourceHost.view();
+        const scalar expected = gammaValue * 2.0 / (cellWidth * cellWidth);
+        // boundary cells see the fixedValue face, so only interior cells are checked
+        for (localIdx i = 1; i < nCells - 1; i++)
+        {
+            REQUIRE(
+                mag(sourceV[i] - expected * one<TestType>()) == Catch::Approx(0.0).margin(1e-8)
+            );
+        }
+    }
+}
+
 TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "[template]", scalar)
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
