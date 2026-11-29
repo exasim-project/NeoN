@@ -1,0 +1,176 @@
+# SPDX-FileCopyrightText: 2026 NeoN authors
+#
+# SPDX-License-Identifier: MIT
+
+"""In-place operators and ``field[:] = value`` on volume and surface fields.
+
+Every field type shares one implementation (fieldOperators.hpp), so each test runs over
+all four. Vec3 fields use values along the direction (1, 2, 3): the expected Vec3 result
+is then the scalar expectation times that direction. Internal and boundary values start
+different so a kernel that skips the boundary is caught.
+"""
+
+import pytest
+
+import neon
+
+np = pytest.importorskip("numpy")
+
+FIELD_TYPES = {
+    "scalar_volume": (neon.ScalarVolumeField, neon.ScalarVolumeField),
+    "vec3_volume": (neon.VectorVolumeField, neon.ScalarVolumeField),
+    "scalar_surface": (neon.ScalarSurfaceField, neon.ScalarSurfaceField),
+    "vec3_surface": (neon.VectorSurfaceField, neon.ScalarSurfaceField),
+}
+DIRECTION = (1.0, 2.0, 3.0)
+
+
+def _is_vec3(cls):
+    return cls in (neon.VectorVolumeField, neon.VectorSurfaceField)
+
+
+def _value(cls, x):
+    """A value of the field's element type: x for scalars, x * (1, 2, 3) for Vec3."""
+    if _is_vec3(cls):
+        return neon.Vec3(*(x * c for c in DIRECTION))
+    return x
+
+
+def _field(cls, exec, mesh, internal, boundary):
+    field = cls(exec, "f", mesh)
+    neon.fill(field.internal_vector(), _value(cls, internal))
+    neon.fill(field.boundary_data_value(), _value(cls, boundary))
+    return field
+
+
+def _assert_values(field, internal, boundary):
+    scale = np.asarray(DIRECTION) if _is_vec3(type(field)) else 1.0
+    internal_values = np.asarray(field.internal_vector().copy_to_host())
+    boundary_values = np.asarray(field.boundary_data_value().copy_to_host())
+    np.testing.assert_allclose(internal_values, np.broadcast_to(internal * scale, internal_values.shape))
+    np.testing.assert_allclose(boundary_values, np.broadcast_to(boundary * scale, boundary_values.shape))
+
+
+def _iadd_field(f, other, coeff):
+    f += other
+    return f
+
+
+def _iadd_value(f, other, coeff):
+    f += _value(type(f), 2.0)
+    return f
+
+
+def _isub_field(f, other, coeff):
+    f -= other
+    return f
+
+
+def _isub_value(f, other, coeff):
+    f -= _value(type(f), 2.0)
+    return f
+
+
+def _imul_scalar(f, other, coeff):
+    f *= 2.0
+    return f
+
+
+def _imul_scalar_field(f, other, coeff):
+    f *= coeff
+    return f
+
+
+def _idiv_scalar(f, other, coeff):
+    f /= 2.0
+    return f
+
+
+def _idiv_scalar_field(f, other, coeff):
+    f /= coeff
+    return f
+
+
+# f starts at 6 internal / 60 boundary; `other` and `coeff` at 2 internal / 20 boundary.
+IN_PLACE_CASES = {
+    "iadd_field": (_iadd_field, 8.0, 80.0),
+    "iadd_value": (_iadd_value, 8.0, 62.0),
+    "isub_field": (_isub_field, 4.0, 40.0),
+    "isub_value": (_isub_value, 4.0, 58.0),
+    "imul_scalar": (_imul_scalar, 12.0, 120.0),
+    "imul_scalar_field": (_imul_scalar_field, 12.0, 1200.0),
+    "idiv_scalar": (_idiv_scalar, 3.0, 30.0),
+    "idiv_scalar_field": (_idiv_scalar_field, 3.0, 3.0),
+}
+
+
+@pytest.mark.parametrize("op, internal, boundary", IN_PLACE_CASES.values(), ids=IN_PLACE_CASES)
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_in_place_operator_updates_internal_and_boundary(executor, cls, scalar_cls, op, internal, boundary):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+    other = _field(cls, exec, mesh, 2.0, 20.0)
+    coeff = _field(scalar_cls, exec, mesh, 2.0, 20.0)
+    identity = id(f)
+
+    result = op(f, other, coeff)
+
+    assert id(result) == identity
+    _assert_values(f, internal, boundary)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_full_slice_assignment_copies_a_field(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+    other = _field(cls, exec, mesh, 2.0, 20.0)
+
+    f[:] = other
+
+    _assert_values(f, 2.0, 20.0)
+    _assert_values(other, 2.0, 20.0)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_full_slice_assignment_fills_a_value(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    f[:] = _value(cls, 5.0)
+
+    _assert_values(f, 5.0, 5.0)
+
+
+@pytest.mark.parametrize("key", [slice(0, 2), slice(1, None), slice(None, None, 2), 0])
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_partial_assignment_raises_index_error(executor, cls, scalar_cls, key):
+    """Only ``[:]`` is supported: a partial update would leave the boundary inconsistent."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    with pytest.raises(IndexError):
+        f[key] = _value(cls, 5.0)
+    with pytest.raises(IndexError):
+        f[key] = _field(cls, exec, mesh, 2.0, 20.0)
+    _assert_values(f, 6.0, 60.0)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_in_place_operators_reject_mismatched_meshes(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    other_mesh = neon.create_1d_uniform_mesh(exec, 8)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+    other = _field(cls, exec, other_mesh, 2.0, 20.0)
+    coeff = _field(scalar_cls, exec, other_mesh, 2.0, 20.0)
+
+    for op in (_iadd_field, _isub_field, _imul_scalar_field, _idiv_scalar_field):
+        with pytest.raises(ValueError):
+            op(f, other, coeff)
+    with pytest.raises(ValueError):
+        f[:] = other
+    _assert_values(f, 6.0, 60.0)

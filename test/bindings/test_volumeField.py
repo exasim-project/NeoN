@@ -364,3 +364,39 @@ def test_set_patch_fixed_values_rejects_a_wrong_size(executor):
         T.set_patch_fixed_values(1, np.array([1.0, 2.0]))
     with pytest.raises(ValueError, match="patch id out of range"):
         T.set_patch_fixed_values(2, np.array([1.0]))
+
+
+def test_scalar_field_sqr_and_min_max_aliases(executor):
+    """``sqr`` squares internal and boundary values; ``min`` / ``max`` match ``field_min`` / ``field_max``."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    a = _filled(exec, mesh, 3.0)
+    neon.fill(a.boundary_data_value(), 30.0)
+    b = _filled(exec, mesh, 5.0)
+    neon.fill(b.boundary_data_value(), 50.0)
+
+    squared = neon.sqr(a)
+
+    np.testing.assert_allclose(_values(squared), 9.0)
+    np.testing.assert_allclose(np.asarray(squared.boundary_data_value().copy_to_host()), 900.0)
+    np.testing.assert_allclose(_values(neon.max(a, b)), 5.0)
+    np.testing.assert_allclose(_values(neon.min(a, b)), 3.0)
+    np.testing.assert_allclose(_values(neon.max(a, 4.0)), 4.0)
+    np.testing.assert_allclose(_values(neon.min(a, 1.0)), 1.0)
+
+
+def test_vec3_field_mag(executor):
+    """``mag`` of a Vec3 field is a scalar field, on internal and boundary values."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    velocity = neon.VectorVolumeField(exec, "U", mesh)
+    neon.fill(velocity.internal_vector(), neon.Vec3(2.0, 3.0, 6.0))
+    neon.fill(velocity.boundary_data_value(), neon.Vec3(0.0, 3.0, 4.0))
+
+    result = neon.mag(velocity)
+
+    assert isinstance(result, neon.ScalarVolumeField)
+    np.testing.assert_allclose(_values(result), 7.0)
+    np.testing.assert_allclose(np.asarray(result.boundary_data_value().copy_to_host()), 5.0)
