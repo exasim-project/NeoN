@@ -138,6 +138,18 @@ void registerBoundaryMesh(nb::module_& m)
             "Get the offset vector for accessing boundary-specific data"
         )
         .def(
+            "patch_names",
+            &NeoN::BoundaryMesh::patchNames,
+            nb::rv_policy::copy,
+            "Get the patch names in offset order (empty if the mesh source set none)"
+        )
+        .def(
+            "set_patch_names",
+            &NeoN::BoundaryMesh::setPatchNames,
+            "names"_a,
+            "Set the patch names, one per boundary in offset order"
+        )
+        .def(
             "__repr__",
             [](const NeoN::BoundaryMesh& bm)
             { return "<BoundaryMesh with " + std::to_string(bm.faceOwners().size()) + " faces>"; }
