@@ -38,6 +38,7 @@ set(NeoN_PYTHON_BINDING_SRCS
     unstructuredMesh.cpp
     surfaceField.cpp
     volumeField.cpp
+    patchField.cpp
     surfaceInterpolation.cpp
     inputs.cpp
     coNum.cpp
