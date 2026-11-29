@@ -391,6 +391,45 @@ TEMPLATE_TEST_CASE(
         }
     }
 
+    SECTION("a negative boundary coefficient enters the clamp by magnitude on " + execName)
+    {
+        // fvMatrix::relax() adds a non-coupled boundary face's internal coefficient iC to the
+        // diagonal as |iC| before the dominance clamp and subtracts it signed afterwards, so
+        // an iC < 0 (inflow through a zeroGradient outlet) raises the clamped diagonal by 2|iC|.
+        if constexpr (std::is_same_v<ValueType, scalar>)
+        {
+            const scalar alpha = 0.5;
+            // NeoN convention here is negative (summed diagonal < 0); boundaryMatrix stores the
+            // negated diagonal contribution, so iC = -convention * bnd = bnd with a positive
+            // diagonal.
+            auto [ls, solution] = buildSystem({-4.0, -5.0, -6.0}, {1.0, 1.0, 1.0}, {0.0, 0.0, 0.0});
+            const scalar iC = -0.5;
+            {
+                auto bvH = ls.boundaryMatrix().values().copyToHost();
+                auto ownersH = mesh.boundaryMesh().faceOwners().copyToHost();
+                REQUIRE(ownersH.view()[0] == 0);
+                bvH.view()[0] = iC;
+                ls.boundaryMatrix().values() = bvH.copyToExecutor(exec);
+            }
+
+            dsl::applyMatrixRelaxation(ls, solution, alpha);
+
+            auto relaxedH = ls.copyToHost();
+            auto relaxedView = relaxedH.view();
+            // cell 0: fvMatrix::relax clamps |4 + 2*0.5| = 5 against sumOff = 1; the other cells
+            // keep max(|D|, sumOff)
+            const std::vector<scalar> expected {-5.0 / alpha, -5.0 / alpha, -6.0 / alpha};
+            for (localIdx c = 0; c < nCells; ++c)
+            {
+                INFO("cell " << c);
+                REQUIRE(
+                    relaxedView.matrix.values[hostDiagIdx(relaxedView.matrix, c)]
+                    == Catch::Approx(expected[static_cast<sizeType>(c)]).margin(1e-12)
+                );
+            }
+        }
+    }
+
     SECTION("clamp formula (dominant + sumOff-wins) on " + execName)
     {
         const scalar alpha = 0.5;

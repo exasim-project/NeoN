@@ -172,6 +172,62 @@ KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
     );
 }
 
+/* @brief Per-cell sum of |iC| - iC over the non-coupled boundary faces (positive-diagonal sign).
+ *
+ * fvMatrix::relax() adds each such face's internal coefficient iC to the diagonal by magnitude
+ * before the dominance clamp and subtracts it signed afterwards, so a negative one (inflow through
+ * a zeroGradient outlet) raises the clamped diagonal by 2|iC|. NeoN's diagonal already holds iC
+ * signed, so only that excess is missing; it is zero wherever every iC is non-negative.
+ * Only scalar matrices are handled; other matrix types get an empty vector.
+ */
+template<typename LinearSystemType, typename VectorType, typename MatrixValueType>
+Vector<scalar> relaxationBoundaryExcess(
+    const LinearSystemType& ls, const VectorType& solution, const MatrixValueType& convention
+)
+{
+    if constexpr (!std::is_same_v<MatrixValueType, scalar>)
+    {
+        return Vector<scalar>(ls.exec(), 0);
+    }
+    else
+    {
+        const auto& mesh = solution.mesh();
+        Vector<scalar> excess(ls.exec(), mesh.nCells(), scalar(0));
+        const auto [excessV, bndDiag, bOwners] =
+            views(excess, ls.boundaryMatrix().values(), mesh.boundaryMesh().faceOwners());
+        const scalar sign = convention;
+        parallelFor(
+            ls.exec(),
+            {0, mesh.nBoundaryFaces()},
+            NEON_LAMBDA(const localIdx facei) {
+                // boundaryMatrix stores the negated diagonal contribution
+                const scalar iC = -sign * bndDiag[facei];
+                if (iC < scalar(0)) Kokkos::atomic_add(&excessV[bOwners[facei]], -scalar(2) * iC);
+            },
+            "relaxationBoundaryExcess"
+        );
+        return excess;
+    }
+}
+
+//! @brief The diagonal the dominance clamp sees: dAug plus the boundary excess (scalar).
+template<typename ExcessView>
+KOKKOS_INLINE_FUNCTION scalar addBoundaryExcess(
+    const scalar dAug, const scalar convention, const ExcessView& excess, const localIdx celli
+)
+{
+    const scalar e = excess[celli];
+    return e > scalar(0) ? convention * (convention * dAug + e) : dAug;
+}
+
+//! @brief Vec3 matrices carry no boundary excess (see relaxationBoundaryExcess).
+template<typename ExcessView>
+KOKKOS_INLINE_FUNCTION Vec3
+addBoundaryExcess(const Vec3& dAug, const Vec3&, const ExcessView&, const localIdx)
+{
+    return dAug;
+}
+
 /* @brief Apply equation (matrix) under-relaxation to an assembled LinearSystem.
  *
  * NeoN bakes boundary contributions permanently into the CSR diagonal at assembly time,
@@ -287,6 +343,12 @@ void applyMatrixRelaxation(
         }
     }
 
+    // fvMatrix::relax() adds each non-coupled boundary face's internal coefficient to the
+    // diagonal by MAGNITUDE before the dominance clamp and removes it signed afterwards; see
+    // relaxationBoundaryExcess.
+    const auto boundaryExcess = relaxationBoundaryExcess(ls, solution, convention);
+    const auto excess = boundaryExcess.view();
+
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
     // per-call O(nCells) `sumOff` scratch allocation. Each cell needs only its OWN row's
@@ -315,8 +377,9 @@ void applyMatrixRelaxation(
                 }
             }
             const auto diagIdx = ma.diagIdx(celli);
-            const auto dAug = matrix.values[diagIdx];                   // augmented, boundary-baked
-            const auto dDom = componentMax(componentMag(dAug), sumOff); // dominance clamp
+            const auto dAug = matrix.values[diagIdx]; // augmented, boundary-baked
+            const auto dTmp = addBoundaryExcess(dAug, convention, excess, celli);
+            const auto dDom = componentMax(componentMag(dTmp), sumOff); // dominance clamp
             // scale whole augmented diag by 1/alpha
             const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
             matrix.values[diagIdx] = dRelaxed;
