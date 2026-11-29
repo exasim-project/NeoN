@@ -7,11 +7,14 @@
 #include <nanobind/stl/string.h>
 
 #include <algorithm>
+#include <optional>
+#include <type_traits>
 #include <stdexcept>
 #include <string>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/vector/vectorFreeFunctions.hpp"
+#include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "bindings.hpp"
 #include "fieldOperators.hpp"
@@ -27,19 +30,24 @@ namespace
 {
 namespace fvcc = NeoN::finiteVolume::cellCentred;
 
-// The values of one boundary patch, owned on the field's executor. Arithmetic returns new
-// patch fields; writing back goes through ``field.boundary_field[patch] = ...``.
+// One boundary patch of a field: a live view of the field's boundary values (from
+// ``field.boundary_field[patch]``), or owned values (the result of patch arithmetic). Writing to
+// a view forces the field's patch values (refValue, valueFraction = 1), so the
+// field sees ``pf[:] = ...`` and ``pf += ...`` at once.
 template<typename ValueType>
 struct PatchField
 {
-    Vector<ValueType> values;
+    std::optional<Vector<ValueType>> owned;
+    BoundaryData<ValueType>* boundary {nullptr};
+    std::pair<localIdx, localIdx> range {0, 0};
+    localIdx patchID {-1};
 };
 
 // A handle on a field's boundary, indexed by patch name or index.
-template<typename ValueType>
+template<typename Field>
 struct BoundaryField
 {
-    fvcc::VolumeField<ValueType>* field;
+    Field* field;
 };
 
 std::pair<localIdx, localIdx> patchRange(const UnstructuredMesh& mesh, localIdx patchID)
@@ -108,35 +116,90 @@ void rdivScalarVector(Vector<scalar>& r, scalar s)
 }
 
 template<typename ValueType>
+sizeType patchSize(const PatchField<ValueType>& p)
+{
+    return p.owned ? p.owned->size() : static_cast<sizeType>(p.range.second - p.range.first);
+}
+
+template<typename ValueType>
+const Executor& patchExec(const PatchField<ValueType>& p)
+{
+    return p.owned ? p.owned->exec() : p.boundary->value().exec();
+}
+
+// A fresh device copy of the patch's current values.
+template<typename ValueType>
+Vector<ValueType> valuesOf(const PatchField<ValueType>& p)
+{
+    if (p.owned)
+    {
+        return Vector<ValueType>(p.owned->exec(), *p.owned);
+    }
+    Vector<ValueType> values(patchExec(p), patchSize(p));
+    copyRange(p.boundary->value(), p.range, values);
+    return values;
+}
+
+template<typename ValueType>
+PatchField<ValueType> owning(Vector<ValueType> values)
+{
+    return {std::move(values)};
+}
+
+template<typename ValueType>
+void requireSize(const PatchField<ValueType>& p, const Vector<ValueType>& values)
+{
+    if (values.size() == patchSize(p))
+    {
+        return;
+    }
+    const std::string target =
+        p.patchID < 0 ? std::string("the patch field") : "patch " + std::to_string(p.patchID);
+    throw std::invalid_argument(
+        std::to_string(values.size()) + " values but " + target + " has "
+        + std::to_string(patchSize(p)) + " faces"
+    );
+}
+
+// Write values into the patch: into the field (forced) for a view, else replace the owned values.
+template<typename ValueType>
+void store(PatchField<ValueType>& p, Vector<ValueType> values)
+{
+    requireSize(p, values);
+    if (p.owned)
+    {
+        p.owned = std::move(values);
+        return;
+    }
+    forceRange(*p.boundary, p.range, values);
+}
+
+template<typename A, typename B>
+void requireSameSize(const Vector<A>& a, const Vector<B>& b, const char* op)
+{
+    if (a.exec() != b.exec())
+    {
+        throw std::invalid_argument(std::string(op) + ": operands must live on the same executor");
+    }
+    if (a.size() != b.size())
+    {
+        throw std::invalid_argument(
+            std::string(op) + ": operands have " + std::to_string(a.size()) + " and "
+            + std::to_string(b.size()) + " faces"
+        );
+    }
+}
+
+template<typename ValueType>
 void forceCheckedPatchValues(
     fvcc::VolumeField<ValueType>& field, localIdx patchID, const Vector<ValueType>& values
 )
 {
-    const auto range = patchRange(field.mesh(), patchID);
-    if (values.size() != static_cast<sizeType>(range.second - range.first))
-    {
-        throw std::invalid_argument(
-            std::to_string(values.size()) + " values but patch " + std::to_string(patchID) + " has "
-            + std::to_string(range.second - range.first) + " faces"
-        );
-    }
-    forceRange(field.boundaryData(), range, values);
-}
-
-template<typename A, typename B>
-void requireSameSize(const PatchField<A>& a, const PatchField<B>& b, const char* op)
-{
-    if (a.values.exec() != b.values.exec())
-    {
-        throw std::invalid_argument(std::string(op) + ": operands must live on the same executor");
-    }
-    if (a.values.size() != b.values.size())
-    {
-        throw std::invalid_argument(
-            std::string(op) + ": operands have " + std::to_string(a.values.size()) + " and "
-            + std::to_string(b.values.size()) + " faces"
-        );
-    }
+    PatchField<ValueType> view {
+        std::nullopt, &field.boundaryData(), patchRange(field.mesh(), patchID), patchID
+    };
+    requireSize(view, values);
+    forceRange(field.boundaryData(), view.range, values);
 }
 
 localIdx patchIndex(const BoundaryMesh& boundary, nb::handle key)
@@ -160,13 +223,20 @@ localIdx patchIndex(const BoundaryMesh& boundary, nb::handle key)
     return index;
 }
 
-template<typename ValueType>
-PatchField<ValueType> getPatch(const fvcc::VolumeField<ValueType>& field, nb::handle key)
+// The value type of a volume or surface field.
+template<typename Field>
+using FieldValue =
+    typename std::remove_cvref_t<decltype(std::declval<Field&>().boundaryData().value()
+    )>::VectorValueType;
+
+template<typename Field>
+PatchField<FieldValue<Field>> viewOf(Field& field, nb::handle key)
 {
-    const auto range = patchRange(field.mesh(), patchIndex(field.mesh().boundaryMesh(), key));
-    Vector<ValueType> values(field.exec(), static_cast<sizeType>(range.second - range.first));
-    copyRange(field.boundaryData().value(), range, values);
-    return {std::move(values)};
+    using ValueType = FieldValue<Field>;
+    const auto patchID = patchIndex(field.mesh().boundaryMesh(), key);
+    return PatchField<ValueType> {
+        std::nullopt, &field.boundaryData(), patchRange(field.mesh(), patchID), patchID
+    };
 }
 
 // Host component layout: Vec3 is three contiguous scalars, so a patch maps to (n,) or (n, 3).
@@ -176,7 +246,7 @@ constexpr std::size_t components = std::is_same_v<ValueType, Vec3> ? 3 : 1;
 template<typename ValueType>
 nb::ndarray<nb::numpy, scalar> toNumpy(const PatchField<ValueType>& patch)
 {
-    const auto host = patch.values.copyToHost();
+    const auto host = valuesOf(patch).copyToHost();
     const std::size_t n = host.size();
     auto* data = new scalar[n * components<ValueType>];
     const auto* source = reinterpret_cast<const scalar*>(host.data());
@@ -193,9 +263,53 @@ nb::ndarray<nb::numpy, scalar> toNumpy(const PatchField<ValueType>& patch)
 }
 
 template<typename ValueType>
-PatchField<ValueType> copied(const PatchField<ValueType>& a)
+using HostValues = std::conditional_t<
+    std::is_same_v<ValueType, Vec3>,
+    nb::ndarray<const scalar, nb::shape<-1, 3>, nb::c_contig, nb::device::cpu>,
+    nb::ndarray<const scalar, nb::ndim<1>, nb::c_contig, nb::device::cpu>>;
+
+template<typename ValueType>
+Vector<ValueType> fromHost(const Executor& exec, const HostValues<ValueType>& host)
 {
-    return {Vector<ValueType>(a.values.exec(), a.values)};
+    return Vector<ValueType>(
+        exec,
+        reinterpret_cast<const ValueType*>(host.data()),
+        static_cast<sizeType>(host.shape(0)),
+        SerialExecutor()
+    );
+}
+
+// Bind ``name`` (a new patch field) and, if given, ``inPlaceName`` (this patch, written back
+// through store) for one operand type; ``op`` applies the operation to a values vector.
+template<typename Patch, typename Arg, typename Op>
+void bindArithmetic(nb::class_<Patch>& cls, const char* name, const char* inPlaceName, Op op)
+{
+    cls.def(
+        name,
+        [op](const Patch& a, Arg b)
+        {
+            auto values = valuesOf(a);
+            op(values, b);
+            return owning(std::move(values));
+        },
+        nb::is_operator()
+    );
+    if (inPlaceName == nullptr)
+    {
+        return;
+    }
+    cls.def(
+        inPlaceName,
+        [op](Patch& a, Arg b) -> Patch&
+        {
+            auto values = valuesOf(a);
+            op(values, b);
+            store(a, std::move(values));
+            return a;
+        },
+        nb::is_operator(),
+        nb::rv_policy::none
+    );
 }
 
 template<typename ValueType>
@@ -203,9 +317,15 @@ void bindPatchField(nb::module_& m, const char* name)
 {
     using Patch = PatchField<ValueType>;
     using ScalarPatch = PatchField<scalar>;
+    using Values = Vector<ValueType>;
 
-    auto cls = nb::class_<Patch>(m, name, "The values of one boundary patch, on the device");
-    cls.def("__len__", [](const Patch& a) { return a.values.size(); })
+    auto cls = nb::class_<Patch>(
+        m,
+        name,
+        "One boundary patch, on the device: a live view of a field's patch, or the owned "
+        "result of patch arithmetic"
+    );
+    cls.def("__len__", [](const Patch& a) { return patchSize(a); })
         .def(
             "__array__",
             [](const Patch& a, nb::handle, nb::handle) { return toNumpy(a); },
@@ -214,260 +334,168 @@ void bindPatchField(nb::module_& m, const char* name)
             "Copy the patch values to a host NumPy array"
         )
         .def(
-            "__add__",
-            [](const Patch& a, const Patch& b)
-            {
-                requireSameSize(a, b, "patch + patch");
-                Patch r = copied(a);
-                r.values += b.values;
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__add__",
-            [](const Patch& a, ValueType v)
-            {
-                Patch r = copied(a);
-                NeoN::add(r.values, v);
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__radd__",
-            [](const Patch& a, ValueType v)
-            {
-                Patch r = copied(a);
-                NeoN::add(r.values, v);
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__sub__",
-            [](const Patch& a, const Patch& b)
-            {
-                requireSameSize(a, b, "patch - patch");
-                Patch r = copied(a);
-                r.values -= b.values;
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__sub__",
-            [](const Patch& a, ValueType v)
-            {
-                Patch r = copied(a);
-                NeoN::sub(r.values, v);
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__rsub__",
-            [](const Patch& a, ValueType v)
-            {
-                Patch r = copied(a);
-                r.values *= scalar(-1.0);
-                NeoN::add(r.values, v);
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
             "__neg__",
             [](const Patch& a)
             {
-                Patch r = copied(a);
-                r.values *= scalar(-1.0);
-                return r;
+                auto values = valuesOf(a);
+                values *= scalar(-1.0);
+                return owning(std::move(values));
             },
             nb::is_operator()
         )
         .def(
-            "__mul__",
-            [](const Patch& a, const ScalarPatch& b)
+            "__setitem__",
+            [](Patch& a, nb::handle key, const Patch& other)
             {
-                requireSameSize(a, b, "patch * patch");
-                Patch r = copied(a);
-                scaleByVector(r.values, b.values, "patchField::mul");
-                return r;
+                requireFullSlice(key);
+                store(a, valuesOf(other));
             },
-            nb::is_operator()
+            "key"_a,
+            "values"_a,
+            "pf[:] = other: write another patch field's values (forced into the field for a view)"
         )
         .def(
-            "__mul__",
-            [](const Patch& a, scalar s)
+            "__setitem__",
+            [](Patch& a, nb::handle key, ValueType value)
             {
-                Patch r = copied(a);
-                r.values *= s;
-                return r;
+                requireFullSlice(key);
+                store(a, Values(patchExec(a), patchSize(a), value));
             },
-            nb::is_operator()
+            "key"_a,
+            "value"_a,
+            "pf[:] = value: one value on every face"
         )
         .def(
-            "__rmul__",
-            [](const Patch& a, scalar s)
+            "__setitem__",
+            [](Patch& a, nb::handle key, HostValues<ValueType> host)
             {
-                Patch r = copied(a);
-                r.values *= s;
-                return r;
+                requireFullSlice(key);
+                store(a, fromHost<ValueType>(patchExec(a), host));
             },
-            nb::is_operator()
-        )
-        .def(
-            "__truediv__",
-            [](const Patch& a, const ScalarPatch& b)
-            {
-                requireSameSize(a, b, "patch / patch");
-                Patch r = copied(a);
-                divideByVector(r.values, b.values, "patchField::div");
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__truediv__",
-            [](const Patch& a, scalar s)
-            {
-                Patch r = copied(a);
-                r.values *= scalar(1.0) / s;
-                return r;
-            },
-            nb::is_operator()
-        )
-        .def(
-            "__iadd__",
-            [](Patch& a, const Patch& b) -> Patch&
-            {
-                requireSameSize(a, b, "patch += patch");
-                a.values += b.values;
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__iadd__",
-            [](Patch& a, ValueType v) -> Patch&
-            {
-                NeoN::add(a.values, v);
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__isub__",
-            [](Patch& a, const Patch& b) -> Patch&
-            {
-                requireSameSize(a, b, "patch -= patch");
-                a.values -= b.values;
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__isub__",
-            [](Patch& a, ValueType v) -> Patch&
-            {
-                NeoN::sub(a.values, v);
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__imul__",
-            [](Patch& a, const ScalarPatch& b) -> Patch&
-            {
-                requireSameSize(a, b, "patch *= patch");
-                scaleByVector(a.values, b.values, "patchField::imul");
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__imul__",
-            [](Patch& a, scalar s) -> Patch&
-            {
-                a.values *= s;
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__itruediv__",
-            [](Patch& a, const ScalarPatch& b) -> Patch&
-            {
-                requireSameSize(a, b, "patch /= patch");
-                divideByVector(a.values, b.values, "patchField::idiv");
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
-        )
-        .def(
-            "__itruediv__",
-            [](Patch& a, scalar s) -> Patch&
-            {
-                a.values *= scalar(1.0) / s;
-                return a;
-            },
-            nb::is_operator(),
-            nb::rv_policy::none
+            "key"_a,
+            "values"_a,
+            "pf[:] = array: host (NumPy) values"
         );
+
+    bindArithmetic<Patch, const Patch&>(
+        cls,
+        "__add__",
+        "__iadd__",
+        [](Values& v, const Patch& b)
+        {
+            const auto other = valuesOf(b);
+            requireSameSize(v, other, "patch + patch");
+            v += other;
+        }
+    );
+    bindArithmetic<Patch, ValueType>(
+        cls, "__add__", "__iadd__", [](Values& v, ValueType s) { NeoN::add(v, s); }
+    );
+    bindArithmetic<Patch, ValueType>(
+        cls, "__radd__", nullptr, [](Values& v, ValueType s) { NeoN::add(v, s); }
+    );
+    bindArithmetic<Patch, const Patch&>(
+        cls,
+        "__sub__",
+        "__isub__",
+        [](Values& v, const Patch& b)
+        {
+            const auto other = valuesOf(b);
+            requireSameSize(v, other, "patch - patch");
+            v -= other;
+        }
+    );
+    bindArithmetic<Patch, ValueType>(
+        cls, "__sub__", "__isub__", [](Values& v, ValueType s) { NeoN::sub(v, s); }
+    );
+    bindArithmetic<Patch, ValueType>(
+        cls,
+        "__rsub__",
+        nullptr,
+        [](Values& v, ValueType s)
+        {
+            v *= scalar(-1.0);
+            NeoN::add(v, s);
+        }
+    );
+    bindArithmetic<Patch, const ScalarPatch&>(
+        cls,
+        "__mul__",
+        "__imul__",
+        [](Values& v, const ScalarPatch& b)
+        {
+            const auto coeff = valuesOf(b);
+            requireSameSize(v, coeff, "patch * patch");
+            scaleByVector(v, coeff, "patchField::mul");
+        }
+    );
+    bindArithmetic<Patch, scalar>(cls, "__mul__", "__imul__", [](Values& v, scalar s) { v *= s; });
+    bindArithmetic<Patch, scalar>(cls, "__rmul__", nullptr, [](Values& v, scalar s) { v *= s; });
+    bindArithmetic<Patch, const ScalarPatch&>(
+        cls,
+        "__truediv__",
+        "__itruediv__",
+        [](Values& v, const ScalarPatch& b)
+        {
+            const auto coeff = valuesOf(b);
+            requireSameSize(v, coeff, "patch / patch");
+            divideByVector(v, coeff, "patchField::div");
+        }
+    );
+    bindArithmetic<Patch, scalar>(
+        cls, "__truediv__", "__itruediv__", [](Values& v, scalar s) { v *= scalar(1.0) / s; }
+    );
     if constexpr (std::is_same_v<ValueType, scalar>)
     {
-        cls.def(
-            "__rtruediv__",
-            [](const Patch& a, scalar s)
-            {
-                Patch r = copied(a);
-                rdivScalarVector(r.values, s);
-                return r;
-            },
-            nb::is_operator()
+        bindArithmetic<Patch, scalar>(
+            cls, "__rtruediv__", nullptr, [](Values& v, scalar s) { rdivScalarVector(v, s); }
         );
+        // scalar patch * Vec3 (value or patch) is a Vec3 patch
+        const auto scaleVec3 = [](const Patch& a, const Vector<Vec3>& vectors)
+        {
+            const auto coeff = valuesOf(a);
+            requireSameSize(vectors, coeff, "patch * patch");
+            Vector<Vec3> result(vectors.exec(), vectors);
+            scaleByVector(result, coeff, "patchField::mulVec3");
+            return owning(std::move(result));
+        };
+        const auto scaleValue = [scaleVec3](const Patch& a, Vec3 value)
+        { return scaleVec3(a, Vector<Vec3>(patchExec(a), patchSize(a), value)); };
+        cls.def("__mul__", scaleValue, nb::is_operator())
+            .def("__rmul__", scaleValue, nb::is_operator())
+            .def(
+                "__mul__",
+                [scaleVec3](const Patch& a, const PatchField<Vec3>& b)
+                { return scaleVec3(a, valuesOf(b)); },
+                nb::is_operator()
+            );
     }
 }
 
-template<typename ValueType>
-using HostValues = std::conditional_t<
-    std::is_same_v<ValueType, Vec3>,
-    nb::ndarray<const scalar, nb::shape<-1, 3>, nb::c_contig, nb::device::cpu>,
-    nb::ndarray<const scalar, nb::ndim<1>, nb::c_contig, nb::device::cpu>>;
-
-template<typename ValueType>
+template<typename Field>
 void bindBoundaryField(nb::module_& m, const char* name)
 {
-    using Field = fvcc::VolumeField<ValueType>;
-    using Boundary = BoundaryField<ValueType>;
+    using Boundary = BoundaryField<Field>;
+    using ValueType = FieldValue<Field>;
 
-    nb::class_<Boundary>(
-        m, name, "The boundary patches of a volume field, indexed by patch name or index"
-    )
+    nb::class_<Boundary>(m, name, "The boundary patches of a field, indexed by patch name or index")
         .def(
             "__len__",
             [](const Boundary& b) { return b.field->mesh().boundaryMesh().nBoundaries(); }
         )
         .def(
             "__getitem__",
-            [](const Boundary& b, nb::handle key) { return getPatch(*b.field, key); },
+            [](const Boundary& b, nb::handle key) { return viewOf(*b.field, key); },
             "patch"_a,
-            "Copy the patch's boundary values into a new patch field"
+            nb::keep_alive<0, 1>(),
+            "A live view of the patch's boundary values"
         )
         .def(
             "__setitem__",
-            [](Boundary& b, nb::handle key, const PatchField<ValueType>& values) {
-                forcePatchValues(
-                    *b.field, patchIndex(b.field->mesh().boundaryMesh(), key), values.values
-                );
+            [](Boundary& b, nb::handle key, const PatchField<ValueType>& values)
+            {
+                auto view = viewOf(*b.field, key);
+                store(view, valuesOf(values));
             },
             "patch"_a,
             "values"_a,
@@ -477,12 +505,8 @@ void bindBoundaryField(nb::module_& m, const char* name)
             "__setitem__",
             [](Boundary& b, nb::handle key, ValueType value)
             {
-                const auto patchID = patchIndex(b.field->mesh().boundaryMesh(), key);
-                const auto range = patchRange(b.field->mesh(), patchID);
-                Vector<ValueType> values(
-                    b.field->exec(), static_cast<sizeType>(range.second - range.first), value
-                );
-                forcePatchValues(*b.field, patchID, values);
+                auto view = viewOf(*b.field, key);
+                store(view, Vector<ValueType>(patchExec(view), patchSize(view), value));
             },
             "patch"_a,
             "value"_a,
@@ -492,14 +516,8 @@ void bindBoundaryField(nb::module_& m, const char* name)
             "__setitem__",
             [](Boundary& b, nb::handle key, HostValues<ValueType> host)
             {
-                const auto n = static_cast<sizeType>(host.shape(0));
-                Vector<ValueType> values(
-                    b.field->exec(),
-                    reinterpret_cast<const ValueType*>(host.data()),
-                    n,
-                    SerialExecutor()
-                );
-                forcePatchValues(*b.field, patchIndex(b.field->mesh().boundaryMesh(), key), values);
+                auto view = viewOf(*b.field, key);
+                store(view, fromHost<ValueType>(patchExec(view), host));
             },
             "patch"_a,
             "values"_a,
@@ -532,8 +550,10 @@ void registerPatchField(nb::module_& m)
 {
     bindPatchField<scalar>(m, "ScalarPatchField");
     bindPatchField<Vec3>(m, "VectorPatchField");
-    bindBoundaryField<scalar>(m, "ScalarVolumeBoundaryField");
-    bindBoundaryField<Vec3>(m, "VectorVolumeBoundaryField");
+    bindBoundaryField<fvcc::VolumeField<scalar>>(m, "ScalarVolumeBoundaryField");
+    bindBoundaryField<fvcc::VolumeField<Vec3>>(m, "VectorVolumeBoundaryField");
+    bindBoundaryField<fvcc::SurfaceField<scalar>>(m, "ScalarSurfaceBoundaryField");
+    bindBoundaryField<fvcc::SurfaceField<Vec3>>(m, "VectorSurfaceBoundaryField");
 }
 
 } // namespace NeoN::bindings
