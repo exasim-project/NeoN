@@ -253,8 +253,10 @@ TEMPLATE_TEST_CASE(
         }
     }
 
-    SECTION("alpha==1 is a bitwise no-op on " + execName)
+    SECTION("alpha==1 only applies the dominance clamp on " + execName)
     {
+        // fvMatrix::relax(1) still makes the matrix diagonally dominant: cells 0 and 1 are
+        // dominant and stay bitwise unchanged, cell 2 (|D| = 1 < sumOff = 3) is clamped.
         auto [ls, solution] = buildSystem({-4.0, -5.0, -1.0}, {1.0, -2.0, 3.0}, {0.7, -0.3, 0.5});
 
         // Give rhs a non-trivial value so a regressed guard touching rhs is caught.
@@ -279,28 +281,67 @@ TEMPLATE_TEST_CASE(
         {
             rhsBefore[static_cast<sizeType>(c)] = beforeView.rhs[c];
         }
+        const localIdx clampedDiag = hostDiagIdx(beforeView.matrix, 2);
+        ValueType sumOff = NeoN::zero<ValueType>();
+        for (localIdx idx = beforeView.matrix.sparsity.rowOffs[2];
+             idx < beforeView.matrix.sparsity.rowOffs[3];
+             ++idx)
+        {
+            if (idx != clampedDiag) sumOff = sumOff + hostCompMag(beforeView.matrix.values[idx]);
+        }
+        ValueType sumDiag = NeoN::zero<ValueType>();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            sumDiag = sumDiag + beforeView.matrix.values[hostDiagIdx(beforeView.matrix, c)];
+        }
+        const ValueType d0 = valuesBefore[static_cast<sizeType>(clampedDiag)];
+        const ValueType clamped = hostCopySign(hostCompMax(hostCompMag(d0), sumOff), sumDiag);
 
         dsl::applyMatrixRelaxation(ls, solution, 1.0);
 
         auto after = ls.copyToHost();
         auto afterView = after.view();
-        // BITWISE equality (==, not Approx): a diff means the early-return regressed.
+        // BITWISE equality (==, not Approx) for every untouched entry.
         for (localIdx i = 0; i < afterView.matrix.values.size(); ++i)
         {
+            if (i == clampedDiag) continue;
             REQUIRE(afterView.matrix.values[i] == valuesBefore[static_cast<sizeType>(i)]);
         }
-        for (localIdx c = 0; c < nCells; ++c)
+        for (localIdx c = 0; c < 2; ++c)
         {
             REQUIRE(afterView.rhs[c] == rhsBefore[static_cast<sizeType>(c)]);
         }
+        const ValueType got = afterView.matrix.values[clampedDiag];
+        if constexpr (std::is_same_v<ValueType, scalar>)
+        {
+            // the source correction keeps the fixed point: rhs += (D_clamped - D) * psi
+            const scalar expectedRhs = rhsBefore[2] + (clamped - d0) * 0.5;
+            REQUIRE(got == Catch::Approx(clamped).margin(1e-12));
+            REQUIRE(afterView.rhs[2] == Catch::Approx(expectedRhs).margin(1e-12));
+        }
+        else
+        {
+            for (int cmpt = 0; cmpt < 3; ++cmpt)
+            {
+                REQUIRE(got[cmpt] == Catch::Approx(clamped[cmpt]).margin(1e-12));
+            }
+        }
 
-        // alpha == 0 must also be a bitwise no-op (Discretion alpha<=0 guard).
+        // alpha == 0 must stay a bitwise no-op (Discretion alpha<=0 guard).
+        auto before0 = ls.copyToHost();
+        auto before0View = before0.view();
+        std::vector<ValueType> valuesBefore0(static_cast<sizeType>(before0View.matrix.values.size())
+        );
+        for (localIdx i = 0; i < before0View.matrix.values.size(); ++i)
+        {
+            valuesBefore0[static_cast<sizeType>(i)] = before0View.matrix.values[i];
+        }
         dsl::applyMatrixRelaxation(ls, solution, 0.0);
         auto after0 = ls.copyToHost();
         auto after0View = after0.view();
         for (localIdx i = 0; i < after0View.matrix.values.size(); ++i)
         {
-            REQUIRE(after0View.matrix.values[i] == valuesBefore[static_cast<sizeType>(i)]);
+            REQUIRE(after0View.matrix.values[i] == valuesBefore0[static_cast<sizeType>(i)]);
         }
     }
 

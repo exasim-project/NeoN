@@ -274,8 +274,9 @@ void applyMatrixRelaxation(
 )
 {
     // alpha<=0 guard: bitwise no-op. MUST be first so neither
-    // matrix.values nor rhs is touched when no relaxation is requested.
-    if (alpha <= 0.0 || alpha == 1.0)
+    // matrix.values nor rhs is touched when no relaxation is requested. alpha == 1 still
+    // applies the dominance clamp, as fvMatrix::relax(1) does.
+    if (alpha <= 0.0)
     {
         return;
     }
