@@ -149,7 +149,7 @@ void computeGrad(
         exec,
         {0, mesh.nCells()},
         NEON_LAMBDA(const localIdx celli) {
-            surfGradPhi[celli] *= operatorScaling[celli] / surfV[celli];
+            surfGradPhi[celli] = (surfGradPhi[celli] / surfV[celli]) * operatorScaling[celli];
         },
         "computeGradCells"
     );
