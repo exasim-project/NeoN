@@ -10,6 +10,8 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/operators.h>
 
+#include <stdexcept>
+
 #include "NeoN/dsl/expression.hpp"
 #include "NeoN/dsl/spatialOperator.hpp"
 #include "NeoN/dsl/temporalOperator.hpp"
@@ -20,6 +22,7 @@
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
+#include "NeoN/finiteVolume/cellCentred/interpolation/surfaceInterpolation.hpp"
 #include "bindings.hpp"
 
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" // these are required for registration
@@ -103,6 +106,73 @@ operator-(const SpatialOperator<ValueType>& lhs, const Expression<ValueType>& rh
 
 namespace NeoN::bindings
 {
+
+namespace
+{
+namespace fvcc = NeoN::finiteVolume::cellCentred;
+
+template<typename Lhs, typename ValueType>
+void bindFieldSource(nb::handle type)
+{
+    using VolField = fvcc::VolumeField<ValueType>;
+    auto cls = nb::borrow<nb::class_<Lhs>>(type);
+    cls.def(
+           "__add__",
+           [](const Lhs& lhs, VolField& field) { return lhs + dsl::exp::source<ValueType>(field); },
+           nb::is_operator(),
+           nb::keep_alive<0, 1>(),
+           nb::keep_alive<0, 2>()
+    )
+        .def(
+            "__sub__",
+            [](const Lhs& lhs, VolField& field)
+            { return lhs - dsl::exp::source<ValueType>(field); },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>(),
+            nb::keep_alive<0, 2>()
+        );
+}
+
+// The scheme of fvc::interpolate(field): interpolationSchemes "interpolate(<name>)", else
+// "default". A multi-word scheme reads as a TokenList, a single word as a string.
+TokenList interpolationScheme(const Dictionary& schemes, const std::string& fieldName)
+{
+    if (!schemes.contains("interpolationSchemes"))
+    {
+        throw std::invalid_argument("interpolate: fvSchemes has no interpolationSchemes");
+    }
+    const Dictionary& interpolation = schemes.subDict("interpolationSchemes");
+    for (const std::string key : {"interpolate(" + fieldName + ")", std::string("default")})
+    {
+        if (interpolation.isType<TokenList>(key))
+        {
+            return interpolation.get<TokenList>(key);
+        }
+        if (interpolation.isType<std::string>(key))
+        {
+            return TokenList({interpolation.get<std::string>(key)});
+        }
+    }
+    throw std::invalid_argument(
+        "interpolate: no interpolationSchemes entry for interpolate(" + fieldName + ") or default"
+    );
+}
+
+template<typename ValueType>
+fvcc::SurfaceField<ValueType>
+interpolate(const fvcc::VolumeField<ValueType>& field, const TokenList& scheme)
+{
+    return fvcc::SurfaceInterpolation<ValueType>(field.exec(), field.mesh(), Input {scheme})
+        .interpolate(field);
+}
+
+template<typename ValueType>
+fvcc::SurfaceField<ValueType>
+interpolateFromSchemes(const fvcc::VolumeField<ValueType>& field, const Dictionary& schemes)
+{
+    return interpolate(field, interpolationScheme(schemes, field.name));
+}
+} // namespace
 
 template<typename ValueType>
 void declare_dsl_components(nb::module_& m, const std::string& suffix)
@@ -250,6 +320,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
             "schemes"_a,
             "Resolve operator schemes from a Dictionary"
         );
+
+    // A volume field in an equation is an explicit source, as in
+    // ``fvm::ddt(k) - G``: ``eqn - field`` is ``eqn - exp.source(field)``.
+    bindFieldSource<Expr, ValueType>(nb::type<Expr>());
+    bindFieldSource<SpatialOp, ValueType>(nb::type<SpatialOp>());
+    bindFieldSource<TemporalOp, ValueType>(nb::type<TemporalOp>());
 }
 
 void registerDSL(nb::module_& m)
@@ -301,6 +377,41 @@ void registerDSL(nb::module_& m)
     imp_m.def("source", &dsl::imp::source<Vec3>, nb::keep_alive<0, 1>(), nb::keep_alive<0, 2>());
     imp_m.def("susp", &dsl::imp::susp<scalar>, nb::keep_alive<0, 1>(), nb::keep_alive<0, 2>());
     imp_m.def("susp", &dsl::imp::susp<Vec3>, nb::keep_alive<0, 1>(), nb::keep_alive<0, 2>());
+    // The fvm::Sp(coeff, field) name; `source` stays for existing callers.
+    imp_m.attr("sp") = imp_m.attr("source");
+
+    // The fvc:: names; the top-level `reconstruct` stays for existing callers.
+    exp_m.attr("reconstruct") = m.attr("reconstruct");
+    exp_m.def(
+        "interpolate",
+        &interpolateFromSchemes<scalar>,
+        "field"_a,
+        "schemes"_a,
+        "fvc::interpolate(field) with fvSchemes interpolationSchemes interpolate(<name>), else "
+        "default"
+    );
+    exp_m.def(
+        "interpolate",
+        &interpolateFromSchemes<Vec3>,
+        "field"_a,
+        "schemes"_a,
+        "fvc::interpolate(field) with fvSchemes interpolationSchemes interpolate(<name>), else "
+        "default"
+    );
+    exp_m.def(
+        "interpolate",
+        &interpolate<scalar>,
+        "field"_a,
+        "scheme"_a,
+        "Interpolate a scalar volume field to the faces with the given scheme, e.g. linear"
+    );
+    exp_m.def(
+        "interpolate",
+        &interpolate<Vec3>,
+        "field"_a,
+        "scheme"_a,
+        "Interpolate a Vec3 volume field to the faces with the given scheme, e.g. linear"
+    );
 
     // Explicit factories
     exp_m.def(
