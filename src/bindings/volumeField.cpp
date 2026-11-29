@@ -19,6 +19,7 @@
 #include "NeoN/core/database/oldTimeCollection.hpp"
 #include "bindings.hpp"
 #include "fieldOperators.hpp"
+#include "patchField.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -462,42 +463,6 @@ ScalarVol magField(const VectorVol& a)
     return r;
 }
 
-// Impose per-face Dirichlet values on one patch by writing the mixed-BC coefficients the
-// operators read (refValue with valueFraction 1). The patch's own boundary condition is left
-// in place, so a later correctBoundaryConditions() re-applies it: externally driven patches
-// (e.g. a coupling interface) should be declared ``calculated``, whose correction is a no-op.
-void setPatchFixedValues(ScalarVol& field, NeoN::localIdx patchID, const ScalarVec& values)
-{
-    const auto& offset = field.mesh().boundaryMesh().offset();
-    if (patchID < 0 || static_cast<std::size_t>(patchID) + 1 >= offset.size())
-    {
-        throw std::invalid_argument("set_patch_fixed_values: patch id out of range");
-    }
-    const auto start = offset[static_cast<std::size_t>(patchID)];
-    const auto end = offset[static_cast<std::size_t>(patchID) + 1];
-    if (values.size() != end - start)
-    {
-        throw std::invalid_argument(
-            "set_patch_fixed_values: " + std::to_string(values.size()) + " values but patch "
-            + std::to_string(patchID) + " has " + std::to_string(end - start) + " faces"
-        );
-    }
-    auto& bd = field.boundaryData();
-    auto [refGrad, value, valueFraction, refValue] =
-        NeoN::views(bd.refGrad(), bd.value(), bd.valueFraction(), bd.refValue());
-    auto patchValues = values.view();
-    NeoN::parallelFor(
-        field.exec(),
-        {start, end},
-        NEON_LAMBDA(const NeoN::localIdx i) {
-            refValue[i] = patchValues[i - start];
-            value[i] = patchValues[i - start];
-            valueFraction[i] = 1.0;
-            refGrad[i] = 0.0;
-        },
-        "setPatchFixedValues"
-    );
-}
 } // namespace
 
 void registerVolumeField(nb::module_& m)
@@ -631,7 +596,7 @@ void registerVolumeField(nb::module_& m)
                 NeoN::Vector<NeoN::scalar> deviceValues(
                     self.exec(), values.data(), n, NeoN::SerialExecutor()
                 );
-                setPatchFixedValues(self, patchID, deviceValues);
+                forcePatchValues(self, patchID, deviceValues);
             },
             "patch_id"_a,
             "values"_a,

@@ -203,6 +203,12 @@ View<const scalar> BoundaryMesh::deltaCoeffs(const localIdx i) const
 
 sizeType BoundaryMesh::nProcBoundaryPatches() const { return procBoundaryPatches_; }
 
+void BoundaryMesh::setPatchNames(std::vector<std::string> names)
+{
+    NF_ASSERT_EQUAL_THROW(names.size(), nBoundaries());
+    patchNames_ = std::move(names);
+}
+
 sizeType BoundaryMesh::nProcBoundaryFaces() const
 {
     if (nProcBoundaryPatches() == 0)

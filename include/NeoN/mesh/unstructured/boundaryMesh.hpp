@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "NeoN/core/primitives/label.hpp"
@@ -274,6 +275,18 @@ public:
      */
     sizeType nBoundaries() const { return offset_.size() - 1; }
 
+    /**
+     * @brief Get the patch names in offset order; empty if the mesh source set none.
+     */
+    const std::vector<std::string>& patchNames() const { return patchNames_; }
+
+    /**
+     * @brief Set the patch names, one per boundary in offset order.
+     *
+     * @param names The patch names; their number must equal nBoundaries().
+     */
+    void setPatchNames(std::vector<std::string> names);
+
 
     const Vector<localIdx>& getRowOrderWriteIndex() const;
 
@@ -374,6 +387,11 @@ private:
      * @brief The mpi rank of the corresponding neighbour patch
      */
     std::vector<localIdx> neighbourRank_;
+
+    /**
+     * @brief The patch names in offset order, empty if not set.
+     */
+    std::vector<std::string> patchNames_;
 
     Vector<localIdx> rowOrderWriteIndex_;
 
