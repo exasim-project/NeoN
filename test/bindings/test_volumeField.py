@@ -400,3 +400,34 @@ def test_vec3_field_mag(executor):
     assert isinstance(result, neon.ScalarVolumeField)
     np.testing.assert_allclose(_values(result), 7.0)
     np.testing.assert_allclose(np.asarray(result.boundary_data_value().copy_to_host()), 5.0)
+
+
+def test_vec3_field_velocity_corrector(executor):
+    """``hByA - rAU * gradP`` on Vec3 fields, on internal and boundary values.
+
+    The velocity corrector U = HbyA - rAU*grad(p) written as field maths: a scalar
+    field scales a Vec3 field and two Vec3 fields subtract.
+    """
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    h_by_a = neon.VectorVolumeField(exec, "HbyA", mesh)
+    neon.fill(h_by_a.internal_vector(), neon.Vec3(1.0, 2.0, 3.0))
+    neon.fill(h_by_a.boundary_data_value(), neon.Vec3(10.0, 20.0, 30.0))
+    r_au = _filled(exec, mesh, 0.5)
+    neon.fill(r_au.boundary_data_value(), 2.0)
+    grad_p = neon.VectorVolumeField(exec, "gradP", mesh)
+    neon.fill(grad_p.internal_vector(), neon.Vec3(2.0, 0.0, -4.0))
+    neon.fill(grad_p.boundary_data_value(), neon.Vec3(1.0, 1.0, 1.0))
+
+    result = h_by_a - r_au * grad_p
+
+    assert isinstance(result, neon.VectorVolumeField)
+    np.testing.assert_allclose(
+        np.asarray(result.internal_vector().copy_to_host()),
+        np.tile([0.0, 2.0, 5.0], (mesh.n_cells(), 1)),
+    )
+    np.testing.assert_allclose(
+        np.asarray(result.boundary_data_value().copy_to_host()),
+        np.tile([8.0, 18.0, 28.0], (2, 1)),
+    )
