@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <stdexcept>
+
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/dictionary.hpp"
 #include "NeoN/core/runtimeSelectionFactory.hpp"
@@ -81,6 +83,19 @@ public:
      */
     virtual void update(Field<ValueType>& domainVector) { correctBoundaryCondition(domainVector); }
 
+    /**
+     * @brief Replace the per-face values of a boundary condition that prescribes the value
+     * (a time-dependent inflow profile evaluated outside NeoN). The values take effect at the
+     * next correctBoundaryConditions(). Only boundary conditions that hold per-face values
+     * implement it.
+     */
+    virtual void setPatchValues([[maybe_unused]] const Vector<ValueType>& values)
+    {
+        throw std::runtime_error(
+            "setPatchValues: the boundary condition " + getName() + " holds no per-face values"
+        );
+    }
+
     virtual std::unique_ptr<VolumeBoundaryFactory> clone() const = 0;
 
     virtual std::string getName() const = 0;
@@ -134,6 +149,11 @@ public:
     virtual void update(Field<ValueType>& domainVector)
     {
         boundaryCorrectionStrategy_->update(domainVector);
+    }
+
+    void setPatchValues(const Vector<ValueType>& values)
+    {
+        boundaryCorrectionStrategy_->setPatchValues(values);
     }
 
     const BoundaryAttributes attributes() const
