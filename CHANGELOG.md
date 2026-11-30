@@ -15,6 +15,7 @@
 - Build the `neon-pde` conda packages without conda-forge's `-fvisibility-inlines-hidden`, which gave every library linking libNeoN its own runtime-selection tables, so downstream codes did not see NeoN's boundary conditions and operators
 - Build the CUDA code of Ginkgo and Umpire for the architectures Kokkos targets, unless `CMAKE_CUDA_ARCHITECTURES` is set: Umpire enabled the CUDA language first, so `CMAKE_CUDA_ARCHITECTURES` defaulted to the nvcc default (sm_52) and Ginkgo and Umpire were built for sm_52 only (e.g. instead of sm_90 on H200) [#738](https://github.com/exasim-project/NeoN/pull/738)
 - Fix CI workflows: sanitizer runs on push/schedule, a skipped Ubuntu build step, broken cache conditions and keys; remove unused AWS workflow [#612](https://github.com/exasim-project/NeoN/pull/612)
+- Add the `outletInlet` volume boundary condition, the counterpart of `inletOutlet`: fixed `outletValue` on outflow faces (phi >= 0), zero gradient on inflow faces [#750](https://github.com/exasim-project/NeoN/pull/750)
 
 # Version 0.3.0 (2026/11/23)
 ## Features
