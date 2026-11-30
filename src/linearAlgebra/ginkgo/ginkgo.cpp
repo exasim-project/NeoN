@@ -5,6 +5,8 @@
 #if NF_WITH_GINKGO
 
 #include <array>
+#include <chrono>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <sstream>
@@ -591,6 +593,22 @@ std::map<std::string, PreconditionerWrapper>& preconditionerWrappers()
 
 std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const gko::LinOp> mtx
 ) const
+{
+    // NEON_TIMING: wall clock of the solver and preconditioner setup, per solve
+    if (std::getenv("NEON_TIMING") == nullptr) return generateSolverImpl(mtx);
+    gkoExec_->synchronize();
+    const auto start = std::chrono::steady_clock::now();
+    auto solver = generateSolverImpl(mtx);
+    gkoExec_->synchronize();
+    Logging::info(
+        "timing: solver setup {} ms",
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count()
+    );
+    return solver;
+}
+
+std::unique_ptr<gko::LinOp>
+GinkgoSolver::generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx) const
 {
     if (!reuseSetup_) return factory_->generate(mtx);
     const auto& reusable = precondFactory_ ? precondFactory_ : factory_;

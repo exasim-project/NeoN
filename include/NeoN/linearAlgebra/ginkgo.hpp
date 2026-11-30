@@ -424,6 +424,7 @@ private:
      * recorded setup (size, sparsity or distribution changed) starts a new one.
      */
     std::unique_ptr<gko::LinOp> generateSolver(std::shared_ptr<const gko::LinOp> mtx) const;
+    std::unique_ptr<gko::LinOp> generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx) const;
 
     std::shared_ptr<const gko::Executor> gkoExec_;
     bool coupled_;
