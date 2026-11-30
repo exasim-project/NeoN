@@ -61,9 +61,9 @@ constexpr mpi_label_t PROC_NEIGHBOUR_CENTRE_TAG = 0x6763; // 'gc'
 /** @brief Exchanges owner cell centres across processor boundaries: each rank sends, for every
  *  processor face, the centre of the cell owning that face, and receives the neighbouring rank's
  *  owner-cell centre. The returned device Vector (size nProcBoundaryFaces) holds, per processor
- *  face, the centre of the cell on the far side of the rank boundary (Cnei). Plain processor
- *  patches share the global coordinate system, so Cnei is directly comparable to the local owner
- *  centre. Enables exact owner-to-neighbour geometry (|Cnei - Cown|, non-orth correction) at
+ *  face, the centre of the cell on the far side of the rank boundary (Cnei), in the frame of the
+ *  local face: plain processor patches share the global coordinate system; across a translational
+ *  periodic pair the centre is translated by the period. Enables exact owner-to-neighbour geometry (|Cnei - Cown|, non-orth correction) at
  *  processor faces on non-orthogonal meshes. This is the single proc-face exchange per geometry
  *  update: weights, nonOrthDeltaCoeffs and the correction vectors are all derived locally from
  *  Cnei (the neighbour face-normal distance is |n . (Cf - Cnei)|, not a separate exchange). */
@@ -94,16 +94,26 @@ Vector<Vec3> exchangeProcNeighbourCellCentre(const Executor& exec, const Unstruc
 
     auto ownH = ownCentreDev.copyToHost();
     const auto ownHView = ownH.view();
-    // Flatten to contiguous [x, y, z] scalars per face for the typed MPI exchange.
-    std::vector<scalar> sendBuf(static_cast<sizeType>(3 * nProcFaces));
+    // The face centre travels with the cell centre: a processor face that is half of a
+    // translational periodic pair (OpenFOAM's processorCyclic) has its two copies a period apart,
+    // Cf(local) - Cf(remote), and the neighbour centre is brought next to the local face by that
+    // translation. On a plain processor face the two copies coincide and nothing is added.
+    const auto bFaceCentersH = bMesh.faceCenters().copyToHost();
+    const auto cfHView = bFaceCentersH.view();
+    // Flatten to contiguous [x, y, z] scalars of the cell and of the face centre per face.
+    const localIdx nPer = 6;
+    std::vector<scalar> sendBuf(static_cast<sizeType>(nPer * nProcFaces));
     for (localIdx i = 0; i < nProcFaces; ++i)
     {
         const Vec3 c = ownHView[i];
-        sendBuf[static_cast<sizeType>(3 * i + 0)] = c[0];
-        sendBuf[static_cast<sizeType>(3 * i + 1)] = c[1];
-        sendBuf[static_cast<sizeType>(3 * i + 2)] = c[2];
+        const Vec3 cf = cfHView[nBoundaryFaces + i];
+        for (localIdx d = 0; d < 3; ++d)
+        {
+            sendBuf[static_cast<sizeType>(nPer * i + d)] = c[static_cast<size_t>(d)];
+            sendBuf[static_cast<sizeType>(nPer * i + 3 + d)] = cf[static_cast<size_t>(d)];
+        }
     }
-    std::vector<scalar> recvBuf(static_cast<sizeType>(3 * nProcFaces), scalar(0));
+    std::vector<scalar> recvBuf(static_cast<sizeType>(nPer * nProcFaces), scalar(0));
 
     const auto ranges = collectProcPatchRanges(mesh);
     std::vector<MPI_Request> requests(2 * ranges.size(), MPI_REQUEST_NULL);
@@ -111,9 +121,9 @@ Vector<Vec3> exchangeProcNeighbourCellCentre(const Executor& exec, const Unstruc
     for (sizeType p = 0; p < ranges.size(); ++p)
     {
         const auto [rangeStart, rangeEnd] = ranges[p];
-        const localIdx patchOff = 3 * (rangeStart - nBoundaryFaces);
+        const localIdx patchOff = nPer * (rangeStart - nBoundaryFaces);
         const auto neighborRank = static_cast<mpi_label_t>(bMesh.neighbourRankForRange(ranges[p]));
-        const auto count = static_cast<mpi_label_t>(3 * (rangeEnd - rangeStart));
+        const auto count = static_cast<mpi_label_t>(nPer * (rangeEnd - rangeStart));
         mpi::isend<scalar>(
             sendBuf.data() + patchOff,
             count,
@@ -135,11 +145,17 @@ Vector<Vec3> exchangeProcNeighbourCellCentre(const Executor& exec, const Unstruc
 
     std::vector<Vec3> neiCentre(static_cast<sizeType>(nProcFaces));
     for (localIdx i = 0; i < nProcFaces; ++i)
-        neiCentre[static_cast<sizeType>(i)] = Vec3 {
-            recvBuf[static_cast<sizeType>(3 * i + 0)],
-            recvBuf[static_cast<sizeType>(3 * i + 1)],
-            recvBuf[static_cast<sizeType>(3 * i + 2)]
-        };
+    {
+        const auto k = static_cast<sizeType>(nPer * i);
+        Vec3 cn {recvBuf[k], recvBuf[k + 1], recvBuf[k + 2]};
+        const Vec3 cfRemote {recvBuf[k + 3], recvBuf[k + 4], recvBuf[k + 5]};
+        const Vec3 cfLocal = cfHView[nBoundaryFaces + i];
+        const Vec3 shift = cfLocal - cfRemote;
+        const Vec3 dOwn = cfLocal - ownHView[i];
+        // a period is many cell sizes, the mismatch of two copies of one face is round-off
+        if ((shift & shift) > 1e-12 * (dOwn & dOwn)) cn = cn + shift;
+        neiCentre[static_cast<sizeType>(i)] = cn;
+    }
     return Vector<Vec3>(exec, neiCentre);
 }
 
