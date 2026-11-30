@@ -463,6 +463,37 @@ ScalarVol magField(const VectorVol& a)
     return r;
 }
 
+// A Vec3 VolumeField sized like `proto` (calculated boundaries), seeded with its values.
+VectorVol seededLike(const VectorVol& proto)
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::Vec3>>(proto.mesh());
+    VectorVol result(proto.exec(), "tmp", proto.mesh(), bcs);
+    result.internalVector() = proto.internalVector();
+    result.boundaryData().value() = proto.boundaryData().value();
+    return result;
+}
+
+// Elementwise Vec3 field - Vec3 field, e.g. the velocity corrector U = HbyA - rAU*grad(p).
+VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
+{
+    requireCompatible(a, b, "field - field");
+    VectorVol r = seededLike(a);
+    r.internalVector() -= b.internalVector();
+    r.boundaryData().value() -= b.boundaryData().value();
+    return r;
+}
+
+// Scale a Vec3 field cell-by-cell by a scalar field, e.g. rAU*grad(p).
+VectorVol mulScalarVectorFields(const ScalarVol& s, const VectorVol& v)
+{
+    requireCompatible(s, v, "scalar field * Vec3 field");
+    VectorVol r = seededLike(v);
+    scaleByVector(r.internalVector(), s.internalVector(), "fieldMulVec3");
+    scaleByVector(r.boundaryData().value(), s.boundaryData().value(), "fieldMulVec3::b");
+    return r;
+}
+
 } // namespace
 
 void registerVolumeField(nb::module_& m)
@@ -643,6 +674,7 @@ void registerVolumeField(nb::module_& m)
         // requireCompatible, raising ValueError); the scalar overloads broadcast.
         .def("__mul__", &mulFieldField, nb::is_operator())
         .def("__mul__", &mulFieldScalar, nb::is_operator())
+        .def("__mul__", &mulScalarVectorFields, nb::is_operator())
         .def("__rmul__", &mulFieldScalar, nb::is_operator())
         .def("__truediv__", &divFieldField, nb::is_operator())
         .def("__truediv__", &divFieldScalar, nb::is_operator())
@@ -788,7 +820,8 @@ void registerVolumeField(nb::module_& m)
             },
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
-        );
+        )
+        .def("__sub__", &subVectorFields, nb::is_operator());
     bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
 
     m.def(
