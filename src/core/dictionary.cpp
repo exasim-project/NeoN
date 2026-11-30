@@ -11,6 +11,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <algorithm>
 #include <vector>
 
 #include "NeoN/core/dictionary.hpp"
@@ -86,21 +87,47 @@ void logOutRange(
 
 Dictionary::Dictionary(const std::unordered_map<std::string, std::any>& keyValuePairs)
     : data_(keyValuePairs)
-{}
+{
+    auto k = data_ | std::views::keys;
+    keyOrder_.assign(k.begin(), k.end());
+}
 
 Dictionary::Dictionary(const std::initializer_list<std::pair<std::string, std::any>>& initList)
 {
     for (const auto& pair : initList)
     {
-        data_.insert(pair);
+        if (data_.insert(pair).second)
+        {
+            keyOrder_.push_back(pair.first);
+        }
     }
 }
 
-void Dictionary::insert(const std::string& key, const std::any& value) { data_[key] = value; }
+void Dictionary::insert(const std::string& key, const std::any& value)
+{
+    if (!contains(key))
+    {
+        std::erase(keyOrder_, key); // a key removed through getMap()
+        keyOrder_.push_back(key);
+    }
+    data_[key] = value;
+}
 
-void Dictionary::insert(const std::string& key, std::any&& value) { data_[key] = std::move(value); }
+void Dictionary::insert(const std::string& key, std::any&& value)
+{
+    if (!contains(key))
+    {
+        std::erase(keyOrder_, key);
+        keyOrder_.push_back(key);
+    }
+    data_[key] = std::move(value);
+}
 
-void Dictionary::remove(const std::string& key) { data_.erase(key); }
+void Dictionary::remove(const std::string& key)
+{
+    data_.erase(key);
+    std::erase(keyOrder_, key);
+}
 
 bool Dictionary::contains(const std::string& key) const { return data_.contains(key); }
 
@@ -142,11 +169,29 @@ const Dictionary& Dictionary::subDict(const std::string& key) const
 
 bool Dictionary::isDict(const std::string& key) const { return isType<Dictionary>(key); }
 
-// get keys of the dictionary
+// get keys of the dictionary in insertion order; keys added through getMap() come last
 std::vector<std::string> Dictionary::keys() const
 {
-    auto k = data_ | std::views::keys;
-    return {k.begin(), k.end()};
+    std::vector<std::string> ret;
+    ret.reserve(data_.size());
+    for (const auto& key : keyOrder_)
+    {
+        if (data_.contains(key))
+        {
+            ret.push_back(key);
+        }
+    }
+    if (ret.size() != data_.size())
+    {
+        for (const auto& key : data_ | std::views::keys)
+        {
+            if (std::ranges::find(ret, key) == ret.end())
+            {
+                ret.push_back(key);
+            }
+        }
+    }
+    return ret;
 }
 
 std::unordered_map<std::string, std::any>& Dictionary::getMap() { return data_; }

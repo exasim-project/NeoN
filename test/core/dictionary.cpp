@@ -80,4 +80,40 @@ TEST_CASE("Dictionary operations", "[dictionary]")
         REQUIRE(dictInit.get<int>("key1") == 42);
         REQUIRE(dictInit.get<std::string>("key2") == "Hello");
     }
+
+    SECTION("keys in insertion order")
+    {
+        dict.insert("zeta", 1);
+        dict.insert("alpha", 2);
+        dict.insert("mu", 3);
+        dict.insert("zeta", 4); // overwriting keeps the position
+        REQUIRE(dict.keys() == std::vector<std::string> {"zeta", "alpha", "mu"});
+
+        dict.remove("alpha");
+        dict.insert("alpha", 5);
+        REQUIRE(dict.keys() == std::vector<std::string> {"zeta", "mu", "alpha"});
+
+        NeoN::Dictionary copy(dict);
+        REQUIRE(copy.keys() == dict.keys());
+    }
+
+    SECTION("keys added through getMap")
+    {
+        dict.insert("b", 1);
+        dict.getMap()["a"] = 2;
+        REQUIRE(dict.keys() == std::vector<std::string> {"b", "a"});
+
+        // a key erased through getMap() and inserted again is listed once
+        dict.getMap().erase("b");
+        dict.insert("b", 3);
+        REQUIRE(dict.keys() == std::vector<std::string> {"b", "a"});
+    }
+
+    SECTION("isType")
+    {
+        dict.insert("key", 42);
+        REQUIRE(dict.isType<int>("key"));
+        REQUIRE(!dict.isType<double>("key"));
+        REQUIRE(!dict.isType<int>("missing"));
+    }
 }

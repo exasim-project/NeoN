@@ -234,3 +234,169 @@ def test_dictionary_vec3():
     d.insert_vec3("U", neon.Vec3(1.0, 2.0, 3.0))
     assert d.contains("U")
     assert d.get_vec3("U") == neon.Vec3(1.0, 2.0, 3.0)
+
+
+# Type queries and typed-get errors
+def _typed_dictionary():
+    d = neon.Dictionary()
+    d.insert_int("n", 2)
+    d.insert_double("tol", 1e-6)
+    d.insert_string("solver", "PCG")
+    d.insert_bool("flag", True)
+    d.insert_vec3("U", neon.Vec3(1.0, 2.0, 3.0))
+    d.insert_token_list("scheme", neon.TokenList(["Gauss", "linear"]))
+    d.insert_dict("sub", neon.Dictionary())
+    return d
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        ("n", "int"),
+        ("tol", "double"),
+        ("solver", "string"),
+        ("flag", "bool"),
+        ("U", "Vec3"),
+        ("scheme", "TokenList"),
+        ("sub", "Dictionary"),
+    ],
+)
+def test_dictionary_type_name(key, expected):
+    assert _typed_dictionary().type_name(key) == expected
+
+
+def test_dictionary_type_name_missing_key_raises_key_error():
+    with pytest.raises(KeyError):
+        neon.Dictionary().type_name("missing")
+
+
+def test_dictionary_is_dict():
+    d = _typed_dictionary()
+    assert d.isDict("sub")
+    assert not d.isDict("n")
+    assert not d.isDict("missing")
+
+
+@pytest.mark.parametrize(
+    "getter",
+    ["get_int", "get_double", "get_bool", "get_vec3", "get_token_list"],
+)
+def test_dictionary_wrong_typed_get_raises_type_error_silently(getter, capfd):
+    d = _typed_dictionary()
+    with pytest.raises(TypeError, match="is a string"):
+        getattr(d, getter)("solver")
+    assert capfd.readouterr().err == ""
+
+
+def test_dictionary_get_missing_key_raises_key_error_silently(capfd):
+    with pytest.raises(KeyError):
+        neon.Dictionary().get_int("missing")
+    assert capfd.readouterr().err == ""
+
+
+def test_dictionary_keys_in_insertion_order():
+    d = neon.Dictionary()
+    for key in ["zeta", "alpha", "mu", "beta"]:
+        d.insert_int(key, 1)
+    assert d.keys() == ["zeta", "alpha", "mu", "beta"]
+
+
+def test_token_list_type_name():
+    tokens = neon.TokenList()
+    tokens.insert_int(1)
+    tokens.insert_double(2.0)
+    tokens.insert_string("linear")
+    tokens.insert_bool(False)
+    assert [tokens.type_name(i) for i in range(tokens.size())] == [
+        "int",
+        "double",
+        "string",
+        "bool",
+    ]
+
+
+def test_token_list_type_name_out_of_range_raises_index_error():
+    with pytest.raises(IndexError):
+        neon.TokenList().type_name(0)
+
+
+def test_token_list_wrong_typed_get_raises_type_error_silently(capfd):
+    tokens = neon.TokenList(["linear"])
+    with pytest.raises(TypeError, match="is a string"):
+        tokens.get_int(0)
+    with pytest.raises(IndexError):
+        tokens.get_string(1)
+    assert capfd.readouterr().err == ""
+
+
+# d.get[T]
+@pytest.mark.parametrize(
+    ("key", "typ", "expected"),
+    [
+        ("n", int, 2),
+        ("n", float, 2.0),
+        ("tol", float, 1e-6),
+        ("solver", str, "PCG"),
+        ("flag", bool, True),
+    ],
+)
+def test_dictionary_get_typed(key, typ, expected):
+    value = _typed_dictionary().get[typ](key)
+    assert value == expected
+    assert type(value) is typ
+
+
+def test_dictionary_get_typed_neon_types():
+    d = _typed_dictionary()
+    assert d.get[neon.Vec3]("U") == neon.Vec3(1.0, 2.0, 3.0)
+    assert d.get[neon.TokenList]("scheme").size() == 2
+    assert d.get[list[str]]("scheme") == ["Gauss", "linear"]
+    assert isinstance(d.get[neon.Dictionary]("sub"), neon.Dictionary)
+
+
+def test_dictionary_get_typed_sub_dict_stays_live():
+    d = _typed_dictionary()
+    d.get[neon.Dictionary]("sub").insert_int("m", 3)
+    assert d.subDict("sub").get_int("m") == 3
+
+
+def test_dictionary_get_bool_parses_switch_words():
+    d = neon.Dictionary()
+    d.insert_string("on", "yes")
+    d.insert_string("off", "no")
+    assert d.get[bool]("on") is True
+    assert d.get[bool]("off") is False
+
+
+def test_dictionary_get_default_replaces_missing_key():
+    d = _typed_dictionary()
+    assert d.get[int]("missing", 1) == 1
+    assert d.get[int]("n", 1) == 2
+    assert d.get[str]("missing", None) is None
+
+
+@pytest.mark.parametrize(
+    ("key", "typ"),
+    [
+        ("solver", int),
+        ("solver", bool),
+        ("tol", int),
+        ("sub", float),
+        ("n", neon.Dictionary),
+        ("solver", list[str]),
+    ],
+)
+def test_dictionary_get_wrong_type_raises_type_error_silently(key, typ, capfd):
+    with pytest.raises(TypeError):
+        _typed_dictionary().get[typ](key)
+    assert capfd.readouterr().err == ""
+
+
+def test_dictionary_get_missing_key_raises_key_error():
+    with pytest.raises(KeyError):
+        _typed_dictionary().get[int]("missing")
+
+
+def test_dictionary_get_unsupported_type_raises_type_error():
+    with pytest.raises(TypeError, match="does not support"):
+        _typed_dictionary().get[complex]("n")

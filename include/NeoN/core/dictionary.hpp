@@ -198,7 +198,8 @@ public:
 
     /**
      * @brief Retrieves the keys of the dictionary.
-     * @return A vector containing the keys of the dictionary.
+     * @return A vector containing the keys of the dictionary, in insertion order. Keys added
+     * through getMap() follow in the map's order.
      */
     std::vector<std::string> keys() const;
 
@@ -223,6 +224,9 @@ public:
 private:
 
     std::unordered_map<std::string, std::any> data_;
+
+    /** @brief The keys in insertion order, for keys(). */
+    std::vector<std::string> keyOrder_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Dictionary& in);
