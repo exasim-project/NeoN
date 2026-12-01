@@ -18,9 +18,6 @@
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/dsl/spatialOperator.hpp"
 #include "NeoN/dsl/temporalOperator.hpp"
-#ifdef NF_WITH_MPI_SUPPORT
-#include "NeoN/core/mpi/environment.hpp"
-#endif
 
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
@@ -57,10 +54,8 @@ struct PostAssemblyBase
  *   A[refCell, refCell] += A[refCell, refCell]   (doubles the diagonal)
  *   rhs[refCell]        += A[refCell, refCell] * refValue
  *
- * For distributed systems only the rank that owns the reference cell (assumed to be
- * rank 0 for local cell index 0) applies the modification; all other ranks skip it.
- * For non-distributed systems every rank applies it independently (each holds a full copy).
- * @TODO allow to set a refPoint instead of a refCell, make the refCell a global cellID
+ * refCell is a local cell index. In a distributed system only the rank that owns the reference
+ * cell passes it, all other ranks pass a negative index and skip the modification.
  */
 template<typename ValueType, typename IndexType = localIdx>
 class SetReference : public PostAssemblyBase<ValueType, IndexType>
@@ -72,15 +67,7 @@ public:
     void operator()(la::LinearSystem<ValueType, ValueType, la::CSRMatrix<ValueType, IndexType>>& ls
     ) const override
     {
-#ifdef NF_WITH_MPI_SUPPORT
-        // For distributed systems, only the rank owning refCell applies the constraint.
-        // For non-distributed systems (each rank holds a full copy), every rank applies it.
-        if (!ls.commPattern().sendCounts.empty())
-        {
-            mpi::Environment mpiEnv;
-            if (mpiEnv.isInitialized() && mpiEnv.rank() != 0) return;
-        }
-#endif
+        if (refCell_ < 0) return; // reference cell is on another rank
         auto lsView = ls.view();
         const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
         auto refVal = refValue_;
@@ -107,15 +94,7 @@ public:
                            la::CSRMatrix<scalar, IndexType>,
                            la::COOMatrix<scalar, IndexType>>& ls) const override
     {
-#ifdef NF_WITH_MPI_SUPPORT
-        // For distributed systems, only the rank owning refCell applies the constraint.
-        // For non-distributed systems (each rank holds a full copy), every rank applies it.
-        if (!ls.commPattern().sendCounts.empty())
-        {
-            mpi::Environment mpiEnv;
-            if (mpiEnv.isInitialized() && mpiEnv.rank() != 0) return;
-        }
-#endif
+        if (refCell_ < 0) return; // reference cell is on another rank
         auto lsView = ls.view();
         const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
         auto refVal = refValue_;
