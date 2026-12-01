@@ -66,7 +66,7 @@ struct VtkHdfField
  *
  * restartTime continues an existing file: its steps after that time are dropped. compression
  * is the deflate level after shuffle (0: none, up to 9). precisionBits stores the fields as
- * IEEE half (16), single (32) or double (64) precision; the mesh stays double. comm (MPI) lets
+ * IEEE single (32) or double (64) precision; the mesh stays double. comm (MPI) lets
  * every rank write its piece as one part of the one file; without it the writer is serial.
  */
 struct VtkHdfOptions

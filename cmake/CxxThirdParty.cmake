@@ -232,7 +232,7 @@ if(${NeoN_WITH_ADIOS2})
 endif()
 
 if(NeoN_WITH_HDF5)
-  # The VTKHDF writer: HDF5 >= 1.14.4 for its half-precision type, parallel with MPI. Without such
+  # The VTKHDF writer: HDF5 >= 1.14.4 (the bundled one is 1.14.6), parallel with MPI. Without such
   # an HDF5 a static one is built and linked into libNeoN, with zlib for deflate compression.
   find_package(HDF5 1.14.4 QUIET COMPONENTS C)
   if(HDF5_FOUND AND (HDF5_IS_PARALLEL OR NOT NeoN_WITH_MPI))

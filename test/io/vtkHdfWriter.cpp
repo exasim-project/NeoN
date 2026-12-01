@@ -288,20 +288,6 @@ TEST_CASE("VtkHdfWriter", "[io]")
         REQUIRE(f.reals("VTKHDF/PointData/T") == std::vector<double>(9, double(float(300.1))));
     }
 
-    SECTION("stores the fields as float16")
-    {
-        const auto path = freshFile("f16.vtkhdf");
-        VtkHdfWriter out(path, hexAndTet(), {.precisionBits = 16});
-        const std::vector<double> T(9, 300.1);
-
-        out.write(0.1, {{"T", T, {}}}, {});
-
-        File f(path);
-        REQUIRE(f.typeSize("VTKHDF/PointData/T") == 2);
-        // 300.1 in half precision: 300 + 2^-2 * round(0.1 * 4) = 300.0
-        REQUIRE(f.reals("VTKHDF/PointData/T") == std::vector<double>(9, 300.0));
-    }
-
     SECTION("a continued file keeps its fields' type")
     {
         const auto path = freshFile("keepType.vtkhdf");
@@ -355,12 +341,12 @@ TEST_CASE("VtkHdfWriter", "[io]")
         REQUIRE_THROWS_AS(out.write(0.1, {{"T", T, {}}}, {}), std::invalid_argument);
     }
 
-    SECTION("rejects an unknown precision and a compression level above 9")
+    SECTION("rejects a precision but 32 or 64 bits and a compression level above 9")
     {
         const auto path = freshFile("options.vtkhdf");
 
         REQUIRE_THROWS_AS(
-            VtkHdfWriter(path, hexAndTet(), {.precisionBits = 8}), std::invalid_argument
+            VtkHdfWriter(path, hexAndTet(), {.precisionBits = 16}), std::invalid_argument
         );
         REQUIRE_THROWS_AS(
             VtkHdfWriter(path, hexAndTet(), {.compression = 10}), std::invalid_argument

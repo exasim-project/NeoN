@@ -1,6 +1,6 @@
 # Version 0.4.0 (unreleased)
 ## Features
-- Add `NeoN::io::VtkHdfWriter` and its Python face `neon.vtkhdf`: transient VTKHDF output of a static mesh (ParaView), written by every MPI rank into one file with parallel HDF5, with restarts, shuffle+deflate compression, f16/f32/f64 fields, polyhedra (VTKHDF 2.8) and a file per process group; `NeoN_WITH_HDF5` (ON) finds a parallel HDF5 >= 1.14.4 or builds a static one
+- Add `NeoN::io::VtkHdfWriter` and its Python face `neon.vtkhdf`: transient VTKHDF output of a static mesh (ParaView), written by every MPI rank into one file with parallel HDF5, with restarts, shuffle+deflate compression, f32/f64 fields, polyhedra (VTKHDF 2.8) and a file per process group; `NeoN_WITH_HDF5` (ON) finds a parallel HDF5 >= 1.14.4 or builds a static one
 ### Misc
 - Keep the explicit instantiations of the boundary conditions, interpolation and face-normal gradient schemes and heavy includes out of public headers, which cuts NeoN's compile time by 25 % in a CUDA build [#746](https://github.com/exasim-project/NeoN/pull/746)
 - Run the build-and-test jobs of stacked pull requests one stack member at a time, through per-stack job concurrency groups that queue, instead of a full set of runners per pull request

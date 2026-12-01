@@ -23,9 +23,9 @@ from typing import Any, Literal, NamedTuple, Optional, Protocol, TypeVar, Union
 
 import numpy as np
 
-#: How :class:`VtkHdfWriter` stores the fields: IEEE half, single or double precision.
-Precision = Literal["f16", "f32", "f64"]
-_PRECISION_BITS = {"f16": 16, "f32": 32, "f64": 64}
+#: How :class:`VtkHdfWriter` stores the fields: IEEE single or double precision.
+Precision = Literal["f32", "f64"]
+_PRECISION_BITS = {"f32": 32, "f64": 64}
 
 
 class _FieldLayout(NamedTuple):
@@ -315,9 +315,7 @@ class VtkHdfWriter:
 
     The mesh and the fields are compressed (shuffle, then deflate at ``compression``,
     1 to 9; 0 stores them as they are): lossless, a third of the size on a CFD mesh.
-    ``precision`` stores the fields as ``"f64"``, ``"f32"`` or ``"f16"`` (IEEE half:
-    3 significant digits, at most 65504; VTK reads it as float32); the mesh stays
-    float64.
+    ``precision`` stores the fields as ``"f64"`` or ``"f32"``; the mesh stays float64.
 
     With ``restart_time`` an existing file is continued: its steps after that time
     are dropped and :meth:`write` appends after the rest, for a run restarted from a

@@ -21,9 +21,8 @@ A restart reopens the file and drops the steps after the restart time; the steps
 it keep their values, and the next one appends after them.
 
 Compression (deflate after shuffle, on by default at level 1) is lossless, so the values
-read back exactly. ``precision`` stores the fields as float16, float32 or float64; what
-VTK reads back is the value rounded to that type (``np.float16(x)``), exactly, and VTK
-hands half precision over as float32. The mesh stays float64.
+read back exactly. ``precision`` stores the fields as float32 or float64; what VTK reads
+back is the value rounded to that type (``np.float32(x)``), exactly. The mesh stays float64.
 """
 
 from __future__ import annotations
@@ -378,7 +377,7 @@ def test_vtkhdf_writer_is_compressed_by_default(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("precision", "dtype"),
-    [("f16", np.float16), ("f32", np.float32), ("f64", np.float64)],
+    [("f32", np.float32), ("f64", np.float64)],
 )
 def test_vtkhdf_writer_stores_fields_at_their_precision(
     tmp_path: Path, precision: str, dtype: type
@@ -400,9 +399,10 @@ def test_vtkhdf_writer_stores_fields_at_their_precision(
     )
 
 
-def test_vtkhdf_writer_rejects_an_unknown_precision(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="precision"):
-        VtkHdfWriter(tmp_path / "a.vtkhdf", HEX_AND_TET, precision="f8")  # type: ignore[arg-type]
+@pytest.mark.parametrize("precision", ["f8", "f16"])
+def test_vtkhdf_writer_rejects_a_precision_but_f32_and_f64(tmp_path: Path, precision: str) -> None:
+    with pytest.raises(ValueError, match=r"precision must be one of \['f32', 'f64'\]"):
+        VtkHdfWriter(tmp_path / "a.vtkhdf", HEX_AND_TET, precision=precision)  # type: ignore[arg-type]
 
 
 def test_vtkhdf_writer_rejects_a_compression_level_above_9(tmp_path: Path) -> None:
@@ -413,7 +413,7 @@ def test_vtkhdf_writer_rejects_a_compression_level_above_9(tmp_path: Path) -> No
 def test_vtkhdf_writer_restart_keeps_the_file_s_precision(tmp_path: Path) -> None:
     path = tmp_path / "cubes.vtkhdf"
     _write_cubes(path)
-    out = VtkHdfWriter(path, HEX_AND_POLYHEDRON, restart_time=0.2, precision="f16", compression=0)
+    out = VtkHdfWriter(path, HEX_AND_POLYHEDRON, restart_time=0.2, precision="f32", compression=0)
 
     out.write(0.25, cell_data={"T": np.array([70.1, 71.1])})
 
