@@ -144,6 +144,20 @@ def test_full_slice_assignment_fills_a_value(executor, cls, scalar_cls):
     _assert_values(f, 5.0, 5.0)
 
 
+@pytest.mark.parametrize("cls", [neon.VectorVolumeField, neon.VectorSurfaceField], ids=["volume", "surface"])
+def test_full_slice_assignment_of_a_float_fills_every_vec3_component(executor, cls):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    f[:] = 0.0
+    _assert_values(f, 0.0, 0.0)
+
+    f[:] = 2.5
+    values = np.asarray(f.internal_vector().copy_to_host())
+    np.testing.assert_allclose(values, np.full(values.shape, 2.5))
+
+
 @pytest.mark.parametrize("key", [slice(0, 2), slice(1, None), slice(None, None, 2), 0])
 @pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
 def test_partial_assignment_raises_index_error(executor, cls, scalar_cls, key):

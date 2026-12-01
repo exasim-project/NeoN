@@ -500,3 +500,16 @@ def test_exp_interpolate_without_a_scheme_raises_value_error(executor):
 
     with pytest.raises(ValueError, match="interpolate\\(rAU\\)"):
         exp.interpolate(field, _interpolation_schemes({"interpolate(other)": ["linear"]}))
+
+
+@pytest.mark.parametrize("scheme", ["upwind", "linearUpwind", "linearUpwindV", "limitedLinear"])
+def test_exp_interpolate_with_a_flux_scheme_raises_value_error(executor, scheme):
+    """These schemes need a face flux; without one NeoN would exit the process."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    field = neon.ScalarVolumeField(exec, "rAU", mesh)
+
+    with pytest.raises(ValueError, match="face flux"):
+        exp.interpolate(field, neon.TokenList([scheme]))
+    with pytest.raises(ValueError, match="face flux"):
+        exp.interpolate(field, _interpolation_schemes({"default": [scheme]}))
