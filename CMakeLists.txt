@@ -81,6 +81,7 @@ option(NeoN_INSTALL_CMAKE_PACKAGE "Install CMake package config files and export
 option(NeoN_WITH_KOKKOS "Enable using Kokkos as platform portability layer." ON)
 option(NeoN_WITH_UMPIRE "Enable using Umpire as memory manager [Experimental]." ON)
 option(NeoN_WITH_ADIOS2 "Build NeoN with ADIOS2 support" OFF)
+option(NeoN_WITH_HDF5 "Build the VTKHDF writer (NeoN/io/vtkHdfWriter.hpp) with HDF5" ON)
 option(NeoN_WITH_SUNDIALS "Build NeoN with Sundials support." OFF)
 option(NeoN_WITH_GINKGO "Enable using Ginkgo as linear algebra backend." ON)
 option(NeoN_WITH_PETSC "Enable using Petsc as linear algebra backend." OFF)

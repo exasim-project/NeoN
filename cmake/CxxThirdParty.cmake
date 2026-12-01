@@ -231,6 +231,49 @@ if(${NeoN_WITH_ADIOS2})
   endif()
 endif()
 
+if(NeoN_WITH_HDF5)
+  # The VTKHDF writer: HDF5 >= 1.14.4 for its half-precision type, parallel with MPI. Without such
+  # an HDF5 a static one is built and linked into libNeoN, with zlib for deflate compression.
+  find_package(HDF5 1.14.4 QUIET COMPONENTS C)
+  if(HDF5_FOUND AND (HDF5_IS_PARALLEL OR NOT NeoN_WITH_MPI))
+    message(STATUS "Using HDF5 ${HDF5_VERSION}")
+    set(NeoN_HDF5_TARGET HDF5::HDF5)
+    set(NeoN_HDF5_BUNDLED OFF)
+  else()
+    message(STATUS "No HDF5 >= 1.14.4 (parallel with MPI) found — building a static HDF5")
+    find_package(ZLIB REQUIRED)
+    # EXCLUDE_FROM_ALL also drops HDF5's install rules: it is linked into libNeoN.
+    cpmaddpackage(
+      NAME
+      HDF5
+      GITHUB_REPOSITORY
+      HDFGroup/hdf5
+      GIT_TAG
+      ${NeoN_HDF5_TAG}
+      GIT_SHALLOW
+      TRUE
+      EXCLUDE_FROM_ALL
+      YES
+      SYSTEM
+      YES
+      OPTIONS
+      "HDF5_ENABLE_PARALLEL ${NeoN_WITH_MPI}"
+      "BUILD_SHARED_LIBS OFF"
+      "BUILD_STATIC_LIBS ON"
+      "CMAKE_POSITION_INDEPENDENT_CODE ON"
+      "BUILD_TESTING OFF"
+      "HDF5_BUILD_TOOLS OFF"
+      "HDF5_BUILD_EXAMPLES OFF"
+      "HDF5_BUILD_HL_LIB OFF"
+      "HDF5_BUILD_CPP_LIB OFF"
+      "HDF5_BUILD_FORTRAN OFF"
+      "HDF5_ENABLE_Z_LIB_SUPPORT ON"
+      "HDF5_ENABLE_SZIP_SUPPORT OFF")
+    set(NeoN_HDF5_TARGET hdf5-static)
+    set(NeoN_HDF5_BUNDLED ON)
+  endif()
+endif()
+
 if(${NeoN_WITH_SUNDIALS})
 
   set(SUNDIALS_OPTIONS
