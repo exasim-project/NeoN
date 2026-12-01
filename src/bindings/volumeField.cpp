@@ -674,7 +674,7 @@ void registerVolumeField(nb::module_& m)
         // requireCompatible, raising ValueError); the scalar overloads broadcast.
         .def("__mul__", &mulFieldField, nb::is_operator())
         .def("__mul__", &mulFieldScalar, nb::is_operator())
-        .def("__mul__", &mulScalarVectorFields, nb::is_operator())
+        .def("__mul__", &mulScalarVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
         .def("__rmul__", &mulFieldScalar, nb::is_operator())
         .def("__truediv__", &divFieldField, nb::is_operator())
         .def("__truediv__", &divFieldScalar, nb::is_operator())
@@ -712,12 +712,42 @@ void registerVolumeField(nb::module_& m)
     // Elementwise tanh / sqrt — kOmegaSST blending functions and sqrt(k) arguments.
     m.def("tanh", &tanhField, "field"_a, "Elementwise tanh of a scalar field");
     m.def("sqrt", &sqrtField, "field"_a, "Elementwise sqrt of a scalar field");
-    m.def("sqr", &sqrField, "field"_a, "Elementwise square of a scalar field");
+    m.def(
+        "sqr", &sqrField, nb::keep_alive<0, 1>(), "field"_a, "Elementwise square of a scalar field"
+    );
     // `max` / `min` mirror the C++ names; `field_max` / `field_min` stay for existing callers.
-    m.def("max", &maxFieldScalar, "field"_a, "low"_a, "Elementwise max(field, low)");
-    m.def("max", &maxFieldField, "a"_a, "b"_a, "Elementwise max(a, b) of two scalar fields");
-    m.def("min", &minFieldScalar, "field"_a, "high"_a, "Elementwise min(field, high)");
-    m.def("min", &minFieldField, "a"_a, "b"_a, "Elementwise min(a, b) of two scalar fields");
+    m.def(
+        "max",
+        &maxFieldScalar,
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "low"_a,
+        "Elementwise max(field, low)"
+    );
+    m.def(
+        "max",
+        &maxFieldField,
+        nb::keep_alive<0, 1>(),
+        "a"_a,
+        "b"_a,
+        "Elementwise max(a, b) of two scalar fields"
+    );
+    m.def(
+        "min",
+        &minFieldScalar,
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "high"_a,
+        "Elementwise min(field, high)"
+    );
+    m.def(
+        "min",
+        &minFieldField,
+        nb::keep_alive<0, 1>(),
+        "a"_a,
+        "b"_a,
+        "Elementwise min(a, b) of two scalar fields"
+    );
 
     nb::class_<fvcc::VolumeField<NeoN::Vec3>>(
         m, "VectorVolumeField", "Volume field for Vec3 values"
@@ -821,7 +851,7 @@ void registerVolumeField(nb::module_& m)
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
         )
-        .def("__sub__", &subVectorFields, nb::is_operator());
+        .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>());
     bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
 
     m.def(
@@ -892,6 +922,7 @@ void registerVolumeField(nb::module_& m)
     m.def(
         "mag",
         &magField,
+        nb::keep_alive<0, 1>(),
         "field"_a,
         "Elementwise magnitude of a Vec3 VolumeField, returning a scalar VolumeField"
     );

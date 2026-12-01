@@ -345,3 +345,17 @@ def test_boundary_field_set_drives_the_laplacian_like_set_patch_fixed_values(exe
 
     for expected, actual in zip(assemble(by_setter), assemble(by_boundary_field)):
         np.testing.assert_allclose(actual, expected)
+
+
+@pytest.mark.skipif(
+    not (neon.__has_serial__ and neon.__has_cpu__), reason="needs two executors"
+)
+@pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_patch_assignment_across_executors_raises_value_error(cls):
+    serial, cpu = neon.SerialExecutor(), neon.CPUExecutor()
+    f = _field(cls, serial, _mesh(serial), 1.0, 2.0)
+    other = _field(cls, cpu, _mesh(cpu), 3.0, 4.0)
+
+    with pytest.raises(ValueError, match="executor"):
+        f.boundary_field["left"] = other.boundary_field["right"]
+    np.testing.assert_allclose(_boundary(f), _expected(cls, [1.0, 2.0]))

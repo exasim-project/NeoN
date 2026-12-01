@@ -165,6 +165,10 @@ void requireSize(const PatchField<ValueType>& p, const Vector<ValueType>& values
 template<typename ValueType>
 void store(PatchField<ValueType>& p, Vector<ValueType> values)
 {
+    if (values.exec() != patchExec(p))
+    {
+        throw std::invalid_argument("patch assignment: values must live on the patch's executor");
+    }
     requireSize(p, values);
     if (p.owned)
     {
