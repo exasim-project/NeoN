@@ -60,11 +60,10 @@ scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scala
 
 /* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.
  *
- * BoundaryMesh::delta() only stores Cf - C_local, which is half of the centre-to-centre vector the
- * TVD ratio needs; using it directly halves gradcf and can select a different limiter for no reason
- * other than the face crossing a rank boundary. The missing half is the neighbouring rank's own
- * delta: with delta_x = Cf - C_x, C_nei - C_own = delta_own - delta_nei. This is pure geometry, so
- * the halo exchange runs once per mesh and every later weight evaluation reads the cached vector.
+ * The TVD ratio needs the full centre-to-centre vector, but each rank only knows its own half,
+ * delta_x = Cf - C_x, taken from the face and cell centres. With the neighbouring rank's half,
+ * C_nei - C_own = delta_own - delta_nei. This is pure geometry, so the halo exchange runs once per
+ * mesh and every later weight evaluation reads the cached vector.
  */
 std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const UnstructuredMesh& mesh)
 {
@@ -85,7 +84,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         exec, "limitedLinearProcDelta", mesh, createCalculatedBCs<SurfaceBoundary<Vec3>>(mesh)
     );
     auto remoteV = remoteDelta.boundaryData().value().view();
-    const auto bDelta = bMesh.delta().view();
+    const auto [bFaceCenters, bOwnerCenters] = views(bMesh.faceCenters(), bMesh.ownerCellCenters());
 
     auto delta = std::make_shared<Vector<Vec3>>(exec, nProcBoundaryFaces, zero<Vec3>());
     auto deltaV = delta->view();
@@ -95,7 +94,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            remoteV[bcfacei] = bDelta[bcfacei];
+            remoteV[bcfacei] = bFaceCenters[bcfacei] - bOwnerCenters[bcfacei];
         },
         "limitedLinearProcDeltaFill"
     );
@@ -118,7 +117,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            deltaV[procFacei] = bDelta[bcfacei] - remoteV[bcfacei];
+            deltaV[procFacei] = (bFaceCenters[bcfacei] - bOwnerCenters[bcfacei]) - remoteV[bcfacei];
         },
         "limitedLinearProcDeltaCombine"
     );

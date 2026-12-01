@@ -53,12 +53,16 @@ namespace NeoN::finiteVolume::cellCentred
 ** @param v - cell volumes
 ** @param res - view holding the result
 ** @param operatorScaling - any additional coefficients
+** @param nProcBoundaryFaces - number of processor faces, stored after the boundary faces
+** @param bNormalSign - > 0 if the flux of a processor face points out of the local owner
 */
 template<typename ValueType>
 void computeDiv(
     const Executor& exec,
     localIdx nInternalFaces,
     localIdx nBoundaryFaces,
+    localIdx nProcBoundaryFaces,
+    View<const scalar> bNormalSign,
     View<const localIdx> neighbors,
     View<const localIdx> owners,
     View<const localIdx> faceOwners,
@@ -106,6 +110,23 @@ void computeDiv(
         "sumFluxesBoundary"
     );
 
+    // processor faces: only the local owner side, with the flux pointing out of it
+    if (nProcBoundaryFaces > 0)
+    {
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                auto bfi = nBoundaryFaces + procFacei;
+                auto own = faceOwners[bfi];
+                scalar outwardFlux =
+                    bNormalSign[bfi] > scalar(0) ? bFaceFlux[bfi] : -bFaceFlux[bfi];
+                Kokkos::atomic_add(&res[own], outwardFlux * bPhiF[bfi]);
+            },
+            "sumFluxesProc"
+        );
+    }
+
     parallelFor(
         exec,
         {0, nCells},
@@ -132,15 +153,24 @@ void computeDivExp(
     // fill(phif.internalVector(), NeoN::zero<ValueType>::value);
     surfInterp.interpolate(faceFlux, phi, phif);
 
-    // TODO: currently we just copy the boundary values over
-    phif.boundaryData().value() = phi.boundaryData().value();
-
     auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
+    // TODO: currently we just copy the boundary values over (physical boundaries only)
+    {
+        const auto [phifB, phiB] = views(phif.boundaryData().value(), phi.boundaryData().value());
+        parallelFor(
+            exec,
+            {0, nBoundaryFaces},
+            NEON_LAMBDA(const localIdx bfi) { phifB[bfi] = phiB[bfi]; },
+            "copyBoundaryFaceValues"
+        );
+    }
     computeDiv<ValueType>(
         exec,
         nInternalFaces,
         nBoundaryFaces,
+        mesh.nProcBoundaryFaces(),
+        mesh.boundaryMesh().weights().view(),
         mesh.faceNeighbors().view(),
         mesh.faceOwners().view(),
         mesh.boundaryMesh().faceOwners().view(),
@@ -518,9 +548,10 @@ void addDivCorrectionToRhs(
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwnV[bcfacei];
-                // outward flux from the local owner is normalSign * F; the +F corr owner share of
-                // the global internal face is reproduced as -operatorScaling * (normalSign F) corr.
-                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                // outward flux from the local owner is sign(normalSign) * F; the +F corr owner
+                // share of the global internal face is -operatorScaling * outwardFlux * corr.
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const FieldValueType contrib = outwardFlux * bCorrV[bcfacei];
                 Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
             },
