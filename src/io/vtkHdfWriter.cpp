@@ -15,7 +15,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <numeric>
@@ -224,20 +223,18 @@ struct DataType
 
 DataType realType() { return {H5T_IEEE_F64LE, H5T_NATIVE_DOUBLE}; }
 
-// The fields' type in the file, `bits` 16, 32 or 64; the values are converted to it before
-// the write (see `Narrowed`), so memory and file type are the same.
+// The fields' type in the file, `bits` 32 or 64; the values are converted to it before the
+// write (see `Narrowed`), so memory and file type are the same.
 DataType fieldType(int bits)
 {
     switch (bits)
     {
-    case 16:
-        return {H5T_IEEE_F16LE, H5T_IEEE_F16LE};
     case 32:
-        return {H5T_IEEE_F32LE, H5T_IEEE_F32LE};
+        return {H5T_IEEE_F32LE, H5T_NATIVE_FLOAT};
     case 64:
         return realType();
     default:
-        throw std::invalid_argument("VTKHDF: precision must be 16, 32 or 64 bits");
+        throw std::invalid_argument("VTKHDF: precision must be 32 or 64 bits");
     }
 }
 
@@ -270,24 +267,13 @@ public:
     Narrowed(std::span<const double> values, int bits)
         : type_(fieldType(bits)), data_(values.data())
     {
-        if (bits < 64)
+        if (bits == 32)
         {
-            // H5Tconvert, not a C++ cast: half precision has no portable C++ type (nvcc rejects
-            // _Float16). It converts in place, the doubles' buffer holds the narrower values.
-            bytes_.resize(values.size_bytes());
-            std::memcpy(bytes_.data(), values.data(), values.size_bytes());
-            checked(
-                H5Tconvert(
-                    H5T_NATIVE_DOUBLE,
-                    type_.memory,
-                    values.size(),
-                    bytes_.data(),
-                    nullptr,
-                    H5P_DEFAULT
-                ),
-                "convert the field to " + std::to_string(bits) + " bits"
+            narrow_.resize(values.size());
+            std::transform(
+                values.begin(), values.end(), narrow_.begin(), [](double v) { return float(v); }
             );
-            data_ = bytes_.data();
+            data_ = narrow_.data();
         }
     }
 
@@ -299,7 +285,7 @@ private:
 
     DataType type_;
     const void* data_;
-    std::vector<std::byte> bytes_;
+    std::vector<float> narrow_;
 };
 
 DataType integerType() { return {H5T_STD_I64LE, H5T_NATIVE_INT64}; }
