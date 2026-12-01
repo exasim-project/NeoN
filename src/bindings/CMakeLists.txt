@@ -48,6 +48,9 @@ set(NeoN_PYTHON_BINDING_SRCS
     database/document.cpp
     database/collection.cpp
     database/database.cpp)
+if(NeoN_WITH_HDF5)
+  list(APPEND NeoN_PYTHON_BINDING_SRCS vtkHdfWriter.cpp)
+endif()
 
 if(NeoN_ENABLE_CUDA AND Kokkos_ENABLE_COMPILE_AS_CMAKE_LANGUAGE)
   # CUDA-enabled Kokkos headers require translation units that include them to use CUDA mode. Only
@@ -108,7 +111,7 @@ __version__ = \"${NeoN_PACKAGE_VERSION}\"
 try:
     from ._neon import *
     # Explicitly import module attributes that aren't exported by *
-    from ._neon import __has_serial__, __has_cpu__, __has_gpu__, __has_ginkgo__
+    from ._neon import __has_serial__, __has_cpu__, __has_gpu__, __has_ginkgo__, __has_hdf5__
 except ImportError as e:
     raise ImportError(
         \"Failed to import NeoN C++ extension module. \"
@@ -117,25 +120,30 @@ except ImportError as e:
     ) from e
 
 __all__ = [
-    \"__version__\", \"__has_serial__\", \"__has_cpu__\", \"__has_gpu__\", \"__has_ginkgo__\"
+    \"__version__\", \"__has_serial__\", \"__has_cpu__\", \"__has_gpu__\", \"__has_ginkgo__\",
+    \"__has_hdf5__\"
 ]
 ")
 
 # Copy Python package files to build directory
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed
                ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/py.typed COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf.py
+               ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/vtkhdf.py COPYONLY)
 
 # Installation
 if(DEFINED SKBUILD)
   # Install for scikit-build (into neon/ package)
   install(TARGETS _neon LIBRARY DESTINATION neon COMPONENT python)
   install(FILES ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/__init__.py DESTINATION neon)
-  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed DESTINATION neon)
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed
+                ${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf.py DESTINATION neon)
 else()
   # Standalone installation
   install(TARGETS _neon LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
   install(FILES ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/__init__.py
           DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed
+                ${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf.py
           DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
 endif()
