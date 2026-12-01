@@ -158,10 +158,33 @@ TokenList interpolationScheme(const Dictionary& schemes, const std::string& fiel
     );
 }
 
+// These schemes read the face flux; without one their interpolate() exits the process.
+void requireFluxFreeScheme(const TokenList& scheme)
+{
+    const TokenList tokens = scheme;
+    tokens.reset(); // peek at the first token
+    if (tokens.empty() || !tokens.peekIs<std::string>())
+    {
+        return;
+    }
+    const std::string& name = tokens.get<std::string>(0);
+    for (const char* fluxScheme : {"upwind", "linearUpwind", "linearUpwindV", "limitedLinear"})
+    {
+        if (name == fluxScheme)
+        {
+            throw std::invalid_argument(
+                "interpolate: the " + name + " scheme needs a face flux; use a flux-free scheme "
+                "such as linear"
+            );
+        }
+    }
+}
+
 template<typename ValueType>
 fvcc::SurfaceField<ValueType>
 interpolate(const fvcc::VolumeField<ValueType>& field, const TokenList& scheme)
 {
+    requireFluxFreeScheme(scheme);
     return fvcc::SurfaceInterpolation<ValueType>(field.exec(), field.mesh(), Input {scheme})
         .interpolate(field);
 }
@@ -385,6 +408,7 @@ void registerDSL(nb::module_& m)
     exp_m.def(
         "interpolate",
         &interpolateFromSchemes<scalar>,
+        nb::keep_alive<0, 1>(),
         "field"_a,
         "schemes"_a,
         "fvc::interpolate(field) with fvSchemes interpolationSchemes interpolate(<name>), else "
@@ -393,6 +417,7 @@ void registerDSL(nb::module_& m)
     exp_m.def(
         "interpolate",
         &interpolateFromSchemes<Vec3>,
+        nb::keep_alive<0, 1>(),
         "field"_a,
         "schemes"_a,
         "fvc::interpolate(field) with fvSchemes interpolationSchemes interpolate(<name>), else "
@@ -401,6 +426,7 @@ void registerDSL(nb::module_& m)
     exp_m.def(
         "interpolate",
         &interpolate<scalar>,
+        nb::keep_alive<0, 1>(),
         "field"_a,
         "scheme"_a,
         "Interpolate a scalar volume field to the faces with the given scheme, e.g. linear"
@@ -408,6 +434,7 @@ void registerDSL(nb::module_& m)
     exp_m.def(
         "interpolate",
         &interpolate<Vec3>,
+        nb::keep_alive<0, 1>(),
         "field"_a,
         "scheme"_a,
         "Interpolate a Vec3 volume field to the faces with the given scheme, e.g. linear"

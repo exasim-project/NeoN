@@ -8,6 +8,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -211,6 +212,22 @@ void bindInPlaceOperators()
             "value"_a,
             "Fill internal + boundary values with a constant"
         );
+    if constexpr (std::is_same_v<ValueType, Vec3>)
+    {
+        // `U[:] = 0.0`: a float fills every component; Vec3 has no implicit conversion from it.
+        cls.def(
+            "__setitem__",
+            [](Field& self, nb::handle key, scalar value)
+            {
+                requireFullSlice(key);
+                self.internalVector() = Vec3(value);
+                self.boundaryData().value() = Vec3(value);
+            },
+            "key"_a,
+            "value"_a,
+            "Fill every component of the internal + boundary values with a constant"
+        );
+    }
 }
 
 } // namespace NeoN::bindings
