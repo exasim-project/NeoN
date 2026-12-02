@@ -158,14 +158,17 @@ TokenList interpolationScheme(const Dictionary& schemes, const std::string& fiel
     );
 }
 
-// These schemes read the face flux; without one their interpolate() exits the process.
-void requireFluxFreeScheme(const TokenList& scheme)
+// An unknown name or a scheme that reads the face flux would exit the process in the factory or in
+// interpolate(); raise instead.
+template<typename ValueType>
+void requireKnownFluxFreeScheme(const TokenList& scheme)
 {
     const TokenList tokens = scheme;
     tokens.reset(); // peek at the first token
     if (tokens.empty() || !tokens.peekIs<std::string>())
     {
-        return;
+        throw std::invalid_argument("interpolate: the scheme must start with its name, e.g. linear"
+        );
     }
     const std::string& name = tokens.get<std::string>(0);
     for (const char* fluxScheme : {"upwind", "linearUpwind", "linearUpwindV", "limitedLinear"})
@@ -173,10 +176,23 @@ void requireFluxFreeScheme(const TokenList& scheme)
         if (name == fluxScheme)
         {
             throw std::invalid_argument(
-                "interpolate: the " + name + " scheme needs a face flux; use a flux-free scheme "
-                "such as linear"
+                "interpolate: the " + name
+                + " scheme needs a face flux; use a flux-free scheme "
+                  "such as linear"
             );
         }
+    }
+    const auto& registered = fvcc::SurfaceInterpolationFactory<ValueType>::table();
+    if (!registered.contains(name))
+    {
+        std::string valid;
+        for (const auto& entry : registered)
+        {
+            valid += (valid.empty() ? "" : ", ") + entry.first;
+        }
+        throw std::invalid_argument(
+            "interpolate: unknown interpolation scheme '" + name + "'; valid schemes: " + valid
+        );
     }
 }
 
@@ -184,7 +200,7 @@ template<typename ValueType>
 fvcc::SurfaceField<ValueType>
 interpolate(const fvcc::VolumeField<ValueType>& field, const TokenList& scheme)
 {
-    requireFluxFreeScheme(scheme);
+    requireKnownFluxFreeScheme<ValueType>(scheme);
     return fvcc::SurfaceInterpolation<ValueType>(field.exec(), field.mesh(), Input {scheme})
         .interpolate(field);
 }
