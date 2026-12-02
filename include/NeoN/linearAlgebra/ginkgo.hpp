@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <functional>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <string>
@@ -229,6 +230,31 @@ inline bool readFlag(const Dictionary& cfg, const std::string& key, bool fallbac
     return false;
 }
 
+/** @brief Read 'lagSetup': the fraction of the convergence rate of a freshly generated
+ * preconditioner below which a kept one is generated again; 0 or absent: generated every solve.
+ */
+inline scalar readLagSetup(const Dictionary& cfg)
+{
+    const std::string key = "lagSetup";
+    if (!cfg.contains(key)) return 0.0;
+    if (cfg.isType<int>(key)) return scalar(cfg.get<int>(key));
+    if (cfg.isType<label>(key)) return scalar(cfg.get<label>(key));
+    if (cfg.isType<scalar>(key)) return cfg.get<scalar>(key);
+    return readFlag(cfg, key, false) ? 0.7 : 0.0;
+}
+
+/** @brief A preconditioner kept across solves (lagSetup), shared by the solvers with the same
+ * preconditioner configuration on the same matrix value buffer (e.g. p and pFinal).
+ */
+struct LagState
+{
+    std::shared_ptr<gko::LinOp> precond;
+    const void* values = nullptr; //!< value buffer of the (local) matrix it was generated on
+    gko::dim<2> size {};
+    bool refresh = false;         //!< generate at the next solve
+    std::uint64_t generation = 0; //!< changes with every generate
+};
+
 /** @brief Read the L1-scaled residual stopping controls from a solver configuration.
  *
  * Returns std::nullopt unless the solver dictionary opts in via "l1ScaledResidual".
@@ -317,8 +343,10 @@ public:
     GinkgoSolver(Executor exec, const Dictionary& solverConfig)
         : Base(exec), gkoExec_(getGkoExecutor(exec)), coupled_(solverConfig.get("coupled", false)),
           reuseSetup_(readFlag(solverConfig, "reuseSetup", true)),
+          lagSetup_(readLagSetup(solverConfig)),
           l1Control_(readL1ResidualControl(solverConfig)), config_(parse(solverConfig))
     {
+        if (lagSetup_ > 0.0) lagKey_ = lagKey(solverConfig);
         if (solverConfig.contains("preconditionerWrapper"))
         {
             precondWrapper_ = solverConfig.get<std::string>("preconditionerWrapper");
@@ -426,10 +454,33 @@ private:
     std::unique_ptr<gko::LinOp> generateSolver(std::shared_ptr<const gko::LinOp> mtx) const;
     std::unique_ptr<gko::LinOp> generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx) const;
 
+    /** @brief Record the outcome of a scalar solve for lagSetup.
+     *
+     * With lagSetup f > 0 the preconditioner of a scalar solve is kept for the following solves
+     * (same value buffer and size) instead of being generated again. It is then the
+     * preconditioner of an earlier matrix: the Krylov solver still solves the current system to
+     * its tolerance, only the number of iterations can grow. The rate ln(r0 / r) / iterations
+     * of every solve is compared with that of the first solve of this solver with the kept
+     * preconditioner; below f times that rate the next solve generates again.
+     * @return true if the solve converged at less than a quarter of the reference rate: the
+     * caller generates again and continues the solve.
+     */
+    bool noteLaggedSolve(const SolverStatsEntry& entry) const;
+    /** The key of the shared LagState: preconditioner, wrapper and lagSetup of the configuration. */
+    static std::string lagKey(const Dictionary& solverConfig);
+
     std::shared_ptr<const gko::Executor> gkoExec_;
     bool coupled_;
     // Reuse the preconditioner/multigrid setup across solves (dictionary key reuseSetup).
     bool reuseSetup_;
+    // Keep the generated preconditioner across scalar solves (dictionary key lagSetup, see
+    // noteLaggedSolve); 0: off.
+    scalar lagSetup_ = 0.0;
+    std::string lagKey_;             //!< preconditioner configuration, the key of the shared state
+    mutable bool lagActive_ = false; //!< set by the scalar solve paths around generateSolver
+    mutable std::shared_ptr<LagState> lag_;
+    mutable std::uint64_t lagGeneration_ = 0; //!< generation lagRefRate_ belongs to
+    mutable scalar lagRefRate_ = -1.0;
     std::optional<L1ResidualControl> l1Control_;
     gko::config::pnode config_;
     std::shared_ptr<const gko::LinOpFactory> factory_;
