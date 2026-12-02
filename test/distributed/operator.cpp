@@ -85,7 +85,9 @@ TEST_CASE("Distributed Operator - scalar")
     exprDist.read(inputPart);
 
     // in the distributed system global cell 0 is on rank 0
-    dsl::SetReference<scalar, localIdx> setRefDist(mpiEnviron.rank() == 0 ? 0 : -1, 0.0);
+    dsl::SetReference<scalar, localIdx> setRefDist(
+        mpiEnviron.rank() == 0 ? std::optional<localIdx>(0) : std::nullopt, 0.0
+    );
     auto lsDst = exprDist.assemble(meshPart, 1.0, 1.0, {&setRefDist});
 
     fill(ls.rhs(), 2.0);
@@ -247,7 +249,9 @@ TEST_CASE("Distributed Operator - vec3")
     exprDist.read(inputPart);
 
     // in the distributed system global cell 0 is on rank 0
-    dsl::SetReference<Vec3, localIdx> setRefDist(mpiEnviron.rank() == 0 ? 0 : -1, zero<Vec3>());
+    dsl::SetReference<Vec3, localIdx> setRefDist(
+        mpiEnviron.rank() == 0 ? std::optional<localIdx>(0) : std::nullopt, zero<Vec3>()
+    );
     auto lsDst = exprDist.assemble(meshPart, 1.0, 1.0, {&setRefDist});
 
     fill(ls.rhs(), 2.0 * one<Vec3>());
@@ -409,7 +413,9 @@ TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
     exprDist.read(inputPart);
     // in the distributed system global cell 0 is on rank 0
-    dsl::SetReference<Vec3, localIdx> setRefDist(mpiEnviron.rank() == 0 ? 0 : -1, zero<Vec3>());
+    dsl::SetReference<Vec3, localIdx> setRefDist(
+        mpiEnviron.rank() == 0 ? std::optional<localIdx>(0) : std::nullopt, zero<Vec3>()
+    );
     auto lsDst = exprDist.template assemble<scalar>(meshPart, 1.0, 1.0, {&setRefDist});
 
     fill(ls.rhs(), 2.0 * one<Vec3>());
@@ -504,7 +510,9 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
     exprDist.read(inputPart);
     // in the distributed system global cell 0 is on rank 0
-    dsl::SetReference<scalar, localIdx> setRefDist(mpiEnviron.rank() == 0 ? 0 : -1, 0.0);
+    dsl::SetReference<scalar, localIdx> setRefDist(
+        mpiEnviron.rank() == 0 ? std::optional<localIdx>(0) : std::nullopt, 0.0
+    );
     auto lsDst = exprDist.assemble(meshPart, 1.0, 1.0, {&setRefDist});
 
     // Build the distributed Ginkgo matrix

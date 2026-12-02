@@ -65,6 +65,23 @@ TEST_CASE("Distributed operators match serial")
         }
     };
 
+    auto schemes = [](const std::string& post)
+    {
+        return Dictionary {
+            {"divSchemes",
+             Dictionary {
+                 {"div(phi" + post + ",u" + post + ")",
+                  TokenList({std::string("Gauss"), std::string("linear")})}
+             }},
+            {"laplacianSchemes",
+             Dictionary {
+                 {"laplacian(gamma" + post + ",u" + post + ")",
+                  TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")})
+                 }
+             }}
+        };
+    };
+
     SECTION("explicit div with flux " + std::to_string(direction) + " on " + execName)
     {
         const auto scheme = GENERATE(
@@ -99,23 +116,6 @@ TEST_CASE("Distributed operators match serial")
     SECTION("matrix relaxation with flux " + std::to_string(direction) + " on " + execName)
     {
         // central convection dominates, so the relaxed diagonal is the off-diagonal sum
-        auto schemes = [](const std::string& post)
-        {
-            return Dictionary {
-                {"divSchemes",
-                 Dictionary {
-                     {"div(phi" + post + ",u" + post + ")",
-                      TokenList({std::string("Gauss"), std::string("linear")})}
-                 }},
-                {"laplacianSchemes",
-                 Dictionary {
-                     {"laplacian(gamma" + post + ",u" + post + ")",
-                      TokenList(
-                          {std::string("Gauss"), std::string("linear"), std::string("corrected")}
-                      )}
-                 }}
-            };
-        };
         auto expr = dsl::imp::div(phi, u) - dsl::imp::laplacian(gamma, u);
         expr.read(schemes(""));
         auto ls = expr.assemble(mesh, 1.0, 1.0, {});
@@ -128,6 +128,44 @@ TEST_CASE("Distributed operators match serial")
 
         requireMatchesSerial(ls.matrix().diag(), lsPart.matrix().diag());
         requireMatchesSerial(ls.rhs(), lsPart.rhs());
+    }
+
+    SECTION("reference cell on rank 1 with flux " + std::to_string(direction) + " on " + execName)
+    {
+        const localIdx refCell = 1;
+        const scalar refValue = 4.25;
+        dsl::SetReference<scalar> setRef(cellsPerRank + refCell, refValue);
+        dsl::SetReference<scalar> setRefPart(
+            mpiEnviron.rank() == 1 ? std::optional<localIdx>(refCell) : std::nullopt, refValue
+        );
+
+        auto expr = dsl::imp::div(phi, u) - dsl::imp::laplacian(gamma, u);
+        expr.read(schemes(""));
+        auto ls = expr.assemble(mesh, 1.0, 1.0, {&setRef});
+        auto exprPart = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
+        exprPart.read(schemes("Part"));
+        auto lsPart = exprPart.assemble(meshPart, 1.0, 1.0, {&setRefPart});
+        auto lsPartUnpinned = exprPart.assemble(meshPart, 1.0, 1.0, {});
+
+        requireMatchesSerial(ls.matrix().diag(), lsPart.matrix().diag());
+        requireMatchesSerial(ls.rhs(), lsPart.rhs());
+
+        // only the reference row changes
+        const auto diag = lsPart.matrix().diag().copyToHost();
+        const auto diagUnpinned = lsPartUnpinned.matrix().diag().copyToHost();
+        const auto rhs = lsPart.rhs().copyToHost();
+        const auto rhsUnpinned = lsPartUnpinned.rhs().copyToHost();
+        for (localIdx i = 0; i < cellsPerRank; ++i)
+        {
+            const bool pinned = mpiEnviron.rank() == 1 && i == refCell;
+            const scalar d = diagUnpinned.view()[i];
+            const scalar r = rhsUnpinned.view()[i];
+            CHECK(diag.view()[i] == Catch::Approx(pinned ? 2 * d : d).epsilon(tol).margin(tol));
+            CHECK(
+                rhs.view()[i]
+                == Catch::Approx(pinned ? r + d * refValue : r).epsilon(tol).margin(tol)
+            );
+        }
     }
 }
 

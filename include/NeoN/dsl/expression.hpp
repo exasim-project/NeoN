@@ -5,6 +5,8 @@
 #pragma once
 
 #include <algorithm>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include "NeoN/core/error.hpp"
@@ -55,23 +57,26 @@ struct PostAssemblyBase
  *   rhs[refCell]        += A[refCell, refCell] * refValue
  *
  * refCell is a local cell index. In a distributed system only the rank that owns the reference
- * cell passes it, all other ranks pass a negative index and skip the modification.
+ * cell passes it, all other ranks pass std::nullopt and skip the modification.
  */
 template<typename ValueType, typename IndexType = localIdx>
 class SetReference : public PostAssemblyBase<ValueType, IndexType>
 {
 public:
 
-    SetReference(localIdx refCell, ValueType refValue) : refCell_(refCell), refValue_(refValue) {}
+    SetReference(std::optional<localIdx> refCell, ValueType refValue)
+        : refCell_(refCell), refValue_(refValue)
+    {}
 
     void operator()(la::LinearSystem<ValueType, ValueType, la::CSRMatrix<ValueType, IndexType>>& ls
     ) const override
     {
-        if (refCell_ < 0) return; // reference cell is on another rank
+        if (!refCell_) return; // reference cell is on another rank
+        checkRefCell(ls.matrix().nRows());
         auto lsView = ls.view();
         const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
         auto refVal = refValue_;
-        auto refCell = refCell_;
+        auto refCell = *refCell_;
         parallelFor(
             ls.exec(),
             {refCell, refCell + 1},
@@ -94,11 +99,12 @@ public:
                            la::CSRMatrix<scalar, IndexType>,
                            la::COOMatrix<scalar, IndexType>>& ls) const override
     {
-        if (refCell_ < 0) return; // reference cell is on another rank
+        if (!refCell_) return; // reference cell is on another rank
+        checkRefCell(ls.matrix().nRows());
         auto lsView = ls.view();
         const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
         auto refVal = refValue_;
-        auto refCell = refCell_;
+        auto refCell = *refCell_;
         parallelFor(
             ls.exec(),
             {refCell, refCell + 1},
@@ -114,7 +120,15 @@ public:
 
 private:
 
-    localIdx refCell_;
+    void checkRefCell(localIdx nRows) const
+    {
+        NF_ASSERT(
+            std::cmp_greater_equal(*refCell_, 0) && std::cmp_less(*refCell_, nRows),
+            "Reference cell " << *refCell_ << " is not one of the " << nRows << " local cells"
+        );
+    }
+
+    std::optional<localIdx> refCell_;
     ValueType refValue_;
 };
 
