@@ -121,6 +121,13 @@ gko::config::pnode NeoN::la::ginkgo::parse(const Dictionary& dictIn)
         dict.remove("l1ScaledResidual");
     }
 
+    // 'preconditionerWrapper' names a user wrapper around the preconditioner (see
+    // preconditionerWrappers); it is not a Ginkgo config key.
+    if (dict.contains("preconditionerWrapper"))
+    {
+        dict.remove("preconditionerWrapper");
+    }
+
     // 'checkFrequency' controls how often the L1 criterion evaluates the true residual
     // (handled via readL1ResidualControl); it is not a Ginkgo config key.
     if (dict.contains("checkFrequency"))
@@ -576,18 +583,24 @@ SolverStats solve_impl(
 }
 
 
+std::map<std::string, PreconditionerWrapper>& preconditionerWrappers()
+{
+    static std::map<std::string, PreconditionerWrapper> wrappers;
+    return wrappers;
+}
+
 std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const gko::LinOp> mtx
 ) const
 {
     if (!reuseSetup_) return factory_->generate(mtx);
     const auto& reusable = precondFactory_ ? precondFactory_ : factory_;
-    auto generateReuse = [&]() -> std::unique_ptr<gko::LinOp>
+    auto generateReuseOn = [&](std::shared_ptr<const gko::LinOp> m) -> std::unique_ptr<gko::LinOp>
     {
         if (reuseData_)
         {
             try
             {
-                return reusable->generate_reuse(mtx, *reuseData_);
+                return reusable->generate_reuse(m, *reuseData_);
             }
             catch (const gko::DimensionMismatch&)
             {}
@@ -596,11 +609,34 @@ std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const g
         }
         // first solve, or the matrix does not fit the recorded setup: record a new one
         reuseData_ = reusable->create_empty_reuse_data();
-        return reusable->generate_reuse(mtx, *reuseData_);
+        return reusable->generate_reuse(m, *reuseData_);
     };
-    if (!precondFactory_) return generateReuse();
+    if (!precondFactory_) return generateReuseOn(mtx);
     auto solver = factory_->generate(mtx);
-    gko::as<gko::Preconditionable>(solver.get())->set_preconditioner(gko::share(generateReuse()));
+    std::shared_ptr<gko::LinOp> precond;
+    if (!precondWrapper_.empty())
+    {
+        const auto& wrappers = preconditionerWrappers();
+        const auto it = wrappers.find(precondWrapper_);
+        if (it != wrappers.end())
+        {
+            precond = it->second(
+                mtx,
+                [&](std::shared_ptr<const gko::LinOp> m) -> std::shared_ptr<gko::LinOp>
+                { return gko::share(generateReuseOn(m)); }
+            );
+        }
+        else if (!wrapperWarned_)
+        {
+            wrapperWarned_ = true;
+            Logging::warn(
+                "preconditionerWrapper {} is not registered: the base preconditioner is used",
+                precondWrapper_
+            );
+        }
+    }
+    if (!precond) precond = gko::share(generateReuseOn(mtx));
+    gko::as<gko::Preconditionable>(solver.get())->set_preconditioner(precond);
     return solver;
 }
 
