@@ -233,8 +233,7 @@ void computeLimitedLinearWeights(
     {
         const auto& bMesh = mesh.boundaryMesh();
         const auto bOwners = bMesh.faceOwners().view();
-        // normalSign (+1 owner-side, -1 non-owner-side) of the rank-local cell, stored in the
-        // boundary weights for processor patches; see linearUpwind's correction path.
+        // > 0 if the stored proc-face flux points out of the local owner
         const auto bNormalSignV = bMesh.weights().view();
         const auto bSrcV = src.boundaryData().value().view();
         const auto bGradV = gradPhi.boundaryData().value().view();
@@ -250,11 +249,9 @@ void computeLimitedLinearWeights(
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwners[bcfacei];
-                // bOwners is the rank-local cell, but the stored proc-face flux is in the global
-                // face orientation, so the flux LEAVING the local cell is normalSign * F. Both the
-                // upwind-cell selection and the local-cell weight must use that; the raw flux makes
-                // the non-owner rank pick the opposite upwind cell and write the opposite weight.
-                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                // the upwind cell and the weight of the local cell follow the flux out of it
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const scalar gradf = bSrcV[bcfacei] - srcS[own];
                 const scalar gradcf =
                     dProcV[procFacei] & (outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei]);

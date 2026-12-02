@@ -180,6 +180,9 @@ public:
     /**
      * @brief Get the field of weights.
      *
+     * On processor faces a weight > 0 means the stored face flux points out of the local owner
+     * cell, a weight < 0 that it points into it.
+     *
      * @return A constant reference to the boundary field of weights.
      */
     const scalarVector& weights() const;
