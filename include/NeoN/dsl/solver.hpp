@@ -228,6 +228,35 @@ addBoundaryExcess(const Vec3& dAug, const Vec3&, const ExcessView&, const localI
     return dAug;
 }
 
+/* @brief Per-cell sum of the off-process coefficient magnitudes (offDiagonalMatrix rows).
+ *
+ * fvMatrix::relax() adds |coupled boundary coefficient| to sumOff, so a distributed row is
+ * clamped against its remote neighbours as well as its local ones. Returns an empty vector when
+ * the system has no off-process coupling (serial runs).
+ */
+template<typename MatrixValueType, typename LinearSystemType>
+Vector<MatrixValueType>
+remoteOffDiagonalMagnitudes(const LinearSystemType& ls, const localIdx nCells)
+{
+    const auto& offDiag = ls.offDiagonalMatrix();
+    const localIdx nnz = offDiag.nNonZeros();
+    Vector<MatrixValueType> sums(ls.exec(), nnz > 0 ? nCells : 0, zero<MatrixValueType>());
+    if (nnz == 0)
+    {
+        return sums;
+    }
+    const auto [sumsV, rows, values] = views(sums, offDiag.sparsity()->rowIdxs(), offDiag.values());
+    parallelFor(
+        ls.exec(),
+        {0, nnz},
+        NEON_LAMBDA(const localIdx i) {
+            Kokkos::atomic_add(&sumsV[rows[i]], componentMag(values[i]));
+        },
+        "remoteOffDiagonalMagnitudes"
+    );
+    return sums;
+}
+
 /* @brief Apply equation (matrix) under-relaxation to an assembled LinearSystem.
  *
  * NeoN bakes boundary contributions permanently into the CSR diagonal at assembly time,
@@ -249,7 +278,8 @@ addBoundaryExcess(const Vec3& dAug, const Vec3&, const ExcessView&, const localI
  *
  * @param ls       The assembled LinearSystem (mutated in place on the augmented diagonal).
  * @param solution The solution VolumeField — supplies psi_prev (internalVector).
- * @param alpha    The under-relaxation factor. alpha <= 0 or alpha == 1 is a bitwise no-op.
+ * @param alpha    The under-relaxation factor. alpha <= 0 is a bitwise no-op; alpha == 1 applies
+ *                 only the dominance clamp, as fvMatrix::relax(1) does.
  */
 // Overload set is templated on the FULL LinearSystem parameter pack (mirroring
 // removeBoundaryContributions, linearSystem.hpp) rather than LinearSystem<ElementType>.
@@ -349,6 +379,9 @@ void applyMatrixRelaxation(
     // relaxationBoundaryExcess.
     const auto boundaryExcess = relaxationBoundaryExcess(ls, solution, convention);
     const auto excess = boundaryExcess.view();
+    const auto remoteOff = remoteOffDiagonalMagnitudes<MatrixValueType>(ls, nCells);
+    const auto remoteOffV = remoteOff.view();
+    const bool distributed = remoteOff.size() > 0;
 
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
@@ -368,8 +401,9 @@ void applyMatrixRelaxation(
         ls.exec(),
         {0, nCells},
         NEON_LAMBDA(const localIdx celli) {
-            // Off-diagonal magnitude sum — cell-based CSR row gather, NO atomics (perf lever).
-            auto sumOff = zero<MatrixValueType>();
+            // Off-diagonal magnitude sum — cell-based CSR row gather, NO atomics (perf lever),
+            // on top of the off-process coefficients.
+            auto sumOff = distributed ? remoteOffV[celli] : zero<MatrixValueType>();
             for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
             {
                 if (colIdxs[idx] != celli)
