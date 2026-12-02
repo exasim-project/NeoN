@@ -513,3 +513,16 @@ def test_exp_interpolate_with_a_flux_scheme_raises_value_error(executor, scheme)
         exp.interpolate(field, neon.TokenList([scheme]))
     with pytest.raises(ValueError, match="face flux"):
         exp.interpolate(field, _interpolation_schemes({"default": [scheme]}))
+
+
+@pytest.mark.parametrize("scheme", [["linera"], []])
+def test_exp_interpolate_with_an_unknown_scheme_raises_value_error(executor, scheme):
+    """The interpolation factory would exit the process on an unknown name."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    field = neon.ScalarVolumeField(exec, "rAU", mesh)
+
+    with pytest.raises(ValueError, match="scheme"):
+        exp.interpolate(field, neon.TokenList(scheme))
+    with pytest.raises(ValueError, match="scheme"):
+        exp.interpolate(field, _interpolation_schemes({"default": scheme}))
