@@ -6,6 +6,7 @@
 - Add an `osx-arm64` Open MPI flavour of the `neon-pde` conda package, built against conda-forge's Open MPI 5.0 as bundled by OpenFOAM for macOS
 - Skip the build-and-test jobs, on GitHub and LRZ, for PRs that only change documentation [#390](https://github.com/exasim-project/NeoN/issues/390)
 - When a PR is closed, cancel its GitHub Actions runs and LRZ GitLab pipelines and delete the LRZ copy of its branch and the mirror branches of fork PRs [#449](https://github.com/exasim-project/NeoN/issues/449)
+- Release a merged PR labelled `patch-release` as the next patch version: apply it to `release/vX.Y.x`, tag, and publish the GitHub release, conda packages, wheels and Zenodo record
 - Label PRs automatically by area (`type:*`) and kind of change [#725](https://github.com/exasim-project/NeoN/pull/725)
 - Consolidate the GitHub CI workflows into a single `ci.yaml` with a label gate [#613](https://github.com/exasim-project/NeoN/pull/613)
 - Bump Kokkos to 5.3.0 [#658](https://github.com/exasim-project/NeoN/pull/658)
