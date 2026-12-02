@@ -471,6 +471,74 @@ TEMPLATE_TEST_CASE(
         }
     }
 
+    SECTION("an off-process coefficient enters the clamp by magnitude on " + execName)
+    {
+        // fvMatrix::relax() adds |coupled coefficient| to sumOff, so a processor-face neighbour
+        // counts in the dominance clamp like a local one. Cell 0 gets one off-process
+        // coefficient (row 0) that makes its row off-diagonal dominant.
+        const scalar alpha = 0.5;
+        auto [ls, solution] = buildSystem({-4.0, -5.0, -6.0}, {1.0, 1.0, 1.0}, {0.0, 0.0, 0.0});
+        const ValueType remote = sampleValue<ValueType>(7.0);
+        {
+            using OffDiagonal = std::remove_cvref_t<decltype(ls.offDiagonalMatrix())>;
+            using Sparsity = typename OffDiagonal::MatrixSparsityType;
+            using Index = typename Sparsity::SparsityIndexType;
+            auto sparsity = std::make_shared<const Sparsity>(
+                Vector<Index>(exec, std::vector<Index> {0}),
+                Vector<Index>(exec, std::vector<Index> {0}),
+                NeoN::la::Dimensions {nCells, nCells}
+            );
+            ls.offDiagonalMatrix() =
+                OffDiagonal(Vector<ValueType>(exec, std::vector<ValueType> {remote}), sparsity);
+        }
+
+        auto before = ls.copyToHost();
+        auto beforeView = before.view();
+        ValueType sumDiag = NeoN::zero<ValueType>();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            sumDiag = sumDiag + beforeView.matrix.values[hostDiagIdx(beforeView.matrix, c)];
+        }
+
+        dsl::applyMatrixRelaxation(ls, solution, alpha);
+
+        auto after = ls.copyToHost();
+        auto afterView = after.view();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            const localIdx diagIdx = hostDiagIdx(beforeView.matrix, c);
+            ValueType sumOff = c == 0 ? hostCompMag(remote) : NeoN::zero<ValueType>();
+            for (localIdx idx = beforeView.matrix.sparsity.rowOffs[c];
+                 idx < beforeView.matrix.sparsity.rowOffs[c + 1];
+                 ++idx)
+            {
+                if (idx != diagIdx) sumOff = sumOff + hostCompMag(beforeView.matrix.values[idx]);
+            }
+            const ValueType expected = hostCopySign(
+                hostCompMax(hostCompMag(beforeView.matrix.values[diagIdx]), sumOff) * (1.0 / alpha),
+                sumDiag
+            );
+            const ValueType got = afterView.matrix.values[diagIdx];
+            INFO("cell " << c);
+            if constexpr (std::is_same_v<ValueType, scalar>)
+            {
+                REQUIRE(got == Catch::Approx(expected).margin(1e-12));
+            }
+            else
+            {
+                for (int cmpt = 0; cmpt < 3; ++cmpt)
+                {
+                    REQUIRE(got[cmpt] == Catch::Approx(expected[cmpt]).margin(1e-12));
+                }
+            }
+        }
+        // cell 0 is clamped by the off-process coefficient: |D| = 4 < 1 + 7
+        REQUIRE(
+            hostCompMag(afterView.matrix.values[hostDiagIdx(afterView.matrix, 0)])
+            == hostCompMag(sampleValue<ValueType>(8.0 / alpha))
+        );
+    }
+
     SECTION("clamp formula (dominant + sumOff-wins) on " + execName)
     {
         const scalar alpha = 0.5;
