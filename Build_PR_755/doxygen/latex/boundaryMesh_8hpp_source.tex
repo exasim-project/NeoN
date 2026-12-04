@@ -1,0 +1,149 @@
+\doxysection{boundary\+Mesh.\+hpp}
+\hypertarget{boundaryMesh_8hpp_source}{}\label{boundaryMesh_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/boundaryMesh.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/boundaryMesh.hpp}}
+\mbox{\hyperlink{boundaryMesh_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2023\ -\/\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ <string>}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ <vector>}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00009}00009\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{label_8hpp}{NeoN/core/primitives/label.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vectorTypeDefs_8hpp}{NeoN/core/vector/vectorTypeDefs.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00012}00012\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00013}00013\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00014}00014\ \{}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00015}00015\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00033}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh}{00033}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aee107e13ac341be0febe8e844e931492}{BoundaryMesh}}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00034}00034\ \{}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00035}00035\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00036}00036\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00037}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a17fd67b53b4722437ba688817489ca04}{00037}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a17fd67b53b4722437ba688817489ca04}{validate}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00038}00038\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00057}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aee107e13ac341be0febe8e844e931492}{00057}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aee107e13ac341be0febe8e844e931492}{BoundaryMesh}}(}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec,}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00059}00059\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_afe264978cef5a98ebb7ac57e4210a35c}{labelVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abee97709eb5b6dc8013626b811bf62a5}{faceOwners}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00060}00060\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ad542449a6ebf93500d1541e6d2364e58}{faceCenters}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00061}00061\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a04a69215c016e86f2fce5ae5f757df16}{ownerCellCenters}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00062}00062\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac30779545e5ddceb9955d7b77d58b279}{faceNormals}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00063}00063\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af424606847d2c9f5595745e62ddde1a0}{faceAreas}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00064}00064\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4c7289614259c1196f6a553490967b66}{faceUnitNormals}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00065}00065\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af97404c98fd109461227946388578ad0}{delta}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3}{weights}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00067}00067\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4d68eaf96298d79527149e34e1193d7b}{deltaCoeffs}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00068}00068\ \ \ \ \ \ \ \ \ std::vector<localIdx>\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a3e64f99b91157e2eae5e2b75c2532c87}{offset}},}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00069}00069\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ procBoundaryPatches,}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00070}00070\ \ \ \ \ \ \ \ \ std::vector<localIdx>\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a8b2d9d8cc2251da3e6aa996128017972}{neighbourRank}}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00071}00071\ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00072}00072\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00073}00073\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00079}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abee97709eb5b6dc8013626b811bf62a5}{00079}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_afe264978cef5a98ebb7ac57e4210a35c}{labelVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abee97709eb5b6dc8013626b811bf62a5}{faceOwners}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00080}00080\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00081}00081\ \ \ \ \ \textcolor{comment}{//\ TODO\ either\ dont\ mix\ return\ types,\ ie\ dont\ use\ view\ and\ Vector}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00082}00082\ \ \ \ \ \textcolor{comment}{//\ for\ functions\ with\ same\ name}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00089}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a0f1c07ef2b7a0564617110e2894eb1a9}{00089}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a0f1c07ef2b7a0564617110e2894eb1a9}{faceOwners}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00090}00090\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00096}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ad542449a6ebf93500d1541e6d2364e58}{00096}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ad542449a6ebf93500d1541e6d2364e58}{faceCenters}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00097}00097\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00104}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_afdbedb7fa19329bac3e7e425cecf9231}{00104}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ Vec3>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_afdbedb7fa19329bac3e7e425cecf9231}{faceCenters}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00105}00105\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00111}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a04a69215c016e86f2fce5ae5f757df16}{00111}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a04a69215c016e86f2fce5ae5f757df16}{ownerCellCenters}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00112}00112\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00119}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ae875b328b072c934c8d1cb6e198f2d11}{00119}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ Vec3>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ae875b328b072c934c8d1cb6e198f2d11}{ownerCellCenters}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00120}00120\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00126}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac30779545e5ddceb9955d7b77d58b279}{00126}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac30779545e5ddceb9955d7b77d58b279}{faceNormals}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00127}00127\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00134}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aa1be390305967f58aef0fd51c0c2b76b}{00134}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ Vec3>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aa1be390305967f58aef0fd51c0c2b76b}{faceNormals}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00135}00135\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00141}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af424606847d2c9f5595745e62ddde1a0}{00141}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af424606847d2c9f5595745e62ddde1a0}{faceAreas}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00142}00142\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00149}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a11ae0f3ab47b2ec1baa0634647f20518}{00149}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ scalar>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a11ae0f3ab47b2ec1baa0634647f20518}{faceAreas}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00150}00150\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00156}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4c7289614259c1196f6a553490967b66}{00156}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4c7289614259c1196f6a553490967b66}{faceUnitNormals}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00157}00157\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00164}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a73e7de231c67e0ab4bedf13c6ef1790c}{00164}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ Vec3>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a73e7de231c67e0ab4bedf13c6ef1790c}{faceUnitNormals}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00165}00165\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00171}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af97404c98fd109461227946388578ad0}{00171}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af97404c98fd109461227946388578ad0}{delta}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00172}00172\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00179}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aa23ea9b621eb89d2cc6fea8f0fa76ae0}{00179}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ Vec3>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aa23ea9b621eb89d2cc6fea8f0fa76ae0}{delta}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00180}00180\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00186}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3}{00186}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3}{weights}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00187}00187\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00194}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a3b0e93bcac3e1fcdf878ba484232d10b}{00194}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ scalar>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a3b0e93bcac3e1fcdf878ba484232d10b}{weights}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00195}00195\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00201}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4d68eaf96298d79527149e34e1193d7b}{00201}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4d68eaf96298d79527149e34e1193d7b}{deltaCoeffs}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00202}00202\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00209}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a7c1248627fced7c34412ad36673b5c04}{00209}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ scalar>}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a7c1248627fced7c34412ad36673b5c04}{deltaCoeffs}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00210}00210\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00216}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a8b2d9d8cc2251da3e6aa996128017972}{00216}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a8b2d9d8cc2251da3e6aa996128017972}{neighbourRank}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00217}00217\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00223}00223\ \ \ \ \ \textcolor{comment}{//\ TODO\ consistent\ use\ of\ Vector\ on\ CPU}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00224}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a3e64f99b91157e2eae5e2b75c2532c87}{00224}}\ \ \ \ \ \textcolor{keyword}{const}\ std::vector<localIdx>\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a3e64f99b91157e2eae5e2b75c2532c87}{offset}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00225}00225\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00227}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a1cf67e24fe58de8085ea900b083d15d3}{00227}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a1cf67e24fe58de8085ea900b083d15d3}{nProcBoundaryPatches}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00228}00228\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00234}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a69e62a927b8028e6d77d09a6dca8475c}{00234}}\ \ \ \ \ \textcolor{keyword}{const}\ std::vector<localIdx>\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a69e62a927b8028e6d77d09a6dca8475c}{neighbourRank}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00235}00235\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00243}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac685fcdbbdd1416aba16c00537448e33}{00243}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac685fcdbbdd1416aba16c00537448e33}{neighbourRankForRange}}(std::pair<localIdx,\ localIdx>\ range)\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00244}00244\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00248}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a810727f82680a495193c63c9e3959137}{00248}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a810727f82680a495193c63c9e3959137}{nBoundaries}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ offset\_.size()\ -\/\ 1;\ \}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00249}00249\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00253}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a70189a9a6ada47c9ffc1ac541fe94671}{00253}}\ \ \ \ \ \textcolor{keyword}{const}\ std::vector<std::string>\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a70189a9a6ada47c9ffc1ac541fe94671}{patchNames}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ patchNames\_;\ \}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00254}00254\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00260}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a9b6399e7f550b6dd5881e56a9a20a5c5}{00260}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a9b6399e7f550b6dd5881e56a9a20a5c5}{setPatchNames}}(std::vector<std::string>\ names);}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00261}00261\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00262}00262\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00263}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abff4212fdfb514febe189873ecb83ac0}{00263}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<localIdx>}}\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abff4212fdfb514febe189873ecb83ac0}{getRowOrderWriteIndex}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00264}00264\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00265}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_adca44f60371d6b4beeef89f581235005}{00265}}\ \ \ \ \ \textcolor{keyword}{const}\ std::vector<localIdx>\&\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_adca44f60371d6b4beeef89f581235005}{getRowSortPerm}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00266}00266\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00270}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a9cdb47aab70e6718597d1d0203c87a18}{00270}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a9cdb47aab70e6718597d1d0203c87a18}{nBoundaryFaces}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ faceOwners\_.size()\ -\/\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a194434df03fc3ce030af63014ae2c3c4}{nProcBoundaryFaces}}();\ \}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00271}00271\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00275}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a194434df03fc3ce030af63014ae2c3c4}{00275}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a194434df03fc3ce030af63014ae2c3c4}{nProcBoundaryFaces}}()\ \textcolor{keyword}{const};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00276}00276\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00280}\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac300ef7b3ce5f62a2c952ffb0f4a16d3}{00280}}\ \ \ \ \ \textcolor{keywordtype}{bool}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac300ef7b3ce5f62a2c952ffb0f4a16d3}{isDistributed}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a194434df03fc3ce030af63014ae2c3c4}{nProcBoundaryFaces}}()\ >\ 0;\ \}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00281}00281\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00282}00282\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00283}00283\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00287}00287\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\ exec\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00288}00288\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00294}00294\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_afe264978cef5a98ebb7ac57e4210a35c}{labelVector}}\ faceOwners\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00295}00295\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00299}00299\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ faceCenters\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00300}00300\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00304}00304\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ ownerCellCenters\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00305}00305\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00309}00309\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ faceNormals\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00310}00310\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00314}00314\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\ faceAreas\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00315}00315\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00319}00319\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ faceUnitNormals\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00320}00320\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00327}00327\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vectorVector}}\ delta\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00328}00328\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00334}00334\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\ weights\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00335}00335\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00341}00341\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalarVector}}\ deltaCoeffs\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00342}00342\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00348}00348\ \ \ \ \ \textcolor{comment}{//\ TODO\ consistent\ use\ of\ Vector\ on\ CPU}}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00349}00349\ \ \ \ \ std::vector<localIdx>\ offset\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00350}00350\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00356}00356\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ procBoundaryPatches\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00357}00357\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00361}00361\ \ \ \ \ std::vector<localIdx>\ neighbourRank\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00362}00362\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00366}00366\ \ \ \ \ std::vector<std::string>\ patchNames\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00367}00367\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00368}00368\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<localIdx>}}\ rowOrderWriteIndex\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00369}00369\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00370}00370\ \ \ \ \ std::vector<localIdx>\ rowSortPerm\_;}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00371}00371\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00372}00372\ \ \ \ \ \textcolor{keywordtype}{void}\ computeRowOrderWriteIndex();}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00373}00373\ \};}
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00374}00374\ }
+\DoxyCodeLine{\Hypertarget{boundaryMesh_8hpp_source_l00375}00375\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+
+\end{DoxyCode}
