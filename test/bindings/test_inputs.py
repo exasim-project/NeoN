@@ -294,13 +294,6 @@ def test_dictionary_get_missing_key_raises_key_error_silently(capfd):
     assert capfd.readouterr().err == ""
 
 
-def test_dictionary_keys_in_insertion_order():
-    d = neon.Dictionary()
-    for key in ["zeta", "alpha", "mu", "beta"]:
-        d.insert_int(key, 1)
-    assert d.keys() == ["zeta", "alpha", "mu", "beta"]
-
-
 def test_token_list_type_name():
     tokens = neon.TokenList()
     tokens.insert_int(1)

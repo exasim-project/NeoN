@@ -86,49 +86,21 @@ void logOutRange(
 
 Dictionary::Dictionary(const std::unordered_map<std::string, std::any>& keyValuePairs)
     : data_(keyValuePairs)
-{
-    auto k = data_ | std::views::keys;
-    keyOrder_.assign(k.begin(), k.end());
-}
+{}
 
 Dictionary::Dictionary(const std::initializer_list<std::pair<std::string, std::any>>& initList)
 {
     for (const auto& pair : initList)
     {
-        if (data_.insert(pair).second)
-        {
-            keyOrder_.push_back(pair.first);
-        }
+        data_.insert(pair);
     }
 }
 
-void Dictionary::insert(const std::string& key, const std::any& value)
-{
-    if (data_.insert_or_assign(key, value).second)
-    {
-        keyOrder_.push_back(key);
-    }
-}
+void Dictionary::insert(const std::string& key, const std::any& value) { data_[key] = value; }
 
-void Dictionary::insert(const std::string& key, std::any&& value)
-{
-    if (data_.insert_or_assign(key, std::move(value)).second)
-    {
-        keyOrder_.push_back(key);
-    }
-}
+void Dictionary::insert(const std::string& key, std::any&& value) { data_[key] = std::move(value); }
 
-void Dictionary::remove(const std::string& key)
-{
-    const auto it = data_.find(key);
-    if (it == data_.end())
-    {
-        return;
-    }
-    // key may be the map's own copy of the key (getMap()), which erasing the entry destroys
-    std::erase(keyOrder_, key);
-    data_.erase(it);
-}
+void Dictionary::remove(const std::string& key) { data_.erase(key); }
 
 bool Dictionary::contains(const std::string& key) const { return data_.contains(key); }
 
@@ -170,8 +142,14 @@ const Dictionary& Dictionary::subDict(const std::string& key) const
 
 bool Dictionary::isDict(const std::string& key) const { return isType<Dictionary>(key); }
 
-// get keys of the dictionary in insertion order
-std::vector<std::string> Dictionary::keys() const { return keyOrder_; }
+// get keys of the dictionary
+std::vector<std::string> Dictionary::keys() const
+{
+    auto k = data_ | std::views::keys;
+    return {k.begin(), k.end()};
+}
+
+std::unordered_map<std::string, std::any>& Dictionary::getMap() { return data_; }
 
 const std::unordered_map<std::string, std::any>& Dictionary::getMap() const { return data_; }
 

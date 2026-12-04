@@ -198,16 +198,18 @@ public:
 
     /**
      * @brief Retrieves the keys of the dictionary.
-     * @return A vector containing the keys of the dictionary, in insertion order. A dictionary
-     * constructed from an unordered_map starts with that map's order.
+     * @return A vector containing the keys of the dictionary.
      */
     std::vector<std::string> keys() const;
 
     /**
      * @brief Retrieves the underlying unordered map of the dictionary.
-     *
-     * Read-only: keys are added and removed only through insert() and remove(), which keep the
-     * insertion order of keys().
+     * @return A reference to the underlying unordered map.
+     */
+    std::unordered_map<std::string, std::any>& getMap();
+
+    /**
+     * @brief Retrieves the underlying unordered map of the dictionary.
      * @return A const reference to the underlying unordered map.
      */
     const std::unordered_map<std::string, std::any>& getMap() const;
@@ -221,9 +223,6 @@ public:
 private:
 
     std::unordered_map<std::string, std::any> data_;
-
-    /** @brief The keys in insertion order, for keys(). */
-    std::vector<std::string> keyOrder_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Dictionary& in);

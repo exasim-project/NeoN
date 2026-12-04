@@ -379,7 +379,7 @@ void registerInputs(nb::module_& m)
         )
         .def("contains", &NeoN::Dictionary::contains, "key"_a, "Check if key exists in dictionary")
         .def("remove", &NeoN::Dictionary::remove, "key"_a, "Remove entry with specified key")
-        .def("keys", &NeoN::Dictionary::keys, "Get all keys in the dictionary, in insertion order")
+        .def("keys", &NeoN::Dictionary::keys, "Get all keys in the dictionary")
         .def_prop_ro(
             "get",
             [](nb::object self) { return DictionaryGetProxy {self}; },

@@ -81,22 +81,6 @@ TEST_CASE("Dictionary operations", "[dictionary]")
         REQUIRE(dictInit.get<std::string>("key2") == "Hello");
     }
 
-    SECTION("keys in insertion order")
-    {
-        dict.insert("zeta", 1);
-        dict.insert("alpha", 2);
-        dict.insert("mu", 3);
-        dict.insert("zeta", 4); // overwriting keeps the position
-        REQUIRE(dict.keys() == std::vector<std::string> {"zeta", "alpha", "mu"});
-
-        dict.remove("alpha");
-        dict.insert("alpha", 5);
-        REQUIRE(dict.keys() == std::vector<std::string> {"zeta", "mu", "alpha"});
-
-        NeoN::Dictionary copy(dict);
-        REQUIRE(copy.keys() == dict.keys());
-    }
-
     SECTION("remove by a key the map owns")
     {
         dict.insert("b", 1);
