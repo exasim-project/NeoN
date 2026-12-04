@@ -1,0 +1,49 @@
+\doxysection{/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/dsl/equation.hpp File Reference}
+\hypertarget{equation_8hpp}{}\label{equation_8hpp}\index{/home/runner/work/NeoN/NeoN/include/NeoN/dsl/equation.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/dsl/equation.hpp}}
+{\ttfamily \#include $<$concepts$>$}\newline
+{\ttfamily \#include $<$type\+\_\+traits$>$}\newline
+{\ttfamily \#include $<$utility$>$}\newline
+{\ttfamily \#include "{}Neo\+N/core/dictionary.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/error.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/executor/executor.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/dsl/expression.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/dsl/spatial\+Operator.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/dsl/temporal\+Operator.\+hpp"{}}\newline
+\doxysubsubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+class \mbox{\hyperlink{classNeoN_1_1dsl_1_1Equation}{Neo\+N\+::dsl\+::\+Equation$<$ Value\+Type $>$}}
+\item 
+struct \mbox{\hyperlink{structNeoN_1_1dsl_1_1detail_1_1DslTermValueType}{Neo\+N\+::dsl\+::detail\+::\+Dsl\+Term\+Value\+Type$<$ T $>$}}
+\item 
+struct \mbox{\hyperlink{structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01Expression_3_01ValueType_01_4_01_4}{Neo\+N\+::dsl\+::detail\+::\+Dsl\+Term\+Value\+Type$<$ Expression$<$ Value\+Type $>$ $>$}}
+\item 
+struct \mbox{\hyperlink{structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01SpatialOperator_3_01ValueType_01_4_01_4}{Neo\+N\+::dsl\+::detail\+::\+Dsl\+Term\+Value\+Type$<$ Spatial\+Operator$<$ Value\+Type $>$ $>$}}
+\item 
+struct \mbox{\hyperlink{structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01TemporalOperator_3_01ValueType_01_4_01_4}{Neo\+N\+::dsl\+::detail\+::\+Dsl\+Term\+Value\+Type$<$ Temporal\+Operator$<$ Value\+Type $>$ $>$}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Namespaces}
+\begin{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN}{NeoN}}
+\begin{DoxyCompactList}\small\item\em Integer types used throughout \doxylink{namespaceNeoN}{NeoN}. \end{DoxyCompactList}\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1dsl}{Neo\+N\+::dsl}}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail}{Neo\+N\+::dsl\+::detail}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Concepts}
+\begin{DoxyCompactItemize}
+\item 
+concept \mbox{\hyperlink{conceptNeoN_1_1dsl_1_1DslTerm}{Neo\+N\+::dsl\+::\+Dsl\+Term}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Typedefs}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename T$>$ }\\using \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{Neo\+N\+::dsl\+::detail\+::\+Dsl\+Term\+Value\+TypeT}} = typename \mbox{\hyperlink{structNeoN_1_1dsl_1_1detail_1_1DslTermValueType}{Dsl\+Term\+Value\+Type}}$<$std\+::remove\+\_\+cvref\+\_\+t$<$T$>$$>$\+::type
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$Dsl\+Term Lhs, Dsl\+Term Rhs$>$ \newline
+requires std\+::same\+\_\+as$<$\mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$Lhs$>$, \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$Rhs$>$$>$}\\\mbox{\hyperlink{classNeoN_1_1dsl_1_1Equation}{Equation}}$<$ \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$ Lhs $>$ $>$ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a578e14adbb6f7b72c846492d4ed531f1}{Neo\+N\+::dsl\+::operator==}} (const Lhs \&lhs, const Rhs \&rhs)
+\end{DoxyCompactItemize}
