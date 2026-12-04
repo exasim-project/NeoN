@@ -821,4 +821,81 @@ TEST_CASE("Distributed relaxation uses the global sign of the system")
     REQUIRE(nDiag == n);
 }
 
+// fvMatrix::relax() clamps each diagonal against the magnitudes of all of its row's neighbours,
+// processor-face neighbours included. A strong flux makes the upstream (upwind) coefficient large,
+// and a negative implicit source makes every row non-dominant, so the clamp is active in each row.
+// The rows next to a processor face then get the dominant part of their neighbour sum from the
+// offDiagonalMatrix. The partitioned relaxed diagonals must equal the serial ones.
+TEMPLATE_TEST_CASE(
+    "Distributed relaxation clamps against off-process coefficients", "", scalar, Vec3
+)
+{
+    using ValueType = TestType;
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const scalar alpha = GENERATE(1.0, 0.5);
+    NeoN::mpi::Environment mpiEnviron;
+    REQUIRE(mpiEnviron.sizeRank() > 1);
+
+    auto input = GENERATE_INPUT("upwind", "");
+    auto inputPart = GENERATE_INPUT("upwind", "Part");
+
+    const localIdx nCells = 12;
+    auto mesh = create1DUniformMesh(exec, nCells);
+    auto volBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<ValueType>>(mesh);
+    auto u = fvcc::VolumeField<ValueType>(
+        exec, "U", mesh, Vector<ValueType>(exec, nCells, one<ValueType>()), volBCs
+    );
+    auto scalarBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh);
+    auto sp = fvcc::VolumeField<scalar>(
+        exec, "sp", mesh, Vector<scalar>(exec, nCells, -500.0), scalarBCs
+    );
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    auto phi = fvcc::SurfaceField<scalar>(exec, "phi", mesh, surfaceBCs);
+    auto gamma = fvcc::SurfaceField<scalar>(exec, "gamma", mesh, surfaceBCs);
+    fill(phi.internalVector(), 20.0);
+    fill(gamma.internalVector(), 2.0);
+
+    auto expr = dsl::imp::div(phi, u) - dsl::imp::laplacian(gamma, u) + dsl::imp::source(sp, u);
+    expr.read(input);
+    auto ls = expr.assemble(mesh, 1.0, 1.0, {});
+
+    const localIdx nCellsLocal = nCells / mpiEnviron.sizeRank();
+    auto meshPart = create1DUniformMeshPart(exec, nCellsLocal);
+    auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
+    auto spPart = detail::oneDPartitionField(sp, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
+
+    auto exprPart = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart)
+                  + dsl::imp::source(spPart, uPart);
+    exprPart.read(inputPart);
+    auto lsPart = exprPart.assemble(meshPart, 1.0, 1.0, {});
+    REQUIRE(lsPart.offDiagonalMatrix().nNonZeros() > 0);
+
+    auto diagonal = [](const auto& sys)
+    {
+        const localIdx n = sys.rhs().size();
+        Vector<ValueType> diag(sys.exec(), n);
+        const auto diagV = diag.view();
+        const auto values = sys.matrix().values().view();
+        const auto ma = sys.faceToMatrixAddress()->view(sys.matrix().rowOffs().view());
+        parallelFor(
+            sys.exec(),
+            {0, n},
+            NEON_LAMBDA(const localIdx c) { diagV[c] = values[ma.diagIdx(c)]; },
+            "diagonal"
+        );
+        return diag;
+    };
+
+    dsl::applyMatrixRelaxation(ls, u, alpha);
+    dsl::applyMatrixRelaxation(lsPart, uPart, alpha);
+
+    const localIdx first = mpiEnviron.rank() * nCellsLocal;
+    INFO("rank " << mpiEnviron.rank() << " alpha " << alpha);
+    REQUIRE_THAT(
+        diagonal(lsPart), Equals(take(diagonal(ls), {first, first + nCellsLocal}), Approx {1e-9})
+    );
+}
+
 }
