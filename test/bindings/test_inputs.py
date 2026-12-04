@@ -261,13 +261,13 @@ def _typed_dictionary():
         ("sub", "Dictionary"),
     ],
 )
-def test_dictionary_type_name(key, expected):
-    assert _typed_dictionary().type_name(key) == expected
+def test_dictionary_entry_type(key, expected):
+    assert _typed_dictionary().entryType(key) == expected
 
 
-def test_dictionary_type_name_missing_key_raises_key_error():
+def test_dictionary_entry_type_missing_key_raises_key_error():
     with pytest.raises(KeyError):
-        neon.Dictionary().type_name("missing")
+        neon.Dictionary().entryType("missing")
 
 
 def test_dictionary_is_dict():
@@ -368,11 +368,22 @@ def test_dictionary_get_bool_parses_switch_words():
     assert d.get[bool]("off") is False
 
 
-def test_dictionary_get_default_replaces_missing_key():
+def test_dictionary_get_or_default_replaces_missing_key():
     d = _typed_dictionary()
-    assert d.get[int]("missing", 1) == 1
-    assert d.get[int]("n", 1) == 2
-    assert d.get[str]("missing", None) is None
+    assert d.getOrDefault[int]("missing", 1) == 1
+    assert d.getOrDefault[int]("n", 1) == 2
+    assert d.getOrDefault[str]("missing", None) is None
+    assert d.getOrDefault[int]("missing", default_value=3) == 3
+
+
+def test_dictionary_get_or_default_wrong_type_raises_type_error():
+    with pytest.raises(TypeError):
+        _typed_dictionary().getOrDefault[int]("solver", 1)
+
+
+def test_dictionary_get_takes_no_default():
+    with pytest.raises(TypeError):
+        _typed_dictionary().get[int]("missing", 1)
 
 
 @pytest.mark.parametrize(

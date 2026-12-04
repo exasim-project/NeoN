@@ -97,11 +97,23 @@ struct DictionaryGetProxy
     nb::object dict;
 };
 
-/* @brief d.get[T]: called with a key, and optionally a default for a missing key */
+/* @brief d.get[T]: called with a key */
 struct DictionaryTypedGet
 {
     nb::object dict;
     nb::object type;
+};
+
+/* @brief d.getOrDefault: d.getOrDefault[T] gives the typed getter for T with a default */
+struct DictionaryGetOrDefaultProxy
+{
+    nb::object dict;
+};
+
+/* @brief d.getOrDefault[T]: called with a key and the default for a missing key */
+struct DictionaryTypedGetOrDefault
+{
+    DictionaryTypedGet get;
 };
 
 /* @brief A Switch word (yes/no, on/off, true/false) as bool */
@@ -219,26 +231,30 @@ nb::object typedGet(const DictionaryTypedGet& get, const std::string& key)
 
 void registerInputs(nb::module_& m)
 {
-    nb::class_<DictionaryTypedGet>(
-        m, "DictionaryTypedGet", "d.get[T]: call with a key, and optionally a default"
-    )
+    nb::class_<DictionaryTypedGet>(m, "DictionaryTypedGet", "d.get[T]: call with a key")
         .def(
             "__call__",
             [](const DictionaryTypedGet& self, const std::string& key)
             { return typedGet(self, key); },
             "key"_a,
             "The value for key as T; KeyError if missing, TypeError if not a T"
-        )
+        );
+
+    nb::class_<DictionaryTypedGetOrDefault>(
+        m, "DictionaryTypedGetOrDefault", "d.getOrDefault[T]: call with a key and a default"
+    )
         .def(
             "__call__",
-            [](const DictionaryTypedGet& self, const std::string& key, nb::object defaultValue)
+            [](const DictionaryTypedGetOrDefault& self,
+               const std::string& key,
+               nb::object defaultValue)
             {
-                if (!nb::cast<NeoN::Dictionary&>(self.dict).contains(key)) return defaultValue;
-                return typedGet(self, key);
+                if (!nb::cast<NeoN::Dictionary&>(self.get.dict).contains(key)) return defaultValue;
+                return typedGet(self.get, key);
             },
             "key"_a,
-            "default"_a.none(),
-            "The value for key as T, or default if key is missing; TypeError if not a T"
+            "default_value"_a.none(),
+            "The value for key as T, or default_value if key is missing; TypeError if not a T"
         );
 
     nb::class_<DictionaryGetProxy>(m, "DictionaryGetProxy", "d.get: index with a type, d.get[int]")
@@ -249,6 +265,18 @@ void registerInputs(nb::module_& m)
             },
             "type"_a,
             "The typed getter for int, float, str, bool, Vec3, TokenList, Dictionary or list[str]"
+        );
+
+    nb::class_<DictionaryGetOrDefaultProxy>(
+        m, "DictionaryGetOrDefaultProxy", "d.getOrDefault: index with a type, d.getOrDefault[int]"
+    )
+        .def(
+            "__getitem__",
+            [](const DictionaryGetOrDefaultProxy& self, nb::object type) {
+                return DictionaryTypedGetOrDefault {{self.dict, type}};
+            },
+            "type"_a,
+            "The typed getter with a default, for the types d.get[T] reads"
         );
 
 
@@ -355,7 +383,12 @@ void registerInputs(nb::module_& m)
         .def_prop_ro(
             "get",
             [](nb::object self) { return DictionaryGetProxy {self}; },
-            "Typed reads: d.get[int](\"n\"), d.get[int](\"n\", 1)"
+            "Typed reads: d.get[int](\"n\") raises KeyError if n is missing"
+        )
+        .def_prop_ro(
+            "getOrDefault",
+            [](nb::object self) { return DictionaryGetOrDefaultProxy {self}; },
+            "Typed reads with a default: d.getOrDefault[int](\"n\", 1) is 1 if n is missing"
         )
         .def(
             "isDict",
@@ -364,7 +397,7 @@ void registerInputs(nb::module_& m)
             "Check if the value for key is a sub-dictionary"
         )
         .def(
-            "type_name",
+            "entryType",
             [](const NeoN::Dictionary& self, const std::string& key)
             { return typeName(entry(self, key)); },
             "key"_a,
