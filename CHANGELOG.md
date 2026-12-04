@@ -1,6 +1,7 @@
 # Version 0.4.0 (unreleased)
 ## Features
 ### Misc
+- Add an fvm/fvc-style Python field API: in-place operators and `f[:] = ...` on volume and surface fields, `field.boundary_field[patch]` live patch views, `nn.sqr`/`nn.mag`/`nn.min`/`nn.max`, `nn.exp.interpolate`, `nn.exp.reconstruct`, `nn.imp.sp`, Vec3 volume-field subtraction and per-face Dirichlet values on a patch; `nn.exp.interpolate` raises `ValueError` for an unknown or flux-dependent scheme instead of exiting the process [#755](https://github.com/exasim-project/NeoN/pull/755)
 - Add `operator==` to the DSL: `lhs == rhs` builds an `Equation` that keeps both sides as separate expressions and converts to `lhs - rhs`, so a momentum equation can be written as `ddt(U) + div(phi, U) - laplacian(nu, U) == -grad(p)` while its left-hand side is still available on its own, e.g. for the H operator of PISO/SIMPLE
 - Keep the explicit instantiations of the boundary conditions, interpolation and face-normal gradient schemes and heavy includes out of public headers, which cuts NeoN's compile time by 25 % in a CUDA build [#746](https://github.com/exasim-project/NeoN/pull/746)
 - Run the build-and-test jobs of stacked pull requests one stack member at a time, through per-stack job concurrency groups that queue, instead of a full set of runners per pull request
