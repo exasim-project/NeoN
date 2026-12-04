@@ -380,3 +380,149 @@ def test_solve_laplacian_with_fixed_value_bcs(executor):
     assert stats.entries[0].num_iter > 0
     # T'' = 0 with T(0) = 0 and T(1) = 1 gives T = x, which is reproduced exactly
     assert np.allclose(np.asarray(T.internal_vector().copy_to_host()), x)
+
+
+def _uniform(cls, exec, mesh, value):
+    field = cls(exec, "f", mesh)
+    neon.fill(field.internal_vector(), value)
+    neon.fill(field.boundary_data_value(), value)
+    return field
+
+
+def test_imp_sp_is_imp_source():
+    """``imp.sp`` is the fvm::Sp name for ``imp.source``."""
+    assert imp.sp is imp.source
+
+
+def test_exp_reconstruct_is_reconstruct():
+    assert exp.reconstruct is neon.reconstruct
+
+
+FIELD_SOURCE_CASES = {
+    "scalar": (neon.ScalarVolumeField, 2.0),
+    "vec3": (neon.VectorVolumeField, neon.Vec3(1.0, 2.0, 3.0)),
+}
+
+
+def _solve_source_balance(exec, mesh, cls, value, build):
+    """Solve ``build(Sp(3, phi), source) == 0`` steadily and return phi's cell values."""
+    np = pytest.importorskip("numpy")
+    phi = _uniform(cls, exec, mesh, value)
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 3.0)
+    source = _uniform(cls, exec, mesh, value)
+    eqn = build(neon.ExpressionScalar(exec) + imp.sp(coeff, phi), source)
+    neon.solve(eqn, phi, 0.0, 1.0, _steady_schemes(["Gauss", "linear", "uncorrected"]), _cg_solver())
+    return np.asarray(phi.internal_vector().copy_to_host())
+
+
+# 3*phi - 6 = 0 (or 3*phi + 6 = 0) in every cell.
+FIELD_SOURCE_FORMS = {
+    "sub_field": (lambda eqn, f: eqn - f, 2.0),
+    "sub_exp_source": (lambda eqn, f: eqn - exp.source(f), 2.0),
+    "add_field": (lambda eqn, f: eqn + f, -2.0),
+    "add_exp_source": (lambda eqn, f: eqn + exp.source(f), -2.0),
+}
+
+
+@pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
+@pytest.mark.parametrize("build, expected", FIELD_SOURCE_FORMS.values(), ids=FIELD_SOURCE_FORMS)
+def test_volume_field_in_an_equation_is_an_explicit_source(executor, build, expected):
+    """``eqn - field`` solves exactly as ``eqn - exp.source(field)``; ``+`` likewise."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+
+    values = _solve_source_balance(exec, mesh, neon.ScalarVolumeField, 6.0, build)
+
+    np.testing.assert_allclose(values, expected, rtol=1e-10)
+
+
+@pytest.mark.parametrize("cls, value", FIELD_SOURCE_CASES.values(), ids=FIELD_SOURCE_CASES)
+def test_operators_minus_volume_field_are_expressions(executor, cls, value):
+    """Spatial operators and expressions take a same-type volume field as a source term."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    phi = _uniform(cls, exec, mesh, value)
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 3.0)
+    source = _uniform(cls, exec, mesh, value)
+
+    assert (imp.sp(coeff, phi) - source).size() == 2
+    assert (imp.sp(coeff, phi) + source).size() == 2
+    assert ((imp.sp(coeff, phi) + imp.sp(coeff, phi)) - source).size() == 3
+
+
+@pytest.mark.parametrize("cls, value", FIELD_SOURCE_CASES.values(), ids=FIELD_SOURCE_CASES)
+def test_temporal_operator_minus_volume_field_is_an_expression(executor, cls, value):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    phi = _uniform(cls, exec, mesh, value)
+    source = _uniform(cls, exec, mesh, value)
+
+    eqn = imp.ddt(phi) - source
+
+    assert eqn.size() == 2
+
+
+def _interpolation_schemes(entries):
+    schemes = neon.Dictionary()
+    interpolation = neon.Dictionary()
+    for key, tokens in entries.items():
+        interpolation.insert_token_list(key, neon.TokenList(tokens))
+    schemes.insert_dict("interpolationSchemes", interpolation)
+    return schemes
+
+
+def test_exp_interpolate_matches_the_linear_surface_interpolation(executor):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    field = neon.ScalarVolumeField(exec, "rAU", mesh)
+    neon.fill(field.internal_vector(), 1.0)
+    neon.fill(field.boundary_data_value(), 1.0)
+    expected = neon.SurfaceInterpolationScalar(exec, mesh, neon.TokenList(["linear"])).interpolate(field)
+
+    by_default = exp.interpolate(field, _interpolation_schemes({"default": ["linear"]}))
+    by_name = exp.interpolate(field, _interpolation_schemes({"interpolate(rAU)": ["linear"]}))
+    by_scheme = exp.interpolate(field, neon.TokenList(["linear"]))
+
+    for result in (by_default, by_name, by_scheme):
+        assert result.name == expected.name
+        np.testing.assert_allclose(
+            np.asarray(result.internal_vector().copy_to_host()),
+            np.asarray(expected.internal_vector().copy_to_host()),
+        )
+
+
+def test_exp_interpolate_without_a_scheme_raises_value_error(executor):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    field = neon.ScalarVolumeField(exec, "rAU", mesh)
+
+    with pytest.raises(ValueError, match="interpolate\\(rAU\\)"):
+        exp.interpolate(field, _interpolation_schemes({"interpolate(other)": ["linear"]}))
+
+
+@pytest.mark.parametrize("scheme", ["upwind", "linearUpwind", "linearUpwindV", "limitedLinear"])
+def test_exp_interpolate_with_a_flux_scheme_raises_value_error(executor, scheme):
+    """These schemes need a face flux; without one NeoN would exit the process."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    field = neon.ScalarVolumeField(exec, "rAU", mesh)
+
+    with pytest.raises(ValueError, match="face flux"):
+        exp.interpolate(field, neon.TokenList([scheme]))
+    with pytest.raises(ValueError, match="face flux"):
+        exp.interpolate(field, _interpolation_schemes({"default": [scheme]}))
+
+
+@pytest.mark.parametrize("scheme", [["linera"], []])
+def test_exp_interpolate_with_an_unknown_scheme_raises_value_error(executor, scheme):
+    """The interpolation factory would exit the process on an unknown name."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    field = neon.ScalarVolumeField(exec, "rAU", mesh)
+
+    with pytest.raises(ValueError, match="scheme"):
+        exp.interpolate(field, neon.TokenList(scheme))
+    with pytest.raises(ValueError, match="scheme"):
+        exp.interpolate(field, _interpolation_schemes({"default": scheme}))

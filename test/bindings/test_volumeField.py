@@ -312,3 +312,122 @@ def test_vec3_field_mag_sqr(executor):
         np.asarray(velocity.internal_vector().copy_to_host()),
         np.tile([1.0, 2.0, 3.0], (mesh.n_cells(), 1)),
     )
+
+
+def test_set_patch_fixed_values_drives_the_laplacian(executor):
+    """Per-face Dirichlet values imposed from Python reach the implicit laplacian.
+
+    On a 4-cell unit 1-D mesh the boundary face sits half a cell from its owner, so its
+    delta coefficient is 2 * 4 = 8: a fixed value T_b on the last patch adds -8 to that
+    cell's diagonal and -8 * T_b to its rhs. The default ``calculated`` patch keeps the
+    value through correct_boundary_conditions().
+    """
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    T = neon.ScalarVolumeField(exec, "T", mesh)
+    gamma = neon.ScalarSurfaceField(exec, "gamma", mesh)
+    neon.fill(gamma.internal_vector(), 1.0)
+    neon.fill(gamma.boundary_data_value(), 1.0)
+    laplacian_schemes = neon.Dictionary()
+    laplacian_schemes.insert_token_list(
+        "laplacian(gamma,T)", neon.TokenList(["Gauss", "linear", "uncorrected"])
+    )
+    schemes = neon.Dictionary()
+    schemes.insert_dict("laplacianSchemes", laplacian_schemes)
+
+    def assemble():
+        eqn = neon.imp.laplacian(gamma, T) + neon.imp.laplacian(gamma, T)
+        eqn.read(schemes)
+        values, rhs = neon.assemble_spatial(eqn, mesh)
+        return np.array(values), np.array(rhs)
+
+    values_before, rhs_before = assemble()
+    T.set_patch_fixed_values(1, np.array([5.0]))
+    T.correct_boundary_conditions()
+    values_after, rhs_after = assemble()
+
+    # Two identical laplacian terms, so each change is doubled.
+    assert values_after[-1] - values_before[-1] == pytest.approx(2 * -8.0)
+    assert rhs_after - rhs_before == pytest.approx([0.0, 0.0, 0.0, 2 * -8.0 * 5.0])
+    boundary = np.asarray(T.boundary_data_value().copy_to_host())
+    assert boundary[1] == pytest.approx(5.0)
+
+
+def test_set_patch_fixed_values_rejects_a_wrong_size(executor):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    T = neon.ScalarVolumeField(exec, "T", mesh)
+
+    with pytest.raises(ValueError, match="2 values but patch 1 has 1 faces"):
+        T.set_patch_fixed_values(1, np.array([1.0, 2.0]))
+    with pytest.raises(ValueError, match="patch id out of range"):
+        T.set_patch_fixed_values(2, np.array([1.0]))
+
+
+def test_scalar_field_sqr_and_min_max_aliases(executor):
+    """``sqr`` squares internal and boundary values; ``min`` / ``max`` match ``field_min`` / ``field_max``."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    a = _filled(exec, mesh, 3.0)
+    neon.fill(a.boundary_data_value(), 30.0)
+    b = _filled(exec, mesh, 5.0)
+    neon.fill(b.boundary_data_value(), 50.0)
+
+    squared = neon.sqr(a)
+
+    np.testing.assert_allclose(_values(squared), 9.0)
+    np.testing.assert_allclose(np.asarray(squared.boundary_data_value().copy_to_host()), 900.0)
+    np.testing.assert_allclose(_values(neon.max(a, b)), 5.0)
+    np.testing.assert_allclose(_values(neon.min(a, b)), 3.0)
+    np.testing.assert_allclose(_values(neon.max(a, 4.0)), 4.0)
+    np.testing.assert_allclose(_values(neon.min(a, 1.0)), 1.0)
+
+
+def test_vec3_field_mag(executor):
+    """``mag`` of a Vec3 field is a scalar field, on internal and boundary values."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    velocity = neon.VectorVolumeField(exec, "U", mesh)
+    neon.fill(velocity.internal_vector(), neon.Vec3(2.0, 3.0, 6.0))
+    neon.fill(velocity.boundary_data_value(), neon.Vec3(0.0, 3.0, 4.0))
+
+    result = neon.mag(velocity)
+
+    assert isinstance(result, neon.ScalarVolumeField)
+    np.testing.assert_allclose(_values(result), 7.0)
+    np.testing.assert_allclose(np.asarray(result.boundary_data_value().copy_to_host()), 5.0)
+
+
+def test_vec3_field_velocity_corrector(executor):
+    """``hByA - rAU * gradP`` on Vec3 fields, on internal and boundary values.
+
+    The velocity corrector U = HbyA - rAU*grad(p) written as field maths: a scalar
+    field scales a Vec3 field and two Vec3 fields subtract.
+    """
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    h_by_a = neon.VectorVolumeField(exec, "HbyA", mesh)
+    neon.fill(h_by_a.internal_vector(), neon.Vec3(1.0, 2.0, 3.0))
+    neon.fill(h_by_a.boundary_data_value(), neon.Vec3(10.0, 20.0, 30.0))
+    r_au = _filled(exec, mesh, 0.5)
+    neon.fill(r_au.boundary_data_value(), 2.0)
+    grad_p = neon.VectorVolumeField(exec, "gradP", mesh)
+    neon.fill(grad_p.internal_vector(), neon.Vec3(2.0, 0.0, -4.0))
+    neon.fill(grad_p.boundary_data_value(), neon.Vec3(1.0, 1.0, 1.0))
+
+    result = h_by_a - r_au * grad_p
+
+    assert isinstance(result, neon.VectorVolumeField)
+    np.testing.assert_allclose(
+        np.asarray(result.internal_vector().copy_to_host()),
+        np.tile([0.0, 2.0, 5.0], (mesh.n_cells(), 1)),
+    )
+    np.testing.assert_allclose(
+        np.asarray(result.boundary_data_value().copy_to_host()),
+        np.tile([8.0, 18.0, 28.0], (2, 1)),
+    )
