@@ -35,7 +35,7 @@ class Expression;
 
 /* @brief Matrix assembly through the JuNe Julia package.
  *
- * Julia must be initialised (jl_init + include(JUNE_MODULE_INIT)) by the executable, and every
+ * Julia must be initialised by the executable (jl_init, then loadJuNe(JUNE_MODULE_INIT)), and every
  * call must come from the thread that ran jl_init.
  */
 namespace june
@@ -73,6 +73,31 @@ inline bool& enabledFlag()
 inline bool enabled() { return enabledFlag(); }
 
 inline void setEnabled(bool on) { enabledFlag() = on; }
+
+/* @brief The GPU vendor NeoN's device memory belongs to, from its Kokkos build: "nvidia" (CUDA),
+ * "amd" (HIP) or "none". JuNe needs it to wrap the raw device pointers it receives. */
+inline constexpr const char* gpuVendor()
+{
+#if defined(NEON_ENABLE_HIP)
+    return "amd";
+#elif defined(NEON_ENABLE_CUDA)
+    return "nvidia";
+#else
+    return "none";
+#endif
+}
+
+/* @brief Loads JuNe after jl_init: defines JUNE_GPU (gpuVendor()) in Julia's Main and includes
+ * JuNe's init file, which loads the matching GPU package (AMDGPU only for "amd") and selects the
+ * GPU. A Julia error is left for the caller to check with jl_exception_occurred(). */
+inline void loadJuNe(const std::string& initFile)
+{
+    jl_eval_string((std::string("isdefined(Main, :JUNE_GPU) || Core.eval(Main, :(const JUNE_GPU = :")
+                    + gpuVendor() + "))")
+                       .c_str());
+    if (jl_exception_occurred()) return;
+    jl_eval_string(("include(\"" + initFile + "\")").c_str());
+}
 
 template<typename ValueType, typename IndexType>
 bool canAssemble(const Expression<ValueType, IndexType>& expr)
