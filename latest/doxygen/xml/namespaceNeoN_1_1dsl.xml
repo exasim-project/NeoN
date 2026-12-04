@@ -3,6 +3,7 @@
   <compounddef id="namespaceNeoN_1_1dsl" kind="namespace" language="C++">
     <compoundname>NeoN::dsl</compoundname>
     <innerclass refid="classNeoN_1_1dsl_1_1Coeff" prot="public">NeoN::dsl::Coeff</innerclass>
+    <innerclass refid="classNeoN_1_1dsl_1_1Equation" prot="public">NeoN::dsl::Equation</innerclass>
     <innerclass refid="structNeoN_1_1dsl_1_1PostAssemblyBase" prot="public">NeoN::dsl::PostAssemblyBase</innerclass>
     <innerclass refid="classNeoN_1_1dsl_1_1SetReference" prot="public">NeoN::dsl::SetReference</innerclass>
     <innerclass refid="classNeoN_1_1dsl_1_1FixedValueConstraints" prot="public">NeoN::dsl::FixedValueConstraints</innerclass>
@@ -13,6 +14,7 @@
     <innerclass refid="classNeoN_1_1dsl_1_1DivLapOptimizer" prot="public">NeoN::dsl::DivLapOptimizer</innerclass>
     <innerclass refid="classNeoN_1_1dsl_1_1SpatialOperator" prot="public">NeoN::dsl::SpatialOperator</innerclass>
     <innerclass refid="classNeoN_1_1dsl_1_1TemporalOperator" prot="public">NeoN::dsl::TemporalOperator</innerclass>
+    <innerconcept refid="conceptNeoN_1_1dsl_1_1DslTerm">NeoN::dsl::DslTerm</innerconcept>
     <innerconcept refid="conceptNeoN_1_1dsl_1_1HasExplicitOperator">NeoN::dsl::HasExplicitOperator</innerconcept>
     <innerconcept refid="conceptNeoN_1_1dsl_1_1HasImplicitOperator">NeoN::dsl::HasImplicitOperator</innerconcept>
     <innerconcept refid="conceptNeoN_1_1dsl_1_1HasImplicitOperatorScalarMtx">NeoN::dsl::HasImplicitOperatorScalarMtx</innerconcept>
@@ -47,6 +49,41 @@
         <inbodydescription>
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/coeff.hpp" line="61" column="15" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/coeff.hpp" bodystart="61" bodyend="66"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1dsl_1a578e14adbb6f7b72c846492d4ed531f1" prot="public" static="no" nodiscard="yes" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>DslTerm</type>
+            <declname>Lhs</declname>
+            <defname>Lhs</defname>
+          </param>
+          <param>
+            <type>DslTerm</type>
+            <declname>Rhs</declname>
+            <defname>Rhs</defname>
+          </param>
+        </templateparamlist>
+        <type><ref refid="classNeoN_1_1dsl_1_1Equation" kindref="compound">Equation</ref>&lt; <ref refid="namespaceNeoN_1_1dsl_1_1detail_1a3b86712a8b76c3fec0ce2882b8bd9bed" kindref="member">detail::DslTermValueTypeT</ref>&lt; Lhs &gt; &gt;</type>
+        <definition>Equation&lt; detail::DslTermValueTypeT&lt; Lhs &gt; &gt; NeoN::dsl::operator==</definition>
+        <argsstring>(const Lhs &amp;lhs, const Rhs &amp;rhs)</argsstring>
+        <name>operator==</name>
+        <qualifiedname>NeoN::dsl::operator==</qualifiedname>
+        <param>
+          <type>const Lhs &amp;</type>
+          <declname>lhs</declname>
+        </param>
+        <param>
+          <type>const Rhs &amp;</type>
+          <declname>rhs</declname>
+        </param>
+    <requiresclause>std::same_as&lt;<ref refid="namespaceNeoN_1_1dsl_1_1detail_1a3b86712a8b76c3fec0ce2882b8bd9bed" kindref="member">detail::DslTermValueTypeT</ref>&lt;Lhs&gt;, <ref refid="namespaceNeoN_1_1dsl_1_1detail_1a3b86712a8b76c3fec0ce2882b8bd9bed" kindref="member">detail::DslTermValueTypeT</ref>&lt;Rhs&gt;&gt;    </requiresclause>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/equation.hpp" line="125" column="11" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/equation.hpp" bodystart="125" bodyend="129"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1_1dsl_1a00d1322453ebe36185dac060845db358" prot="public" static="no" nodiscard="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>

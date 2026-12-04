@@ -113,6 +113,8 @@ Functions</h2></td></tr>
 <tr class="memitem:a5a5c6e9eaaf40e1d070770c7f788ea1e template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5a5c6e9eaaf40e1d070770c7f788ea1e">setFixedValues</a> (<a class="el" href="classNeoN_1_1Field.html">Field</a>&lt; ValueType &gt; &amp;domainVector, std::pair&lt; <a class="el" href="namespaceNeoN.html#aa1d29fb98b572a2872575e1dc7d7856a">sizeType</a>, <a class="el" href="namespaceNeoN.html#aa1d29fb98b572a2872575e1dc7d7856a">sizeType</a> &gt; range, const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; ValueType &gt; &amp;fixedValues)</td></tr>
 <tr class="memitem:ae0c1ed49ed36d3cf578eb4f4a4c071de" id="r_ae0c1ed49ed36d3cf578eb4f4a4c071de"><td class="memTemplParams" colspan="2">template&lt;typename ValueType&gt; </td></tr>
 <tr class="memitem:ae0c1ed49ed36d3cf578eb4f4a4c071de template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae0c1ed49ed36d3cf578eb4f4a4c071de">setInletOutletValue</a> (<a class="el" href="classNeoN_1_1Field.html">Field</a>&lt; ValueType &gt; &amp;domainVector, const <a class="el" href="classNeoN_1_1UnstructuredMesh.html">UnstructuredMesh</a> &amp;mesh, std::pair&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; range, ValueType inletValue, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">NeoN::scalar</a> &gt; boundaryFlux, bool hasFlux)</td></tr>
+<tr class="memitem:added75ce243ce0cfef8a5dd822af3a81" id="r_added75ce243ce0cfef8a5dd822af3a81"><td class="memTemplParams" colspan="2">template&lt;typename ValueType&gt; </td></tr>
+<tr class="memitem:added75ce243ce0cfef8a5dd822af3a81 template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#added75ce243ce0cfef8a5dd822af3a81">setOutletInletValue</a> (<a class="el" href="classNeoN_1_1Field.html">Field</a>&lt; ValueType &gt; &amp;domainVector, const <a class="el" href="classNeoN_1_1UnstructuredMesh.html">UnstructuredMesh</a> &amp;mesh, std::pair&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; range, ValueType outletValue, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">NeoN::scalar</a> &gt; boundaryFlux, bool hasFlux)</td></tr>
 <tr class="memitem:ab9447ba88a3a3f318691277b64d77c1e" id="r_ab9447ba88a3a3f318691277b64d77c1e"><td class="memTemplParams" colspan="2">template&lt;typename ValueType&gt; </td></tr>
 <tr class="memitem:ab9447ba88a3a3f318691277b64d77c1e template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab9447ba88a3a3f318691277b64d77c1e">setProcBoundaryCoefficients</a> (<a class="el" href="classNeoN_1_1Field.html">Field</a>&lt; ValueType &gt; &amp;domainVector, std::pair&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; range)</td></tr>
 <tr class="memitem:a0a401e2e06952f4f8fa8072a22833aad" id="r_a0a401e2e06952f4f8fa8072a22833aad"><td class="memTemplParams" colspan="2">template&lt;typename ValueType&gt; </td></tr>
@@ -414,6 +416,51 @@ template&lt;typename ValueType&gt; </div>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="inletOutlet_8hpp_source.html#l00033">33</a> of file <a class="el" href="inletOutlet_8hpp_source.html">inletOutlet.hpp</a>.</p>
+
+</div>
+</div>
+<a id="added75ce243ce0cfef8a5dd822af3a81" name="added75ce243ce0cfef8a5dd822af3a81"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#added75ce243ce0cfef8a5dd822af3a81">&#9670;&#160;</a></span>setOutletInletValue()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename ValueType&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void NeoN::finiteVolume::cellCentred::volumeBoundary::detail::setOutletInletValue </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1Field.html">Field</a>&lt; ValueType &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>domainVector</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classNeoN_1_1UnstructuredMesh.html">UnstructuredMesh</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>mesh</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::pair&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>range</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">ValueType</td>          <td class="paramname"><span class="paramname"><em>outletValue</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">NeoN::scalar</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>boundaryFlux</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>hasFlux</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="outletInlet_8hpp_source.html#l00034">34</a> of file <a class="el" href="outletInlet_8hpp_source.html">outletInlet.hpp</a>.</p>
 
 </div>
 </div>

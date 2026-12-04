@@ -16,5 +16,9 @@ var searchData=
   ['domainmixin_3c_20fieldvaluetype_20_3e_13',['DomainMixin&lt; FieldValueType &gt;',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin.html',1,'NeoN::finiteVolume::cellCentred']]],
   ['domainmixin_3c_20neon_3a_3ascalar_20_3e_14',['DomainMixin&lt; NeoN::scalar &gt;',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin.html',1,'NeoN::finiteVolume::cellCentred']]],
   ['domainmixin_3c_20neon_3a_3avec3_20_3e_15',['DomainMixin&lt; NeoN::Vec3 &gt;',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin.html',1,'NeoN::finiteVolume::cellCentred']]],
-  ['domainmixin_3c_20scalar_20_3e_16',['DomainMixin&lt; scalar &gt;',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin.html',1,'NeoN::finiteVolume::cellCentred']]]
+  ['domainmixin_3c_20scalar_20_3e_16',['DomainMixin&lt; scalar &gt;',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin.html',1,'NeoN::finiteVolume::cellCentred']]],
+  ['dsltermvaluetype_17',['DslTermValueType',['../structNeoN_1_1dsl_1_1detail_1_1DslTermValueType.html',1,'NeoN::dsl::detail']]],
+  ['dsltermvaluetype_3c_20expression_3c_20valuetype_20_3e_20_3e_18',['DslTermValueType&lt; Expression&lt; ValueType &gt; &gt;',['../structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01Expression_3_01ValueType_01_4_01_4.html',1,'NeoN::dsl::detail']]],
+  ['dsltermvaluetype_3c_20spatialoperator_3c_20valuetype_20_3e_20_3e_19',['DslTermValueType&lt; SpatialOperator&lt; ValueType &gt; &gt;',['../structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01SpatialOperator_3_01ValueType_01_4_01_4.html',1,'NeoN::dsl::detail']]],
+  ['dsltermvaluetype_3c_20temporaloperator_3c_20valuetype_20_3e_20_3e_20',['DslTermValueType&lt; TemporalOperator&lt; ValueType &gt; &gt;',['../structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01TemporalOperator_3_01ValueType_01_4_01_4.html',1,'NeoN::dsl::detail']]]
 ];

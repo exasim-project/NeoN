@@ -16,6 +16,8 @@ namespace \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1imp}{imp}}
 \item 
 class \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{Coeff}}
 \begin{DoxyCompactList}\small\item\em \doxylink{classA}{A} class that represents a coefficient for the \doxylink{namespaceNeoN}{NeoN} dsl. \end{DoxyCompactList}\item 
+class \mbox{\hyperlink{classNeoN_1_1dsl_1_1Equation}{Equation}}
+\item 
 struct \mbox{\hyperlink{structNeoN_1_1dsl_1_1PostAssemblyBase}{Post\+Assembly\+Base}}
 \item 
 class \mbox{\hyperlink{classNeoN_1_1dsl_1_1SetReference}{Set\+Reference}}
@@ -39,6 +41,8 @@ class \mbox{\hyperlink{classNeoN_1_1dsl_1_1TemporalOperator}{Temporal\+Operator}
 \doxysubsubsection*{Concepts}
 \begin{DoxyCompactItemize}
 \item 
+concept \mbox{\hyperlink{conceptNeoN_1_1dsl_1_1DslTerm}{Dsl\+Term}}
+\item 
 concept \mbox{\hyperlink{conceptNeoN_1_1dsl_1_1HasExplicitOperator}{Has\+Explicit\+Operator}}
 \item 
 concept \mbox{\hyperlink{conceptNeoN_1_1dsl_1_1HasImplicitOperator}{Has\+Implicit\+Operator}}
@@ -59,6 +63,9 @@ concept \mbox{\hyperlink{conceptNeoN_1_1dsl_1_1HasTemporalOperator}{Has\+Tempora
 \begin{DoxyCompactItemize}
 \item 
 \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{Coeff}} \mbox{\hyperlink{namespaceNeoN_1_1dsl_a65e72931514ea50f7a85aa2942454cee}{operator\texorpdfstring{$\ast$}{*}}} (const \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{Coeff}} \&lhs, const \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{Coeff}} \&rhs)
+\item 
+{\footnotesize template$<$Dsl\+Term Lhs, Dsl\+Term Rhs$>$ \newline
+requires std\+::same\+\_\+as$<$\mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$Lhs$>$, \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$Rhs$>$$>$}\\\mbox{\hyperlink{classNeoN_1_1dsl_1_1Equation}{Equation}}$<$ \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$ Lhs $>$ $>$ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a578e14adbb6f7b72c846492d4ed531f1}{operator==}} (const Lhs \&lhs, const Rhs \&rhs)
 \item 
 {\footnotesize template$<$typename Value\+Type$>$ }\\\mbox{\hyperlink{classNeoN_1_1dsl_1_1Expression}{Expression}}$<$ Value\+Type $>$ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a00d1322453ebe36185dac060845db358}{operator+}} (\mbox{\hyperlink{classNeoN_1_1dsl_1_1Expression}{Expression}}$<$ Value\+Type $>$ lhs, const \mbox{\hyperlink{classNeoN_1_1dsl_1_1Expression}{Expression}}$<$ Value\+Type $>$ \&rhs)
 \item 
@@ -400,6 +407,18 @@ template$<$typename left\+Operator, typename right\+Operator$>$ \\
 
 
 Definition at line \mbox{\hyperlink{expression_8hpp_source_l00653}{653}} of file \mbox{\hyperlink{expression_8hpp_source}{expression.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_1_1dsl_a578e14adbb6f7b72c846492d4ed531f1}\index{NeoN::dsl@{NeoN::dsl}!operator==@{operator==}}
+\index{operator==@{operator==}!NeoN::dsl@{NeoN::dsl}}
+\doxysubsubsection{\texorpdfstring{operator==()}{operator==()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_a578e14adbb6f7b72c846492d4ed531f1} 
+template$<$Dsl\+Term Lhs, Dsl\+Term Rhs$>$ \newline
+requires std\+::same\+\_\+as$<$\mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$Lhs$>$, \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$Rhs$>$$>$\\
+\mbox{\hyperlink{classNeoN_1_1dsl_1_1Equation}{Equation}}$<$ \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3b86712a8b76c3fec0ce2882b8bd9bed}{detail\+::\+Dsl\+Term\+Value\+TypeT}}$<$ Lhs $>$ $>$ Neo\+N\+::dsl\+::operator== (\begin{DoxyParamCaption}\item[{const Lhs \&}]{lhs}{, }\item[{const Rhs \&}]{rhs}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [nodiscard]}}
+
+
+
+Definition at line \mbox{\hyperlink{equation_8hpp_source_l00125}{125}} of file \mbox{\hyperlink{equation_8hpp_source}{equation.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_1_1dsl_adb5a54395037066d03de9d1f34471450}\index{NeoN::dsl@{NeoN::dsl}!optimize@{optimize}}
 \index{optimize@{optimize}!NeoN::dsl@{NeoN::dsl}}
