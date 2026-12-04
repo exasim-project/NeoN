@@ -400,3 +400,11 @@ def test_dictionary_get_missing_key_raises_key_error():
 def test_dictionary_get_unsupported_type_raises_type_error():
     with pytest.raises(TypeError, match="does not support"):
         _typed_dictionary().get[complex]("n")
+
+
+def test_dictionary_get_str_keeps_embedded_nul():
+    d = neon.Dictionary()
+    d.insert_string("s", "left\0right")
+    d.insert_token_list("words", neon.TokenList(["a\0b", "c"]))
+    assert d.get[str]("s") == "left\0right"
+    assert d.get[list[str]]("words") == ["a\0b", "c"]

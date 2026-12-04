@@ -177,7 +177,7 @@ nb::object typedGet(const DictionaryTypedGet& get, const std::string& key)
     }
     if (isBuiltin(type, &PyUnicode_Type))
     {
-        if (const auto* s = std::any_cast<std::string>(&value)) return nb::str(s->c_str());
+        if (const auto* s = std::any_cast<std::string>(&value)) return nb::cast(*s);
         throw wrongType();
     }
     if (type.is(nb::type<NeoN::Vec3>()))
@@ -206,7 +206,7 @@ nb::object typedGet(const DictionaryTypedGet& get, const std::string& key)
             for (sizeType i = 0; i < tokens->size(); ++i)
             {
                 if (!tokens->isType<std::string>(i)) throw wrongType();
-                out.append(nb::str(tokens->get<std::string>(i).c_str()));
+                out.append(nb::cast(tokens->get<std::string>(i)));
             }
             return out;
         }
