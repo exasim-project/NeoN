@@ -207,7 +207,7 @@
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00211}00211\ \}}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00212}00212\ }
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00214}00214\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ExcessView>}
-\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00215}\mbox{\hyperlink{namespaceNeoN_1_1dsl_a1d33cbac59401b84fa8222ed10f1df91}{00215}}\ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a1d33cbac59401b84fa8222ed10f1df91}{addBoundaryExcess}}(}
+\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00215}\mbox{\hyperlink{namespaceNeoN_1_1dsl_a401d59787980ee556320d332530459fa}{00215}}\ NEON\_INLINE\_FUNCTION\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a401d59787980ee556320d332530459fa}{addBoundaryExcess}}(}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00216}00216\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ dAug,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ convention,\ \textcolor{keyword}{const}\ ExcessView\&\ excess,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ celli}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00217}00217\ )}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00218}00218\ \{}
@@ -216,8 +216,8 @@
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00221}00221\ \}}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00222}00222\ }
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00224}00224\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ExcessView>}
-\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00225}00225\ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}}
-\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00226}\mbox{\hyperlink{namespaceNeoN_1_1dsl_a181f9a26e88b8417744f1f2a3a7044cf}{00226}}\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a1d33cbac59401b84fa8222ed10f1df91}{addBoundaryExcess}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ dAug,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&,\ \textcolor{keyword}{const}\ ExcessView\&,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}})}
+\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00225}00225\ NEON\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}}
+\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00226}\mbox{\hyperlink{namespaceNeoN_1_1dsl_a8e2debda8d223cbe7e3faecb8d237cb0}{00226}}\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a401d59787980ee556320d332530459fa}{addBoundaryExcess}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ dAug,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&,\ \textcolor{keyword}{const}\ ExcessView\&,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}})}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00227}00227\ \{}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00228}00228\ \ \ \ \ \textcolor{keywordflow}{return}\ dAug;}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00229}00229\ \}}
@@ -407,7 +407,7 @@
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00413}00413\ \ \ \ \ \ \ \ \ \ \ \ \ \}}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00414}00414\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ diagIdx\ =\ ma.diagIdx(celli);}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00415}00415\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ dAug\ =\ matrix.values[diagIdx];\ \textcolor{comment}{//\ augmented,\ boundary-\/baked}}
-\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00416}00416\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ dTmp\ =\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a1d33cbac59401b84fa8222ed10f1df91}{addBoundaryExcess}}(dAug,\ convention,\ excess,\ celli);}
+\DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00416}00416\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ dTmp\ =\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a401d59787980ee556320d332530459fa}{addBoundaryExcess}}(dAug,\ convention,\ excess,\ celli);}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00417}00417\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ dDom\ =\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_a9c676ccb03ef3bdb99e5e966e02682ab}{componentMax}}(\mbox{\hyperlink{namespaceNeoN_1_1dsl_a7716d28ec754e7ddc3fb47373f600ea5}{componentMag}}(dTmp),\ sumOff);\ \textcolor{comment}{//\ dominance\ clamp}}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00418}00418\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ scale\ whole\ augmented\ diag\ by\ 1/alpha}}
 \DoxyCodeLine{\Hypertarget{dsl_2solver_8hpp_source_l00419}00419\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ dRelaxed\ =\ \mbox{\hyperlink{namespaceNeoN_1_1dsl_aefc1ea1369d0aa731dade6398306a704}{componentCopySign}}(dDom\ *\ invAlpha,\ convention);}
