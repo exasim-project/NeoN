@@ -24,6 +24,7 @@ authors:
     orcid: 0000-0002-4352-3368
     affiliation: 3
   - name: Bevan Jones
+    orcid: 0000-0002-8421-1504
     affiliation: 4
   - name: Gregor Weiss
     orcid: 0000-0002-4345-4091
