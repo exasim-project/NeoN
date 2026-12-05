@@ -22,6 +22,9 @@ namespace NeoN::la
  * operation (relaxation, a dominance check, H, rAU, ...) can be written as one fused kernel.
  * Create it with rowAccess(ls); it holds views into ls, so ls must outlive it. All accessors are
  * device functions and visit a row's entries in a fixed order.
+ * A Vec3 system with implicit slip/symmetry patches keeps their direction-dependent diagonal per
+ * component in LinearSystem::diagCmpt(), as one scalar diagonal cannot hold it; RowAccess does not
+ * fold it in (see diagonal()).
  *
  * @tparam MatrixValueType The value type of the matrix coefficients.
  */
@@ -35,6 +38,9 @@ struct RowAccess
     }
 
     //! @brief The diagonal of a row as assembled, boundary contributions included. Writable.
+    //! Excludes the per-component corrections of implicit slip/symmetry patches, which live in
+    //! LinearSystem::diagCmpt(): the effective diagonal of component c is
+    //! diagonal(row) - diagCmpt()[row][c].
     NEON_INLINE_FUNCTION MatrixValueType& diagonal(localIdx row) const
     {
         return values[ma.diagIdx(row)];
