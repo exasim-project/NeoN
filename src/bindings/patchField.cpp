@@ -43,7 +43,7 @@ struct PatchField
     localIdx patchID {-1};
 };
 
-// A handle on a field's boundary, indexed by patch name or index.
+// A handle on a field's boundary, indexed by patch index.
 template<typename Field>
 struct BoundaryField
 {
@@ -208,16 +208,9 @@ void forceCheckedPatchValues(
 
 localIdx patchIndex(const BoundaryMesh& boundary, nb::handle key)
 {
-    if (nb::isinstance<nb::str>(key))
+    if (!nb::isinstance<nb::int_>(key))
     {
-        const auto name = nb::cast<std::string>(key);
-        const auto& names = boundary.patchNames();
-        const auto it = std::find(names.begin(), names.end(), name);
-        if (it == names.end())
-        {
-            throw nb::key_error(("unknown patch '" + name + "'").c_str());
-        }
-        return static_cast<localIdx>(it - names.begin());
+        throw nb::type_error("boundary_field takes an integer patch index");
     }
     const auto index = nb::cast<localIdx>(key);
     if (index < 0 || static_cast<sizeType>(index) >= boundary.nBoundaries())
@@ -482,7 +475,7 @@ void bindBoundaryField(nb::module_& m, const char* name)
     using Boundary = BoundaryField<Field>;
     using ValueType = FieldValue<Field>;
 
-    nb::class_<Boundary>(m, name, "The boundary patches of a field, indexed by patch name or index")
+    nb::class_<Boundary>(m, name, "The boundary patches of a field, indexed by patch index")
         .def(
             "__len__",
             [](const Boundary& b) { return b.field->mesh().boundaryMesh().nBoundaries(); }
@@ -533,7 +526,7 @@ void bindBoundaryField(nb::module_& m, const char* name)
         "boundary_field",
         [](Field& field) { return Boundary {&field}; },
         nb::keep_alive<0, 1>(),
-        "The boundary patches, e.g. field.boundary_field[\"inlet\"] = 1.0"
+        "The boundary patches by index, e.g. field.boundary_field[0] = 1.0"
     );
 }
 } // namespace
