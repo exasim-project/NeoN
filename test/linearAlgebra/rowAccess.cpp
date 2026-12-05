@@ -357,4 +357,132 @@ TEST_CASE("RowAccess iC of a fused div+Laplacian system matches the unfused one"
     }
 }
 
+// An implicit slip/symmetry patch of a Vec3 field (scalar matrix, Vec3 RHS, as the DSL assembles
+// it) adds its direction-dependent diagonal per component to LinearSystem::diagCmpt, which the
+// segregated solve subtracts from the diagonal of component c. RowAccess::diagonal is the matrix
+// diagonal only, and the slip faces give no boundary iC, so a row-wise operation that needs the
+// effective diagonal has to subtract diagCmpt itself.
+TEST_CASE("RowAccess diagonal excludes the per-component corrections of implicit slip/symmetry "
+          "patches")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    auto mesh = create2DUniformMesh(exec, 3, 2);
+    const localIdx nCells = mesh.nCells();
+
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    fill(gamma.internalVector(), 2.0);
+    fill(gamma.boundaryData().value(), 2.0);
+
+    // patch 0 implicit slip, the others fixedValue, so the boundary rows carry both kinds of face
+    const localIdx slipPatch = 0;
+    std::vector<fvcc::VolumeBoundary<Vec3>> bcs;
+    for (localIdx patchi = 0; patchi < toLocalIdx(mesh.nBoundaries()); ++patchi)
+    {
+        bcs.push_back(fvcc::VolumeBoundary<Vec3>(
+            mesh,
+            patchi == slipPatch
+                ? Dictionary({{"type", std::string("slip")}, {"implicit", true}})
+                : Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", one<Vec3>()}}),
+            patchi
+        ));
+    }
+    auto psi = fvcc::VolumeField<Vec3>(exec, "psi", mesh, bcs);
+    fill(psi.internalVector(), Vec3(1.0, -1.0, 0.5));
+    psi.correctBoundaryConditions();
+
+    auto ls = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+    dsl::SpatialOperator lapOp = dsl::imp::laplacian(gamma, psi);
+    lapOp.read(TokenList({std::string("Gauss"), std::string("linear"), std::string("uncorrected")})
+    );
+    lapOp.implicitOperation(ls);
+
+    // (a) the slip patch allocated diagCmpt and filled it for the cells it touches
+    REQUIRE(ls.diagCmpt());
+    REQUIRE(ls.diagCmpt()->size() == nCells);
+    const auto [slipStart, slipEnd] = psi.boundaryData().range(slipPatch);
+    REQUIRE(slipEnd > slipStart);
+    const auto [diagCmptH, ownerH, bndValuesH] =
+        copyToHosts(*ls.diagCmpt(), mesh.boundaryMesh().faceOwners(), ls.boundaryMatrix().values());
+    const auto diagH = ls.matrix().diag().copyToHost();
+    std::vector<bool> slipRow(static_cast<sizeType>(nCells), false);
+    for (localIdx face = slipStart; face < slipEnd; ++face)
+    {
+        slipRow[static_cast<sizeType>(ownerH.view()[face])] = true;
+    }
+
+    // (d) the effective diagonal of component c, diagonal(row) - diagCmpt[row][c], formed in a
+    // kernel
+    Vector<Vec3> effDiag(exec, nCells);
+    {
+        const auto ra = la::rowAccess(ls);
+        const auto diagCmptV = ls.diagCmpt()->view();
+        auto effDiagV = effDiag.view();
+        parallelFor(
+            exec,
+            {0, nCells},
+            NEON_LAMBDA(const localIdx row) {
+                const scalar d = ra.diagonal(row);
+                const Vec3 cmpt = diagCmptV[row];
+                effDiagV[row] = Vec3(d - cmpt[0], d - cmpt[1], d - cmpt[2]);
+            },
+            "effectiveDiagonal"
+        );
+    }
+    const auto effDiagH = effDiag.copyToHost();
+
+    const auto r = visitRows<scalar>(ls);
+    const auto [diag, boundarySum, boundaryCount] =
+        copyToHosts(r.diag, r.boundarySum, r.boundaryCount);
+
+    localIdx nSlipRows = 0;
+    for (localIdx row = 0; row < nCells; ++row)
+    {
+        INFO("row " << row);
+        const auto rowI = static_cast<sizeType>(row);
+        const Vec3 cmpt = diagCmptH.view()[row];
+        const scalar d = diag.view()[row];
+
+        // (b) diagonal is the matrix diagonal: diagCmpt is not folded into it
+        requireClose(d, diagH.view()[row]);
+
+        // (c) a slip face is visited but gives iC = 0: the boundary sum holds only the
+        // fixedValue faces
+        auto expectedBoundarySum = zero<scalar>();
+        localIdx expectedBoundaryCount = 0;
+        for (localIdx face = 0; face < toLocalIdx(ownerH.size()); ++face)
+        {
+            if (ownerH.view()[face] != row) continue;
+            ++expectedBoundaryCount;
+            if (face >= slipStart && face < slipEnd)
+            {
+                REQUIRE(bndValuesH.view()[face] == 0.0);
+                continue;
+            }
+            expectedBoundarySum = expectedBoundarySum - bndValuesH.view()[face];
+        }
+        REQUIRE(boundaryCount.view()[row] == expectedBoundaryCount);
+        requireClose(boundarySum.view()[row], expectedBoundarySum);
+
+        requireClose(effDiagH.view()[row], Vec3(d - cmpt[0], d - cmpt[1], d - cmpt[2]));
+        if (!slipRow[rowI])
+        {
+            requireClose(cmpt, zero<Vec3>());
+            continue;
+        }
+        ++nSlipRows;
+        // (a) + (d): at a slip row the correction is non-zero for some component, so the
+        // effective diagonal of that component differs from diagonal(row)
+        bool differs = false;
+        for (int c = 0; c < 3; ++c)
+        {
+            REQUIRE(cmpt[c] >= 0.0);
+            if (cmpt[c] > 0.0 && effDiagH.view()[row][c] != d) differs = true;
+        }
+        REQUIRE(differs);
+    }
+    REQUIRE(nSlipRows > 0);
+}
+
 }

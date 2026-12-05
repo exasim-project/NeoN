@@ -27,7 +27,10 @@ stores the system:
     );
 
 ``diagonal(row)``
-    The diagonal as assembled, boundary contributions included.
+    The diagonal as assembled, boundary contributions included.  It excludes the
+    per-component corrections of implicit slip/symmetry patches of a vector
+    field, which are kept in ``LinearSystem::diagCmpt()``: the effective
+    diagonal of component ``c`` is ``diagonal(row) - diagCmpt()[row][c]``.
 
 ``forEachOffDiagonal(row, f)``
     Calls ``f(a_N)`` for each local off-diagonal coefficient of the row (CSR,
