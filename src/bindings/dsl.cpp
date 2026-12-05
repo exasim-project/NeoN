@@ -111,6 +111,17 @@ namespace
 {
 namespace fvcc = NeoN::finiteVolume::cellCentred;
 
+// The operators and expressions do not expose their mesh, so only the executor can be checked
+// here; SourceTerm::explicitOperation rejects a field of another mesh size at assembly.
+template<typename Lhs, typename ValueType>
+void requireSameExecutor(const Lhs& lhs, const fvcc::VolumeField<ValueType>& field, const char* op)
+{
+    if (lhs.exec() != field.exec())
+    {
+        throw std::invalid_argument(std::string(op) + ": operands must live on the same executor");
+    }
+}
+
 template<typename Lhs, typename ValueType>
 void bindFieldSource(nb::handle type)
 {
@@ -118,7 +129,11 @@ void bindFieldSource(nb::handle type)
     auto cls = nb::borrow<nb::class_<Lhs>>(type);
     cls.def(
            "__add__",
-           [](const Lhs& lhs, VolField& field) { return lhs + dsl::exp::source<ValueType>(field); },
+           [](const Lhs& lhs, VolField& field)
+           {
+               requireSameExecutor(lhs, field, "eqn + field");
+               return lhs + dsl::exp::source<ValueType>(field);
+           },
            nb::is_operator(),
            nb::keep_alive<0, 1>(),
            nb::keep_alive<0, 2>()
@@ -126,7 +141,10 @@ void bindFieldSource(nb::handle type)
         .def(
             "__sub__",
             [](const Lhs& lhs, VolField& field)
-            { return lhs - dsl::exp::source<ValueType>(field); },
+            {
+                requireSameExecutor(lhs, field, "eqn - field");
+                return lhs - dsl::exp::source<ValueType>(field);
+            },
             nb::is_operator(),
             nb::keep_alive<0, 1>(),
             nb::keep_alive<0, 2>()

@@ -16,6 +16,7 @@
 - Publish nightly `neon-pde` conda packages of develop to the prefix.dev `exasim-project/nightlies` channel when develop changed [#735](https://github.com/exasim-project/NeoN/pull/735)
 - Add Open MPI flavours of the `neon-pde` conda package, built with GCC and with clang, for downstream MPI codes such as NeoFOAM [#736](https://github.com/exasim-project/NeoN/pull/736)
 ## Fixes
+- An explicit source whose field does not have one value per cell of the assembled system (`exp.source`, or `eqn + field` in Python) raises `std::invalid_argument` at assembly instead of reading out of bounds, and Python `eqn ± field` with a field on another executor raises `ValueError` [#755](https://github.com/exasim-project/NeoN/pull/755)
 - Apply gamma in the explicit Gauss-Green laplacian, and evaluate linear interpolation and the Gauss gradient in the reference operation order [#763](https://github.com/exasim-project/NeoN/pull/763)
 - Record the boundary-face diagonal of the fused div+Laplacian operator (`GaussGreenDivLaplacian`, selected by `dsl::optimize`) in `boundaryMatrix` with the same sign as the un-fused operators and accumulate it, and its `boundaryRhs`, instead of overwriting them: `removeBoundaryContributions` left the fused diagonal off by twice the boundary coefficient, and the contribution of an earlier operator on the same face was lost
 - Pass a `bool` entry of a solver dictionary to Ginkgo as a boolean, so switches such as Gmres `flexible` or Pgm `deterministic` can be set from a dictionary; `NeoN::la::ginkgo::parse` threw `unsupported type: b`
