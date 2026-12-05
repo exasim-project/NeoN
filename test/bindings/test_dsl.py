@@ -463,6 +463,45 @@ def test_temporal_operator_minus_volume_field_is_an_expression(executor, cls, va
     assert eqn.size() == 2
 
 
+FIELD_SOURCE_OPS = {
+    "add": lambda eqn, f: eqn + f,
+    "sub": lambda eqn, f: eqn - f,
+}
+
+
+@pytest.mark.parametrize("build", FIELD_SOURCE_OPS.values(), ids=FIELD_SOURCE_OPS)
+def test_field_source_of_another_mesh_raises_at_assembly(executor, build):
+    """A source field with fewer cells than the solved mesh would be read out of bounds."""
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    smaller_mesh = neon.create_1d_uniform_mesh(exec, 2, 1.0)
+    phi = _uniform(neon.ScalarVolumeField, exec, mesh, 1.0)
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 3.0)
+    source = _uniform(neon.ScalarVolumeField, exec, smaller_mesh, 1.0)
+
+    eqn = build(imp.sp(coeff, phi), source)
+
+    with pytest.raises(ValueError, match="one value per cell"):
+        neon.solve(
+            eqn, phi, 0.0, 1.0, _steady_schemes(["Gauss", "linear", "uncorrected"]), _cg_solver()
+        )
+
+
+@pytest.mark.parametrize("build", FIELD_SOURCE_OPS.values(), ids=FIELD_SOURCE_OPS)
+def test_field_source_on_another_executor_raises(executor, build):
+    name, exec = executor
+    other_exec = neon.CPUExecutor() if name == "serial" else neon.SerialExecutor()
+    mesh = neon.create_1d_uniform_mesh(exec, 4, 1.0)
+    other_mesh = neon.create_1d_uniform_mesh(other_exec, 4, 1.0)
+    phi = _uniform(neon.ScalarVolumeField, exec, mesh, 1.0)
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 3.0)
+    source = _uniform(neon.ScalarVolumeField, other_exec, other_mesh, 1.0)
+
+    for lhs in (imp.sp(coeff, phi), imp.ddt(phi), neon.ExpressionScalar(exec) + imp.sp(coeff, phi)):
+        with pytest.raises(ValueError, match="same executor"):
+            build(lhs, source)
+
+
 def _interpolation_schemes(entries):
     schemes = neon.Dictionary()
     interpolation = neon.Dictionary()

@@ -17,6 +17,7 @@
 - Add Open MPI flavours of the `neon-pde` conda package, built with GCC and with clang, for downstream MPI codes such as NeoFOAM [#736](https://github.com/exasim-project/NeoN/pull/736)
 ## Fixes
 - Apply gamma in the explicit Gauss-Green laplacian; `exp::laplacian(gamma, phi)` returned `laplacian(phi)` for any gamma [#763](https://github.com/exasim-project/NeoN/pull/763)
+- An explicit source whose field does not have one value per cell of the assembled system (`exp.source`, or `eqn + field` in Python) raises `std::invalid_argument` at assembly instead of reading out of bounds, and Python `eqn ± field` with a field on another executor raises `ValueError` [#755](https://github.com/exasim-project/NeoN/pull/755)
 - Pass a `bool` entry of a solver dictionary to Ginkgo as a boolean, so switches such as Gmres `flexible` or Pgm `deterministic` can be set from a dictionary; `NeoN::la::ginkgo::parse` threw `unsupported type: b`
 - Run the unit tests of the address-sanitizer CI job under ASan again: the step runs with `sh` in the Ginkgo container, where `[[` does not exist, so `libasan.so` was never preloaded and every test aborted at startup
 - Build the `neon-pde` conda packages without conda-forge's `-fvisibility-inlines-hidden`, which gave every library linking libNeoN its own runtime-selection tables, so downstream codes did not see NeoN's boundary conditions and operators
