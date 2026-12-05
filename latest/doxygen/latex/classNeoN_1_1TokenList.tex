@@ -40,6 +40,8 @@ void \mbox{\hyperlink{classNeoN_1_1TokenList_a6a47f86719698d40405cf62a2debc0f7}{
 \begin{DoxyCompactList}\small\item\em Retrieves the value associated with the given index, casting it to the specified type. \end{DoxyCompactList}\item 
 {\footnotesize template$<$typename Return\+Type$>$ }\\const Return\+Type \& \mbox{\hyperlink{classNeoN_1_1TokenList_ab8719773710f0ea044a0949c034a70b6}{next}} () const
 \begin{DoxyCompactList}\small\item\em Retrieves the value associated with the next\+Index, casting it to the specified type. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename T$>$ }\\bool \mbox{\hyperlink{classNeoN_1_1TokenList_a7cd36631bf98e570acfe64af4f1bcf89}{is\+Type}} (const \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{size\+Type}} \&idx) const
+\begin{DoxyCompactList}\small\item\em Checks if the token at the specified index is of type T. \end{DoxyCompactList}\item 
 {\footnotesize template$<$typename Return\+Type$>$ }\\bool \mbox{\hyperlink{classNeoN_1_1TokenList_ae2b92686bfe2ffcd626229ff89733224}{peek\+Is}} () const
 \begin{DoxyCompactList}\small\item\em Checks whether the next token (the one a subsequent \doxylink{classNeoN_1_1TokenList_a904185b715739ed4b1c9e28134fab94f}{next()} would return) holds a value of the given type. Does not advance the index and does not emit any logging — safe to use as a speculative peek when the caller wants to consume the token conditionally. \end{DoxyCompactList}\item 
 std\+::any \& \mbox{\hyperlink{classNeoN_1_1TokenList_aa1aac55575ea466ff55a834941785c82}{operator\mbox{[}$\,$\mbox{]}}} (const \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{size\+Type}} \&idx)
@@ -191,6 +193,29 @@ Inserts a value into the token list.
 {\em value} & The value to insert. \\
 \hline
 \end{DoxyParams}
+\Hypertarget{classNeoN_1_1TokenList_a7cd36631bf98e570acfe64af4f1bcf89}\index{NeoN::TokenList@{NeoN::TokenList}!isType@{isType}}
+\index{isType@{isType}!NeoN::TokenList@{NeoN::TokenList}}
+\doxysubsubsection{\texorpdfstring{isType()}{isType()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1TokenList_a7cd36631bf98e570acfe64af4f1bcf89} 
+template$<$typename T$>$ \\
+bool Neo\+N\+::\+Token\+List\+::is\+Type (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{size\+Type}} \&}]{idx}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [nodiscard]}}
+
+
+
+Checks if the token at the specified index is of type T. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em idx} & The index of the token. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+True if the index is in range and the token holds a T. 
+\end{DoxyReturn}
+
+
+Definition at line \mbox{\hyperlink{tokenList_8hpp_source_l00187}{187}} of file \mbox{\hyperlink{tokenList_8hpp_source}{token\+List.\+hpp}}.
+
 \Hypertarget{classNeoN_1_1TokenList_a904185b715739ed4b1c9e28134fab94f}\index{NeoN::TokenList@{NeoN::TokenList}!next@{next}}
 \index{next@{next}!NeoN::TokenList@{NeoN::TokenList}}
 \doxysubsubsection{\texorpdfstring{next()}{next()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
@@ -268,7 +293,7 @@ Checks whether the next token (the one a subsequent \doxylink{classNeoN_1_1Token
 
 
 
-Definition at line \mbox{\hyperlink{tokenList_8hpp_source_l00188}{188}} of file \mbox{\hyperlink{tokenList_8hpp_source}{token\+List.\+hpp}}.
+Definition at line \mbox{\hyperlink{tokenList_8hpp_source_l00199}{199}} of file \mbox{\hyperlink{tokenList_8hpp_source}{token\+List.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1TokenList_a3a154481207aea8d59bb67f5668a7a47}\index{NeoN::TokenList@{NeoN::TokenList}!popFront@{popFront}}
 \index{popFront@{popFront}!NeoN::TokenList@{NeoN::TokenList}}

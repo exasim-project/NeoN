@@ -121,6 +121,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ab8719773710f0ea044a0949c034a70b6" id="r_ab8719773710f0ea044a0949c034a70b6"><td class="memTemplParams" colspan="2">template&lt;typename ReturnType&gt; </td></tr>
 <tr class="memitem:ab8719773710f0ea044a0949c034a70b6 template"><td class="memItemLeft" align="right" valign="top">const ReturnType &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab8719773710f0ea044a0949c034a70b6">next</a> () const</td></tr>
 <tr class="memdesc:ab8719773710f0ea044a0949c034a70b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the value associated with the nextIndex, casting it to the specified type.  <br /></td></tr>
+<tr class="memitem:a7cd36631bf98e570acfe64af4f1bcf89" id="r_a7cd36631bf98e570acfe64af4f1bcf89"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:a7cd36631bf98e570acfe64af4f1bcf89 template"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7cd36631bf98e570acfe64af4f1bcf89">isType</a> (const <a class="el" href="namespaceNeoN.html#aa1d29fb98b572a2872575e1dc7d7856a">sizeType</a> &amp;idx) const</td></tr>
+<tr class="memdesc:a7cd36631bf98e570acfe64af4f1bcf89"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if the token at the specified index is of type T.  <br /></td></tr>
 <tr class="memitem:ae2b92686bfe2ffcd626229ff89733224" id="r_ae2b92686bfe2ffcd626229ff89733224"><td class="memTemplParams" colspan="2">template&lt;typename ReturnType&gt; </td></tr>
 <tr class="memitem:ae2b92686bfe2ffcd626229ff89733224 template"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae2b92686bfe2ffcd626229ff89733224">peekIs</a> () const</td></tr>
 <tr class="memdesc:ae2b92686bfe2ffcd626229ff89733224"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks whether the next token (the one a subsequent <a class="el" href="#a904185b715739ed4b1c9e28134fab94f" title="Retrieves the value associated with the nextIndex, casting it to the specified type.">next()</a> would return) holds a value of the given type. Does not advance the index and does not emit any logging — safe to use as a speculative peek when the caller wants to consume the token conditionally.  <br /></td></tr>
@@ -364,6 +367,44 @@ template&lt;typename ReturnType&gt; </div>
 
 </div>
 </div>
+<a id="a7cd36631bf98e570acfe64af4f1bcf89" name="a7cd36631bf98e570acfe64af4f1bcf89"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7cd36631bf98e570acfe64af4f1bcf89">&#9670;&#160;</a></span>isType()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool NeoN::TokenList::isType </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="namespaceNeoN.html#aa1d29fb98b572a2872575e1dc7d7856a">sizeType</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>idx</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Checks if the token at the specified index is of type T. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">idx</td><td>The index of the token. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the index is in range and the token holds a T. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="tokenList_8hpp_source.html#l00187">187</a> of file <a class="el" href="tokenList_8hpp_source.html">tokenList.hpp</a>.</p>
+
+</div>
+</div>
 <a id="a904185b715739ed4b1c9e28134fab94f" name="a904185b715739ed4b1c9e28134fab94f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a904185b715739ed4b1c9e28134fab94f">&#9670;&#160;</a></span>next() <span class="overload">[1/2]</span></h2>
 
@@ -501,7 +542,7 @@ template&lt;typename ReturnType&gt; </div>
 
 <p>Checks whether the next token (the one a subsequent <a class="el" href="#a904185b715739ed4b1c9e28134fab94f" title="Retrieves the value associated with the nextIndex, casting it to the specified type.">next()</a> would return) holds a value of the given type. Does not advance the index and does not emit any logging — safe to use as a speculative peek when the caller wants to consume the token conditionally. </p>
 
-<p class="definition">Definition at line <a class="el" href="tokenList_8hpp_source.html#l00188">188</a> of file <a class="el" href="tokenList_8hpp_source.html">tokenList.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="tokenList_8hpp_source.html#l00199">199</a> of file <a class="el" href="tokenList_8hpp_source.html">tokenList.hpp</a>.</p>
 
 </div>
 </div>
