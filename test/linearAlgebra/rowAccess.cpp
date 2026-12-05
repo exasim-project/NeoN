@@ -287,4 +287,74 @@ TEMPLATE_TEST_CASE("RowAccess", "[template]", scalar, Vec3)
     }
 }
 
+// The fused div+Laplacian (dsl::optimize) records its boundary contribution like the un-fused
+// operators, so RowAccess hands out the same iC for both. fixedValue patches carry the Laplacian
+// part of iC and fixedGradient outflow patches the upwind div part.
+TEST_CASE("RowAccess iC of a fused div+Laplacian system matches the unfused one")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    auto mesh = create2DUniformMesh(exec, 3, 2);
+    const localIdx nCells = mesh.nCells();
+
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    fill(gamma.internalVector(), 2.0);
+    fill(gamma.boundaryData().value(), 2.0);
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    fill(faceFlux.internalVector(), 1.0);
+    fill(faceFlux.boundaryData().value(), 1.0);
+
+    std::vector<fvcc::VolumeBoundary<scalar>> bcs;
+    for (localIdx patchi = 0; patchi < toLocalIdx(mesh.nBoundaries()); ++patchi)
+    {
+        bcs.push_back(fvcc::VolumeBoundary<scalar>(
+            mesh,
+            patchi % 2 == 0
+                ? Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(1.0)}})
+                : Dictionary(
+                    {{"type", std::string("fixedGradient")}, {"fixedGradient", scalar(1.0)}}
+                ),
+            patchi
+        ));
+    }
+    auto psi = fvcc::VolumeField<scalar>(exec, "psi", mesh, bcs);
+    fill(psi.internalVector(), 1.0);
+    psi.correctBoundaryConditions();
+
+    Dictionary fvSchemes;
+    fvSchemes.insert(
+        "divSchemes",
+        Dictionary {{"div(faceFlux,psi)", TokenList({std::string("Gauss"), std::string("upwind")})}}
+    );
+    fvSchemes.insert(
+        "laplacianSchemes",
+        Dictionary {
+            {"laplacian(gamma,psi)",
+             TokenList({std::string("Gauss"), std::string("linear"), std::string("uncorrected")})}
+        }
+    );
+
+    auto unfused = dsl::imp::div(faceFlux, psi) + dsl::imp::laplacian(gamma, psi);
+    unfused.read(fvSchemes);
+    auto fused = dsl::optimize(dsl::imp::div(faceFlux, psi) + dsl::imp::laplacian(gamma, psi));
+    fused.read(fvSchemes);
+    REQUIRE(fused.size() < unfused.size()); // the optimizer fused the two operators
+
+    auto lsU = unfused.template assemble<scalar>(mesh, 1.0, 1.0);
+    auto lsF = fused.template assemble<scalar>(mesh, 1.0, 1.0);
+    const auto rU = visitRows<scalar>(lsU);
+    const auto rF = visitRows<scalar>(lsF);
+    const auto boundaryU = rU.boundarySum.copyToHost();
+    const auto boundaryF = rF.boundarySum.copyToHost();
+    const auto diagF = rF.diag.copyToHost();
+    const auto interiorDiagF = la::removeBoundaryContributions(lsF).matrix().diag().copyToHost();
+    for (localIdx row = 0; row < nCells; ++row)
+    {
+        INFO("row " << row);
+        requireClose(boundaryF.view()[row], boundaryU.view()[row]);
+        requireClose(diagF.view()[row] - boundaryF.view()[row], interiorDiagF.view()[row]);
+    }
+}
+
 }
