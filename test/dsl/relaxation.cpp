@@ -253,8 +253,10 @@ TEMPLATE_TEST_CASE(
         }
     }
 
-    SECTION("alpha==1 is a bitwise no-op on " + execName)
+    SECTION("alpha==1 only applies the dominance clamp on " + execName)
     {
+        // fvMatrix::relax(1) still makes the matrix diagonally dominant: cells 0 and 1 are
+        // dominant and stay bitwise unchanged, cell 2 (|D| = 1 < sumOff = 3) is clamped.
         auto [ls, solution] = buildSystem({-4.0, -5.0, -1.0}, {1.0, -2.0, 3.0}, {0.7, -0.3, 0.5});
 
         // Give rhs a non-trivial value so a regressed guard touching rhs is caught.
@@ -279,28 +281,67 @@ TEMPLATE_TEST_CASE(
         {
             rhsBefore[static_cast<sizeType>(c)] = beforeView.rhs[c];
         }
+        const localIdx clampedDiag = hostDiagIdx(beforeView.matrix, 2);
+        ValueType sumOff = NeoN::zero<ValueType>();
+        for (localIdx idx = beforeView.matrix.sparsity.rowOffs[2];
+             idx < beforeView.matrix.sparsity.rowOffs[3];
+             ++idx)
+        {
+            if (idx != clampedDiag) sumOff = sumOff + hostCompMag(beforeView.matrix.values[idx]);
+        }
+        ValueType sumDiag = NeoN::zero<ValueType>();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            sumDiag = sumDiag + beforeView.matrix.values[hostDiagIdx(beforeView.matrix, c)];
+        }
+        const ValueType d0 = valuesBefore[static_cast<sizeType>(clampedDiag)];
+        const ValueType clamped = hostCopySign(hostCompMax(hostCompMag(d0), sumOff), sumDiag);
 
         dsl::applyMatrixRelaxation(ls, solution, 1.0);
 
         auto after = ls.copyToHost();
         auto afterView = after.view();
-        // BITWISE equality (==, not Approx): a diff means the early-return regressed.
+        // BITWISE equality (==, not Approx) for every untouched entry.
         for (localIdx i = 0; i < afterView.matrix.values.size(); ++i)
         {
+            if (i == clampedDiag) continue;
             REQUIRE(afterView.matrix.values[i] == valuesBefore[static_cast<sizeType>(i)]);
         }
-        for (localIdx c = 0; c < nCells; ++c)
+        for (localIdx c = 0; c < 2; ++c)
         {
             REQUIRE(afterView.rhs[c] == rhsBefore[static_cast<sizeType>(c)]);
         }
+        const ValueType got = afterView.matrix.values[clampedDiag];
+        if constexpr (std::is_same_v<ValueType, scalar>)
+        {
+            // the source correction keeps the fixed point: rhs += (D_clamped - D) * psi
+            const scalar expectedRhs = rhsBefore[2] + (clamped - d0) * 0.5;
+            REQUIRE(got == Catch::Approx(clamped).margin(1e-12));
+            REQUIRE(afterView.rhs[2] == Catch::Approx(expectedRhs).margin(1e-12));
+        }
+        else
+        {
+            for (int cmpt = 0; cmpt < 3; ++cmpt)
+            {
+                REQUIRE(got[cmpt] == Catch::Approx(clamped[cmpt]).margin(1e-12));
+            }
+        }
 
-        // alpha == 0 must also be a bitwise no-op (Discretion alpha<=0 guard).
+        // alpha == 0 must stay a bitwise no-op (Discretion alpha<=0 guard).
+        auto before0 = ls.copyToHost();
+        auto before0View = before0.view();
+        std::vector<ValueType> valuesBefore0(static_cast<sizeType>(before0View.matrix.values.size())
+        );
+        for (localIdx i = 0; i < before0View.matrix.values.size(); ++i)
+        {
+            valuesBefore0[static_cast<sizeType>(i)] = before0View.matrix.values[i];
+        }
         dsl::applyMatrixRelaxation(ls, solution, 0.0);
         auto after0 = ls.copyToHost();
         auto after0View = after0.view();
         for (localIdx i = 0; i < after0View.matrix.values.size(); ++i)
         {
-            REQUIRE(after0View.matrix.values[i] == valuesBefore[static_cast<sizeType>(i)]);
+            REQUIRE(after0View.matrix.values[i] == valuesBefore0[static_cast<sizeType>(i)]);
         }
     }
 
@@ -389,6 +430,113 @@ TEMPLATE_TEST_CASE(
                 REQUIRE(got[2] == Catch::Approx(expected[2]).margin(1e-12));
             }
         }
+    }
+
+    SECTION("a negative boundary coefficient enters the clamp by magnitude on " + execName)
+    {
+        // fvMatrix::relax() adds a non-coupled boundary face's internal coefficient iC to the
+        // diagonal as |iC| before the dominance clamp and subtracts it signed afterwards, so
+        // an iC < 0 (inflow through a zeroGradient outlet) raises the clamped diagonal by 2|iC|.
+        if constexpr (std::is_same_v<ValueType, scalar>)
+        {
+            const scalar alpha = 0.5;
+            // NeoN convention here is negative (summed diagonal < 0); boundaryMatrix stores the
+            // negated diagonal contribution, so iC = -convention * bnd = bnd with a positive
+            // diagonal.
+            auto [ls, solution] = buildSystem({-4.0, -5.0, -6.0}, {1.0, 1.0, 1.0}, {0.0, 0.0, 0.0});
+            const scalar iC = -0.5;
+            {
+                auto bvH = ls.boundaryMatrix().values().copyToHost();
+                auto ownersH = mesh.boundaryMesh().faceOwners().copyToHost();
+                REQUIRE(ownersH.view()[0] == 0);
+                bvH.view()[0] = iC;
+                ls.boundaryMatrix().values() = bvH.copyToExecutor(exec);
+            }
+
+            dsl::applyMatrixRelaxation(ls, solution, alpha);
+
+            auto relaxedH = ls.copyToHost();
+            auto relaxedView = relaxedH.view();
+            // cell 0: fvMatrix::relax clamps |4 + 2*0.5| = 5 against sumOff = 1; the other cells
+            // keep max(|D|, sumOff)
+            const std::vector<scalar> expected {-5.0 / alpha, -5.0 / alpha, -6.0 / alpha};
+            for (localIdx c = 0; c < nCells; ++c)
+            {
+                INFO("cell " << c);
+                REQUIRE(
+                    relaxedView.matrix.values[hostDiagIdx(relaxedView.matrix, c)]
+                    == Catch::Approx(expected[static_cast<sizeType>(c)]).margin(1e-12)
+                );
+            }
+        }
+    }
+
+    SECTION("an off-process coefficient enters the clamp by magnitude on " + execName)
+    {
+        // fvMatrix::relax() adds |coupled coefficient| to sumOff, so a processor-face neighbour
+        // counts in the dominance clamp like a local one. Cell 0 gets one off-process
+        // coefficient (row 0) that makes its row off-diagonal dominant.
+        const scalar alpha = 0.5;
+        auto [ls, solution] = buildSystem({-4.0, -5.0, -6.0}, {1.0, 1.0, 1.0}, {0.0, 0.0, 0.0});
+        const ValueType remote = sampleValue<ValueType>(7.0);
+        {
+            using OffDiagonal = std::remove_cvref_t<decltype(ls.offDiagonalMatrix())>;
+            using Sparsity = typename OffDiagonal::MatrixSparsityType;
+            using Index = typename Sparsity::SparsityIndexType;
+            auto sparsity = std::make_shared<const Sparsity>(
+                Vector<Index>(exec, std::vector<Index> {0}),
+                Vector<Index>(exec, std::vector<Index> {0}),
+                NeoN::la::Dimensions {nCells, nCells}
+            );
+            ls.offDiagonalMatrix() =
+                OffDiagonal(Vector<ValueType>(exec, std::vector<ValueType> {remote}), sparsity);
+        }
+
+        auto before = ls.copyToHost();
+        auto beforeView = before.view();
+        ValueType sumDiag = NeoN::zero<ValueType>();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            sumDiag = sumDiag + beforeView.matrix.values[hostDiagIdx(beforeView.matrix, c)];
+        }
+
+        dsl::applyMatrixRelaxation(ls, solution, alpha);
+
+        auto after = ls.copyToHost();
+        auto afterView = after.view();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            const localIdx diagIdx = hostDiagIdx(beforeView.matrix, c);
+            ValueType sumOff = c == 0 ? hostCompMag(remote) : NeoN::zero<ValueType>();
+            for (localIdx idx = beforeView.matrix.sparsity.rowOffs[c];
+                 idx < beforeView.matrix.sparsity.rowOffs[c + 1];
+                 ++idx)
+            {
+                if (idx != diagIdx) sumOff = sumOff + hostCompMag(beforeView.matrix.values[idx]);
+            }
+            const ValueType expected = hostCopySign(
+                hostCompMax(hostCompMag(beforeView.matrix.values[diagIdx]), sumOff) * (1.0 / alpha),
+                sumDiag
+            );
+            const ValueType got = afterView.matrix.values[diagIdx];
+            INFO("cell " << c);
+            if constexpr (std::is_same_v<ValueType, scalar>)
+            {
+                REQUIRE(got == Catch::Approx(expected).margin(1e-12));
+            }
+            else
+            {
+                for (int cmpt = 0; cmpt < 3; ++cmpt)
+                {
+                    REQUIRE(got[cmpt] == Catch::Approx(expected[cmpt]).margin(1e-12));
+                }
+            }
+        }
+        // cell 0 is clamped by the off-process coefficient: |D| = 4 < 1 + 7
+        REQUIRE(
+            hostCompMag(afterView.matrix.values[hostDiagIdx(afterView.matrix, 0)])
+            == hostCompMag(sampleValue<ValueType>(8.0 / alpha))
+        );
     }
 
     SECTION("clamp formula (dominant + sumOff-wins) on " + execName)

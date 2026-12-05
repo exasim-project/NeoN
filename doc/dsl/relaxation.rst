@@ -30,18 +30,22 @@ time.  Per cell the kernel computes:
    rhs[cell] += (D_relaxed - D_aug) * psi_prev[cell]  (source correction)
 
 The dominance clamp ensures diagonal dominance is not reduced below the
-off-diagonal magnitude sum.  ``componentCopySign`` preserves the
+off-diagonal magnitude sum.  As in ``fvMatrix::relax()``, that sum includes the
+off-process (processor-face) coefficients, and a negative non-coupled boundary
+coefficient enters the clamped diagonal by magnitude.  ``componentCopySign`` preserves the
 negative-diagonal sign convention so downstream operations such as
 ``rAU = V / diag`` remain correct for ``alpha < 1``.
 
 The source correction ``(D_relaxed - D_aug) * psi_prev`` cancels exactly at
 the converged solution, so the fixed point is unchanged.
 
-``alpha <= 0`` or ``alpha == 1`` is a bitwise no-op.
+``alpha <= 0`` is a bitwise no-op.  ``alpha == 1`` applies only the dominance
+clamp, as ``fvMatrix::relax(1)`` does.
 
 The implementation uses a single fused kernel: the off-diagonal sum,
 dominance clamp, diagonal update, and source correction are computed in
-one pass over each cell's CSR row.  There is no scratch allocation.
+one pass over each cell's CSR row.  Per-cell scratch vectors hold only the
+boundary-coefficient excess and, in distributed runs, the off-process sums.
 
 Field (Explicit) Under-Relaxation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

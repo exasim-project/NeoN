@@ -172,6 +172,91 @@ KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
     );
 }
 
+/* @brief Per-cell sum of |iC| - iC over the non-coupled boundary faces (positive-diagonal sign).
+ *
+ * fvMatrix::relax() adds each such face's internal coefficient iC to the diagonal by magnitude
+ * before the dominance clamp and subtracts it signed afterwards, so a negative one (inflow through
+ * a zeroGradient outlet) raises the clamped diagonal by 2|iC|. NeoN's diagonal already holds iC
+ * signed, so only that excess is missing; it is zero wherever every iC is non-negative.
+ * Only scalar matrices are handled; other matrix types get an empty vector.
+ */
+template<typename LinearSystemType, typename VectorType, typename MatrixValueType>
+Vector<scalar> relaxationBoundaryExcess(
+    const LinearSystemType& ls, const VectorType& solution, const MatrixValueType& convention
+)
+{
+    if constexpr (!std::is_same_v<MatrixValueType, scalar>)
+    {
+        return Vector<scalar>(ls.exec(), 0);
+    }
+    else
+    {
+        const auto& mesh = solution.mesh();
+        Vector<scalar> excess(ls.exec(), mesh.nCells(), scalar(0));
+        const auto [excessV, bndDiag, bOwners] =
+            views(excess, ls.boundaryMatrix().values(), mesh.boundaryMesh().faceOwners());
+        const scalar sign = convention;
+        parallelFor(
+            ls.exec(),
+            {0, mesh.nBoundaryFaces()},
+            NEON_LAMBDA(const localIdx facei) {
+                // boundaryMatrix stores the negated diagonal contribution
+                const scalar iC = -sign * bndDiag[facei];
+                if (iC < scalar(0)) Kokkos::atomic_add(&excessV[bOwners[facei]], -scalar(2) * iC);
+            },
+            "relaxationBoundaryExcess"
+        );
+        return excess;
+    }
+}
+
+//! @brief The diagonal the dominance clamp sees: dAug plus the boundary excess (scalar).
+template<typename ExcessView>
+NEON_INLINE_FUNCTION scalar addBoundaryExcess(
+    const scalar dAug, const scalar convention, const ExcessView& excess, const localIdx celli
+)
+{
+    const scalar e = excess[celli];
+    return e > scalar(0) ? convention * (convention * dAug + e) : dAug;
+}
+
+//! @brief Vec3 matrices carry no boundary excess (see relaxationBoundaryExcess).
+template<typename ExcessView>
+NEON_INLINE_FUNCTION Vec3
+addBoundaryExcess(const Vec3& dAug, const Vec3&, const ExcessView&, const localIdx)
+{
+    return dAug;
+}
+
+/* @brief Per-cell sum of the off-process coefficient magnitudes (offDiagonalMatrix rows).
+ *
+ * fvMatrix::relax() adds |coupled boundary coefficient| to sumOff, so a distributed row is
+ * clamped against its remote neighbours as well as its local ones. Returns an empty vector when
+ * the system has no off-process coupling (serial runs).
+ */
+template<typename MatrixValueType, typename LinearSystemType>
+Vector<MatrixValueType>
+remoteOffDiagonalMagnitudes(const LinearSystemType& ls, const localIdx nCells)
+{
+    const auto& offDiag = ls.offDiagonalMatrix();
+    const localIdx nnz = offDiag.nNonZeros();
+    Vector<MatrixValueType> sums(ls.exec(), nnz > 0 ? nCells : 0, zero<MatrixValueType>());
+    if (nnz == 0)
+    {
+        return sums;
+    }
+    const auto [sumsV, rows, values] = views(sums, offDiag.sparsity()->rowIdxs(), offDiag.values());
+    parallelFor(
+        ls.exec(),
+        {0, nnz},
+        NEON_LAMBDA(const localIdx i) {
+            Kokkos::atomic_add(&sumsV[rows[i]], componentMag(values[i]));
+        },
+        "remoteOffDiagonalMagnitudes"
+    );
+    return sums;
+}
+
 /* @brief Apply equation (matrix) under-relaxation to an assembled LinearSystem.
  *
  * NeoN bakes boundary contributions permanently into the CSR diagonal at assembly time,
@@ -193,7 +278,8 @@ KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
  *
  * @param ls       The assembled LinearSystem (mutated in place on the augmented diagonal).
  * @param solution The solution VolumeField — supplies psi_prev (internalVector).
- * @param alpha    The under-relaxation factor. alpha <= 0 or alpha == 1 is a bitwise no-op.
+ * @param alpha    The under-relaxation factor. alpha <= 0 is a bitwise no-op; alpha == 1 applies
+ *                 only the dominance clamp, as fvMatrix::relax(1) does.
  */
 // Overload set is templated on the FULL LinearSystem parameter pack (mirroring
 // removeBoundaryContributions, linearSystem.hpp) rather than LinearSystem<ElementType>.
@@ -218,8 +304,9 @@ void applyMatrixRelaxation(
 )
 {
     // alpha<=0 guard: bitwise no-op. MUST be first so neither
-    // matrix.values nor rhs is touched when no relaxation is requested.
-    if (alpha <= 0.0 || alpha == 1.0)
+    // matrix.values nor rhs is touched when no relaxation is requested. alpha == 1 still
+    // applies the dominance clamp, as fvMatrix::relax(1) does.
+    if (alpha <= 0.0)
     {
         return;
     }
@@ -287,6 +374,15 @@ void applyMatrixRelaxation(
         }
     }
 
+    // fvMatrix::relax() adds each non-coupled boundary face's internal coefficient to the
+    // diagonal by MAGNITUDE before the dominance clamp and removes it signed afterwards; see
+    // relaxationBoundaryExcess.
+    const auto boundaryExcess = relaxationBoundaryExcess(ls, solution, convention);
+    const auto excess = boundaryExcess.view();
+    const auto remoteOff = remoteOffDiagonalMagnitudes<MatrixValueType>(ls, nCells);
+    const auto remoteOffV = remoteOff.view();
+    const bool distributed = remoteOff.size() > 0;
+
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
     // per-call O(nCells) `sumOff` scratch allocation. Each cell needs only its OWN row's
@@ -305,8 +401,9 @@ void applyMatrixRelaxation(
         ls.exec(),
         {0, nCells},
         NEON_LAMBDA(const localIdx celli) {
-            // Off-diagonal magnitude sum — cell-based CSR row gather, NO atomics (perf lever).
-            auto sumOff = zero<MatrixValueType>();
+            // Off-diagonal magnitude sum — cell-based CSR row gather, NO atomics (perf lever),
+            // on top of the off-process coefficients.
+            auto sumOff = distributed ? remoteOffV[celli] : zero<MatrixValueType>();
             for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
             {
                 if (colIdxs[idx] != celli)
@@ -315,8 +412,9 @@ void applyMatrixRelaxation(
                 }
             }
             const auto diagIdx = ma.diagIdx(celli);
-            const auto dAug = matrix.values[diagIdx];                   // augmented, boundary-baked
-            const auto dDom = componentMax(componentMag(dAug), sumOff); // dominance clamp
+            const auto dAug = matrix.values[diagIdx]; // augmented, boundary-baked
+            const auto dTmp = addBoundaryExcess(dAug, convention, excess, celli);
+            const auto dDom = componentMax(componentMag(dTmp), sumOff); // dominance clamp
             // scale whole augmented diag by 1/alpha
             const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
             matrix.values[diagIdx] = dRelaxed;
