@@ -8,3 +8,4 @@ Linear Algebra
 
     matrixAddressing.rst
     operatorAssembly.rst
+    rowAccess.rst

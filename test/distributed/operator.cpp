@@ -5,6 +5,7 @@
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
+#include "NeoN/linearAlgebra/rowAccess.hpp"
 
 namespace dsl = NeoN::dsl;
 using Catch::randomizeVector;
@@ -835,6 +836,166 @@ TEST_CASE("Distributed relaxation uses the global sign of the system")
         ++nDiag;
     }
     REQUIRE(nDiag == n);
+}
+
+// On a partitioned system RowAccess gives each row its coefficients to the neighbouring ranks
+// (offDiagonalMatrix) and reports its processor faces as coupled. Local plus remote off-diagonals
+// of a row add up to the off-diagonals of the same row of the serial system.
+TEST_CASE("Distributed RowAccess")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    NeoN::mpi::Environment mpiEnviron;
+    REQUIRE(mpiEnviron.sizeRank() > 1);
+
+    const localIdx nCells = 12;
+    auto mesh = create1DUniformMesh(exec, nCells);
+    auto volBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh);
+    auto u = fvcc::VolumeField<scalar>(exec, "U", mesh, Vector<scalar>(exec, nCells, 1.0), volBCs);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    auto phi = fvcc::SurfaceField<scalar>(exec, "phi", mesh, surfaceBCs);
+    auto gamma = fvcc::SurfaceField<scalar>(exec, "gamma", mesh, surfaceBCs);
+    fill(phi.internalVector(), 20.0);
+    fill(gamma.internalVector(), 2.0);
+
+    auto expr = dsl::imp::div(phi, u) - dsl::imp::laplacian(gamma, u);
+    expr.read(GENERATE_INPUT("upwind", ""));
+    auto ls = expr.assemble(mesh, 1.0, 1.0, {});
+
+    const localIdx nCellsLocal = nCells / mpiEnviron.sizeRank();
+    auto meshPart = create1DUniformMeshPart(exec, nCellsLocal);
+    auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
+
+    auto exprPart = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
+    exprPart.read(GENERATE_INPUT("upwind", "Part"));
+    auto lsPart = exprPart.assemble(meshPart, 1.0, 1.0, {});
+    REQUIRE(lsPart.offDiagonalMatrix().nNonZeros() > 0);
+
+    // per row: local off-diagonal sum, remote sum and count, sum of the coupled iC and the number
+    // of physical and coupled boundary faces
+    Vector<scalar> offSum(exec, nCellsLocal);
+    Vector<scalar> remoteSum(exec, nCellsLocal);
+    Vector<localIdx> remoteCount(exec, nCellsLocal);
+    Vector<scalar> coupledSum(exec, nCellsLocal);
+    Vector<localIdx> physicalCount(exec, nCellsLocal);
+    Vector<localIdx> coupledCount(exec, nCellsLocal);
+    {
+        const auto ra = la::rowAccess(lsPart);
+        auto [offSumV, remoteSumV, remoteCountV, coupledSumV, physicalCountV, coupledCountV] =
+            views(offSum, remoteSum, remoteCount, coupledSum, physicalCount, coupledCount);
+        parallelFor(
+            exec,
+            {0, nCellsLocal},
+            NEON_LAMBDA(const localIdx row) {
+                scalar off = 0;
+                ra.forEachOffDiagonal(row, [&](const scalar a) { off += a; });
+                offSumV[row] = off;
+
+                scalar remote = 0;
+                localIdx nRemote = 0;
+                ra.forEachRemote(
+                    row,
+                    [&](const scalar a)
+                    {
+                        remote += a;
+                        ++nRemote;
+                    }
+                );
+                remoteSumV[row] = remote;
+                remoteCountV[row] = nRemote;
+
+                scalar coupled = 0;
+                localIdx nPhysical = 0;
+                localIdx nCoupled = 0;
+                ra.forEachBoundary(
+                    row,
+                    [&](const scalar iC, bool isCoupled)
+                    {
+                        if (isCoupled)
+                        {
+                            coupled += iC;
+                            ++nCoupled;
+                        }
+                        else
+                        {
+                            ++nPhysical;
+                        }
+                    }
+                );
+                coupledSumV[row] = coupled;
+                physicalCountV[row] = nPhysical;
+                coupledCountV[row] = nCoupled;
+            },
+            "distributedRowAccess"
+        );
+    }
+
+    const auto offSumH = offSum.copyToHost();
+    const auto remoteSumH = remoteSum.copyToHost();
+    const auto remoteCountH = remoteCount.copyToHost();
+    const auto coupledSumH = coupledSum.copyToHost();
+    const auto physicalCountH = physicalCount.copyToHost();
+    const auto coupledCountH = coupledCount.copyToHost();
+
+    // expected remote coefficients and coupled iC, grouped by row on the host
+    const auto remoteRowsH = lsPart.offDiagonalMatrix().sparsity()->rowIdxs().copyToHost();
+    const auto remoteValuesH = lsPart.offDiagonalMatrix().values().copyToHost();
+    const auto bndRowsH = lsPart.boundaryMatrix().sparsity()->rowIdxs().copyToHost();
+    const auto bndValuesH = lsPart.boundaryMatrix().values().copyToHost();
+    const auto nPhysicalFaces = toLocalIdx(meshPart.nBoundaryFaces());
+    std::vector<scalar> expectedRemoteSum(static_cast<sizeType>(nCellsLocal), 0.0);
+    std::vector<localIdx> expectedRemoteCount(static_cast<sizeType>(nCellsLocal), 0);
+    std::vector<scalar> expectedCoupledSum(static_cast<sizeType>(nCellsLocal), 0.0);
+    for (localIdx i = 0; i < toLocalIdx(remoteRowsH.size()); ++i)
+    {
+        const auto row = static_cast<sizeType>(remoteRowsH.view()[i]);
+        expectedRemoteSum[row] += remoteValuesH.view()[i];
+        ++expectedRemoteCount[row];
+    }
+    for (localIdx face = nPhysicalFaces; face < toLocalIdx(bndRowsH.size()); ++face)
+    {
+        expectedCoupledSum[static_cast<sizeType>(bndRowsH.view()[face])] -= bndValuesH.view()[face];
+    }
+
+    auto serialH = ls.copyToHost();
+    const auto serialV = serialH.view();
+    const localIdx first = mpiEnviron.rank() * nCellsLocal;
+    for (localIdx row = 0; row < nCellsLocal; ++row)
+    {
+        const localIdx globalRow = first + row;
+        const bool physical = globalRow == 0 || globalRow == nCells - 1;
+        const bool coupled =
+            (row == 0 && globalRow != 0) || (row == nCellsLocal - 1 && globalRow != nCells - 1);
+        INFO("rank " << mpiEnviron.rank() << " row " << row);
+
+        REQUIRE(remoteCountH.view()[row] == (coupled ? 1 : 0));
+        REQUIRE(remoteCountH.view()[row] == expectedRemoteCount[static_cast<sizeType>(row)]);
+        REQUIRE(
+            remoteSumH.view()[row]
+            == Catch::Approx(expectedRemoteSum[static_cast<sizeType>(row)]).margin(1e-12)
+        );
+        REQUIRE(physicalCountH.view()[row] == (physical ? 1 : 0));
+        REQUIRE(coupledCountH.view()[row] == (coupled ? 1 : 0));
+        REQUIRE(
+            coupledSumH.view()[row]
+            == Catch::Approx(expectedCoupledSum[static_cast<sizeType>(row)]).margin(1e-12)
+        );
+
+        scalar serialOff = 0;
+        for (localIdx idx = serialV.matrix.sparsity.rowOffs[globalRow];
+             idx < serialV.matrix.sparsity.rowOffs[globalRow + 1];
+             ++idx)
+        {
+            if (serialV.matrix.sparsity.colIdxs[idx] != globalRow)
+            {
+                serialOff += serialV.matrix.values[idx];
+            }
+        }
+        REQUIRE(
+            offSumH.view()[row] + remoteSumH.view()[row] == Catch::Approx(serialOff).margin(1e-9)
+        );
+    }
 }
 
 }
