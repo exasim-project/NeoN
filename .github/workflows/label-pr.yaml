@@ -31,7 +31,7 @@ jobs:
           message: |
             Thank you for your PR, here are some useful tips:
             - If this is your first PR, please add yourself to the AUTHORS.md file
-            - Use labels to change the workflow behavior. Set `auto-fix` to automatically apply fixes, `sanitize` for the address and undefined-behavior sanitizer builds, `benchmark` for GPU benchmarks on the LRZ pipeline, `ready-for-review` to show that you're done and need a review.
+            - Use labels to change the workflow behavior. Set `auto-fix` to automatically apply fixes, `sanitize` for the address and undefined-behavior sanitizer builds, `benchmark` for GPU benchmarks on the LRZ pipeline, `ready-for-review` to show that you're done and need a review. Set `patch-release` on a bug fix to release it as the next patch version once merged.
             - If the PR changes `doc/` or `examples/`, a preview of the documentation is deployed to https://exasim-project.com/NeoN/Build_PR_${{ github.event.pull_request.number }}
             - For `benchmark` runs the results are available at https://github.com/exasim-project/NeoFOAM-BenchmarkData/tree/NeoN_PR_${{ github.event.pull_request.number }}/NeoN/${{ github.event.pull_request.number }}
             - Also check if the GPU pipelines on https://gitlab-ce.lrz.de/greole/neon/-/jobs are successful.
