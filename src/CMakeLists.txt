@@ -97,6 +97,21 @@ endif()
 
 target_sources(NeoN PRIVATE ${NeoN_SRCS})
 
+# Plain C++ also in CUDA builds: it includes no Kokkos, only HDF5.
+if(NeoN_WITH_HDF5)
+  target_sources(NeoN PRIVATE "io/vtkHdfWriter.cpp")
+  # BUILD_INTERFACE: a bundled static HDF5 is part of libNeoN, not a dependency to export.
+  target_link_libraries(NeoN PRIVATE $<BUILD_INTERFACE:${NeoN_HDF5_TARGET}>)
+  if(NeoN_HDF5_BUNDLED
+     AND UNIX
+     AND NOT APPLE)
+    # Keep the bundled HDF5 out of libNeoN's dynamic symbol table: h5py brings its own HDF5 into the
+    # same process. Mach-O's two-level namespace already binds each image to its own copy.
+    target_link_options(NeoN PRIVATE
+                        "LINKER:--exclude-libs,$<TARGET_FILE_NAME:${NeoN_HDF5_TARGET}>")
+  endif()
+endif()
+
 if(NeoN_BUILD_PYTHON_BINDINGS)
   add_subdirectory(bindings)
 endif()

@@ -36,6 +36,13 @@ dev = [
 ]
 test = [
     "pytest>=6.0",
+    # test/bindings/test_vtkhdf*.py read the written files back
+    "h5py>=3",
+    "vtk>=9.7",
+]
+# neon.vtkhdf: the index of VtkHdfFilesWriter; mpi4py for a communicator
+vtkhdf = [
+    "h5py>=3",
 ]
 all = [
     "neon_pde[dev,test]",
