@@ -80,4 +80,26 @@ TEST_CASE("Dictionary operations", "[dictionary]")
         REQUIRE(dictInit.get<int>("key1") == 42);
         REQUIRE(dictInit.get<std::string>("key2") == "Hello");
     }
+
+    SECTION("remove by a key the map owns")
+    {
+        dict.insert("b", 1);
+        dict.insert("a", 2);
+        // the argument refers to the key stored in the map, which erasing the entry destroys
+        const std::string& stored = dict.getMap().find("b")->first;
+        dict.remove(stored);
+        REQUIRE(dict.keys() == std::vector<std::string> {"a"});
+        REQUIRE(!dict.contains("b"));
+
+        dict.remove("missing");
+        REQUIRE(dict.keys() == std::vector<std::string> {"a"});
+    }
+
+    SECTION("isType")
+    {
+        dict.insert("key", 42);
+        REQUIRE(dict.isType<int>("key"));
+        REQUIRE(!dict.isType<double>("key"));
+        REQUIRE(!dict.isType<int>("missing"));
+    }
 }

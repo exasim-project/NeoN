@@ -179,6 +179,17 @@ public:
     }
 
     /**
+     * @brief Checks if the token at the specified index is of type T.
+     * @param idx The index of the token.
+     * @return True if the index is in range and the token holds a T.
+     */
+    template<typename T>
+    [[nodiscard]] bool isType(const sizeType& idx) const
+    {
+        return idx < data_.size() && std::any_cast<T>(&data_[idx]);
+    }
+
+    /**
      * @brief Checks whether the next token (the one a subsequent next() would
      * return) holds a value of the given type. Does not advance the index and
      * does not emit any logging — safe to use as a speculative peek when the

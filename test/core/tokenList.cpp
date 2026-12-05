@@ -60,6 +60,15 @@ TEST_CASE("tokenList")
         REQUIRE_THROWS_AS(tl.next<NeoN::label>(), std::out_of_range);
     }
 
+    SECTION("isType")
+    {
+        REQUIRE(tokenList.isType<NeoN::label>(0));
+        REQUIRE(tokenList.isType<NeoN::scalar>(1));
+        REQUIRE(tokenList.isType<std::string>(2));
+        REQUIRE(!tokenList.isType<std::string>(0));
+        REQUIRE(!tokenList.isType<NeoN::label>(3));
+    }
+
     SECTION("Access out of bound index")
     {
         REQUIRE_THROWS_AS(tokenList.get<NeoN::label>(3), std::out_of_range);

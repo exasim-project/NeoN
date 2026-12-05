@@ -1,6 +1,8 @@
 # Version 0.4.0 (unreleased)
 ## Features
 ### Misc
+- Python bindings: add `Dictionary.isDict(key)`, `Dictionary.entryType(key)` and `TokenList.type_name(idx)`, which name the stored type (`"int"`, `"double"`, `"string"`, `"bool"`, `"Vec3"`, `"TokenList"`, `"Dictionary"`), and, named as in pybFoam, `Dictionary.get[T](key)` (`KeyError` if missing) and `Dictionary.getOrDefault[T](key, default_value)` for `T` in `int`, `float`, `str`, `bool` (a bool, or a Switch word such as `yes`/`off` stored as a string), `Vec3`, `TokenList`, `Dictionary` and `list[str]`; a wrong-typed `get_*` raises `TypeError`, a missing key `KeyError` and a token index out of range `IndexError`, without writing to stderr. Add `TokenList::isType<T>(idx)` [#756](https://github.com/exasim-project/NeoN/pull/756)
+- Add `operator==` to the DSL: `lhs == rhs` builds an `Equation` that keeps both sides as separate expressions and converts to `lhs - rhs`, so a momentum equation can be written as `ddt(U) + div(phi, U) - laplacian(nu, U) == -grad(p)` while its left-hand side is still available on its own, e.g. for the H operator of PISO/SIMPLE
 - Keep the explicit instantiations of the boundary conditions, interpolation and face-normal gradient schemes and heavy includes out of public headers, which cuts NeoN's compile time by 25 % in a CUDA build [#746](https://github.com/exasim-project/NeoN/pull/746)
 - Run the build-and-test jobs of stacked pull requests one stack member at a time, through per-stack job concurrency groups that queue, instead of a full set of runners per pull request
 - Add an `osx-arm64` Open MPI flavour of the `neon-pde` conda package, built against conda-forge's Open MPI 5.0 as bundled by OpenFOAM for macOS
