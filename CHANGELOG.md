@@ -1,6 +1,8 @@
 # Version 0.4.0 (unreleased)
 ## Features
 ### Misc
+- Add `la::RowAccess`, a per-row view of an assembled `LinearSystem` for use inside a kernel: the diagonal, the local off-diagonal coefficients, the coefficients to other processes and the boundary faces of a row, without knowledge of the storage layout [#762](https://github.com/exasim-project/NeoN/pull/762)
+- Remove `dsl::applyMatrixRelaxation`, `dsl::applyFieldRelaxation` and `dsl::fieldRelaxationSnapshot`: relaxation moves to NeoFOAM, which builds it on `la::RowAccess` [#762](https://github.com/exasim-project/NeoN/pull/762)
 - Add `operator==` to the DSL: `lhs == rhs` builds an `Equation` that keeps both sides as separate expressions and converts to `lhs - rhs`, so a momentum equation can be written as `ddt(U) + div(phi, U) - laplacian(nu, U) == -grad(p)` while its left-hand side is still available on its own, e.g. for the H operator of PISO/SIMPLE
 - Keep the explicit instantiations of the boundary conditions, interpolation and face-normal gradient schemes and heavy includes out of public headers, which cuts NeoN's compile time by 25 % in a CUDA build [#746](https://github.com/exasim-project/NeoN/pull/746)
 - Run the build-and-test jobs of stacked pull requests one stack member at a time, through per-stack job concurrency groups that queue, instead of a full set of runners per pull request

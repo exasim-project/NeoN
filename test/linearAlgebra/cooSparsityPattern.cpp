@@ -49,6 +49,17 @@ TEST_CASE("SparsityPattern")
     {
         REQUIRE_THAT(bsp->rowIdxs(), Equals(std::vector<localIdx> {0, 3}, EqualInt()));
     }
+
+    SECTION("Groups unsorted rows with rowOffs and rowPerm " + execName)
+    {
+        CooSparsityType unsorted(
+            Vector<localIdx>(exec, std::vector<localIdx> {0, 0, 0, 0, 0}),
+            Vector<localIdx>(exec, std::vector<localIdx> {2, 0, 2, 1, 0}),
+            la::Dimensions {3, 3}
+        );
+        REQUIRE_THAT(unsorted.rowOffs(), Equals(std::vector<localIdx> {0, 2, 3, 5}, EqualInt()));
+        REQUIRE_THAT(unsorted.rowPerm(), Equals(std::vector<localIdx> {1, 4, 3, 0, 2}, EqualInt()));
+    }
 }
 
 }
