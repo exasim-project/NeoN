@@ -24,6 +24,20 @@ namespace NeoN
  * Boundary faces are organised such that regular boundaries are stored first, followed
  * by the processor boundaries.
  *
+ * Processor faces are internal faces of the global mesh cut by the partitioning. Each rank
+ * stores its side of the face, the owner is always the local cell and the normal points out
+ * of it. Two conventions are in use, operators have to handle both, see
+ * doc/datastructures/unstructuredMesh.rst:
+ *
+ * | quantity    | NeoFOAM (OpenFOAM processor patches) | NeoN synthetic partitions    |
+ * |-------------|--------------------------------------|------------------------------|
+ * | weight      | interpolation weight, in (0, 1)      | +1 or -1                     |
+ * | delta       | C_neighbour - C_owner                | C_face - C_owner             |
+ * | deltaCoeffs | 1 / (n & delta)                      | 1 / mag(delta)               |
+ * | face flux   | out of the local cell                | global orientation           |
+ *
+ * In both a weight > 0 means the stored face flux points out of the local cell.
+ *
  * The class also provides getter methods to access the individual fields and
  * their components.
  *
@@ -33,6 +47,13 @@ class BoundaryMesh
 {
 public:
 
+    /**
+     * @brief Check the consistency of the boundary mesh, called by the constructor.
+     *
+     * Always checks the sizes and the patch offsets. Debug builds (NF_DEBUG) also check every
+     * processor face: 0 < |weight| <= 1, (n & delta) > 0 and
+     * 1/mag(delta) <= deltaCoeffs <= 1/(n & delta), which holds for both conventions.
+     */
     void validate() const;
 
     /**
@@ -42,16 +63,19 @@ public:
      * @param faceOwners A list of labels of owner cells of boundary faces.
      * @param faceCenters A field of face centers.
      * @param ownerCellCenters A field of centers of owner cells of boundary faces.
-     * @param faceNormals A field of face normal vectors.
+     * @param faceNormals A field of face area normal vectors, pointing out of the owner cell.
      * @param faceAreas A field of face areas.
      * @param faceUnitNormals A field of face unit normal vectors.
-     * @param delta A field of delta vectors.
-     * @param weights A field of weights used in cell to face interpolation.
-     * @param deltaCoeffs A field of the inverse of distances between boundary faces and their
-     * neighboring cell centers
+     * @param delta A field of delta vectors: face centre minus owner centre on regular
+     * boundaries, on processor faces see the class description.
+     * @param weights A field of weights used in cell to face interpolation, on processor faces
+     * see the class description.
+     * @param deltaCoeffs A field of inverse distances: 1/mag(delta) on regular boundaries, on
+     * processor faces see the class description.
      * @param offset The offsets of the boundary faces, i.e. offset[i], offset[i+1] define beginning
      * and end of a patch.
-     * @param neighbourRank corresponding mpiRank ouf neighbour
+     * @param procBoundaryPatches The number of processor patches, the last patches in offset.
+     * @param neighbourRank The MPI rank of the neighbour for each processor patch.
      */
     BoundaryMesh(
         const Executor& exec,
@@ -181,7 +205,8 @@ public:
      * @brief Get the field of weights.
      *
      * On processor faces a weight > 0 means the stored face flux points out of the local owner
-     * cell, a weight < 0 that it points into it.
+     * cell, a weight < 0 that it points into it. Do not multiply a processor-face flux by the
+     * weight, see the class description for the two conventions.
      *
      * @return A constant reference to the boundary field of weights.
      */
