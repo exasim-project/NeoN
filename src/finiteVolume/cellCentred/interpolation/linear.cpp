@@ -13,6 +13,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/interpolation/surfaceInterpolation.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 
 namespace NeoN
 {
@@ -37,7 +38,6 @@ void computeLinearInterpolation(
 )
 {
     const auto exec = dst.exec();
-    auto dstS = dst.internalVector().view();
     auto dstB = dst.boundaryData().value().view();
     const auto [srcS, weightS, weightB, ownerS, neighS, boundS] = views(
         src.internalVector(),
@@ -47,43 +47,28 @@ void computeLinearInterpolation(
         dst.mesh().faceNeighbors(),
         src.boundaryData().value()
     );
-    auto nInternalFaces = dst.mesh().nInternalFaces();
-    auto nBoundaryFaces = dst.mesh().nBoundaryFaces();
+    const auto faces = ghostFaceAddressing(dst.mesh());
+    auto dstI = dst.internalVector().view();
 
+    // internal and processor faces, the ghost cell value is the halo value on the processor face
     NeoN::parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            auto own = ownerS[facei];
-            auto nei = neighS[facei];
-            dstS[facei] = weightS[facei] * srcS[own] + (1 - weightS[facei]) * srcS[nei];
+            const auto w = faces.face(weightS, weightB, facei);
+            faces.face(dstI, dstB, facei) =
+                w * srcS[faces.owner(facei)]
+                + (1 - w) * faces.cell(srcS, boundS, faces.neighbour(facei));
         },
         "computeLinearInterpolationInternal"
     );
 
     NeoN::parallelFor(
         exec,
-        {0, nBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) { dstB[bfi] = weightB[bfi] * boundS[bfi]; },
         "computeLinearInterpolationBoundary"
     );
-
-    auto nProcBoundaryFaces = dst.mesh().nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto bfOwners = dst.mesh().boundaryMesh().faceOwners().view();
-        NeoN::parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                auto bcfacei = nBoundaryFaces + procFacei;
-                auto own = bfOwners[bcfacei];
-                dstB[bcfacei] =
-                    weightB[bcfacei] * srcS[own] + (1 - weightB[bcfacei]) * boundS[bcfacei];
-            },
-            "computeLinearInterpolationProcBoundary"
-        );
-    }
 }
 
 #define NF_DECLARE_COMPUTE_IMP_LIN_INT(TYPENAME)                                                   \
