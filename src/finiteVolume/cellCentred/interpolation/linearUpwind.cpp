@@ -175,86 +175,70 @@ void applyLinearUpwind(
         const auto bfOwners = bMesh.faceOwners().view();
         const auto bFluxV = flux.boundaryData().value().view();
 
-        if (withSrcValue)
-        {
-            // interpolate(): proc faces use the plain upwind value (the explicit Gauss div does
-            // not integrate proc faces, so a deferred correction here would be unused).
-            parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    const auto bcfacei = nBoundaryFaces + procFacei;
-                    const auto own = bfOwners[bcfacei];
-                    dstB[bcfacei] = bFluxV[bcfacei] >= 0 ? srcS[own] : boundS[bcfacei];
-                },
-                "computeLinearUpwindProcBoundaryUpwind"
-            );
-        }
-        else
-        {
-            // correction(): a proc face is a cut internal face. Whichever rank owns the upwind
-            // cell can compute its correction locally as grad[own] & (Cf - C[own]); the neighbour
-            // rank's owner-side correction is exactly this face's neighbour-side correction. So
-            // each rank computes its owner-side correction, exchanges it, and selects owner- vs
-            // neighbour-side by the local flux sign. delta() is Cf - C[own] for boundary faces.
-            const auto bDeltaV = bMesh.delta().view();
-            // normalSign (+1 owner-side, -1 non-owner-side): the stored proc-face flux is in the
-            // patch normal orientation, so the flux LEAVING the local owner is normalSign * F.
-            const auto bNormalSignV = bMesh.weights().view();
-            Vector<ValueType> corrOwn(exec, nProcBoundaryFaces, zero<ValueType>());
-            auto corrOwnV = corrOwn.view();
-            parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    const auto bcfacei = nBoundaryFaces + procFacei;
-                    const ValueType c = gradS[bfOwners[bcfacei]] & bDeltaV[bcfacei];
-                    corrOwnV[procFacei] = c;
-                    dstB[bcfacei] = c;
-                },
-                "computeLinearUpwindProcCorrectionOwner"
-            );
+        // Each rank computes the correction of its own cell, grad[own] & (Cf - C[own]), swaps it
+        // with the neighbour rank and picks the upwind one by the flux sign.
+        const auto [bFaceCentersV, bOwnerCentersV] =
+            views(bMesh.faceCenters(), bMesh.ownerCellCenters());
+        // > 0 if the stored proc-face flux points out of the local owner
+        const auto bNormalSignV = bMesh.weights().view();
+        Vector<ValueType> corrOwn(exec, nProcBoundaryFaces, zero<ValueType>());
+        auto corrOwnV = corrOwn.view();
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                const auto bcfacei = nBoundaryFaces + procFacei;
+                const auto own = bfOwners[bcfacei];
+                const ValueType c = gradS[own] & (bFaceCentersV[bcfacei] - bOwnerCentersV[bcfacei]);
+                corrOwnV[procFacei] = c;
+                dstB[bcfacei] = c;
+            },
+            "computeLinearUpwindProcCorrectionOwner"
+        );
 
 #ifdef NF_WITH_MPI_SUPPORT
-            // exchange owner-side corrections: each proc slot receives the neighbour rank's value.
-            fence(exec);
-            const auto nBounds = bMesh.nBoundaries();
-            const auto nProcPatches = bMesh.nProcBoundaryPatches();
-            for (localIdx patchi = nBounds - nProcPatches; patchi < nBounds; ++patchi)
-            {
-                const auto range = dst.boundaryData().range(patchi);
-                const auto neighborRank = static_cast<int>(bMesh.neighbourRankForRange(range));
-                dst.boundaryData().communicate(range, neighborRank);
-            }
-            // communicate() is asynchronous; waitAll() completes the isend/irecv and writes the
-            // received neighbour values into the proc slots, replacing the local owner-side values.
-            dst.boundaryData().waitAll();
+        // exchange owner-side corrections: each proc slot receives the neighbour rank's value.
+        fence(exec);
+        const auto nBounds = bMesh.nBoundaries();
+        const auto nProcPatches = bMesh.nProcBoundaryPatches();
+        for (localIdx patchi = nBounds - nProcPatches; patchi < nBounds; ++patchi)
+        {
+            const auto range = dst.boundaryData().range(patchi);
+            const auto neighborRank = static_cast<int>(bMesh.neighbourRankForRange(range));
+            dst.boundaryData().communicate(range, neighborRank);
+        }
+        // communicate() is asynchronous; waitAll() completes the isend/irecv and writes the
+        // received neighbour values into the proc slots, replacing the local owner-side values.
+        dst.boundaryData().waitAll();
 #endif
 
-            parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    const auto bcfacei = nBoundaryFaces + procFacei;
-                    // owner is upwind when the flux leaves it: normalSign * F >= 0. dstB now holds
-                    // the neighbour's owner-side correction (corrNei) from the exchange.
-                    const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
-                    ValueType corr = outwardFlux >= 0 ? corrOwnV[procFacei] : dstB[bcfacei];
-                    if (directional)
-                    {
-                        // As on internal faces, with the local cell as owner and the neighbour
-                        // rank's cell value in the patch value; wB is the local cell's weight.
-                        const auto own = bfOwners[bcfacei];
-                        const ValueType maxCorr =
-                            outwardFlux >= 0 ? (1.0 - wB[bcfacei]) * (boundS[bcfacei] - srcS[own])
-                                             : wB[bcfacei] * (srcS[own] - boundS[bcfacei]);
-                        corr = limitLinearUpwindV(corr, maxCorr);
-                    }
-                    dstB[bcfacei] = corr;
-                },
-                "computeLinearUpwindProcCorrectionSelect"
-            );
-        }
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                const auto bcfacei = nBoundaryFaces + procFacei;
+                // owner is upwind when the flux leaves it. dstB now holds the neighbour's
+                // owner-side correction from the exchange.
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
+                ValueType corr = outwardFlux >= 0 ? corrOwnV[procFacei] : dstB[bcfacei];
+                if (directional)
+                {
+                    // As on internal faces, with the local cell as owner and the neighbour
+                    // rank's cell value in the patch value; wB is the local cell's weight.
+                    const auto own = bfOwners[bcfacei];
+                    const ValueType maxCorr =
+                        outwardFlux >= 0 ? (1.0 - wB[bcfacei]) * (boundS[bcfacei] - srcS[own])
+                                         : wB[bcfacei] * (srcS[own] - boundS[bcfacei]);
+                    corr = limitLinearUpwindV(corr, maxCorr);
+                }
+                // interpolate() returns the face value, correction() only the correction
+                const ValueType upwindValue =
+                    outwardFlux >= 0 ? srcS[bfOwners[bcfacei]] : boundS[bcfacei];
+                dstB[bcfacei] = withSrcValue ? (upwindValue + corr) : corr;
+            },
+            "computeLinearUpwindProcCorrectionSelect"
+        );
     }
 }
 
