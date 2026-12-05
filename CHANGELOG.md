@@ -14,6 +14,7 @@
 - Publish nightly `neon-pde` conda packages of develop to the prefix.dev `exasim-project/nightlies` channel when develop changed [#735](https://github.com/exasim-project/NeoN/pull/735)
 - Add Open MPI flavours of the `neon-pde` conda package, built with GCC and with clang, for downstream MPI codes such as NeoFOAM [#736](https://github.com/exasim-project/NeoN/pull/736)
 ## Fixes
+- Apply gamma in the explicit Gauss-Green laplacian, and evaluate linear interpolation and the Gauss gradient in the reference operation order [#763](https://github.com/exasim-project/NeoN/pull/763)
 - Matrix relaxation applies the dominance clamp at relaxation factor 1, and the clamp counts negative boundary coefficients and off-process (processor-face) coefficients by magnitude, as `fvMatrix::relax` does [#762](https://github.com/exasim-project/NeoN/pull/762)
 - Pass a `bool` entry of a solver dictionary to Ginkgo as a boolean, so switches such as Gmres `flexible` or Pgm `deterministic` can be set from a dictionary; `NeoN::la::ginkgo::parse` threw `unsupported type: b`
 - Run the unit tests of the address-sanitizer CI job under ASan again: the step runs with `sh` in the Ginkgo container, where `[[` does not exist, so `libasan.so` was never preloaded and every test aborted at startup
