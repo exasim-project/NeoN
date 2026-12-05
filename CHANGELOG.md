@@ -15,6 +15,7 @@
 - Publish nightly `neon-pde` conda packages of develop to the prefix.dev `exasim-project/nightlies` channel when develop changed [#735](https://github.com/exasim-project/NeoN/pull/735)
 - Add Open MPI flavours of the `neon-pde` conda package, built with GCC and with clang, for downstream MPI codes such as NeoFOAM [#736](https://github.com/exasim-project/NeoN/pull/736)
 ## Fixes
+- Record the boundary-face diagonal of the fused div+Laplacian operator (`GaussGreenDivLaplacian`, selected by `dsl::optimize`) in `boundaryMatrix` with the same sign as the un-fused operators and accumulate it, and its `boundaryRhs`, instead of overwriting them: `removeBoundaryContributions` left the fused diagonal off by twice the boundary coefficient, and the contribution of an earlier operator on the same face was lost
 - Pass a `bool` entry of a solver dictionary to Ginkgo as a boolean, so switches such as Gmres `flexible` or Pgm `deterministic` can be set from a dictionary; `NeoN::la::ginkgo::parse` threw `unsupported type: b`
 - Run the unit tests of the address-sanitizer CI job under ASan again: the step runs with `sh` in the Ginkgo container, where `[[` does not exist, so `libasan.so` was never preloaded and every test aborted at startup
 - Build the `neon-pde` conda packages without conda-forge's `-fvisibility-inlines-hidden`, which gave every library linking libNeoN its own runtime-selection tables, so downstream codes did not see NeoN's boundary conditions and operators
