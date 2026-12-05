@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""``field.boundary_field[patch]``: per-patch values on the device, by patch name or index.
+"""``field.boundary_field[patch]``: per-patch values on the device, by patch index.
 
 Each test runs on the scalar and Vec3 volume and surface fields. The 1-D mesh has two
-one-face patches, named here as a mesh reader would name them; the patch-size mismatch
-test rebuilds it with both boundary faces in one patch. Vec3 values use the direction
+one-face patches, LEFT (0) and RIGHT (1); the patch-size mismatch test rebuilds it with
+both boundary faces in one patch. Vec3 values use the direction
 (1, 2, 3) so one scalar expectation covers both value types.
 """
 
@@ -29,6 +29,7 @@ SCALAR_FIELD = {
     neon.VectorSurfaceField: neon.ScalarSurfaceField,
 }
 DIRECTION = (1.0, 2.0, 3.0)
+LEFT, RIGHT = 0, 1
 
 
 def _is_vec3(cls):
@@ -49,9 +50,7 @@ def _expected(cls, values):
 
 
 def _mesh(exec):
-    mesh = neon.create_1d_uniform_mesh(exec, 4)
-    mesh.boundary_mesh().set_patch_names(["left", "right"])
-    return mesh
+    return neon.create_1d_uniform_mesh(exec, 4)
 
 
 def _single_patch_mesh(exec):
@@ -88,24 +87,13 @@ def _single_patch_mesh(exec):
 
 def _field(cls, exec, mesh, left, right):
     field = cls(exec, "f", mesh)
-    field.boundary_field["left"] = _value(cls, left)
-    field.boundary_field["right"] = _value(cls, right)
+    field.boundary_field[LEFT] = _value(cls, left)
+    field.boundary_field[RIGHT] = _value(cls, right)
     return field
 
 
 def _boundary(field):
     return np.asarray(field.boundary_data_value().copy_to_host())
-
-
-@pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
-def test_boundary_field_get_by_name_matches_index(executor, cls):
-    name, exec = executor
-    f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
-
-    by_name = np.asarray(f.boundary_field["right"])
-
-    np.testing.assert_allclose(by_name, np.asarray(f.boundary_field[1]))
-    np.testing.assert_allclose(by_name, _expected(cls, [2.0]))
 
 
 @pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
@@ -123,7 +111,7 @@ def test_boundary_field_set_numpy(executor, cls):
     name, exec = executor
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
 
-    f.boundary_field["right"] = _expected(cls, [7.0])
+    f.boundary_field[RIGHT] = _expected(cls, [7.0])
 
     np.testing.assert_allclose(_boundary(f), _expected(cls, [1.0, 7.0]))
 
@@ -135,7 +123,7 @@ def test_boundary_field_set_patch_field(executor, cls):
     f = _field(cls, exec, mesh, 1.0, 2.0)
     other = _field(cls, exec, mesh, 3.0, 4.0)
 
-    f.boundary_field["left"] = other.boundary_field["right"]
+    f.boundary_field[LEFT] = other.boundary_field[RIGHT]
 
     np.testing.assert_allclose(_boundary(f), _expected(cls, [4.0, 2.0]))
 
@@ -145,7 +133,7 @@ def test_boundary_field_in_place_add(executor, cls):
     name, exec = executor
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
 
-    f.boundary_field["left"] += _value(cls, 1.5)
+    f.boundary_field[LEFT] += _value(cls, 1.5)
 
     np.testing.assert_allclose(_boundary(f), _expected(cls, [2.5, 2.0]))
 
@@ -164,7 +152,7 @@ VIEW_WRITES = {
 def test_patch_view_writes_reach_the_field(executor, cls, write, expected):
     name, exec = executor
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
-    pf = f.boundary_field["left"]
+    pf = f.boundary_field[LEFT]
 
     write(pf, cls)
 
@@ -175,9 +163,9 @@ def test_patch_view_writes_reach_the_field(executor, cls, write, expected):
 def test_patch_view_reads_the_current_field_values(executor, cls):
     name, exec = executor
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
-    pf = f.boundary_field["left"]
+    pf = f.boundary_field[LEFT]
 
-    f.boundary_field["left"] = _value(cls, 9.0)
+    f.boundary_field[LEFT] = _value(cls, 9.0)
 
     np.testing.assert_allclose(np.asarray(pf), _expected(cls, [9.0]))
 
@@ -185,7 +173,7 @@ def test_patch_view_reads_the_current_field_values(executor, cls):
 @pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
 def test_patch_view_keeps_its_field_alive(executor, cls):
     name, exec = executor
-    pf = _field(cls, exec, _mesh(exec), 1.0, 2.0).boundary_field["left"]
+    pf = _field(cls, exec, _mesh(exec), 1.0, 2.0).boundary_field[LEFT]
 
     pf += _value(cls, 1.0)
 
@@ -195,7 +183,7 @@ def test_patch_view_keeps_its_field_alive(executor, cls):
 @pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
 def test_patch_field_in_place_keeps_identity(executor, cls):
     name, exec = executor
-    pf = _field(cls, exec, _mesh(exec), 1.0, 2.0).boundary_field["left"]
+    pf = _field(cls, exec, _mesh(exec), 1.0, 2.0).boundary_field[LEFT]
     identity = id(pf)
 
     pf *= 4.0
@@ -209,7 +197,7 @@ def test_patch_field_in_place_keeps_identity(executor, cls):
 def test_patch_field_partial_assignment_raises_index_error(executor, cls, key):
     name, exec = executor
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
-    pf = f.boundary_field["left"]
+    pf = f.boundary_field[LEFT]
 
     with pytest.raises(IndexError):
         pf[key] = _value(cls, 5.0)
@@ -239,9 +227,9 @@ ARITHMETIC_CASES = {
 def test_patch_field_arithmetic(executor, cls, op, expected):
     name, exec = executor
     mesh = _mesh(exec)
-    a = _field(cls, exec, mesh, 6.0, 0.0).boundary_field["left"]
-    b = _field(cls, exec, mesh, 2.0, 0.0).boundary_field["left"]
-    s = _field(SCALAR_FIELD[cls], exec, mesh, 3.0, 0.0).boundary_field["left"]
+    a = _field(cls, exec, mesh, 6.0, 0.0).boundary_field[LEFT]
+    b = _field(cls, exec, mesh, 2.0, 0.0).boundary_field[LEFT]
+    s = _field(SCALAR_FIELD[cls], exec, mesh, 3.0, 0.0).boundary_field[LEFT]
 
     result = op(a, b, s, lambda x: _value(cls, x))
 
@@ -252,8 +240,8 @@ def test_patch_field_arithmetic(executor, cls, op, expected):
 def test_scalar_patch_field_times_vec3_patch_is_a_vec3_patch(executor):
     name, exec = executor
     mesh = _mesh(exec)
-    s = _field(neon.ScalarVolumeField, exec, mesh, 3.0, 0.0).boundary_field["left"]
-    v = _field(neon.VectorVolumeField, exec, mesh, 1.0, 0.0).boundary_field["left"]
+    s = _field(neon.ScalarVolumeField, exec, mesh, 3.0, 0.0).boundary_field[LEFT]
+    v = _field(neon.VectorVolumeField, exec, mesh, 1.0, 0.0).boundary_field[LEFT]
 
     result = s * v
 
@@ -263,7 +251,7 @@ def test_scalar_patch_field_times_vec3_patch_is_a_vec3_patch(executor):
 
 def test_scalar_patch_field_rtruediv(executor):
     name, exec = executor
-    pf = _field(neon.ScalarVolumeField, exec, _mesh(exec), 4.0, 0.0).boundary_field["left"]
+    pf = _field(neon.ScalarVolumeField, exec, _mesh(exec), 4.0, 0.0).boundary_field[LEFT]
 
     np.testing.assert_allclose(np.asarray(12.0 / pf), [3.0])
 
@@ -289,14 +277,14 @@ def test_patch_field_arithmetic_with_mismatched_sizes_raises_value_error(executo
 
 
 @pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
-def test_boundary_field_unknown_name_raises_key_error(executor, cls):
+def test_boundary_field_string_key_raises_type_error(executor, cls):
     name, exec = executor
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
 
-    with pytest.raises(KeyError, match="ceiling"):
-        f.boundary_field["ceiling"]
-    with pytest.raises(KeyError):
-        f.boundary_field["ceiling"] = _value(cls, 1.0)
+    with pytest.raises(TypeError, match="integer patch index"):
+        f.boundary_field["left"]
+    with pytest.raises(TypeError, match="integer patch index"):
+        f.boundary_field["left"] = _value(cls, 1.0)
 
 
 @pytest.mark.parametrize("cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
@@ -314,7 +302,7 @@ def test_boundary_field_wrong_size_raises_value_error(executor, cls):
     f = _field(cls, exec, _mesh(exec), 1.0, 2.0)
 
     with pytest.raises(ValueError, match="2 values but patch 1 has 1 faces"):
-        f.boundary_field["right"] = _expected(cls, [1.0, 2.0])
+        f.boundary_field[RIGHT] = _expected(cls, [1.0, 2.0])
     np.testing.assert_allclose(_boundary(f), _expected(cls, [1.0, 2.0]))
 
 
@@ -341,7 +329,7 @@ def test_boundary_field_set_drives_the_laplacian_like_set_patch_fixed_values(exe
     by_setter.set_patch_fixed_values(1, np.array([5.0]))
     by_boundary_field = neon.ScalarVolumeField(exec, "T", mesh)
 
-    by_boundary_field.boundary_field["right"] = 5.0
+    by_boundary_field.boundary_field[RIGHT] = 5.0
 
     for expected, actual in zip(assemble(by_setter), assemble(by_boundary_field)):
         np.testing.assert_allclose(actual, expected)
@@ -357,5 +345,5 @@ def test_patch_assignment_across_executors_raises_value_error(cls):
     other = _field(cls, cpu, _mesh(cpu), 3.0, 4.0)
 
     with pytest.raises(ValueError, match="executor"):
-        f.boundary_field["left"] = other.boundary_field["right"]
+        f.boundary_field[LEFT] = other.boundary_field[RIGHT]
     np.testing.assert_allclose(_boundary(f), _expected(cls, [1.0, 2.0]))
