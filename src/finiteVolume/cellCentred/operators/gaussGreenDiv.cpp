@@ -31,6 +31,7 @@
 #include "NeoN/linearAlgebra/matrix.hpp"
 #include "NeoN/linearAlgebra/meshIterationStrategies.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -43,28 +44,20 @@ namespace NeoN::finiteVolume::cellCentred
 **
 **
 ** @param exec The executor
-** @param nInternalFaces - number of internal faces
-** @param nBoundaryFaces - number of boundary faces
-** @param neighbors - mapping from face id to neighbors cell id
-** @param owner - mapping from face id to owner cell id
+** @param faces - internal and processor faces, see GhostFaceAddressing
 ** @param faceOwners - mapping from boundary face id to owner cell id
-** @param faceFlux - flux on cell faces
-** @param phiF - flux on cell faces
+** @param faceFlux - flux on internal faces
+** @param bFaceFlux - flux on boundary faces
+** @param phiF - interpolated values on internal faces
+** @param bPhiF - interpolated values on boundary faces
 ** @param v - cell volumes
 ** @param res - view holding the result
 ** @param operatorScaling - any additional coefficients
-** @param nProcBoundaryFaces - number of processor faces, stored after the boundary faces
-** @param bNormalSign - > 0 if the flux of a processor face points out of the local owner
 */
 template<typename ValueType>
 void computeDiv(
     const Executor& exec,
-    localIdx nInternalFaces,
-    localIdx nBoundaryFaces,
-    localIdx nProcBoundaryFaces,
-    View<const scalar> bNormalSign,
-    View<const localIdx> neighbors,
-    View<const localIdx> owners,
+    const GhostFaceAddressing& faces,
     View<const localIdx> faceOwners,
     View<const scalar> faceFlux,
     View<const scalar> bFaceFlux,
@@ -79,26 +72,25 @@ void computeDiv(
 
     // Green-Gauss divergence theorem: ∇·(F φ)_C = (1/V_C) * sum_f F_f * φ_f
     //
-    // F_f = faceFlux[f] is the signed scalar flux through face f.
-    // S_f points from owner to neighbor by construction, so F_f = U · S_f:
-    //   F_f > 0 → flux leaving the owner cell and entering the neighbor cell.
-    //
-    // The DIVERGENCE at a cell measures net outward flux, so:
-    //   owner cell:     F_f is outward (S_f points away from owner) → +F_f * φ_f  (add)
-    //   neighbor cell: F_f is inward  (S_f points into neighbor)  → −F_f * φ_f  (subtract)
+    // F_f is the signed scalar flux through face f, pointing from owner to neighbour:
+    //   owner cell:     F_f is outward → +F_f * φ_f  (add)
+    //   neighbour cell: F_f is inward  → −F_f * φ_f  (subtract)
+    // Processor faces are internal faces with a ghost neighbour, which is not part of the result.
     //
     // This computes +∇·(F φ) (positive divergence form).
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = faceFlux[i] * phiF[i];
-            Kokkos::atomic_add(&res[owners[i]], flux);    // F_f outward from owner
-            Kokkos::atomic_sub(&res[neighbors[i]], flux); // F_f inward to neighbor
+            ValueType flux = faces.flux(faceFlux, bFaceFlux, i) * faces.face(phiF, bPhiF, i);
+            Kokkos::atomic_add(&res[faces.owner(i)], flux);
+            const auto nei = faces.neighbour(i);
+            if (!faces.isGhost(nei)) Kokkos::atomic_sub(&res[nei], flux);
         },
         "sumFluxesInternal"
     );
 
+    const auto nBoundaryFaces = faces.nBoundaryFaces;
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -109,23 +101,6 @@ void computeDiv(
         },
         "sumFluxesBoundary"
     );
-
-    // processor faces: only the local owner side, with the flux pointing out of it
-    if (nProcBoundaryFaces > 0)
-    {
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                auto bfi = nBoundaryFaces + procFacei;
-                auto own = faceOwners[bfi];
-                scalar outwardFlux =
-                    bNormalSign[bfi] > scalar(0) ? bFaceFlux[bfi] : -bFaceFlux[bfi];
-                Kokkos::atomic_add(&res[own], outwardFlux * bPhiF[bfi]);
-            },
-            "sumFluxesProc"
-        );
-    }
 
     parallelFor(
         exec,
@@ -153,7 +128,6 @@ void computeDivExp(
     // fill(phif.internalVector(), NeoN::zero<ValueType>::value);
     surfInterp.interpolate(faceFlux, phi, phif);
 
-    auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
     // TODO: currently we just copy the boundary values over (physical boundaries only)
     {
@@ -167,12 +141,7 @@ void computeDivExp(
     }
     computeDiv<ValueType>(
         exec,
-        nInternalFaces,
-        nBoundaryFaces,
-        mesh.nProcBoundaryFaces(),
-        mesh.boundaryMesh().weights().view(),
-        mesh.faceNeighbors().view(),
-        mesh.faceOwners().view(),
+        ghostFaceAddressing(mesh),
         mesh.boundaryMesh().faceOwners().view(),
         faceFlux.internalVector().view(),
         faceFlux.boundaryData().value().view(),
