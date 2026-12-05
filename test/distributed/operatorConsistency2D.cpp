@@ -23,8 +23,8 @@ namespace NeoN
 namespace
 {
 
-constexpr localIdx nx = 6;
-constexpr localIdx ny = 6;
+constexpr localIdx NX = 6;
+constexpr localIdx NY = 6;
 
 // deterministic data, identical on all ranks
 scalar wave(scalar a, scalar b, scalar c) { return std::sin(a * b + c); }
@@ -47,8 +47,8 @@ ValueType sample(scalar seed)
 */
 UnstructuredMesh createSkewedMesh(const Executor& exec)
 {
-    auto base = create2DUniformMesh(exec, nx, ny);
-    const scalar h = scalar(1) / static_cast<scalar>(nx);
+    auto base = create2DUniformMesh(exec, NX, NY);
+    const scalar h = scalar(1) / static_cast<scalar>(NX);
     auto cellCentersH = base.cellCenters().copyToHost();
     auto cc = cellCentersH.view();
     for (localIdx c = 0; c < static_cast<localIdx>(cellCentersH.size()); ++c)
@@ -124,9 +124,9 @@ struct Part : PartMaps
 */
 localIdx rankOf(const Vec3& cellCenter, localIdx nRanks)
 {
-    const auto i = static_cast<localIdx>(cellCenter[0] * nx);
-    const auto j = static_cast<localIdx>(cellCenter[1] * ny);
-    return ((i + j) * nRanks) / (nx + ny - 1);
+    const auto i = static_cast<localIdx>(cellCenter[0] * NX);
+    const auto j = static_cast<localIdx>(cellCenter[1] * NY);
+    return ((i + j) * nRanks) / (NX + NY - 1);
 }
 
 Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
