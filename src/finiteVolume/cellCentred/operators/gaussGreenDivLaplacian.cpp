@@ -245,7 +245,7 @@ static void computeDivLaplacianBoundImpl(
             auto valueA = (valueDiv + valueLap) * one<AssemblyType>();
 
             Kokkos::atomic_sub(&values[ma.diagIdx(own)], valueA);
-            bValues[bfi] = valueA * (-1.0);
+            bValues[bfi] += valueA;
 
             // div rhs
             auto valueRhsA = (fluxDiv * coeffAOwn * (valFrac1 * refValue[bfi]))
@@ -257,7 +257,7 @@ static void computeDivLaplacianBoundImpl(
 
             Kokkos::atomic_sub(&rhs[own], valueRhsA);
             Kokkos::atomic_sub(&rhs[own], valueRhsB);
-            bRhs[bfi] = valueRhsA + valueRhsB;
+            bRhs[bfi] += valueRhsA + valueRhsB;
         },
         "computeInterfaceGaussGreenDivLaplacianCoefficients"
     );
