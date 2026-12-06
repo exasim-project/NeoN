@@ -129,22 +129,26 @@ __all__ = [
 # Copy Python package files to build directory
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed
                ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/py.typed COPYONLY)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf.py
-               ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/vtkhdf.py COPYONLY)
+set(NeoN_VTKHDF_PYTHON ${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf/__init__.py
+                       ${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf/case.py)
+foreach(_file ${NeoN_VTKHDF_PYTHON})
+  get_filename_component(_name ${_file} NAME)
+  configure_file(${_file} ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/vtkhdf/${_name} COPYONLY)
+endforeach()
 
 # Installation
 if(DEFINED SKBUILD)
   # Install for scikit-build (into neon/ package)
   install(TARGETS _neon LIBRARY DESTINATION neon COMPONENT python)
   install(FILES ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/__init__.py DESTINATION neon)
-  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed
-                ${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf.py DESTINATION neon)
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed DESTINATION neon)
+  install(FILES ${NeoN_VTKHDF_PYTHON} DESTINATION neon/vtkhdf)
 else()
   # Standalone installation
   install(TARGETS _neon LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
   install(FILES ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/__init__.py
           DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed
-                ${CMAKE_CURRENT_SOURCE_DIR}/../neon/vtkhdf.py
           DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
+  install(FILES ${NeoN_VTKHDF_PYTHON} DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon/vtkhdf)
 endif()
