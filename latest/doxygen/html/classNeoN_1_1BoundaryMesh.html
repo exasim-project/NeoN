@@ -91,6 +91,7 @@ $(function() {
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a17fd67b53b4722437ba688817489ca04" id="r_a17fd67b53b4722437ba688817489ca04"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a17fd67b53b4722437ba688817489ca04">validate</a> () const</td></tr>
+<tr class="memdesc:a17fd67b53b4722437ba688817489ca04"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check the consistency of the boundary mesh, called by the constructor.  <br /></td></tr>
 <tr class="memitem:aee107e13ac341be0febe8e844e931492" id="r_aee107e13ac341be0febe8e844e931492"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee107e13ac341be0febe8e844e931492">BoundaryMesh</a> (const <a class="el" href="namespaceNeoN.html#a1100afa054a40cdbc07e3f94b712f389">Executor</a> &amp;exec, <a class="el" href="namespaceNeoN.html#afe264978cef5a98ebb7ac57e4210a35c">labelVector</a> <a class="el" href="#abee97709eb5b6dc8013626b811bf62a5">faceOwners</a>, <a class="el" href="namespaceNeoN.html#aa666e59c6354ed9a8afd09b40235af22">vectorVector</a> <a class="el" href="#ad542449a6ebf93500d1541e6d2364e58">faceCenters</a>, <a class="el" href="namespaceNeoN.html#aa666e59c6354ed9a8afd09b40235af22">vectorVector</a> <a class="el" href="#a04a69215c016e86f2fce5ae5f757df16">ownerCellCenters</a>, <a class="el" href="namespaceNeoN.html#aa666e59c6354ed9a8afd09b40235af22">vectorVector</a> <a class="el" href="#ac30779545e5ddceb9955d7b77d58b279">faceNormals</a>, <a class="el" href="namespaceNeoN.html#abb94d1c1fff0b696d76dd35c7e2b7f9a">scalarVector</a> <a class="el" href="#af424606847d2c9f5595745e62ddde1a0">faceAreas</a>, <a class="el" href="namespaceNeoN.html#aa666e59c6354ed9a8afd09b40235af22">vectorVector</a> <a class="el" href="#a4c7289614259c1196f6a553490967b66">faceUnitNormals</a>, <a class="el" href="namespaceNeoN.html#aa666e59c6354ed9a8afd09b40235af22">vectorVector</a> <a class="el" href="#af97404c98fd109461227946388578ad0">delta</a>, <a class="el" href="namespaceNeoN.html#abb94d1c1fff0b696d76dd35c7e2b7f9a">scalarVector</a> <a class="el" href="#afa9560b30f5a9016580d8d5fe8acd6c3">weights</a>, <a class="el" href="namespaceNeoN.html#abb94d1c1fff0b696d76dd35c7e2b7f9a">scalarVector</a> <a class="el" href="#a4d68eaf96298d79527149e34e1193d7b">deltaCoeffs</a>, std::vector&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; <a class="el" href="#a3e64f99b91157e2eae5e2b75c2532c87">offset</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> procBoundaryPatches, std::vector&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; <a class="el" href="#a8b2d9d8cc2251da3e6aa996128017972">neighbourRank</a>)</td></tr>
 <tr class="memdesc:aee107e13ac341be0febe8e844e931492"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructor for the <a class="el" href="classNeoN_1_1BoundaryMesh.html" title="Represents boundaries of an unstructured mesh.">BoundaryMesh</a> class.  <br /></td></tr>
 <tr class="memitem:abee97709eb5b6dc8013626b811bf62a5" id="r_abee97709eb5b6dc8013626b811bf62a5"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="namespaceNeoN.html#afe264978cef5a98ebb7ac57e4210a35c">labelVector</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abee97709eb5b6dc8013626b811bf62a5">faceOwners</a> () const</td></tr>
@@ -154,6 +155,20 @@ Public Member Functions</h2></td></tr>
 <div class="textblock"><p>Represents boundaries of an unstructured mesh. </p>
 <p>The <a class="el" href="classNeoN_1_1BoundaryMesh.html" title="Represents boundaries of an unstructured mesh.">BoundaryMesh</a> class stores information about the boundary faces and their properties in an unstructured mesh. It provides access to various fields such as face cells, face centers, face normals, face areas normals, magnitudes of face areas normals, delta vectors, weights, delta coefficients, and offsets.</p>
 <p>Boundary faces are organised such that regular boundaries are stored first, followed by the processor boundaries.</p>
+<p>Processor faces are internal faces of the global mesh cut by the partitioning. Each rank stores its side of the face, the owner is always the local cell and the normal points out of it. Two conventions are in use, operators have to handle both, see doc/datastructures/unstructuredMesh.rst:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">quantity  </th><th class="markdownTableHeadNone">NeoFOAM (OpenFOAM processor patches)  </th><th class="markdownTableHeadNone"><a class="el" href="namespaceNeoN.html" title="Integer types used throughout NeoN.">NeoN</a> synthetic partitions  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">weight  </td><td class="markdownTableBodyNone">interpolation weight, in (0, 1)  </td><td class="markdownTableBodyNone">+1 or -1  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">delta  </td><td class="markdownTableBodyNone">C_neighbour - C_owner  </td><td class="markdownTableBodyNone">C_face - C_owner  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">deltaCoeffs  </td><td class="markdownTableBodyNone">1 / (n &amp; delta)  </td><td class="markdownTableBodyNone">1 / mag(delta)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">face flux  </td><td class="markdownTableBodyNone">out of the local cell  </td><td class="markdownTableBodyNone">global orientation  </td></tr>
+</table>
+<p>In both a weight &gt; 0 means the stored face flux points out of the local cell.</p>
 <p>The class also provides getter methods to access the individual fields and their components.</p>
 <dl class="tparams"><dt>Template Parameters</dt><dd>
   <table class="tparams">
@@ -162,7 +177,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00032">32</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00046">46</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="aee107e13ac341be0febe8e844e931492" name="aee107e13ac341be0febe8e844e931492"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aee107e13ac341be0febe8e844e931492">&#9670;&#160;</a></span>BoundaryMesh()</h2>
@@ -245,14 +260,15 @@ Public Member Functions</h2></td></tr>
     <tr><td class="paramname">faceOwners</td><td><a class="el" href="classA.html">A</a> list of labels of owner cells of boundary faces. </td></tr>
     <tr><td class="paramname">faceCenters</td><td><a class="el" href="classA.html">A</a> field of face centers. </td></tr>
     <tr><td class="paramname">ownerCellCenters</td><td><a class="el" href="classA.html">A</a> field of centers of owner cells of boundary faces. </td></tr>
-    <tr><td class="paramname">faceNormals</td><td><a class="el" href="classA.html">A</a> field of face normal vectors. </td></tr>
+    <tr><td class="paramname">faceNormals</td><td><a class="el" href="classA.html">A</a> field of face area normal vectors, pointing out of the owner cell. </td></tr>
     <tr><td class="paramname">faceAreas</td><td><a class="el" href="classA.html">A</a> field of face areas. </td></tr>
     <tr><td class="paramname">faceUnitNormals</td><td><a class="el" href="classA.html">A</a> field of face unit normal vectors. </td></tr>
-    <tr><td class="paramname">delta</td><td><a class="el" href="classA.html">A</a> field of delta vectors. </td></tr>
-    <tr><td class="paramname">weights</td><td><a class="el" href="classA.html">A</a> field of weights used in cell to face interpolation. </td></tr>
-    <tr><td class="paramname">deltaCoeffs</td><td><a class="el" href="classA.html">A</a> field of the inverse of distances between boundary faces and their neighboring cell centers </td></tr>
+    <tr><td class="paramname">delta</td><td><a class="el" href="classA.html">A</a> field of delta vectors: face centre minus owner centre on regular boundaries, on processor faces see the class description. </td></tr>
+    <tr><td class="paramname">weights</td><td><a class="el" href="classA.html">A</a> field of weights used in cell to face interpolation, on processor faces see the class description. </td></tr>
+    <tr><td class="paramname">deltaCoeffs</td><td><a class="el" href="classA.html">A</a> field of inverse distances: 1/mag(delta) on regular boundaries, on processor faces see the class description. </td></tr>
     <tr><td class="paramname">offset</td><td>The offsets of the boundary faces, i.e. offset[i], offset[i+1] define beginning and end of a patch. </td></tr>
-    <tr><td class="paramname">neighbourRank</td><td>corresponding mpiRank ouf neighbour </td></tr>
+    <tr><td class="paramname">procBoundaryPatches</td><td>The number of processor patches, the last patches in offset. </td></tr>
+    <tr><td class="paramname">neighbourRank</td><td>The MPI rank of the neighbour for each processor patch. </td></tr>
   </table>
   </dd>
 </dl>
@@ -641,7 +657,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Return whether this local mesh is a part of a global distributed mesh. </p>
 
-<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00267">267</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00295">295</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
 
 </div>
 </div>
@@ -670,7 +686,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the number of the boundaries. </p>
 
-<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00247">247</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00275">275</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
 
 </div>
 </div>
@@ -699,7 +715,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the number of the boundary faces. </p>
 
-<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00257">257</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="boundaryMesh_8hpp_source.html#l00285">285</a> of file <a class="el" href="boundaryMesh_8hpp_source.html">boundaryMesh.hpp</a>.</p>
 
 </div>
 </div>
@@ -888,6 +904,9 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
+<p>Check the consistency of the boundary mesh, called by the constructor. </p>
+<p>Always checks the sizes and the patch offsets. Debug builds (NF_DEBUG) also check every processor face: 0 &lt; |weight| &lt;= 1, (n &amp; delta) &gt; 0 and 1/mag(delta) &lt;= deltaCoeffs &lt;= 1/(n &amp; delta), which holds for both conventions. </p>
+
 </div>
 </div>
 <a id="afa9560b30f5a9016580d8d5fe8acd6c3" name="afa9560b30f5a9016580d8d5fe8acd6c3"></a>
@@ -906,6 +925,7 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Get the field of weights. </p>
+<p>On processor faces a weight &gt; 0 means the stored face flux points out of the local owner cell, a weight &lt; 0 that it points into it. Do not multiply a processor-face flux by the weight, see the class description for the two conventions.</p>
 <dl class="section return"><dt>Returns</dt><dd><a class="el" href="classA.html">A</a> constant reference to the boundary field of weights. </dd></dl>
 
 </div>

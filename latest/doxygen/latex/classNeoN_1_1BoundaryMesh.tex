@@ -13,7 +13,7 @@ Represents boundaries of an unstructured mesh.
 \begin{DoxyCompactItemize}
 \item 
 void \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a17fd67b53b4722437ba688817489ca04}{validate}} () const
-\item 
+\begin{DoxyCompactList}\small\item\em Check the consistency of the boundary mesh, called by the constructor. \end{DoxyCompactList}\item 
 \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_aee107e13ac341be0febe8e844e931492}{Boundary\+Mesh}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{namespaceNeoN_afe264978cef5a98ebb7ac57e4210a35c}{label\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abee97709eb5b6dc8013626b811bf62a5}{face\+Owners}}, \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vector\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ad542449a6ebf93500d1541e6d2364e58}{face\+Centers}}, \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vector\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a04a69215c016e86f2fce5ae5f757df16}{owner\+Cell\+Centers}}, \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vector\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_ac30779545e5ddceb9955d7b77d58b279}{face\+Normals}}, \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalar\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af424606847d2c9f5595745e62ddde1a0}{face\+Areas}}, \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vector\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4c7289614259c1196f6a553490967b66}{face\+Unit\+Normals}}, \mbox{\hyperlink{namespaceNeoN_aa666e59c6354ed9a8afd09b40235af22}{vector\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_af97404c98fd109461227946388578ad0}{delta}}, \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalar\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3}{weights}}, \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalar\+Vector}} \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a4d68eaf96298d79527149e34e1193d7b}{delta\+Coeffs}}, std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a3e64f99b91157e2eae5e2b75c2532c87}{offset}}, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} proc\+Boundary\+Patches, std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_a8b2d9d8cc2251da3e6aa996128017972}{neighbour\+Rank}})
 \begin{DoxyCompactList}\small\item\em Constructor for the \doxylink{classNeoN_1_1BoundaryMesh}{Boundary\+Mesh} class. \end{DoxyCompactList}\item 
 const \mbox{\hyperlink{namespaceNeoN_afe264978cef5a98ebb7ac57e4210a35c}{label\+Vector}} \& \mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abee97709eb5b6dc8013626b811bf62a5}{face\+Owners}} () const
@@ -83,6 +83,20 @@ The \doxylink{classNeoN_1_1BoundaryMesh}{Boundary\+Mesh} class stores informatio
 
 Boundary faces are organised such that regular boundaries are stored first, followed by the processor boundaries.
 
+Processor faces are internal faces of the global mesh cut by the partitioning. Each rank stores its side of the face, the owner is always the local cell and the normal points out of it. Two conventions are in use, operators have to handle both, see doc/datastructures/unstructured\+Mesh.\+rst\+:
+
+
+\begin{DoxyTable}{3}{}{}{1}
+\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}quantity  &\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Neo\+FOAM (Open\+FOAM processor patches)  &\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}\doxylink{namespaceNeoN}{NeoN} synthetic partitions  \\
+weight  &interpolation weight, in (0, 1)  &+1 or -\/1  \\
+delta  &C\+\_\+neighbour -\/ C\+\_\+owner  &C\+\_\+face -\/ C\+\_\+owner  \\
+delta\+Coeffs  &1 / (n \& delta)  &1 / mag(delta)  \\
+face flux  &out of the local cell  &global orientation  \\
+\end{DoxyTable}
+
+
+In both a weight \texorpdfstring{$>$}{>} 0 means the stored face flux points out of the local cell.
+
 The class also provides getter methods to access the individual fields and their components.
 
 
@@ -92,7 +106,7 @@ The class also provides getter methods to access the individual fields and their
 \end{DoxyTemplParams}
 
 
-Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00032}{32}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
+Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00046}{46}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
 
 
 
@@ -119,21 +133,23 @@ Constructor for the \doxylink{classNeoN_1_1BoundaryMesh}{Boundary\+Mesh} class.
 \hline
 {\em owner\+Cell\+Centers} & \doxylink{classA}{A} field of centers of owner cells of boundary faces. \\
 \hline
-{\em face\+Normals} & \doxylink{classA}{A} field of face normal vectors. \\
+{\em face\+Normals} & \doxylink{classA}{A} field of face area normal vectors, pointing out of the owner cell. \\
 \hline
 {\em face\+Areas} & \doxylink{classA}{A} field of face areas. \\
 \hline
 {\em face\+Unit\+Normals} & \doxylink{classA}{A} field of face unit normal vectors. \\
 \hline
-{\em delta} & \doxylink{classA}{A} field of delta vectors. \\
+{\em delta} & \doxylink{classA}{A} field of delta vectors\+: face centre minus owner centre on regular boundaries, on processor faces see the class description. \\
 \hline
-{\em weights} & \doxylink{classA}{A} field of weights used in cell to face interpolation. \\
+{\em weights} & \doxylink{classA}{A} field of weights used in cell to face interpolation, on processor faces see the class description. \\
 \hline
-{\em delta\+Coeffs} & \doxylink{classA}{A} field of the inverse of distances between boundary faces and their neighboring cell centers \\
+{\em delta\+Coeffs} & \doxylink{classA}{A} field of inverse distances\+: 1/mag(delta) on regular boundaries, on processor faces see the class description. \\
 \hline
 {\em offset} & The offsets of the boundary faces, i.\+e. offset\mbox{[}i\mbox{]}, offset\mbox{[}i+1\mbox{]} define beginning and end of a patch. \\
 \hline
-{\em neighbour\+Rank} & corresponding mpi\+Rank ouf neighbour \\
+{\em proc\+Boundary\+Patches} & The number of processor patches, the last patches in offset. \\
+\hline
+{\em neighbour\+Rank} & The MPI rank of the neighbour for each processor patch. \\
 \hline
 \end{DoxyParams}
 
@@ -382,7 +398,7 @@ Return whether this local mesh is a part of a global distributed mesh.
 
 
 
-Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00267}{267}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
+Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00295}{295}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1BoundaryMesh_a810727f82680a495193c63c9e3959137}\index{NeoN::BoundaryMesh@{NeoN::BoundaryMesh}!nBoundaries@{nBoundaries}}
 \index{nBoundaries@{nBoundaries}!NeoN::BoundaryMesh@{NeoN::BoundaryMesh}}
@@ -396,7 +412,7 @@ Get the number of the boundaries.
 
 
 
-Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00247}{247}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
+Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00275}{275}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1BoundaryMesh_a9cdb47aab70e6718597d1d0203c87a18}\index{NeoN::BoundaryMesh@{NeoN::BoundaryMesh}!nBoundaryFaces@{nBoundaryFaces}}
 \index{nBoundaryFaces@{nBoundaryFaces}!NeoN::BoundaryMesh@{NeoN::BoundaryMesh}}
@@ -410,7 +426,7 @@ Get the number of the boundary faces.
 
 
 
-Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00257}{257}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
+Definition at line \mbox{\hyperlink{boundaryMesh_8hpp_source_l00285}{285}} of file \mbox{\hyperlink{boundaryMesh_8hpp_source}{boundary\+Mesh.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1BoundaryMesh_a69e62a927b8028e6d77d09a6dca8475c}\index{NeoN::BoundaryMesh@{NeoN::BoundaryMesh}!neighbourRank@{neighbourRank}}
 \index{neighbourRank@{neighbourRank}!NeoN::BoundaryMesh@{NeoN::BoundaryMesh}}
@@ -523,7 +539,11 @@ Get a view of owner cell centers for a specific boundary face.
 {\footnotesize\ttfamily \label{classNeoN_1_1BoundaryMesh_a17fd67b53b4722437ba688817489ca04} 
 void Neo\+N\+::\+Boundary\+Mesh\+::validate (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const}
 
-\Hypertarget{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3}\index{NeoN::BoundaryMesh@{NeoN::BoundaryMesh}!weights@{weights}}
+
+
+Check the consistency of the boundary mesh, called by the constructor. 
+
+Always checks the sizes and the patch offsets. Debug builds (NF\+\_\+\+DEBUG) also check every processor face\+: 0 \texorpdfstring{$<$}{<} \texorpdfstring{$\vert$}{|}weight\texorpdfstring{$\vert$}{|} \texorpdfstring{$<$}{<}= 1, (n \& delta) \texorpdfstring{$>$}{>} 0 and 1/mag(delta) \texorpdfstring{$<$}{<}= delta\+Coeffs \texorpdfstring{$<$}{<}= 1/(n \& delta), which holds for both conventions. \Hypertarget{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3}\index{NeoN::BoundaryMesh@{NeoN::BoundaryMesh}!weights@{weights}}
 \index{weights@{weights}!NeoN::BoundaryMesh@{NeoN::BoundaryMesh}}
 \doxysubsubsection{\texorpdfstring{weights()}{weights()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
 {\footnotesize\ttfamily \label{classNeoN_1_1BoundaryMesh_afa9560b30f5a9016580d8d5fe8acd6c3} 
@@ -532,6 +552,8 @@ const \mbox{\hyperlink{namespaceNeoN_abb94d1c1fff0b696d76dd35c7e2b7f9a}{scalar\+
 
 
 Get the field of weights. 
+
+On processor faces a weight \texorpdfstring{$>$}{>} 0 means the stored face flux points out of the local owner cell, a weight \texorpdfstring{$<$}{<} 0 that it points into it. Do not multiply a processor-\/face flux by the weight, see the class description for the two conventions.
 
 \begin{DoxyReturn}{Returns}
 \doxylink{classA}{A} constant reference to the boundary field of weights. 

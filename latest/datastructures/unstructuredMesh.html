@@ -304,6 +304,61 @@ The <cite>boundaryMesh</cite> information are stored in a continuous array and t
 </div>
 <p>Further details <a class="reference external" href="https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1BoundaryMesh.html">boundaryMesh</a></p>
 </section>
+<section id="distributed-meshes-and-processor-faces">
+<h2>Distributed meshes and processor faces<a class="headerlink" href="#distributed-meshes-and-processor-faces" title="Link to this heading">¶</a></h2>
+<p>A partitioned mesh stores the faces cut by the partitioning as processor faces at the end of the
+boundary arrays, after the regular patches, one patch per neighbour rank (<code class="docutils literal notranslate"><span class="pre">neighbourRank</span></code>).
+Physically they are internal faces: operators have to give the same result as on the serial mesh,
+with the neighbour cell’s values received from the other rank.</p>
+<p>On every rank the owner of a processor face is the local cell and its normal points out of it.
+The other per-face quantities follow one of two conventions, and every operator has to handle both:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>quantity</p></th>
+<th class="head"><p>NeoFOAM (OpenFOAM <code class="docutils literal notranslate"><span class="pre">processorFvPatch</span></code>)</p></th>
+<th class="head"><p>NeoN synthetic partitions (<code class="docutils literal notranslate"><span class="pre">distributedUnstructuredMesh</span></code>)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">weights</span></code></p></td>
+<td><p>interpolation weight of the local cell, in (0, 1)</p></td>
+<td><p>+1 or -1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">delta</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(C_{neighbour} - C_{owner}\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(C_{face} - C_{owner}\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">deltaCoeffs</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(1 / (n \cdot \Delta)\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(1 / |\Delta|\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p>stored face flux</p></td>
+<td><p>points out of the local cell</p></td>
+<td><p>global orientation</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In both conventions a weight &gt; 0 means that the stored face flux points out of the local cell, a
+weight &lt; 0 that it points into it. Rules for operators:</p>
+<ul class="simple">
+<li><p>Take the flux direction from the sign of the weight, never multiply a processor-face flux by the
+weight: on NeoFOAM meshes that scales it by the interpolation weight.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">delta</span></code> as the displacement to the neighbour only on NeoFOAM meshes, on synthetic meshes it
+only reaches the face.</p></li>
+<li><p>Exchange everything that needs the neighbour cell, e.g. gradients for <code class="docutils literal notranslate"><span class="pre">linearUpwind</span></code> or the
+non-orthogonal correction, with <code class="docutils literal notranslate"><span class="pre">correctBoundaryConditions</span></code> on the processor boundary conditions.</p></li>
+<li><p>The off-diagonal coefficients of processor faces are stored in <code class="docutils literal notranslate"><span class="pre">offDiagonalMatrix</span></code> with global
+column indices, and <code class="docutils literal notranslate"><span class="pre">faceFluxCorrection</span></code> stores internal faces followed by processor faces.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">BoundaryMesh::validate</span></code> is called by the constructor. It always checks the array sizes and the
+patch offsets. Debug builds (<code class="docutils literal notranslate"><span class="pre">NF_DEBUG</span></code>) additionally check every processor face for
+<span class="math notranslate nohighlight">\(0 &lt; |w| \le 1\)</span>, <span class="math notranslate nohighlight">\(n \cdot \Delta &gt; 0\)</span> and
+<span class="math notranslate nohighlight">\(1/|\Delta| \le\)</span> <code class="docutils literal notranslate"><span class="pre">deltaCoeffs</span></code> <span class="math notranslate nohighlight">\(\le 1/(n \cdot \Delta)\)</span>, which hold for both
+conventions. <code class="docutils literal notranslate"><span class="pre">test/distributed/operatorConsistency2D.cpp</span></code> compares all operators between a
+serial and a 3-rank run on a skewed mesh with NeoFOAM-style processor faces.</p>
+</section>
 </section>
 
         </article>
@@ -363,6 +418,7 @@ The <cite>boundaryMesh</cite> information are stored in a continuous array and t
             <ul>
 <li><a class="reference internal" href="#">UnstructuredMesh</a><ul>
 <li><a class="reference internal" href="#boundarymesh">BoundaryMesh</a></li>
+<li><a class="reference internal" href="#distributed-meshes-and-processor-faces">Distributed meshes and processor faces</a></li>
 </ul>
 </li>
 </ul>
@@ -378,5 +434,6 @@ The <cite>boundaryMesh</cite> information are stored in a continuous array and t
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     </body>
 </html>
