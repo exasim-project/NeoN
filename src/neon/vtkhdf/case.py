@@ -11,8 +11,8 @@ the case index joins them for ParaView. It needs h5py.
 
 from __future__ import annotations
 
-import fcntl
 import json
+import math
 import os
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import numpy as np
+
+from neon.vtkhdf import _h5py
 
 #: The case index in the output directory, and where the regions' records are.
 INDEX_NAME = "case.vtkhdf"
@@ -37,40 +39,40 @@ class Block(NamedTuple):
     file: Path
 
 
-def _h5py() -> Any:
-    """The ``h5py`` module."""
-    import h5py  # noqa: PLC0415 - only the case index needs it
-
-    return h5py
-
-
 def _block_record(directory: Path, block: Block) -> dict[str, Any]:
     """What the index needs of a block's file: its attributes, datasets and steps."""
     h5py = _h5py()
     datasets: list[str] = []
     steps: dict[str, Any] = {}
 
-    def add_dataset(name: str, item: Any) -> None:
-        if isinstance(item, h5py.Dataset) and not name.startswith("Steps"):
+    def add(name: str, item: Any) -> None:
+        if not isinstance(item, h5py.Dataset):
+            return
+        if name.startswith("Steps/"):
+            steps[name.removeprefix("Steps/")] = item[()].tolist()
+        else:
             datasets.append(name)
-
-    def add_step(name: str, item: Any) -> None:
-        if isinstance(item, h5py.Dataset):
-            steps[name] = item[()].tolist()
 
     with h5py.File(directory / block.file, "r") as f:
         root = f["VTKHDF"]
-        root.visititems(add_dataset)
-        root["Steps"].visititems(add_step)
+        root.visititems(add)
         return {
             "assembly": list(block.assembly),
             "file": block.file.as_posix(),
             "type": root.attrs["Type"].decode(),
             "version": [int(v) for v in root.attrs["Version"]],
             "datasets": sorted(datasets),
-            "n_steps": int(root["Steps"].attrs["NSteps"]),
             "steps": steps,
+            "stamp": _stamp(directory / block.file),
         }
+
+
+def _stamp(path: Path) -> list[int] | None:
+    """The file's size and modification time, which a write changes; ``None``: no file."""
+    if not path.exists():
+        return None
+    status = path.stat()
+    return [status.st_size, status.st_mtime_ns]
 
 
 def record_region(directory: Path, region: str, blocks: Sequence[Block]) -> None:
@@ -78,7 +80,9 @@ def record_region(directory: Path, region: str, blocks: Sequence[Block]) -> None
 
     Call it on the region's root process once its files hold the step; the record
     (``<directory>/.records/<region>.json``) replaces the previous one atomically, so
-    :func:`write_case_index` never reads half of it, nor the region's HDF5 files.
+    :func:`write_case_index` never reads half of it, nor the region's HDF5 files. The
+    record holds for the files as they are: once they are written again (the next step,
+    or a rerun that starts them anew), the index waits for the next record.
     Example::
 
         cells = Block(("air", "internalMesh"), Path("air/internalMesh.vtkhdf"))
@@ -94,6 +98,8 @@ def record_region(directory: Path, region: str, blocks: Sequence[Block]) -> None
 @contextmanager
 def _locked(directory: Path) -> Iterator[None]:
     """Hold the lock of the case index, against the other regions' processes and threads."""
+    import fcntl  # POSIX only: imported here, so the module still imports on Windows
+
     (directory / RECORDS).mkdir(parents=True, exist_ok=True)
     with (directory / RECORDS / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -104,15 +110,19 @@ def _locked(directory: Path) -> Iterator[None]:
 
 
 def write_case_index(directory: Path, regions: Sequence[str]) -> bool:
-    """Rewrite ``<directory>/case.vtkhdf`` over the regions' records; ``False``: one is missing.
+    """Rewrite ``<directory>/case.vtkhdf`` over the regions' records; ``False``: one is not current.
 
     The index is a VTKHDF ``PartitionedDataSetCollection``: one block per recorded
     file, the blocks in an ``Assembly`` of their :attr:`Block.assembly` paths. A
     block's arrays are external links into its file, so the index stays small; its
-    ``Steps`` are copied, truncated to the steps every block has, so the index reads
-    consistently while a region is a step ahead. Safe to call from every region after
-    its :func:`record_region`, on threads or processes: a lock orders the rewrites,
-    each to a temporary file renamed over the index. Example::
+    ``Steps`` are copied, truncated to the first times every block has, equal to
+    ``1e-12`` relative, so the index reads consistently while a region is a step
+    ahead. The regions must write at the same times: from the first time one of them
+    lacks, the index has no steps. A record is not current when it is missing or its
+    files were written since (a rerun, or a region in the middle of its write); the
+    index is then left as it is, and the region's next record rewrites it. Safe to call
+    from every region after its :func:`record_region`, on threads or processes: a lock
+    orders the rewrites, each to a temporary file renamed over the index. Example::
 
         write_case_index(Path("VTK"), ["air", "pcb"])
     """
@@ -121,11 +131,23 @@ def write_case_index(directory: Path, regions: Sequence[str]) -> bool:
         if not all(path.exists() for path in paths):
             return False
         blocks = [block for path in paths for block in json.loads(path.read_text())]
-        common = min(block["n_steps"] for block in blocks)
+        if any(_stamp(directory / block["file"]) != block["stamp"] for block in blocks):
+            return False
         temporary = directory / f"{INDEX_NAME}.tmp"
-        _write_index(temporary, blocks, common)
+        _write_index(temporary, blocks, _common_steps(blocks))
         os.replace(temporary, directory / INDEX_NAME)
     return True
+
+
+def _common_steps(blocks: list[dict[str, Any]]) -> int:
+    """How many first steps all ``blocks`` have at the same times."""
+    times = [block["steps"]["Values"] for block in blocks]
+    common = min((len(values) for values in times), default=0)
+    for step in range(common):
+        first = times[0][step]
+        if not all(math.isclose(values[step], first, rel_tol=1e-12) for values in times):
+            return step
+    return common
 
 
 def _write_index(path: Path, blocks: list[dict[str, Any]], n_steps: int) -> None:

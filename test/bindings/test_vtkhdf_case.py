@@ -12,21 +12,25 @@ naming region and step (``hot``: ``100 + step``, ``top``: ``200 + step``, ``cold
 by VTK's own ``vtkHDFReader`` from another working directory, as ParaView opens it;
 values are compared exactly (stored and read back as float64). The polyhedron's volume,
 as pyvista computes it from its faces, is 1 to ``rtol=1e-12`` (round-off on unit
-coordinates).
+coordinates). A rerun into the same directory starts a region's file anew, so a
+record of the previous run no longer describes it; the regions' MPI layout is
+``test_vtkhdf_case_mpi.py``'s.
 """
 
 from __future__ import annotations
 
+import importlib
+import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
+import neon
 from neon.vtkhdf import PolyhedronFaces, UnstructuredMesh, VtkHdfWriter
 from neon.vtkhdf.case import Block, record_region, write_case_index
-
-import neon
 
 pytestmark = pytest.mark.skipif(not neon.__has_hdf5__, reason="NeoN built without HDF5")
 h5py = pytest.importorskip("h5py")
@@ -59,20 +63,22 @@ COLD = [Block(("cold", "internalMesh"), Path("cold/internalMesh.vtkhdf"))]
 TIMES = (0.1, 0.2)
 
 
-def _write(directory: Path, blocks: list[Block], meshes: list, first: float, n_steps: int) -> None:
-    """``n_steps`` steps of ``T = first + 100 * block + step`` into each block's file."""
+def _write(
+    directory: Path, blocks: list[Block], meshes: list, first: float, times: Sequence[float]
+) -> None:
+    """A step at each of ``times`` of ``T = first + 100 * block + step`` into each block's file."""
     writers = [VtkHdfWriter(directory / b.file, mesh) for b, mesh in zip(blocks, meshes)]
-    for step in range(n_steps):
+    for step, time in enumerate(times):
         for number, writer in enumerate(writers):
-            writer.write(TIMES[step], cell_data={"T": np.array([first + 100 * number + step])})
+            writer.write(time, cell_data={"T": np.array([first + 100 * number + step])})
 
 
 @pytest.fixture
 def case_output(tmp_path: Path) -> Path:
     """Both regions written for both steps and recorded."""
     directory = tmp_path / "VTK"
-    _write(directory, HOT_AND_TOP, [HEXAHEDRON, TOP], 100.0, 2)
-    _write(directory, COLD, [POLYHEDRON], 300.0, 2)
+    _write(directory, HOT_AND_TOP, [HEXAHEDRON, TOP], 100.0, TIMES)
+    _write(directory, COLD, [POLYHEDRON], 300.0, TIMES)
     record_region(directory, "hot", HOT_AND_TOP)
     record_region(directory, "cold", COLD)
     return directory
@@ -129,8 +135,8 @@ def test_case_index_keeps_the_polyhedron(case_output: Path) -> None:
 
 def test_case_index_has_the_steps_every_region_has(tmp_path: Path) -> None:
     directory = tmp_path / "VTK"
-    _write(directory, HOT, [HEXAHEDRON], 100.0, 2)
-    _write(directory, COLD, [POLYHEDRON], 300.0, 1)
+    _write(directory, HOT, [HEXAHEDRON], 100.0, TIMES)
+    _write(directory, COLD, [POLYHEDRON], 300.0, TIMES[:1])
     record_region(directory, "hot", HOT)
     record_region(directory, "cold", COLD)
 
@@ -141,9 +147,53 @@ def test_case_index_has_the_steps_every_region_has(tmp_path: Path) -> None:
         assert list(f["VTKHDF/Block0/Steps/Values"]) == [TIMES[0]]
 
 
+def test_case_index_has_the_times_every_region_has(tmp_path: Path) -> None:
+    directory = tmp_path / "VTK"
+    _write(directory, HOT, [HEXAHEDRON], 100.0, TIMES)
+    _write(directory, COLD, [POLYHEDRON], 300.0, (TIMES[0], 0.3))
+    record_region(directory, "hot", HOT)
+    record_region(directory, "cold", COLD)
+
+    write_case_index(directory, ["hot", "cold"])
+
+    with h5py.File(directory / "case.vtkhdf", "r") as f:
+        assert [f[f"VTKHDF/Block{i}/Steps"].attrs["NSteps"] for i in range(2)] == [1, 1]
+        assert list(f["VTKHDF/Block1/Steps/Values"]) == [TIMES[0]]
+
+
+def test_case_index_of_regions_without_files_has_no_blocks(tmp_path: Path) -> None:
+    record_region(tmp_path, "hot", [])
+
+    written = write_case_index(tmp_path, ["hot"])
+
+    with h5py.File(tmp_path / "case.vtkhdf", "r") as f:
+        assert written
+        assert list(f["VTKHDF"]) == ["Assembly"]
+
+
+def test_case_index_waits_for_a_region_rerun_since_its_record(case_output: Path) -> None:
+    _write(case_output, HOT_AND_TOP, [HEXAHEDRON, TOP], 100.0, TIMES[:1])
+    record_region(case_output, "hot", HOT_AND_TOP)
+    _write(case_output, COLD, [POLYHEDRON], 300.0, TIMES[:1])  # not yet recorded
+
+    written = write_case_index(case_output, ["hot", "cold"])
+
+    assert not written
+    assert not (case_output / "case.vtkhdf").exists()
+
+
+def test_case_index_imports_without_fcntl(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "fcntl", None)  # as on Windows
+    monkeypatch.delitem(sys.modules, "neon.vtkhdf.case")
+
+    case = importlib.import_module("neon.vtkhdf.case")
+
+    assert case.INDEX_NAME == "case.vtkhdf"
+
+
 def test_case_index_waits_for_every_region(tmp_path: Path) -> None:
     directory = tmp_path / "VTK"
-    _write(directory, HOT, [HEXAHEDRON], 100.0, 1)
+    _write(directory, HOT, [HEXAHEDRON], 100.0, TIMES[:1])
     record_region(directory, "hot", HOT)
 
     written = write_case_index(directory, ["hot", "cold"])
