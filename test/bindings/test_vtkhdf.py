@@ -317,6 +317,19 @@ def test_vtkhdf_writer_restart_appends_after_the_kept_steps(tmp_path: Path) -> N
     )
 
 
+@pytest.mark.parametrize("time", [0.2, 0.15])
+def test_vtkhdf_writer_refuses_a_time_not_after_the_last_step(tmp_path: Path, time: float) -> None:
+    """A restarted run whose clock starts again would otherwise append steps out of order."""
+    path = tmp_path / "cubes.vtkhdf"
+    _write_cubes(path)
+    out = VtkHdfWriter(path, HEX_AND_POLYHEDRON, restart_time=0.2)
+
+    with pytest.raises(ValueError, match="not after the last step 0.2"):
+        out.write(time, cell_data={"T": np.array([70.0, 71.0])})
+
+    assert out.times == [0.1, 0.2]
+
+
 def test_vtkhdf_writer_restart_without_a_file_starts_one(tmp_path: Path) -> None:
     path = tmp_path / "cubes.vtkhdf"
 

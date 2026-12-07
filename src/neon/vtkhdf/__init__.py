@@ -373,6 +373,11 @@ class VtkHdfWriter:
         cell_data: Optional[Mapping[str, np.ndarray]] = None,
     ) -> None:
         """Append the time step ``time``; every rank passes the same field names."""
+        times = self.times  # the file's, so every rank refuses alike
+        if times and float(time) <= times[-1]:
+            raise ValueError(
+                f"VtkHdfWriter.write: time {time} is not after the last step {times[-1]}"
+            )
         with _no_cyclic_gc(self._comm):
             value, fields = self._validated(time, point_data or {}, cell_data or {})
             self._writer.write(value, fields["point"], fields["cell"])
