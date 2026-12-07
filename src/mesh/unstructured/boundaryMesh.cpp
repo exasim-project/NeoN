@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "NeoN/core/error.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/primitives/label.hpp"
@@ -21,7 +22,67 @@
 namespace NeoN
 {
 
-void BoundaryMesh::validate() const {}
+void BoundaryMesh::validate() const
+{
+    const auto nFaces = faceOwners_.size();
+    NF_ASSERT_THROW(
+        faceCenters_.size() == nFaces && ownerCellCenters_.size() == nFaces
+            && faceNormals_.size() == nFaces && faceAreas_.size() == nFaces
+            && faceUnitNormals_.size() == nFaces && delta_.size() == nFaces
+            && weights_.size() == nFaces && deltaCoeffs_.size() == nFaces,
+        "BoundaryMesh: all per-face fields need " << nFaces << " entries"
+    );
+    NF_ASSERT_THROW(
+        !offset_.empty() && offset_.front() == 0 && std::cmp_equal(offset_.back(), nFaces)
+            && std::is_sorted(offset_.begin(), offset_.end()),
+        "BoundaryMesh: offset has to rise from 0 to the number of faces " << nFaces
+    );
+    NF_ASSERT_THROW(
+        procBoundaryPatches_ < offset_.size() && neighbourRank_.size() == procBoundaryPatches_,
+        "BoundaryMesh: " << procBoundaryPatches_ << " processor patches need as many neighbour "
+                         << "ranks, got " << neighbourRank_.size()
+    );
+
+#ifdef NF_DEBUG
+    // processor faces, valid for both conventions documented in boundaryMesh.hpp
+    const auto start = static_cast<localIdx>(nBoundaryFaces());
+    const auto end = static_cast<localIdx>(nFaces);
+    if (start == end) return;
+    const auto n = faceUnitNormals_.view();
+    const auto d = delta_.view();
+    const auto w = weights_.view();
+    const auto dc = deltaCoeffs_.view();
+    localIdx firstBad = end;
+    Kokkos::Min<localIdx> firstBadReducer(firstBad);
+    parallelReduce(
+        exec_,
+        {start, end},
+        NEON_LAMBDA(const localIdx i, localIdx& bad) {
+            const scalar nd = n[i] & d[i];
+            const scalar tol = 1e-6;
+            const bool ok = w[i] != 0 && Kokkos::abs(w[i]) <= 1 + tol && nd > 0
+                         && dc[i] * mag(d[i]) >= 1 - tol && dc[i] * nd <= 1 + tol;
+            if (!ok && i < bad) bad = i;
+        },
+        firstBadReducer
+    );
+    if (firstBad < end)
+    {
+        const auto i = firstBad;
+        const auto nH = faceUnitNormals_.copyToHost();
+        const auto dH = delta_.copyToHost();
+        const auto wH = weights_.copyToHost();
+        const auto dcH = deltaCoeffs_.copyToHost();
+        NF_THROW(
+            "BoundaryMesh: processor face "
+            << firstBad << " violates 0 < |weight| <= 1, "
+            << "(n & delta) > 0 and 1/mag(delta) <= deltaCoeffs <= 1/(n & delta): weight "
+            << wH.view()[i] << ", n " << nH.view()[i] << ", delta " << dH.view()[i]
+            << ", deltaCoeffs " << dcH.view()[i]
+        );
+    }
+#endif
+}
 
 BoundaryMesh::BoundaryMesh(
     const Executor& exec,
@@ -44,6 +105,7 @@ BoundaryMesh::BoundaryMesh(
       deltaCoeffs_(deltaCoeffs), offset_(offset), procBoundaryPatches_(procBoundaryPatches),
       neighbourRank_(neighbourRank), rowOrderWriteIndex_(exec, 0)
 {
+    validate();
     computeRowOrderWriteIndex();
 };
 

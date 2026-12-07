@@ -168,13 +168,13 @@ public:
 
     [[nodiscard]] const Vector<RHSValueType>& boundaryRhs() const { return boundaryRhs_; }
 
-    // Optional per-internal-face deferred flux correction — the OpenFOAM
+    // Optional per-face deferred flux correction — the OpenFOAM
     // fvMatrix::faceFluxCorrectionPtr_ analogue. Populated by a corrected/limitedCorrected
     // Laplacian assembly with the SAME per-face correction it deferred to the RHS, so the flux
     // reconstruction phi = phiHbyA - pEqn.flux() (NeoFOAM updateFaceVelocity) can add it back and
-    // close div(phi) on non-orthogonal meshes. Null when no corrected Laplacian contributed
-    // (orthogonal / uncorrected schemes); never cleared by reset() since each corrected assembly
-    // overwrites every internal-face entry.
+    // close div(phi) on non-orthogonal meshes. Internal faces first, then the processor faces.
+    // Null when no corrected Laplacian contributed (orthogonal / uncorrected schemes); never
+    // cleared by reset() since each corrected assembly overwrites every entry.
     [[nodiscard]] std::shared_ptr<Vector<RHSValueType>>& faceFluxCorrection()
     {
         return faceFluxCorrection_;

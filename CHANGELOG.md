@@ -21,6 +21,11 @@
 - Fix CI workflows: sanitizer runs on push/schedule, a skipped Ubuntu build step, broken cache conditions and keys; remove unused AWS workflow [#612](https://github.com/exasim-project/NeoN/pull/612)
 - Add the `outletInlet` volume boundary condition, the counterpart of `inletOutlet`: fixed `outletValue` on outflow faces (phi >= 0), zero gradient on inflow faces [#750](https://github.com/exasim-project/NeoN/pull/750)
 
+# Version 0.3.1 (unreleased)
+## Fixes
+- Fix processor faces in MPI runs: include them in the explicit Gauss `div` and laplacian, apply the deferred non-orthogonal correction of the `corrected` and `limitedCorrected` laplacian on them, select the upwind cell of `upwind`, `linearUpwind` and `limitedLinear` from the flux leaving the local cell, compute the distances of `linearUpwind` and `limitedLinear` from the face and cell centres, include the processor couplings in the matrix relaxation, and keep the boundary geometry of the last rank of `create1DUniformMeshPart` in the order of its boundary faces [#758](https://github.com/exasim-project/NeoN/pull/758)
+- Apply `SetReference` on the MPI rank that owns the reference cell: the owning rank passes its local cell index and all other ranks pass `std::nullopt`, as `SetReference` now takes a `std::optional<localIdx>`; it was always applied on rank 0 [#758](https://github.com/exasim-project/NeoN/pull/758)
+
 # Version 0.3.0 (2026/11/23)
 ## Features
 - Require Python 3.11 and `nanobind>=3,<4`, and always link nanobind statically, so `_neon` shares its ABI with pybFoam and NeoFOAM [#693](https://github.com/exasim-project/NeoN/pull/693)
