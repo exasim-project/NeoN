@@ -19,6 +19,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volume/slip.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/volume/symmetry.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary/volume/totalTemperature.hpp"
 
 namespace NeoN
 {
@@ -51,6 +52,7 @@ template class fvcc::volumeBoundary::InletOutlet<Vec3>;
 template class fvcc::volumeBoundary::OutletInlet<scalar>;
 template class fvcc::volumeBoundary::OutletInlet<Vec3>;
 template class fvcc::volumeBoundary::TotalPressure<scalar>;
+template class fvcc::volumeBoundary::TotalTemperature<scalar>;
 template class fvcc::SurfaceBoundaryFactory<scalar>;
 template class fvcc::SurfaceBoundaryFactory<Vec3>;
 template class fvcc::SurfaceBoundaryFactory<Tensor>;
