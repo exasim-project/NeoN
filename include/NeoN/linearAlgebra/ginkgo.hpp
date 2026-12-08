@@ -343,8 +343,8 @@ public:
     GinkgoSolver(Executor exec, const Dictionary& solverConfig)
         : Base(exec), gkoExec_(getGkoExecutor(exec)), coupled_(solverConfig.get("coupled", false)),
           reuseSetup_(readFlag(solverConfig, "reuseSetup", true)),
-          lagSetup_(readLagSetup(solverConfig)),
-          l1Control_(readL1ResidualControl(solverConfig)), config_(parse(solverConfig))
+          lagSetup_(readLagSetup(solverConfig)), l1Control_(readL1ResidualControl(solverConfig)),
+          config_(parse(solverConfig))
     {
         if (lagSetup_ > 0.0) lagKey_ = lagKey(solverConfig);
         if (solverConfig.contains("preconditionerWrapper"))
@@ -466,7 +466,8 @@ private:
      * caller generates again and continues the solve.
      */
     bool noteLaggedSolve(const SolverStatsEntry& entry) const;
-    /** The key of the shared LagState: preconditioner, wrapper and lagSetup of the configuration. */
+    /** The key of the shared LagState: preconditioner, wrapper and lagSetup of the configuration.
+     */
     static std::string lagKey(const Dictionary& solverConfig);
 
     std::shared_ptr<const gko::Executor> gkoExec_;

@@ -660,12 +660,18 @@ void appendDict(const Dictionary& d, std::string& out)
             appendDict(d.subDict(key), out);
             out += "}";
         }
-        else if (d.isType<std::string>(key)) out += d.get<std::string>(key);
-        else if (d.isType<bool>(key)) out += d.get<bool>(key) ? "true" : "false";
-        else if (d.isType<int>(key)) out += std::to_string(d.get<int>(key));
-        else if (d.isType<label>(key)) out += std::to_string(d.get<label>(key));
-        else if (d.isType<scalar>(key)) out += std::to_string(d.get<scalar>(key));
-        else out += "?";
+        else if (d.isType<std::string>(key))
+            out += d.get<std::string>(key);
+        else if (d.isType<bool>(key))
+            out += d.get<bool>(key) ? "true" : "false";
+        else if (d.isType<int>(key))
+            out += std::to_string(d.get<int>(key));
+        else if (d.isType<label>(key))
+            out += std::to_string(d.get<label>(key));
+        else if (d.isType<scalar>(key))
+            out += std::to_string(d.get<scalar>(key));
+        else
+            out += "?";
         out += ";";
     }
 }
@@ -677,7 +683,8 @@ std::string GinkgoSolver::lagKey(const Dictionary& solverConfig)
     // everything but the stopping criteria: p and pFinal share a kept preconditioner
     std::string key;
     Dictionary d = solverConfig;
-    for (const std::string drop : {"criteria", "reportName", "minIter", "minIterFactor", "checkFrequency"})
+    for (const std::string drop :
+         {"criteria", "reportName", "minIter", "minIterFactor", "checkFrequency"})
     {
         if (d.contains(drop)) d.remove(drop);
     }
@@ -689,11 +696,10 @@ bool GinkgoSolver::noteLaggedSolve(const SolverStatsEntry& entry) const
 {
     if (lagSetup_ <= 0.0 || !lag_) return false;
     const bool reduced = entry.numIter >= 1 && entry.initResNorm > entry.finalResNorm;
-    const scalar rate =
-        !reduced ? 0.0
-        : entry.finalResNorm > 0.0
-            ? std::log(entry.initResNorm / entry.finalResNorm) / static_cast<scalar>(entry.numIter)
-            : std::numeric_limits<scalar>::max();
+    const scalar rate = !reduced                 ? 0.0
+                      : entry.finalResNorm > 0.0 ? std::log(entry.initResNorm / entry.finalResNorm)
+                                                       / static_cast<scalar>(entry.numIter)
+                                                 : std::numeric_limits<scalar>::max();
     if (lagGeneration_ != lag_->generation)
     {
         // first solve of this solver with this preconditioner: the reference
@@ -725,8 +731,8 @@ std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const g
     return solver;
 }
 
-std::unique_ptr<gko::LinOp>
-GinkgoSolver::generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx) const
+std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx
+) const
 {
     if (!reuseSetup_) return factory_->generate(mtx);
     const auto& reusable = precondFactory_ ? precondFactory_ : factory_;
@@ -756,9 +762,10 @@ GinkgoSolver::generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx) const
     if (lagSetup_ > 0.0 && lagActive_)
     {
         lagValues = localValues(mtx.get());
-        const auto fits = [&](const std::shared_ptr<LagState>& state)
-        { return state && state->precond && state->values == lagValues
-              && state->size == mtx->get_size(); };
+        const auto fits = [&](const std::shared_ptr<LagState>& state) {
+            return state && state->precond && state->values == lagValues
+                && state->size == mtx->get_size();
+        };
         if (lagValues)
         {
             lagState = lag_;
@@ -864,8 +871,7 @@ SolverStats GinkgoSolver::solve(
     auto solveOnce = [&]()
     {
         l1Report_.fired = false;
-        auto entry =
-            solve_impl(gkoExec_, sys.rhs(), x, gkoMtx, generateSolver(gkoMtx), l1Control);
+        auto entry = solve_impl(gkoExec_, sys.rhs(), x, gkoMtx, generateSolver(gkoMtx), l1Control);
         return withL1Report(entry, gkoMtx.get(), b.get(), xView.get());
     };
     lagActive_ = true;
