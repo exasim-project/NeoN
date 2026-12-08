@@ -444,9 +444,9 @@ void applyMatrixRelaxation(
                     }
                     const auto diagIdx = ma.diagIdx(celli);
                     const scalar dAug = matrix.values[diagIdx];
-                    const scalar dMag =
-                        hasNegBoundary ? Kokkos::abs(convention * dAug + negBoundaryV[celli])
-                                       : Kokkos::abs(dAug);
+                    const scalar dMag = hasNegBoundary
+                                          ? Kokkos::abs(convention * dAug + negBoundaryV[celli])
+                                          : Kokkos::abs(dAug);
                     const scalar dDom = Kokkos::max(dMag + boundsV[celli][0], sumOff);
                     const scalar dRelaxed = convention * (dDom * invAlpha - boundsV[celli][1]);
                     matrix.values[diagIdx] = dRelaxed;
@@ -476,12 +476,11 @@ void applyMatrixRelaxation(
                 sumOff = sumOff + sumOffProcV[celli];
             }
             const auto diagIdx = ma.diagIdx(celli);
-            const auto dAug = matrix.values[diagIdx];                   // augmented, boundary-baked
-            const auto dMag = hasNegBoundary
-                                ? componentMag(
-                                    componentMultiply(dAug, convention) + negBoundaryV[celli]
-                                )
-                                : componentMag(dAug);
+            const auto dAug = matrix.values[diagIdx]; // augmented, boundary-baked
+            const auto dMag =
+                hasNegBoundary
+                    ? componentMag(componentMultiply(dAug, convention) + negBoundaryV[celli])
+                    : componentMag(dAug);
             const auto dDom = componentMax(dMag, sumOff); // dominance clamp
             // scale whole augmented diag by 1/alpha
             const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
