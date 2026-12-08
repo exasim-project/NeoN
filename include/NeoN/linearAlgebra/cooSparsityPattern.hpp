@@ -64,6 +64,14 @@ public:
     /**@brief returns the non-const COO per-entry row indices (one per nnz) */
     [[nodiscard]] Vector<IndexType>& rowOffs() { return rowOffs_; };
 
+    /**@brief returns the entries grouped by row: the COO entries of row r are
+     * rowPerm()[rowOffs()[r]] .. rowPerm()[rowOffs()[r + 1] - 1], in storage order.
+     *
+     * The rows of a COO pattern need not be sorted (the boundary pattern is in face order), so
+     * rowOffs() alone does not address the entries of a row; rowOffs() has maxRow + 2 entries.
+     */
+    [[nodiscard]] const Vector<IndexType>& rowPerm() const { return rowPerm_; };
+
     [[nodiscard]] localIdx rows() const { return dimensions_.rows; };
 
     [[nodiscard]] localIdx nnz() const { return colIdxs_.size(); };
@@ -90,6 +98,8 @@ private:
     // NOTE for now the rowOffsets are kept since it is required for face based
     // matrix assembly.
     Vector<IndexType> rowOffs_; //! rowOffs map from row to start index in values
+
+    Vector<IndexType> rowPerm_; //! entry indices sorted by row, see rowPerm()
 };
 
 } // namespace NeoN::la

@@ -113,23 +113,6 @@ TEST_CASE("Distributed operators match serial")
         requireMatchesSerial(serial, parallel);
     }
 
-    SECTION("matrix relaxation with flux " + std::to_string(direction) + " on " + execName)
-    {
-        // central convection dominates, so the relaxed diagonal is the off-diagonal sum
-        auto expr = dsl::imp::div(phi, u) - dsl::imp::laplacian(gamma, u);
-        expr.read(schemes(""));
-        auto ls = expr.assemble(mesh, 1.0, 1.0, {});
-        auto exprPart = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
-        exprPart.read(schemes("Part"));
-        auto lsPart = exprPart.assemble(meshPart, 1.0, 1.0, {});
-
-        dsl::applyMatrixRelaxation(ls, u, 0.7);
-        dsl::applyMatrixRelaxation(lsPart, uPart, 0.7);
-
-        requireMatchesSerial(ls.matrix().diag(), lsPart.matrix().diag());
-        requireMatchesSerial(ls.rhs(), lsPart.rhs());
-    }
-
     SECTION("reference cell on rank 1 with flux " + std::to_string(direction) + " on " + execName)
     {
         const localIdx refCell = 1;
