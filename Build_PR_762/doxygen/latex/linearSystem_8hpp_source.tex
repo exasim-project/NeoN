@@ -149,13 +149,13 @@
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00168}00168\ }
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00169}\mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem_adc4b8a52b00ab52af61370ec938dbb0f}{00169}}\ \ \ \ \ [[nodiscard]]\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<RHSValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem_adc4b8a52b00ab52af61370ec938dbb0f}{boundaryRhs}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ boundaryRhs\_;\ \}}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00170}00170\ }
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00171}00171\ \ \ \ \ \textcolor{comment}{//\ Optional\ per-\/internal-\/face\ deferred\ flux\ correction\ —\ the\ OpenFOAM}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00171}00171\ \ \ \ \ \textcolor{comment}{//\ Optional\ per-\/face\ deferred\ flux\ correction\ —\ the\ OpenFOAM}}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00172}00172\ \ \ \ \ \textcolor{comment}{//\ fvMatrix::faceFluxCorrectionPtr\_\ analogue.\ Populated\ by\ a\ corrected/limitedCorrected}}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00173}00173\ \ \ \ \ \textcolor{comment}{//\ Laplacian\ assembly\ with\ the\ SAME\ per-\/face\ correction\ it\ deferred\ to\ the\ RHS,\ so\ the\ flux}}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00174}00174\ \ \ \ \ \textcolor{comment}{//\ reconstruction\ phi\ =\ phiHbyA\ -\/\ pEqn.flux()\ (NeoFOAM\ updateFaceVelocity)\ can\ add\ it\ back\ and}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00175}00175\ \ \ \ \ \textcolor{comment}{//\ close\ div(phi)\ on\ non-\/orthogonal\ meshes.\ Null\ when\ no\ corrected\ Laplacian\ contributed}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00176}00176\ \ \ \ \ \textcolor{comment}{//\ (orthogonal\ /\ uncorrected\ schemes);\ never\ cleared\ by\ reset()\ since\ each\ corrected\ assembly}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00177}00177\ \ \ \ \ \textcolor{comment}{//\ overwrites\ every\ internal-\/face\ entry.}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00175}00175\ \ \ \ \ \textcolor{comment}{//\ close\ div(phi)\ on\ non-\/orthogonal\ meshes.\ Internal\ faces\ first,\ then\ the\ processor\ faces.}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00176}00176\ \ \ \ \ \textcolor{comment}{//\ Null\ when\ no\ corrected\ Laplacian\ contributed\ (orthogonal\ /\ uncorrected\ schemes);\ never}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00177}00177\ \ \ \ \ \textcolor{comment}{//\ cleared\ by\ reset()\ since\ each\ corrected\ assembly\ overwrites\ every\ entry.}}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00178}\mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem_a3379780aabce301181d5305b94fb16d9}{00178}}\ \ \ \ \ [[nodiscard]]\ std::shared\_ptr<Vector<RHSValueType>>\&\ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem_a3379780aabce301181d5305b94fb16d9}{faceFluxCorrection}}()}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00179}00179\ \ \ \ \ \{}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00180}00180\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ faceFluxCorrection\_;}

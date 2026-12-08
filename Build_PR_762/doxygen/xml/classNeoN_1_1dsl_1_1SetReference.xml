@@ -14,9 +14,9 @@
       </param>
     </templateparamlist>
     <sectiondef kind="private-attrib">
-      <memberdef kind="variable" id="classNeoN_1_1dsl_1_1SetReference_1a5e08512bc664f772e020617b4899ad11" prot="private" static="no" mutable="no">
-        <type><ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref></type>
-        <definition>localIdx NeoN::dsl::SetReference&lt; ValueType, IndexType &gt;::refCell_</definition>
+      <memberdef kind="variable" id="classNeoN_1_1dsl_1_1SetReference_1a4e676479102b5398fd66d2e0ff54f13a" prot="private" static="no" mutable="no">
+        <type>std::optional&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
+        <definition>std::optional&lt;localIdx&gt; NeoN::dsl::SetReference&lt; ValueType, IndexType &gt;::refCell_</definition>
         <argsstring></argsstring>
         <name>refCell_</name>
         <qualifiedname>NeoN::dsl::SetReference::refCell_</qualifiedname>
@@ -26,7 +26,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="138" column="14" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="138" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="131" column="19" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="131" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="classNeoN_1_1dsl_1_1SetReference_1a0708d831aa6d8a1a085ab9d4e55138d5" prot="private" static="no" mutable="no">
         <type>ValueType</type>
@@ -40,18 +40,18 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="139" column="15" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="139" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="132" column="15" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="132" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="classNeoN_1_1dsl_1_1SetReference_1a16fe3252506407a8e19ef8782062a685" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="classNeoN_1_1dsl_1_1SetReference_1a52409a8957be91ec7b44e9e3a2a0d37e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>NeoN::dsl::SetReference&lt; ValueType, IndexType &gt;::SetReference</definition>
-        <argsstring>(localIdx refCell, ValueType refValue)</argsstring>
+        <argsstring>(std::optional&lt; localIdx &gt; refCell, ValueType refValue)</argsstring>
         <name>SetReference</name>
         <qualifiedname>NeoN::dsl::SetReference::SetReference</qualifiedname>
         <param>
-          <type><ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref></type>
+          <type>std::optional&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
           <declname>refCell</declname>
         </param>
         <param>
@@ -64,7 +64,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="70" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="70" bodyend="70"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="67" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="67" bodyend="69"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1dsl_1_1SetReference_1adf614e31467b07f814f48c54ade4ee18" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -82,7 +82,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="72" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="72" bodyend="99"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="71" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="71" bodyend="91"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1dsl_1_1SetReference_1ac61b265d1c0bac9f2cf032fe458deb87" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -101,7 +101,27 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="104" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="104" bodyend="134"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="96" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="96" bodyend="119"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="private-func">
+      <memberdef kind="function" id="classNeoN_1_1dsl_1_1SetReference_1a5579701450e19aaf211998ba8a9fb5f8" prot="private" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void NeoN::dsl::SetReference&lt; ValueType, IndexType &gt;::checkRefCell</definition>
+        <argsstring>(localIdx nRows) const</argsstring>
+        <name>checkRefCell</name>
+        <qualifiedname>NeoN::dsl::SetReference::checkRefCell</qualifiedname>
+        <param>
+          <type><ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref></type>
+          <declname>nRows</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="123" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="123" bodyend="129"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -109,7 +129,7 @@
     </briefdescription>
     <detaileddescription>
 <para>Modifies the assembled linear system in-place: <ref refid="classA" kindref="compound">A</ref>[refCell, refCell] += <ref refid="classA" kindref="compound">A</ref>[refCell, refCell] (doubles the diagonal) rhs[refCell] += <ref refid="classA" kindref="compound">A</ref>[refCell, refCell] * refValue</para>
-<para>For distributed systems only the rank that owns the reference cell (assumed to be rank 0 for local cell index 0) applies the modification; all other ranks skip it. For non-distributed systems every rank applies it independently (each holds a full copy). @TODO allow to set a refPoint instead of a refCell, make the refCell a global cellID </para>
+<para>refCell is a local cell index. In a distributed system only the rank that owns the reference cell passes it, all other ranks pass std::nullopt and skip the modification. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="2">
@@ -135,15 +155,16 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="66" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="67" bodyend="140"/>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" line="63" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/dsl/expression.hpp" bodystart="64" bodyend="133"/>
     <listofallmembers>
       <member refid="classNeoN_1_1dsl_1_1SetReference_1ac61b265d1c0bac9f2cf032fe458deb87" prot="public" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>applyScalarMatrix</name></member>
       <member refid="structNeoN_1_1dsl_1_1PostAssemblyBase_1af0170570aa68740698ac111b485cc18c" prot="public" virt="virtual" ambiguityscope="NeoN::dsl::PostAssemblyBase&lt; ValueType, localIdx &gt;::"><scope>NeoN::dsl::SetReference</scope><name>applyScalarMatrix</name></member>
+      <member refid="classNeoN_1_1dsl_1_1SetReference_1a5579701450e19aaf211998ba8a9fb5f8" prot="private" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>checkRefCell</name></member>
       <member refid="classNeoN_1_1dsl_1_1SetReference_1adf614e31467b07f814f48c54ade4ee18" prot="public" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>operator()</name></member>
       <member refid="structNeoN_1_1dsl_1_1PostAssemblyBase_1a145f21d894b17fd1287b3cde7f7f051c" prot="public" virt="virtual" ambiguityscope="NeoN::dsl::PostAssemblyBase&lt; ValueType, localIdx &gt;::"><scope>NeoN::dsl::SetReference</scope><name>operator()</name></member>
-      <member refid="classNeoN_1_1dsl_1_1SetReference_1a5e08512bc664f772e020617b4899ad11" prot="private" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>refCell_</name></member>
+      <member refid="classNeoN_1_1dsl_1_1SetReference_1a4e676479102b5398fd66d2e0ff54f13a" prot="private" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>refCell_</name></member>
       <member refid="classNeoN_1_1dsl_1_1SetReference_1a0708d831aa6d8a1a085ab9d4e55138d5" prot="private" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>refValue_</name></member>
-      <member refid="classNeoN_1_1dsl_1_1SetReference_1a16fe3252506407a8e19ef8782062a685" prot="public" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>SetReference</name></member>
+      <member refid="classNeoN_1_1dsl_1_1SetReference_1a52409a8957be91ec7b44e9e3a2a0d37e" prot="public" virt="non-virtual"><scope>NeoN::dsl::SetReference</scope><name>SetReference</name></member>
       <member refid="structNeoN_1_1dsl_1_1PostAssemblyBase_1a6ee1fd861a37f190bf64b4525f1ffbaa" prot="public" virt="virtual"><scope>NeoN::dsl::SetReference</scope><name>~PostAssemblyBase</name></member>
     </listofallmembers>
   </compounddef>

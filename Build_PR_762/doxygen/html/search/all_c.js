@@ -62,13 +62,14 @@ var searchData=
   ['normaldampingmode_59',['normalDampingMode',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail.html#a4857f8d14e6706a3bdf5dfc5205bf685',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::detail']]],
   ['normals_60',['normals',['../structNeoN_1_1detail_1_1FaceData.html#a725af2dde576e866edb25454a4d9d441',1,'NeoN::detail::FaceData']]],
   ['nowaitaccess_61',['NoWaitAccess',['../structNeoN_1_1NoWaitAccess.html',1,'NeoN::NoWaitAccess'],['../classNeoN_1_1BoundaryData.html#a6292f13eb1d2535f1e3197b25498e92b',1,'NeoN::BoundaryData::NoWaitAccess()']]],
-  ['nprocboundaryfaces_62',['nProcBoundaryFaces',['../classNeoN_1_1BoundaryMesh.html#a194434df03fc3ce030af63014ae2c3c4',1,'NeoN::BoundaryMesh::nProcBoundaryFaces()'],['../classNeoN_1_1UnstructuredMesh.html#a75d3a7dc77397def80404a58fba8ac02',1,'NeoN::UnstructuredMesh::nProcBoundaryFaces()']]],
-  ['nprocboundarypatches_63',['nProcBoundaryPatches',['../classNeoN_1_1BoundaryMesh.html#a1cf67e24fe58de8085ea900b083d15d3',1,'NeoN::BoundaryMesh']]],
-  ['nrows_64',['nRows',['../classNeoN_1_1la_1_1Matrix.html#a2f977c611cd68ce6c09cebbeb33fdd78',1,'NeoN::la::Matrix']]],
-  ['ntotalfaces_65',['nTotalFaces',['../classNeoN_1_1UnstructuredMesh.html#ac3aa7b0346a3b30ff21a34abd688e3d6',1,'NeoN::UnstructuredMesh']]],
-  ['numiter_66',['numIter',['../structNeoN_1_1la_1_1SolverStatsEntry.html#a3ea4f13680765c95991ed45f932ed412',1,'NeoN::la::SolverStatsEntry']]],
-  ['numsegments_67',['numSegments',['../classNeoN_1_1SegmentedVector.html#a698fa0863836288d026b3872f8b08c09',1,'NeoN::SegmentedVector']]],
-  ['nx_68',['nx',['../structNeoN_1_1detail_1_1MeshParams.html#ad9362f60981ecfaa411f793619f7bc82',1,'NeoN::detail::MeshParams']]],
-  ['ny_69',['ny',['../structNeoN_1_1detail_1_1MeshParams.html#a47a2ae7affb90dc1d34c8b950f06de2f',1,'NeoN::detail::MeshParams']]],
-  ['nz_70',['nz',['../structNeoN_1_1detail_1_1MeshParams.html#a70327af024934248c1727eabbdbc719c',1,'NeoN::detail::MeshParams']]]
+  ['nphysicalboundaryfaces_62',['nPhysicalBoundaryFaces',['../structNeoN_1_1la_1_1RowAccess.html#a8e4f8d9e7f20c80a4dc102c508f8797b',1,'NeoN::la::RowAccess']]],
+  ['nprocboundaryfaces_63',['nProcBoundaryFaces',['../classNeoN_1_1BoundaryMesh.html#a194434df03fc3ce030af63014ae2c3c4',1,'NeoN::BoundaryMesh::nProcBoundaryFaces()'],['../classNeoN_1_1UnstructuredMesh.html#a75d3a7dc77397def80404a58fba8ac02',1,'NeoN::UnstructuredMesh::nProcBoundaryFaces()']]],
+  ['nprocboundarypatches_64',['nProcBoundaryPatches',['../classNeoN_1_1BoundaryMesh.html#a1cf67e24fe58de8085ea900b083d15d3',1,'NeoN::BoundaryMesh']]],
+  ['nrows_65',['nRows',['../classNeoN_1_1la_1_1Matrix.html#a2f977c611cd68ce6c09cebbeb33fdd78',1,'NeoN::la::Matrix::nRows()'],['../structNeoN_1_1la_1_1RowAccess.html#a0538101aeabbe8100ad11bc6363e22a9',1,'NeoN::la::RowAccess::nRows()']]],
+  ['ntotalfaces_66',['nTotalFaces',['../classNeoN_1_1UnstructuredMesh.html#ac3aa7b0346a3b30ff21a34abd688e3d6',1,'NeoN::UnstructuredMesh']]],
+  ['numiter_67',['numIter',['../structNeoN_1_1la_1_1SolverStatsEntry.html#a3ea4f13680765c95991ed45f932ed412',1,'NeoN::la::SolverStatsEntry']]],
+  ['numsegments_68',['numSegments',['../classNeoN_1_1SegmentedVector.html#a698fa0863836288d026b3872f8b08c09',1,'NeoN::SegmentedVector']]],
+  ['nx_69',['nx',['../structNeoN_1_1detail_1_1MeshParams.html#ad9362f60981ecfaa411f793619f7bc82',1,'NeoN::detail::MeshParams']]],
+  ['ny_70',['ny',['../structNeoN_1_1detail_1_1MeshParams.html#a47a2ae7affb90dc1d34c8b950f06de2f',1,'NeoN::detail::MeshParams']]],
+  ['nz_71',['nz',['../structNeoN_1_1detail_1_1MeshParams.html#a70327af024934248c1727eabbdbc719c',1,'NeoN::detail::MeshParams']]]
 ];

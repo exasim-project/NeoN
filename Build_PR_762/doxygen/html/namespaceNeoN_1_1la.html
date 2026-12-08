@@ -110,6 +110,7 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Iteration strategy that traverses internal faces.  <a href="classNeoN_1_1la_1_1FaceBasedIterator.html#details">More...</a><br /></td></tr>
 <tr class="memitem:CellBasedIterator" id="r_CellBasedIterator"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classNeoN_1_1la_1_1CellBasedIterator.html">CellBasedIterator</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Iteration strategy that traverses cells and their face stencils.  <a href="classNeoN_1_1la_1_1CellBasedIterator.html#details">More...</a><br /></td></tr>
+<tr class="memitem:RowAccess" id="r_RowAccess"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structNeoN_1_1la_1_1RowAccess.html">RowAccess</a></td></tr>
 <tr class="memitem:SolverStatsEntry" id="r_SolverStatsEntry"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structNeoN_1_1la_1_1SolverStatsEntry.html">SolverStatsEntry</a></td></tr>
 <tr class="memitem:SolverStats" id="r_SolverStats"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structNeoN_1_1la_1_1SolverStats.html">SolverStats</a></td></tr>
 <tr class="memitem:SolverFactory" id="r_SolverFactory"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classNeoN_1_1la_1_1SolverFactory.html">SolverFactory</a></td></tr>
@@ -161,6 +162,8 @@ Functions</h2></td></tr>
 <tr class="memdesc:a6369807c83d198788433759422ed1fd4"><td class="mdescLeft">&#160;</td><td class="mdescRight">computes out = -(L+U) x  <br /></td></tr>
 <tr class="memitem:a6e9946d5093c2d0847c1c5d38cbb358a" id="r_a6e9946d5093c2d0847c1c5d38cbb358a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e9946d5093c2d0847c1c5d38cbb358a">scaledInvDiagNegLUx</a> (const <a class="el" href="#a690f2e4f5426e73ae0dfdd2ee1949a69">CSRMatrix</a>&lt; <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; &amp;mtx, const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="classNeoN_1_1Vec3.html">Vec3</a> &gt; &amp;a, const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="classNeoN_1_1Vec3.html">Vec3</a> &gt; &amp;b, const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a> &gt; &amp;vol, <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a> &gt; &amp;rAU, <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="classNeoN_1_1Vec3.html">Vec3</a> &gt; &amp;out)</td></tr>
 <tr class="memdesc:a6e9946d5093c2d0847c1c5d38cbb358a"><td class="mdescLeft">&#160;</td><td class="mdescRight">scalar-matrix / Vec3-rhs variant of scaledInvDiagNegLUx  <br /></td></tr>
+<tr class="memitem:a3aa1e9bd52ad1c191c69b95fd9a7e24f" id="r_a3aa1e9bd52ad1c191c69b95fd9a7e24f"><td class="memTemplParams" colspan="2">template&lt;typename MatrixValueType, typename RHSValueType, typename SystemMatrixType, typename BoundaryMatrixType&gt; </td></tr>
+<tr class="memitem:a3aa1e9bd52ad1c191c69b95fd9a7e24f template"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structNeoN_1_1la_1_1RowAccess.html">RowAccess</a>&lt; MatrixValueType &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3aa1e9bd52ad1c191c69b95fd9a7e24f">rowAccess</a> (<a class="el" href="classNeoN_1_1la_1_1LinearSystem.html">LinearSystem</a>&lt; MatrixValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType &gt; &amp;ls)</td></tr>
 <tr class="memitem:ad6d454dd6fb2e31259a6349219c08629" id="r_ad6d454dd6fb2e31259a6349219c08629"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6d454dd6fb2e31259a6349219c08629">unpackColIdx</a> (const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; &amp;in, const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; &amp;unpackedRowOffs, const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; &amp;packedRowOffs)</td></tr>
 <tr class="memitem:adfdc10cb52098688762e13b2d0af4493" id="r_adfdc10cb52098688762e13b2d0af4493"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adfdc10cb52098688762e13b2d0af4493">unpackRowOffs</a> (const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; &amp;in)</td></tr>
 <tr class="memitem:a84a1627be9ccaa6c49ff77ed2a11215a" id="r_a84a1627be9ccaa6c49ff77ed2a11215a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a84a1627be9ccaa6c49ff77ed2a11215a">unpackVecValues</a> (const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; <a class="el" href="classNeoN_1_1Vec3.html">Vec3</a> &gt; &amp;in)</td></tr>
@@ -495,6 +498,27 @@ template&lt;typename MatrixValueType, typename RHSValueType, typename SystemMatr
 <dl class="section note"><dt>Note</dt><dd>templated on the full <a class="el" href="classNeoN_1_1la_1_1LinearSystem.html" title="A class representing a linear system of equations.">LinearSystem</a> parameter set so it also accepts the segregated vector-solve form (scalar matrix, <a class="el" href="classNeoN_1_1Vec3.html" title="A class for the representation of a 3D Vec3.">Vec3</a> rhs): the scalar boundary diagonal is reversed on the scalar matrix while the rhs reversal uses the field (RHS) value type. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00448">448</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+
+</div>
+</div>
+<a id="a3aa1e9bd52ad1c191c69b95fd9a7e24f" name="a3aa1e9bd52ad1c191c69b95fd9a7e24f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3aa1e9bd52ad1c191c69b95fd9a7e24f">&#9670;&#160;</a></span>rowAccess()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename MatrixValueType, typename RHSValueType, typename SystemMatrixType, typename BoundaryMatrixType&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structNeoN_1_1la_1_1RowAccess.html">RowAccess</a>&lt; MatrixValueType &gt; NeoN::la::rowAccess </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1la_1_1LinearSystem.html">LinearSystem</a>&lt; MatrixValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>ls</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="rowAccess_8hpp_source.html#l00117">117</a> of file <a class="el" href="rowAccess_8hpp_source.html">rowAccess.hpp</a>.</p>
 
 </div>
 </div>

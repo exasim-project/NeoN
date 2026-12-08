@@ -31,6 +31,8 @@ class \mbox{\hyperlink{classNeoN_1_1la_1_1FaceBasedIterator}{Face\+Based\+Iterat
 \begin{DoxyCompactList}\small\item\em Iteration strategy that traverses internal faces. \end{DoxyCompactList}\item 
 class \mbox{\hyperlink{classNeoN_1_1la_1_1CellBasedIterator}{Cell\+Based\+Iterator}}
 \begin{DoxyCompactList}\small\item\em Iteration strategy that traverses cells and their face stencils. \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Row\+Access}}
+\item 
 struct \mbox{\hyperlink{structNeoN_1_1la_1_1SolverStatsEntry}{Solver\+Stats\+Entry}}
 \item 
 struct \mbox{\hyperlink{structNeoN_1_1la_1_1SolverStats}{Solver\+Stats}}
@@ -87,6 +89,8 @@ void \mbox{\hyperlink{namespaceNeoN_1_1la_a6369807c83d198788433759422ed1fd4}{sca
 \begin{DoxyCompactList}\small\item\em computes out = -\/(L+U) x \end{DoxyCompactList}\item 
 void \mbox{\hyperlink{namespaceNeoN_1_1la_a6e9946d5093c2d0847c1c5d38cbb358a}{scaled\+Inv\+Diag\+Neg\+LUx}} (const \mbox{\hyperlink{namespaceNeoN_1_1la_a690f2e4f5426e73ae0dfdd2ee1949a69}{CSRMatrix}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&mtx, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ \&a, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ \&b, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&vol, \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&r\+AU, \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ \&out)
 \begin{DoxyCompactList}\small\item\em scalar-\/matrix / Vec3-\/rhs variant of scaled\+Inv\+Diag\+Neg\+LUx \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type, typename System\+Matrix\+Type, typename Boundary\+Matrix\+Type$>$ }\\\mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Row\+Access}}$<$ Matrix\+Value\+Type $>$ \mbox{\hyperlink{namespaceNeoN_1_1la_a3aa1e9bd52ad1c191c69b95fd9a7e24f}{row\+Access}} (\mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{Linear\+System}}$<$ Matrix\+Value\+Type, RHSValue\+Type, System\+Matrix\+Type, Boundary\+Matrix\+Type $>$ \&ls)
+\item 
 \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{namespaceNeoN_1_1la_ad6d454dd6fb2e31259a6349219c08629}{unpack\+Col\+Idx}} (const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&in, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&unpacked\+Row\+Offs, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&packed\+Row\+Offs)
 \item 
 \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{namespaceNeoN_1_1la_adfdc10cb52098688762e13b2d0af4493}{unpack\+Row\+Offs}} (const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&in)
@@ -238,6 +242,17 @@ templated on the full \doxylink{classNeoN_1_1la_1_1LinearSystem}{Linear\+System}
 
 
 Definition at line \mbox{\hyperlink{linearSystem_8hpp_source_l00448}{448}} of file \mbox{\hyperlink{linearSystem_8hpp_source}{linear\+System.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_1_1la_a3aa1e9bd52ad1c191c69b95fd9a7e24f}\index{NeoN::la@{NeoN::la}!rowAccess@{rowAccess}}
+\index{rowAccess@{rowAccess}!NeoN::la@{NeoN::la}}
+\doxysubsubsection{\texorpdfstring{rowAccess()}{rowAccess()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1la_a3aa1e9bd52ad1c191c69b95fd9a7e24f} 
+template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type, typename System\+Matrix\+Type, typename Boundary\+Matrix\+Type$>$ \\
+\mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Row\+Access}}$<$ Matrix\+Value\+Type $>$ Neo\+N\+::la\+::row\+Access (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{Linear\+System}}$<$ Matrix\+Value\+Type, RHSValue\+Type, System\+Matrix\+Type, Boundary\+Matrix\+Type $>$ \&}]{ls}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00117}{117}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_1_1la_ad42bf66d8c3f93ab08fd9044b9550510}\index{NeoN::la@{NeoN::la}!rowsToRowOffs@{rowsToRowOffs}}
 \index{rowsToRowOffs@{rowsToRowOffs}!NeoN::la@{NeoN::la}}

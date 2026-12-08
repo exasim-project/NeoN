@@ -1,0 +1,237 @@
+\doxysection{NeoN\+::la\+::Row\+Access\texorpdfstring{$<$}{<} Matrix\+Value\+Type \texorpdfstring{$>$}{>} Struct Template Reference}
+\hypertarget{structNeoN_1_1la_1_1RowAccess}{}\label{structNeoN_1_1la_1_1RowAccess}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+
+
+{\ttfamily \#include $<$row\+Access.\+hpp$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a0538101aeabbe8100ad11bc6363e22a9}{n\+Rows}} () const
+\begin{DoxyCompactList}\small\item\em The number of rows (local cells). \end{DoxyCompactList}\item 
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION Matrix\+Value\+Type \& \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_adf73a67b56223b416486397beed26486}{diagonal}} (\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} row) const
+\begin{DoxyCompactList}\small\item\em The diagonal of a row as assembled, boundary contributions included. Writable. Excludes the per-\/component corrections of implicit slip/symmetry patches, which live in \doxylink{classNeoN_1_1la_1_1LinearSystem_ad60149f52ba110a7d12d3872a63122a5}{Linear\+System\+::diag\+Cmpt()}\+: the effective diagonal of component c is diagonal(row) -\/ diag\+Cmpt()\mbox{[}row\mbox{]}\mbox{[}c\mbox{]}. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename F$>$ }\\NEON\+\_\+\+INLINE\+\_\+\+FUNCTION void \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_af8693bb8131e8c13e1ef4ef3443021d1}{for\+Each\+Off\+Diagonal}} (\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} row, F \&\&f) const
+\begin{DoxyCompactList}\small\item\em Calls f(a\+\_\+\+N) for each local off-\/diagonal coefficient of a row (CSR, without the diagonal). \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename F$>$ }\\NEON\+\_\+\+INLINE\+\_\+\+FUNCTION void \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a34f4f1fd73720b689332e39bf45425ff}{for\+Each\+Remote}} (\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} row, F \&\&f) const
+\begin{DoxyCompactList}\small\item\em Calls f(a\+\_\+\+N) for each coefficient of a row to a cell on another process (off\+Diagonal\+Matrix). Visits nothing in a serial run. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename F$>$ }\\NEON\+\_\+\+INLINE\+\_\+\+FUNCTION void \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a14bf5f3cfb3d8d9a9a48ecea8d0a289f}{for\+Each\+Boundary}} (\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} row, F \&\&f) const
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{Face\+To\+Matrix\+View}} \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_aac661740ae4caf6ed18b8a9359fbb309}{ma}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a2ede242bacc96793228b53f33016b740}{values}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a64e5a0ce460dd9d4a68428b78c460bf3}{remote\+Values}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_ac3bf75b657da0df8cf02e32701977822}{remote\+Offs}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a13ad3268eb7bded0d676dc82c4fff2a7}{remote\+Perm}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a6b2f6dea3113db71e54d996db06cf133}{boundary\+Values}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_abc61cb81bd8afeaf9e0465551388acdd}{boundary\+Offs}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a94868f0a621b075cd5d3b347e55d62af}{boundary\+Perm}}
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess_a8e4f8d9e7f20c80a4dc102c508f8797b}{n\+Physical\+Boundary\+Faces}}
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+\subsubsection*{template$<$typename Matrix\+Value\+Type$>$\newline
+struct Neo\+N\+::la\+::\+Row\+Access$<$ Matrix\+Value\+Type $>$}
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00032}{32}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_adf73a67b56223b416486397beed26486}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!diagonal@{diagonal}}
+\index{diagonal@{diagonal}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{diagonal()}{diagonal()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_adf73a67b56223b416486397beed26486} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION Matrix\+Value\+Type \& \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::diagonal (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{row}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+The diagonal of a row as assembled, boundary contributions included. Writable. Excludes the per-\/component corrections of implicit slip/symmetry patches, which live in \doxylink{classNeoN_1_1la_1_1LinearSystem_ad60149f52ba110a7d12d3872a63122a5}{Linear\+System\+::diag\+Cmpt()}\+: the effective diagonal of component c is diagonal(row) -\/ diag\+Cmpt()\mbox{[}row\mbox{]}\mbox{[}c\mbox{]}. 
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00044}{44}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a14bf5f3cfb3d8d9a9a48ecea8d0a289f}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!forEachBoundary@{forEachBoundary}}
+\index{forEachBoundary@{forEachBoundary}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{forEachBoundary()}{forEachBoundary()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a14bf5f3cfb3d8d9a9a48ecea8d0a289f} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+template$<$typename F$>$ \\
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION void \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::for\+Each\+Boundary (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{row}{, }\item[{F \&\&}]{f}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00082}{82}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_af8693bb8131e8c13e1ef4ef3443021d1}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!forEachOffDiagonal@{forEachOffDiagonal}}
+\index{forEachOffDiagonal@{forEachOffDiagonal}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{forEachOffDiagonal()}{forEachOffDiagonal()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_af8693bb8131e8c13e1ef4ef3443021d1} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+template$<$typename F$>$ \\
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION void \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::for\+Each\+Off\+Diagonal (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{row}{, }\item[{F \&\&}]{f}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Calls f(a\+\_\+\+N) for each local off-\/diagonal coefficient of a row (CSR, without the diagonal). 
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00052}{52}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a34f4f1fd73720b689332e39bf45425ff}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!forEachRemote@{forEachRemote}}
+\index{forEachRemote@{forEachRemote}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{forEachRemote()}{forEachRemote()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a34f4f1fd73720b689332e39bf45425ff} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+template$<$typename F$>$ \\
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION void \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::for\+Each\+Remote (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{row}{, }\item[{F \&\&}]{f}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Calls f(a\+\_\+\+N) for each coefficient of a row to a cell on another process (off\+Diagonal\+Matrix). Visits nothing in a serial run. 
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00064}{64}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a0538101aeabbe8100ad11bc6363e22a9}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!nRows@{nRows}}
+\index{nRows@{nRows}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{nRows()}{nRows()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a0538101aeabbe8100ad11bc6363e22a9} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+NEON\+\_\+\+INLINE\+\_\+\+FUNCTION \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::n\+Rows (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+The number of rows (local cells). 
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00035}{35}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+
+
+\label{doc-variable-members}
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_doc-variable-members}
+\doxysubsection{Member Data Documentation}
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_abc61cb81bd8afeaf9e0465551388acdd}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!boundaryOffs@{boundaryOffs}}
+\index{boundaryOffs@{boundaryOffs}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{boundaryOffs}{boundaryOffs}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_abc61cb81bd8afeaf9e0465551388acdd} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::boundary\+Offs}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00100}{100}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a94868f0a621b075cd5d3b347e55d62af}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!boundaryPerm@{boundaryPerm}}
+\index{boundaryPerm@{boundaryPerm}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{boundaryPerm}{boundaryPerm}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a94868f0a621b075cd5d3b347e55d62af} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::boundary\+Perm}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00101}{101}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a6b2f6dea3113db71e54d996db06cf133}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!boundaryValues@{boundaryValues}}
+\index{boundaryValues@{boundaryValues}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{boundaryValues}{boundaryValues}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a6b2f6dea3113db71e54d996db06cf133} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const Matrix\+Value\+Type$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::boundary\+Values}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00099}{99}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_aac661740ae4caf6ed18b8a9359fbb309}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!ma@{ma}}
+\index{ma@{ma}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{ma}{ma}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_aac661740ae4caf6ed18b8a9359fbb309} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{Face\+To\+Matrix\+View}} \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::ma}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00092}{92}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a8e4f8d9e7f20c80a4dc102c508f8797b}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!nPhysicalBoundaryFaces@{nPhysicalBoundaryFaces}}
+\index{nPhysicalBoundaryFaces@{nPhysicalBoundaryFaces}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{nPhysicalBoundaryFaces}{nPhysicalBoundaryFaces}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a8e4f8d9e7f20c80a4dc102c508f8797b} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::n\+Physical\+Boundary\+Faces}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00102}{102}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_ac3bf75b657da0df8cf02e32701977822}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!remoteOffs@{remoteOffs}}
+\index{remoteOffs@{remoteOffs}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{remoteOffs}{remoteOffs}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_ac3bf75b657da0df8cf02e32701977822} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::remote\+Offs}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00096}{96}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a13ad3268eb7bded0d676dc82c4fff2a7}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!remotePerm@{remotePerm}}
+\index{remotePerm@{remotePerm}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{remotePerm}{remotePerm}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a13ad3268eb7bded0d676dc82c4fff2a7} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::remote\+Perm}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00097}{97}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a64e5a0ce460dd9d4a68428b78c460bf3}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!remoteValues@{remoteValues}}
+\index{remoteValues@{remoteValues}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{remoteValues}{remoteValues}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a64e5a0ce460dd9d4a68428b78c460bf3} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const Matrix\+Value\+Type$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::remote\+Values}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00095}{95}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1la_1_1RowAccess_a2ede242bacc96793228b53f33016b740}\index{NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}!values@{values}}
+\index{values@{values}!NeoN::la::RowAccess$<$ MatrixValueType $>$@{NeoN::la::RowAccess$<$ MatrixValueType $>$}}
+\doxysubsubsection{\texorpdfstring{values}{values}}
+{\footnotesize\ttfamily \label{structNeoN_1_1la_1_1RowAccess_a2ede242bacc96793228b53f33016b740} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$Matrix\+Value\+Type$>$ \mbox{\hyperlink{structNeoN_1_1la_1_1RowAccess}{Neo\+N\+::la\+::\+Row\+Access}}$<$ Matrix\+Value\+Type $>$\+::values}
+
+
+
+Definition at line \mbox{\hyperlink{rowAccess_8hpp_source_l00093}{93}} of file \mbox{\hyperlink{rowAccess_8hpp_source}{row\+Access.\+hpp}}.
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/linear\+Algebra/\mbox{\hyperlink{rowAccess_8hpp}{row\+Access.\+hpp}}\end{DoxyCompactItemize}

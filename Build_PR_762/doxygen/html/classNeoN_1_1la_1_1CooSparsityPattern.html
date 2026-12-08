@@ -123,6 +123,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a402ab2ccd4648a9c60201228cf68cd02"><td class="mdescLeft">&#160;</td><td class="mdescRight">returns the COO per-entry row indices (one per nnz)  <br /></td></tr>
 <tr class="memitem:a19183d43826dd6612ee3bb6825e5e504" id="r_a19183d43826dd6612ee3bb6825e5e504"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; IndexType &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a19183d43826dd6612ee3bb6825e5e504">rowOffs</a> ()</td></tr>
 <tr class="memdesc:a19183d43826dd6612ee3bb6825e5e504"><td class="mdescLeft">&#160;</td><td class="mdescRight">returns the non-const COO per-entry row indices (one per nnz)  <br /></td></tr>
+<tr class="memitem:aa0774086943736fa8fa6a78a19782373" id="r_aa0774086943736fa8fa6a78a19782373"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; IndexType &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa0774086943736fa8fa6a78a19782373">rowPerm</a> () const</td></tr>
+<tr class="memdesc:aa0774086943736fa8fa6a78a19782373"><td class="mdescLeft">&#160;</td><td class="mdescRight">returns the entries grouped by row: the COO entries of row r are <a class="el" href="#aa0774086943736fa8fa6a78a19782373" title="returns the entries grouped by row: the COO entries of row r are rowPerm()[rowOffs()[r]] ....">rowPerm()</a>[<a class="el" href="#a19183d43826dd6612ee3bb6825e5e504" title="returns the non-const COO per-entry row indices (one per nnz)">rowOffs()</a>[r]] .. <a class="el" href="#aa0774086943736fa8fa6a78a19782373" title="returns the entries grouped by row: the COO entries of row r are rowPerm()[rowOffs()[r]] ....">rowPerm()</a>[<a class="el" href="#a19183d43826dd6612ee3bb6825e5e504" title="returns the non-const COO per-entry row indices (one per nnz)">rowOffs()</a>[r + 1] - 1], in storage order.  <br /></td></tr>
 <tr class="memitem:ace998e5c6f0e6494153a357d163b3e07" id="r_ace998e5c6f0e6494153a357d163b3e07"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ace998e5c6f0e6494153a357d163b3e07">rows</a> () const</td></tr>
 <tr class="memitem:a6c42157178613597356289d00f3cff3c" id="r_a6c42157178613597356289d00f3cff3c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6c42157178613597356289d00f3cff3c">nnz</a> () const</td></tr>
 <tr class="memitem:acc130ea387bc85ab57ee013828c7f906" id="r_acc130ea387bc85ab57ee013828c7f906"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structNeoN_1_1la_1_1Dimensions.html">Dimensions</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc130ea387bc85ab57ee013828c7f906">dimension</a> () const</td></tr>
@@ -353,7 +355,7 @@ template&lt;typename IndexType&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00071">71</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00079">79</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
 
 </div>
 </div>
@@ -413,7 +415,7 @@ template&lt;typename IndexType&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00069">69</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00077">77</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
 
 </div>
 </div>
@@ -541,6 +543,38 @@ template&lt;typename IndexType&gt; </div>
 
 </div>
 </div>
+<a id="aa0774086943736fa8fa6a78a19782373" name="aa0774086943736fa8fa6a78a19782373"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa0774086943736fa8fa6a78a19782373">&#9670;&#160;</a></span>rowPerm()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename IndexType&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; IndexType &gt; &amp; <a class="el" href="classNeoN_1_1la_1_1CooSparsityPattern.html">NeoN::la::CooSparsityPattern</a>&lt; IndexType &gt;::rowPerm </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>returns the entries grouped by row: the COO entries of row r are <a class="el" href="#aa0774086943736fa8fa6a78a19782373" title="returns the entries grouped by row: the COO entries of row r are rowPerm()[rowOffs()[r]] ....">rowPerm()</a>[<a class="el" href="#a19183d43826dd6612ee3bb6825e5e504" title="returns the non-const COO per-entry row indices (one per nnz)">rowOffs()</a>[r]] .. <a class="el" href="#aa0774086943736fa8fa6a78a19782373" title="returns the entries grouped by row: the COO entries of row r are rowPerm()[rowOffs()[r]] ....">rowPerm()</a>[<a class="el" href="#a19183d43826dd6612ee3bb6825e5e504" title="returns the non-const COO per-entry row indices (one per nnz)">rowOffs()</a>[r + 1] - 1], in storage order. </p>
+<p>The rows of a COO pattern need not be sorted (the boundary pattern is in face order), so <a class="el" href="#a19183d43826dd6612ee3bb6825e5e504" title="returns the non-const COO per-entry row indices (one per nnz)">rowOffs()</a> alone does not address the entries of a row; <a class="el" href="#a19183d43826dd6612ee3bb6825e5e504" title="returns the non-const COO per-entry row indices (one per nnz)">rowOffs()</a> has maxRow + 2 entries. </p>
+
+<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00073">73</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
+
+</div>
+</div>
 <a id="ace998e5c6f0e6494153a357d163b3e07" name="ace998e5c6f0e6494153a357d163b3e07"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ace998e5c6f0e6494153a357d163b3e07">&#9670;&#160;</a></span>rows()</h2>
 
@@ -566,7 +600,7 @@ template&lt;typename IndexType&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00067">67</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00075">75</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
 
 </div>
 </div>
@@ -598,7 +632,7 @@ template&lt;typename IndexType&gt; </div>
 <p>Get a view representation of the matrix's data. </p>
 <dl class="section return"><dt>Returns</dt><dd><a class="el" href="structNeoN_1_1la_1_1MatrixView.html" title="A view struct to allow easy read/write on all executors.">MatrixView</a> for easy access to matrix elements. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00077">77</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="cooSparsityPattern_8hpp_source.html#l00085">85</a> of file <a class="el" href="cooSparsityPattern_8hpp_source.html">cooSparsityPattern.hpp</a>.</p>
 
 </div>
 </div>

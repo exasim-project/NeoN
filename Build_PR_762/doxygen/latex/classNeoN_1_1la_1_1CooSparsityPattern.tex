@@ -45,6 +45,8 @@ const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Index\+Type $>$ \& \mbox
 \begin{DoxyCompactList}\small\item\em returns the COO per-\/entry row indices (one per nnz) \end{DoxyCompactList}\item 
 \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Index\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs}} ()
 \begin{DoxyCompactList}\small\item\em returns the non-\/const COO per-\/entry row indices (one per nnz) \end{DoxyCompactList}\item 
+const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Index\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373}{row\+Perm}} () const
+\begin{DoxyCompactList}\small\item\em returns the entries grouped by row\+: the COO entries of row r are \doxylink{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373}{row\+Perm()}\mbox{[}\doxylink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs()}\mbox{[}r\mbox{]}\mbox{]} .. \doxylink{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373}{row\+Perm()}\mbox{[}\doxylink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs()}\mbox{[}r + 1\mbox{]} -\/ 1\mbox{]}, in storage order. \end{DoxyCompactList}\item 
 \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1la_1_1CooSparsityPattern_ace998e5c6f0e6494153a357d163b3e07}{rows}} () const
 \item 
 \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1la_1_1CooSparsityPattern_a6c42157178613597356289d00f3cff3c}{nnz}} () const
@@ -176,7 +178,7 @@ template$<$typename Index\+Type$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00071}{71}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
+Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00079}{79}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1la_1_1CooSparsityPattern_af710e81f1141ca0645bb6322e40aaf89}\index{NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}!exec@{exec}}
 \index{exec@{exec}!NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}}
@@ -202,7 +204,7 @@ template$<$typename Index\+Type$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00069}{69}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
+Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00077}{77}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1la_1_1CooSparsityPattern_a2b12fb41714b4fca4889b6d022749eda}\index{NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}!rowIdxs@{rowIdxs}}
 \index{rowIdxs@{rowIdxs}!NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}}
@@ -264,6 +266,21 @@ returns the COO per-\/entry row indices (one per nnz)
 
 Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00062}{62}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
 
+\Hypertarget{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373}\index{NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}!rowPerm@{rowPerm}}
+\index{rowPerm@{rowPerm}!NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}}
+\doxysubsubsection{\texorpdfstring{rowPerm()}{rowPerm()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373} 
+template$<$typename Index\+Type$>$ \\
+const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Index\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1la_1_1CooSparsityPattern}{Neo\+N\+::la\+::\+Coo\+Sparsity\+Pattern}}$<$ Index\+Type $>$\+::row\+Perm (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [nodiscard]}}
+
+
+
+returns the entries grouped by row\+: the COO entries of row r are \doxylink{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373}{row\+Perm()}\mbox{[}\doxylink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs()}\mbox{[}r\mbox{]}\mbox{]} .. \doxylink{classNeoN_1_1la_1_1CooSparsityPattern_aa0774086943736fa8fa6a78a19782373}{row\+Perm()}\mbox{[}\doxylink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs()}\mbox{[}r + 1\mbox{]} -\/ 1\mbox{]}, in storage order. 
+
+The rows of a COO pattern need not be sorted (the boundary pattern is in face order), so \doxylink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs()} alone does not address the entries of a row; \doxylink{classNeoN_1_1la_1_1CooSparsityPattern_a19183d43826dd6612ee3bb6825e5e504}{row\+Offs()} has max\+Row + 2 entries. 
+
+Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00073}{73}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
+
 \Hypertarget{classNeoN_1_1la_1_1CooSparsityPattern_ace998e5c6f0e6494153a357d163b3e07}\index{NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}!rows@{rows}}
 \index{rows@{rows}!NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}}
 \doxysubsubsection{\texorpdfstring{rows()}{rows()}}
@@ -273,7 +290,7 @@ template$<$typename Index\+Type$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00067}{67}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
+Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00075}{75}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1la_1_1CooSparsityPattern_a1f48448b94b94ee29e9b0764f53f35db}\index{NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}!view@{view}}
 \index{view@{view}!NeoN::la::CooSparsityPattern$<$ IndexType $>$@{NeoN::la::CooSparsityPattern$<$ IndexType $>$}}
@@ -291,7 +308,7 @@ Get a view representation of the matrix\textquotesingle{}s data.
 \end{DoxyReturn}
 
 
-Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00077}{77}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
+Definition at line \mbox{\hyperlink{cooSparsityPattern_8hpp_source_l00085}{85}} of file \mbox{\hyperlink{cooSparsityPattern_8hpp_source}{coo\+Sparsity\+Pattern.\+hpp}}.
 
 
 

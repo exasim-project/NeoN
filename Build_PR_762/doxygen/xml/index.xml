@@ -388,6 +388,7 @@
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1aea6412ed295e3502d817f424230cc337" kind="variable"><name>rowIdxs_</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1aa2b41194bac28c3fcdb9f4f6e95bc4c5" kind="variable"><name>colIdxs_</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a3a158270b0154af3fa0fdeed6540bb58" kind="variable"><name>rowOffs_</name></member>
+    <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a6f05e109f2998f9ffd2cba2ea64259b5" kind="variable"><name>rowPerm_</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1abd8ed1c7b10dac549e9bc95dc9ac5a40" kind="function"><name>validate</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a41e84d12ad5873727272757eaef7f3a0" kind="function"><name>CooSparsityPattern</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a744b5b998e75771415ba4502c162aa48" kind="function"><name>CooSparsityPattern</name></member>
@@ -400,6 +401,7 @@
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a2b12fb41714b4fca4889b6d022749eda" kind="function"><name>rowIdxs</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a402ab2ccd4648a9c60201228cf68cd02" kind="function"><name>rowOffs</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a19183d43826dd6612ee3bb6825e5e504" kind="function"><name>rowOffs</name></member>
+    <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1aa0774086943736fa8fa6a78a19782373" kind="function"><name>rowPerm</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1ace998e5c6f0e6494153a357d163b3e07" kind="function"><name>rows</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1a6c42157178613597356289d00f3cff3c" kind="function"><name>nnz</name></member>
     <member refid="classNeoN_1_1la_1_1CooSparsityPattern_1acc130ea387bc85ab57ee013828c7f906" kind="function"><name>dimension</name></member>
@@ -1429,6 +1431,22 @@
     <member refid="structNeoN_1_1RegisterDocumentation_1a868c4ad0aede04c157b743a681f06527" kind="function"><name>RegisterDocumentation</name></member>
     <member refid="structNeoN_1_1RegisterDocumentation_1a556f43fee3eda07630e4ada3fecc330c" kind="function"><name>init</name></member>
   </compound>
+  <compound refid="structNeoN_1_1la_1_1RowAccess" kind="struct"><name>NeoN::la::RowAccess</name>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1aac661740ae4caf6ed18b8a9359fbb309" kind="variable"><name>ma</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a2ede242bacc96793228b53f33016b740" kind="variable"><name>values</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a64e5a0ce460dd9d4a68428b78c460bf3" kind="variable"><name>remoteValues</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1ac3bf75b657da0df8cf02e32701977822" kind="variable"><name>remoteOffs</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a13ad3268eb7bded0d676dc82c4fff2a7" kind="variable"><name>remotePerm</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a6b2f6dea3113db71e54d996db06cf133" kind="variable"><name>boundaryValues</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1abc61cb81bd8afeaf9e0465551388acdd" kind="variable"><name>boundaryOffs</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a94868f0a621b075cd5d3b347e55d62af" kind="variable"><name>boundaryPerm</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a8e4f8d9e7f20c80a4dc102c508f8797b" kind="variable"><name>nPhysicalBoundaryFaces</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a0538101aeabbe8100ad11bc6363e22a9" kind="function"><name>nRows</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1adf73a67b56223b416486397beed26486" kind="function"><name>diagonal</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1af8693bb8131e8c13e1ef4ef3443021d1" kind="function"><name>forEachOffDiagonal</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a34f4f1fd73720b689332e39bf45425ff" kind="function"><name>forEachRemote</name></member>
+    <member refid="structNeoN_1_1la_1_1RowAccess_1a14bf5f3cfb3d8d9a9a48ecea8d0a289f" kind="function"><name>forEachBoundary</name></member>
+  </compound>
   <compound refid="classNeoN_1_1RuntimeSelectionFactory" kind="class"><name>NeoN::RuntimeSelectionFactory</name>
   </compound>
   <compound refid="classNeoN_1_1RuntimeSelectionFactory_3_01Base_00_01Parameters_3_01Args_8_8_8_01_4_01_4" kind="class"><name>NeoN::RuntimeSelectionFactory&lt; Base, Parameters&lt; Args... &gt; &gt;</name>
@@ -1488,11 +1506,12 @@
     <member refid="classNeoN_1_1SerialExecutor_1ae48dc86dfa9dea8457fe1d2a8b02e9ba" kind="function"><name>underlyingExec</name></member>
   </compound>
   <compound refid="classNeoN_1_1dsl_1_1SetReference" kind="class"><name>NeoN::dsl::SetReference</name>
-    <member refid="classNeoN_1_1dsl_1_1SetReference_1a5e08512bc664f772e020617b4899ad11" kind="variable"><name>refCell_</name></member>
+    <member refid="classNeoN_1_1dsl_1_1SetReference_1a4e676479102b5398fd66d2e0ff54f13a" kind="variable"><name>refCell_</name></member>
     <member refid="classNeoN_1_1dsl_1_1SetReference_1a0708d831aa6d8a1a085ab9d4e55138d5" kind="variable"><name>refValue_</name></member>
-    <member refid="classNeoN_1_1dsl_1_1SetReference_1a16fe3252506407a8e19ef8782062a685" kind="function"><name>SetReference</name></member>
+    <member refid="classNeoN_1_1dsl_1_1SetReference_1a52409a8957be91ec7b44e9e3a2a0d37e" kind="function"><name>SetReference</name></member>
     <member refid="classNeoN_1_1dsl_1_1SetReference_1adf614e31467b07f814f48c54ade4ee18" kind="function"><name>operator()</name></member>
     <member refid="classNeoN_1_1dsl_1_1SetReference_1ac61b265d1c0bac9f2cf032fe458deb87" kind="function"><name>applyScalarMatrix</name></member>
+    <member refid="classNeoN_1_1dsl_1_1SetReference_1a5579701450e19aaf211998ba8a9fb5f8" kind="function"><name>checkRefCell</name></member>
   </compound>
   <compound refid="structNeoN_1_1la_1_1SharedSparsityBundle" kind="struct"><name>NeoN::la::SharedSparsityBundle</name>
     <member refid="structNeoN_1_1la_1_1SharedSparsityBundle_1a309672927da07858d77dc6804eb01794" kind="variable"><name>systemSparsity</name></member>
@@ -1845,6 +1864,7 @@
     <member refid="classNeoN_1_1TokenList_1a904185b715739ed4b1c9e28134fab94f" kind="function"><name>next</name></member>
     <member refid="classNeoN_1_1TokenList_1a50e863e9086a73b984b7fb585873bab6" kind="function"><name>get</name></member>
     <member refid="classNeoN_1_1TokenList_1ab8719773710f0ea044a0949c034a70b6" kind="function"><name>next</name></member>
+    <member refid="classNeoN_1_1TokenList_1a7cd36631bf98e570acfe64af4f1bcf89" kind="function"><name>isType</name></member>
     <member refid="classNeoN_1_1TokenList_1ae2b92686bfe2ffcd626229ff89733224" kind="function"><name>peekIs</name></member>
     <member refid="classNeoN_1_1TokenList_1aa1aac55575ea466ff55a834941785c82" kind="function"><name>operator[]</name></member>
     <member refid="classNeoN_1_1TokenList_1a425275584ae4a65106260e1f1d7057b1" kind="function"><name>tokens</name></member>
@@ -2320,20 +2340,6 @@
     <member refid="namespaceNeoN_1_1dsl_1adb5a54395037066d03de9d1f34471450" kind="function"><name>optimize</name></member>
     <member refid="namespaceNeoN_1_1dsl_1abfe3b3aa51c3aad886d76e67b7e358d3" kind="function"><name>optimize</name></member>
     <member refid="namespaceNeoN_1_1dsl_1ae82a72e4ff7e775f25af51e0e8d7099b" kind="function"><name>solve</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1aa8c4bbbd2314b97f5b320603d3944bd5" kind="function"><name>copySign</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1aefc1ea1369d0aa731dade6398306a704" kind="function"><name>componentCopySign</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a81ab21f0056f9e062cae72b33cfd5576" kind="function"><name>componentCopySign</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a7716d28ec754e7ddc3fb47373f600ea5" kind="function"><name>componentMag</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1adebc143d47e3d4b3fcd9331b155c2c98" kind="function"><name>componentMag</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a9c676ccb03ef3bdb99e5e966e02682ab" kind="function"><name>componentMax</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1acc1d1676ec9101b1d7149b1fb993af25" kind="function"><name>componentMax</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a8da7c736dc688441ddc661bea6429c9e" kind="function"><name>relaxationBoundaryExcess</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a401d59787980ee556320d332530459fa" kind="function"><name>addBoundaryExcess</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a8e2debda8d223cbe7e3faecb8d237cb0" kind="function"><name>addBoundaryExcess</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a6bd6feee50fdda05411708268bd9caac" kind="function"><name>remoteOffDiagonalMagnitudes</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1acb4a1670448315e4420fc6bca058fdc5" kind="function"><name>applyMatrixRelaxation</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1a15bc014f2770ea7255fa1e0c2870f020" kind="function"><name>applyFieldRelaxation</name></member>
-    <member refid="namespaceNeoN_1_1dsl_1ab83523772e0d4f96349392ea3d980c7c" kind="function"><name>fieldRelaxationSnapshot</name></member>
     <member refid="namespaceNeoN_1_1dsl_1a45b8dbfdb03a75f2198ec9fc1146d424" kind="function"><name>operator*</name></member>
     <member refid="namespaceNeoN_1_1dsl_1acf2ba01e32969b7a4dbdd538697a0463" kind="function"><name>operator*</name></member>
     <member refid="namespaceNeoN_1_1dsl_1a186ad4adcdaffe64f7f2823eb47a20cd" kind="function"><name>operator*</name></member>
@@ -2487,6 +2493,7 @@
     <member refid="namespaceNeoN_1_1la_1a81ea5bf6450cb2402acf9f981d5583ab" kind="function"><name>negLUx</name></member>
     <member refid="namespaceNeoN_1_1la_1a6369807c83d198788433759422ed1fd4" kind="function"><name>scaledInvDiagNegLUx</name></member>
     <member refid="namespaceNeoN_1_1la_1a6e9946d5093c2d0847c1c5d38cbb358a" kind="function"><name>scaledInvDiagNegLUx</name></member>
+    <member refid="namespaceNeoN_1_1la_1a3aa1e9bd52ad1c191c69b95fd9a7e24f" kind="function"><name>rowAccess</name></member>
     <member refid="namespaceNeoN_1_1la_1ad6d454dd6fb2e31259a6349219c08629" kind="function"><name>unpackColIdx</name></member>
     <member refid="namespaceNeoN_1_1la_1adfdc10cb52098688762e13b2d0af4493" kind="function"><name>unpackRowOffs</name></member>
     <member refid="namespaceNeoN_1_1la_1a84a1627be9ccaa6c49ff77ed2a11215a" kind="function"><name>unpackVecValues</name></member>
@@ -2803,6 +2810,8 @@
   <compound refid="petsc_8hpp" kind="file"><name>petsc.hpp</name>
   </compound>
   <compound refid="petscSolverContext_8hpp" kind="file"><name>petscSolverContext.hpp</name>
+  </compound>
+  <compound refid="rowAccess_8hpp" kind="file"><name>rowAccess.hpp</name>
   </compound>
   <compound refid="dsl_2solver_8hpp" kind="file"><name>solver.hpp</name>
   </compound>

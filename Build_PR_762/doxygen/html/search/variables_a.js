@@ -8,8 +8,9 @@ var searchData=
   ['ninternalfaces_5',['nInternalFaces',['../structNeoN_1_1TrackingMeshView.html#a3a66ef6915e4117337e85eac66bef548',1,'NeoN::TrackingMeshView']]],
   ['nl_6',['NL',['../time_8hpp.html#a6c2bdfd6f25ccadb92fcff4173b7fec2',1,'time.hpp']]],
   ['normals_7',['normals',['../structNeoN_1_1detail_1_1FaceData.html#a725af2dde576e866edb25454a4d9d441',1,'NeoN::detail::FaceData']]],
-  ['numiter_8',['numIter',['../structNeoN_1_1la_1_1SolverStatsEntry.html#a3ea4f13680765c95991ed45f932ed412',1,'NeoN::la::SolverStatsEntry']]],
-  ['nx_9',['nx',['../structNeoN_1_1detail_1_1MeshParams.html#ad9362f60981ecfaa411f793619f7bc82',1,'NeoN::detail::MeshParams']]],
-  ['ny_10',['ny',['../structNeoN_1_1detail_1_1MeshParams.html#a47a2ae7affb90dc1d34c8b950f06de2f',1,'NeoN::detail::MeshParams']]],
-  ['nz_11',['nz',['../structNeoN_1_1detail_1_1MeshParams.html#a70327af024934248c1727eabbdbc719c',1,'NeoN::detail::MeshParams']]]
+  ['nphysicalboundaryfaces_8',['nPhysicalBoundaryFaces',['../structNeoN_1_1la_1_1RowAccess.html#a8e4f8d9e7f20c80a4dc102c508f8797b',1,'NeoN::la::RowAccess']]],
+  ['numiter_9',['numIter',['../structNeoN_1_1la_1_1SolverStatsEntry.html#a3ea4f13680765c95991ed45f932ed412',1,'NeoN::la::SolverStatsEntry']]],
+  ['nx_10',['nx',['../structNeoN_1_1detail_1_1MeshParams.html#ad9362f60981ecfaa411f793619f7bc82',1,'NeoN::detail::MeshParams']]],
+  ['ny_11',['ny',['../structNeoN_1_1detail_1_1MeshParams.html#a47a2ae7affb90dc1d34c8b950f06de2f',1,'NeoN::detail::MeshParams']]],
+  ['nz_12',['nz',['../structNeoN_1_1detail_1_1MeshParams.html#a70327af024934248c1727eabbdbc719c',1,'NeoN::detail::MeshParams']]]
 ];
