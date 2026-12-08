@@ -63,10 +63,11 @@ constexpr mpi_label_t PROC_NEIGHBOUR_CENTRE_TAG = 0x6763; // 'gc'
  *  owner-cell centre. The returned device Vector (size nProcBoundaryFaces) holds, per processor
  *  face, the centre of the cell on the far side of the rank boundary (Cnei), in the frame of the
  *  local face: plain processor patches share the global coordinate system; across a translational
- *  periodic pair the centre is translated by the period. Enables exact owner-to-neighbour geometry (|Cnei - Cown|, non-orth correction) at
- *  processor faces on non-orthogonal meshes. This is the single proc-face exchange per geometry
- *  update: weights, nonOrthDeltaCoeffs and the correction vectors are all derived locally from
- *  Cnei (the neighbour face-normal distance is |n . (Cf - Cnei)|, not a separate exchange). */
+ *  periodic pair the centre is translated by the period. Enables exact owner-to-neighbour geometry
+ * (|Cnei - Cown|, non-orth correction) at processor faces on non-orthogonal meshes. This is the
+ * single proc-face exchange per geometry update: weights, nonOrthDeltaCoeffs and the correction
+ * vectors are all derived locally from Cnei (the neighbour face-normal distance is |n . (Cf -
+ * Cnei)|, not a separate exchange). */
 Vector<Vec3> exchangeProcNeighbourCellCentre(const Executor& exec, const UnstructuredMesh& mesh)
 {
     const localIdx nProcFaces = mesh.nProcBoundaryFaces();
@@ -192,8 +193,8 @@ void BasicGeometryScheme::updateWeights(const Executor& exec, SurfaceField<scala
             // (failing loud) is impractical inside a device kernel.
             scalar sfdOwn =
                 std::abs(faceNormals[facei] & (faceCenters[facei] - cellCenters[owners[facei]]));
-            const Vec3 neiCenter =
-                shifted ? cellCenters[neighbors[facei]] + shift[facei] : cellCenters[neighbors[facei]];
+            const Vec3 neiCenter = shifted ? cellCenters[neighbors[facei]] + shift[facei]
+                                           : cellCenters[neighbors[facei]];
             scalar sfdNei = std::abs(faceNormals[facei] & (neiCenter - faceCenters[facei]));
 
             if (std::abs(sfdOwn + sfdNei) > ROOTVSMALL)

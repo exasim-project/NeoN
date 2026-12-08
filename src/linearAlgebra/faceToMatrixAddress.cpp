@@ -301,14 +301,18 @@ void setSparsityPatternFaceToMatrixAddressSerial(
             {
                 if (colIdxHV[k] <= colIdxHV[k - 1]) sorted = false;
             }
-            for (localIdx k = start; k < end; ++k) newPos[static_cast<std::size_t>(k)] = k;
+            for (localIdx k = start; k < end; ++k)
+                newPos[static_cast<std::size_t>(k)] = k;
             if (sorted) continue;
             anyUnsorted = true;
             order.resize(static_cast<std::size_t>(end - start));
-            for (localIdx k = start; k < end; ++k) order[static_cast<std::size_t>(k - start)] = k;
-            std::sort(order.begin(), order.end(), [&](localIdx a, localIdx b) {
-                return colIdxHV[a] < colIdxHV[b];
-            });
+            for (localIdx k = start; k < end; ++k)
+                order[static_cast<std::size_t>(k - start)] = k;
+            std::sort(
+                order.begin(),
+                order.end(),
+                [&](localIdx a, localIdx b) { return colIdxHV[a] < colIdxHV[b]; }
+            );
             std::vector<IndexType> cols(order.size());
             for (std::size_t k = 0; k < order.size(); ++k)
             {
