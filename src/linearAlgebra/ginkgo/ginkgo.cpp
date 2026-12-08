@@ -4,7 +4,12 @@
 
 #if NF_WITH_GINKGO
 
+#include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
+#include <limits>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <sstream>
@@ -109,6 +114,11 @@ gko::config::pnode NeoN::la::ginkgo::parse(const Dictionary& dictIn)
 
     // 'reportName' is a human-readable solver label (e.g. DICPCG) carried for
     // residual reporting; it is not a Ginkgo config key.
+    if (dict.contains("lagSetup"))
+    {
+        dict.remove("lagSetup");
+    }
+
     if (dict.contains("reportName"))
     {
         dict.remove("reportName");
@@ -589,7 +599,139 @@ std::map<std::string, PreconditionerWrapper>& preconditionerWrappers()
     return wrappers;
 }
 
+namespace
+{
+
+/** The value buffer of the (local) Csr matrix, null for other operators. */
+const void* localValues(const gko::LinOp* m)
+{
+    using csr = gko::matrix::Csr<scalar, localIdx>;
+    if (auto c = dynamic_cast<const csr*>(m)) return c->get_const_values();
+#ifdef NF_WITH_MPI_SUPPORT
+    using dist = gko::experimental::distributed::Matrix<scalar, label, gko::int64>;
+    if (auto d = dynamic_cast<const dist*>(m))
+    {
+        auto c = std::dynamic_pointer_cast<const csr>(d->get_local_matrix());
+        return c ? c->get_const_values() : nullptr;
+    }
+#endif
+    return nullptr;
+}
+
+/** True if `flag` holds on every rank of a distributed matrix (collective); `flag` otherwise. */
+bool onAllRanks(const gko::LinOp* m, bool flag)
+{
+#ifdef NF_WITH_MPI_SUPPORT
+    using dist = gko::experimental::distributed::Matrix<scalar, label, gko::int64>;
+    if (auto d = dynamic_cast<const dist*>(m))
+    {
+        int mine = flag ? 1 : 0;
+        int all = 0;
+        MPI_Allreduce(&mine, &all, 1, MPI_INT, MPI_LAND, d->get_communicator().get());
+        return all != 0;
+    }
+#endif
+    return flag;
+}
+
+/** The kept preconditioners by configuration and value buffer. */
+std::map<std::pair<std::string, const void*>, std::weak_ptr<LagState>>& lagRegistry()
+{
+    static std::map<std::pair<std::string, const void*>, std::weak_ptr<LagState>> registry;
+    return registry;
+}
+
+std::uint64_t nextLagGeneration()
+{
+    static std::uint64_t generation = 0;
+    return ++generation;
+}
+
+void appendDict(const Dictionary& d, std::string& out)
+{
+    auto keys = d.keys();
+    std::sort(keys.begin(), keys.end());
+    for (const auto& key : keys)
+    {
+        out += key + "=";
+        if (d.isDict(key))
+        {
+            out += "{";
+            appendDict(d.subDict(key), out);
+            out += "}";
+        }
+        else if (d.isType<std::string>(key))
+            out += d.get<std::string>(key);
+        else if (d.isType<bool>(key))
+            out += d.get<bool>(key) ? "true" : "false";
+        else if (d.isType<int>(key))
+            out += std::to_string(d.get<int>(key));
+        else if (d.isType<label>(key))
+            out += std::to_string(d.get<label>(key));
+        else if (d.isType<scalar>(key))
+            out += std::to_string(d.get<scalar>(key));
+        else
+            out += "?";
+        out += ";";
+    }
+}
+
+}
+
+std::string GinkgoSolver::lagKey(const Dictionary& solverConfig)
+{
+    // everything but the stopping criteria: p and pFinal share a kept preconditioner
+    std::string key;
+    Dictionary d = solverConfig;
+    for (const std::string drop :
+         {"criteria", "reportName", "minIter", "minIterFactor", "checkFrequency"})
+    {
+        if (d.contains(drop)) d.remove(drop);
+    }
+    appendDict(d, key);
+    return key;
+}
+
+bool GinkgoSolver::noteLaggedSolve(const SolverStatsEntry& entry) const
+{
+    if (lagSetup_ <= 0.0 || !lag_) return false;
+    const bool reduced = entry.numIter >= 1 && entry.initResNorm > entry.finalResNorm;
+    const scalar rate = !reduced                 ? 0.0
+                      : entry.finalResNorm > 0.0 ? std::log(entry.initResNorm / entry.finalResNorm)
+                                                       / static_cast<scalar>(entry.numIter)
+                                                 : std::numeric_limits<scalar>::max();
+    if (lagGeneration_ != lag_->generation)
+    {
+        // first solve of this solver with this preconditioner: the reference
+        if (reduced)
+        {
+            lagGeneration_ = lag_->generation;
+            lagRefRate_ = rate;
+        }
+        return false;
+    }
+    if (entry.numIter == 0) return false;
+    if (rate < lagSetup_ * lagRefRate_) lag_->refresh = true;
+    return rate < 0.25 * lagRefRate_;
+}
+
 std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const gko::LinOp> mtx
+) const
+{
+    // NEON_TIMING: wall clock of the solver and preconditioner setup, per solve
+    if (std::getenv("NEON_TIMING") == nullptr) return generateSolverImpl(mtx);
+    gkoExec_->synchronize();
+    const auto start = std::chrono::steady_clock::now();
+    auto solver = generateSolverImpl(mtx);
+    gkoExec_->synchronize();
+    Logging::info(
+        "timing: solver setup {} ms",
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count()
+    );
+    return solver;
+}
+
+std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolverImpl(std::shared_ptr<const gko::LinOp> mtx
 ) const
 {
     if (!reuseSetup_) return factory_->generate(mtx);
@@ -614,6 +756,47 @@ std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const g
     if (!precondFactory_) return generateReuseOn(mtx);
     auto solver = factory_->generate(mtx);
     std::shared_ptr<gko::LinOp> precond;
+    // lagSetup: the preconditioner of an earlier solve on the same value buffer
+    const void* lagValues = nullptr;
+    std::shared_ptr<LagState> lagState;
+    if (lagSetup_ > 0.0 && lagActive_)
+    {
+        lagValues = localValues(mtx.get());
+        const auto fits = [&](const std::shared_ptr<LagState>& state) {
+            return state && state->precond && state->values == lagValues
+                && state->size == mtx->get_size();
+        };
+        if (lagValues)
+        {
+            lagState = lag_;
+            if (!fits(lagState))
+            {
+                auto& registry = lagRegistry();
+                const auto it = registry.find({lagKey_, lagValues});
+                lagState = it != registry.end() ? it->second.lock() : nullptr;
+                if (it != registry.end() && !lagState) registry.erase(it);
+                if (!fits(lagState)) lagState.reset();
+            }
+        }
+        const bool usable = onAllRanks(mtx.get(), lagValues != nullptr);
+        const bool refresh = lagState && lagState->refresh;
+        const bool keep = onAllRanks(mtx.get(), lagState && !refresh);
+        if (!usable) lagValues = nullptr;
+        if (usable && keep)
+        {
+            lag_ = lagState;
+            gko::as<gko::Preconditionable>(solver.get())->set_preconditioner(lag_->precond);
+            return solver;
+        }
+        if (usable && std::getenv("NEON_TIMING") != nullptr)
+        {
+            Logging::info(
+                "timing: lagSetup generates: {}",
+                refresh ? "convergence rate" : "no preconditioner kept for this matrix buffer"
+            );
+        }
+    }
+    if (!lagValues) lag_.reset();
     if (!precondWrapper_.empty())
     {
         const auto& wrappers = preconditionerWrappers();
@@ -636,6 +819,20 @@ std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const g
         }
     }
     if (!precond) precond = gko::share(generateReuseOn(mtx));
+    if (lagValues)
+    {
+        if (!lagState)
+        {
+            lagState = std::make_shared<LagState>();
+            lagRegistry()[{lagKey_, lagValues}] = lagState;
+        }
+        lagState->precond = precond;
+        lagState->values = lagValues;
+        lagState->size = mtx->get_size();
+        lagState->refresh = false;
+        lagState->generation = nextLagGeneration();
+        lag_ = lagState;
+    }
     gko::as<gko::Preconditionable>(solver.get())->set_preconditioner(precond);
     return solver;
 }
@@ -669,11 +866,27 @@ SolverStats GinkgoSolver::solve(
     // twice. The flag-only case (criterion not in the config) still attaches it here.
     const L1ResidualControl* l1Control =
         (l1Control_ && !l1InConfig_) ? &l1Control_.value() : nullptr;
-    l1Report_.fired = false;
-    auto entry = solve_impl(gkoExec_, sys.rhs(), x, gkoMtx, generateSolver(gkoMtx), l1Control);
     const auto b = gkoVecView(gkoExec_, sys.rhs().data(), sys.rhs().size());
     const auto xView = gkoVecView(gkoExec_, x.data(), x.size());
-    return {withL1Report(entry, gkoMtx.get(), b.get(), xView.get())};
+    auto solveOnce = [&]()
+    {
+        l1Report_.fired = false;
+        auto entry = solve_impl(gkoExec_, sys.rhs(), x, gkoMtx, generateSolver(gkoMtx), l1Control);
+        return withL1Report(entry, gkoMtx.get(), b.get(), xView.get());
+    };
+    lagActive_ = true;
+    auto entry = solveOnce();
+    if (noteLaggedSolve(entry))
+    {
+        // the kept preconditioner no longer fits: generate and continue from x
+        const auto again = solveOnce();
+        noteLaggedSolve(again);
+        entry.numIter += again.numIter;
+        entry.finalResNorm = again.finalResNorm;
+        entry.solveTime += again.solveTime;
+    }
+    lagActive_ = false;
+    return {entry};
 }
 
 /* @brief create a ginkgo csr matrix by unpacking and copying the Csr<Vec3> input */

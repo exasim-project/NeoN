@@ -604,16 +604,32 @@ SolverStats GinkgoSolver::solveDist(
         cachedDistMtx_,
         cachedLocalValPtr_
     );
-    auto solver = gko::share(generateSolver(gkoMtx));
     // When the configFile names the L1 criterion it is already built into the solver
     // (l1InConfig_); suppress the post-hoc attach so it is not applied twice.
     const L1ResidualControl* l1Control =
         (l1Control_ && !l1InConfig_) ? &l1Control_.value() : nullptr;
-    l1Report_.fired = false;
-    auto entry = solve_impl_dist(gkoExec_, comm, sys.rhs(), x, gkoMtx, solver, l1Control);
     const auto b = gkoConstVecViewDist(gkoExec_, comm, sys.rhs().data(), sys.rhs().size());
     const auto xView = gkoVecViewDist(gkoExec_, comm, x.data(), x.size());
-    return {withL1Report(entry, gkoMtx.get(), b.get(), xView.get())};
+    auto solveOnce = [&]()
+    {
+        auto solver = gko::share(generateSolver(gkoMtx));
+        l1Report_.fired = false;
+        auto entry = solve_impl_dist(gkoExec_, comm, sys.rhs(), x, gkoMtx, solver, l1Control);
+        return withL1Report(entry, gkoMtx.get(), b.get(), xView.get());
+    };
+    lagActive_ = true;
+    auto entry = solveOnce();
+    if (noteLaggedSolve(entry))
+    {
+        // the kept preconditioner no longer fits: generate and continue from x
+        const auto again = solveOnce();
+        noteLaggedSolve(again);
+        entry.numIter += again.numIter;
+        entry.finalResNorm = again.finalResNorm;
+        entry.solveTime += again.solveTime;
+    }
+    lagActive_ = false;
+    return {entry};
 }
 
 SolverStats GinkgoSolver::solveDist(
