@@ -96,9 +96,7 @@ void computeLaplacianExp(
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            atomicAdd(
-                &result[owners[i]], flux
-            ); // +γ_f|S_f| * fnGrad (outward gradient from owner)
+            atomicAdd(&result[owners[i]], flux); // +γ_f|S_f| * fnGrad (outward gradient from owner)
             atomicSub(
                 &result[neighbors[i]], flux
             ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
