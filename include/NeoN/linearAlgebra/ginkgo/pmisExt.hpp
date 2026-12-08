@@ -177,9 +177,7 @@ private:
         auto convertible = dynamic_cast<const gko::ConvertibleTo<csr>*>(op.get());
         if (!convertible)
         {
-            throw std::invalid_argument(
-                "neon::PmisExt: the matrix is not convertible to Csr"
-            );
+            throw std::invalid_argument("neon::PmisExt: the matrix is not convertible to Csr");
         }
         auto out = csr::create(op->get_executor());
         convertible->convert_to(out);
@@ -190,16 +188,15 @@ private:
     {
         auto exec = this->get_executor();
 #if GINKGO_BUILD_MPI
-        if (dynamic_cast<const gko::experimental::distributed::DistributedBase*>(system_matrix_.get()
-            ))
+        if (dynamic_cast<const gko::experimental::distributed::DistributedBase*>(system_matrix_.get(
+            )))
         {
             if (!generateDistributed<gko::int64>(reuseData)
                 && !generateDistributed<gko::int32>(reuseData))
             {
-                throw std::invalid_argument(
-                    "neon::PmisExt: the distributed matrix is not a "
-                    "gko::experimental::distributed::Matrix of the value and index types of the level"
-                );
+                throw std::invalid_argument("neon::PmisExt: the distributed matrix is not a "
+                                            "gko::experimental::distributed::Matrix of the value "
+                                            "and index types of the level");
             }
             return;
         }
@@ -221,8 +218,9 @@ private:
         // P^T (A P)
         auto ap = csr::create(exec, prolong->get_size());
         A->apply(prolong, ap);
-        auto coarseOp =
-            gko::share(csr::create(exec, gko::dim<2> {prolong->get_size()[1], prolong->get_size()[1]}));
+        auto coarseOp = gko::share(
+            csr::create(exec, gko::dim<2> {prolong->get_size()[1], prolong->get_size()[1]})
+        );
         restrict->apply(ap, coarseOp);
         this->set_multigrid_level(prolong, coarseOp, restrict);
         if (reuseData && !reuseData->initialized_)
@@ -286,9 +284,8 @@ private:
     /** The values of a distributed vector (one column, local part `local`) at the halo columns of
      * the off-diagonal block of `m`, in the order of these columns. Collective. */
     template<typename DistMatrix>
-    static std::vector<double> gatherHalo(
-        const DistMatrix& m, gko::size_type globalSize, const std::vector<double>& local
-    )
+    static std::vector<double>
+    gatherHalo(const DistMatrix& m, gko::size_type globalSize, const std::vector<double>& local)
     {
         auto host = m.get_executor();
         auto v = gko::experimental::distributed::Vector<double>::create(
@@ -299,7 +296,9 @@ private:
         // the receive vector as gko::experimental::distributed::Matrix::apply builds it
         const auto gatherer = m.get_row_gatherer();
         auto out = gko::experimental::distributed::Vector<double>::create(
-            host, m.get_communicator(), gko::dim<2> {gatherer->get_size()[0], 1},
+            host,
+            m.get_communicator(),
+            gko::dim<2> {gatherer->get_size()[0], 1},
             gko::dim<2> {nHalo, 1}
         );
         auto request = gatherer->apply_async(v, out);
@@ -346,7 +345,8 @@ private:
         ));
         if (rowPart->get_range_bounds()[rank] != rowOffset || rowPart->get_size() != nGlobal)
         {
-            throw std::invalid_argument("neon::PmisExt: range r of the row partition is not on rank r"
+            throw std::invalid_argument(
+                "neon::PmisExt: range r of the row partition is not on rank r"
             );
         }
         const auto& az = aData.nonzeros;
@@ -355,13 +355,16 @@ private:
         {
             if (e.row < rowOffset || e.row >= rowEnd)
             {
-                throw std::runtime_error("neon::PmisExt: a row of another rank in the local matrix");
+                throw std::runtime_error("neon::PmisExt: a row of another rank in the local matrix"
+                );
             }
             ++rp[static_cast<std::size_t>(e.row - rowOffset) + 1];
         }
-        for (IndexType i = 0; i < n; ++i) rp[i + 1] += rp[i];
+        for (IndexType i = 0; i < n; ++i)
+            rp[i + 1] += rp[i];
 
-        // strong part S of the matrix (with its values); diag, and dWeak = diagonal + weak couplings
+        // strong part S of the matrix (with its values); diag, and dWeak = diagonal + weak
+        // couplings
         std::vector<ValueType> diag(n, ValueType {}), dWeak(n, ValueType {});
         gko::matrix_data<ValueType, G> sData {gko::dim<2> {nGlobal, nGlobal}};
         for (IndexType i = 0; i < n; ++i)
@@ -413,7 +416,8 @@ private:
         const auto* toP = to->get_const_row_ptrs();
         const auto* toC = to->get_const_col_idxs();
         const auto haloS = [&](const std::vector<double>& v) { return gatherHalo(*S, nGlobal, v); };
-        const auto haloT = [&](const std::vector<double>& v) { return gatherHalo(*St, nGlobal, v); };
+        const auto haloT = [&](const std::vector<double>& v)
+        { return gatherHalo(*St, nGlobal, v); };
 
         // PMIS; weight: strong dependences on the point on all ranks + tie-break of the global row
         std::vector<double> weight(n), status(n), next(n);
@@ -492,7 +496,8 @@ private:
 
         // coarse numbering: the C points of rank r are a contiguous range
         IndexType nCoarse = 0;
-        for (IndexType i = 0; i < n; ++i) nCoarse += status[i] == coarse;
+        for (IndexType i = 0; i < n; ++i)
+            nCoarse += status[i] == coarse;
         auto coarsePart = gko::share(build_partition_from_local_size<IndexType, G>(
             host, comm, static_cast<gko::size_type>(nCoarse)
         ));
@@ -565,7 +570,10 @@ private:
             {
                 const auto j = soC[e];
                 strongEntry(
-                    statusS[j] == coarse, betaS[j], cGlobalS[j], static_cast<G>(rowGlobalS[j]),
+                    statusS[j] == coarse,
+                    betaS[j],
+                    cGlobalS[j],
+                    static_cast<G>(rowGlobalS[j]),
                     soV[e]
                 );
             }
@@ -579,7 +587,8 @@ private:
         const auto nd = gko::as<const csr>(nMat->get_diag_matrix());
         const auto no = gko::as<const csr>(nMat->get_off_diag_matrix());
         std::vector<double> coarseIds(nCoarse);
-        for (IndexType c = 0; c < nCoarse; ++c) coarseIds[c] = static_cast<double>(coarseOffset + c);
+        for (IndexType c = 0; c < nCoarse; ++c)
+            coarseIds[c] = static_cast<double>(coarseOffset + c);
         const auto coarseIdsN = gatherHalo(*nMat, nCoarseGlobal, coarseIds);
 
         // the rows of P as global triplets
@@ -602,8 +611,7 @@ private:
                 const auto add = [&](G c, ValueType v)
                 {
                     const auto [it, isNew] = position.emplace(c, row.size());
-                    if (isNew)
-                        row.emplace_back(c, v);
+                    if (isNew) row.emplace_back(c, v);
                     else
                         row[it->second].second += v;
                 };
@@ -613,21 +621,23 @@ private:
                 }
                 for (auto e = no->get_const_row_ptrs()[i]; e < no->get_const_row_ptrs()[i + 1]; ++e)
                 {
-                    add(
-                        static_cast<G>(coarseIdsN[no->get_const_col_idxs()[e]]),
-                        no->get_const_values()[e]
-                    );
+                    add(static_cast<G>(coarseIdsN[no->get_const_col_idxs()[e]]),
+                        no->get_const_values()[e]);
                 }
                 // a row whose weak couplings cancel the diagonal: scale with the diagonal alone
                 ValueType d = dRow[i];
                 if (!(std::abs(d) > 1e-10 * std::abs(diag[i]))) d = diag[i];
-                for (auto& cv : row) cv.second = -cv.second / d;
+                for (auto& cv : row)
+                    cv.second = -cv.second / d;
                 if (pmx > 0 && row.size() > pmx)
                 {
                     ValueType total {};
-                    for (const auto& cv : row) total += cv.second;
+                    for (const auto& cv : row)
+                        total += cv.second;
                     std::partial_sort(
-                        row.begin(), row.begin() + static_cast<std::ptrdiff_t>(pmx), row.end(),
+                        row.begin(),
+                        row.begin() + static_cast<std::ptrdiff_t>(pmx),
+                        row.end(),
                         [](const auto& a, const auto& b)
                         {
                             return std::abs(a.second) > std::abs(b.second)
@@ -636,14 +646,17 @@ private:
                     );
                     row.resize(pmx);
                     ValueType kept {};
-                    for (const auto& cv : row) kept += cv.second;
+                    for (const auto& cv : row)
+                        kept += cv.second;
                     if (kept != ValueType {})
                     {
-                        for (auto& cv : row) cv.second *= total / kept;
+                        for (auto& cv : row)
+                            cv.second *= total / kept;
                     }
                 }
                 std::sort(
-                    row.begin(), row.end(),
+                    row.begin(),
+                    row.end(),
                     [](const auto& a, const auto& b) { return a.first < b.first; }
                 );
             }
@@ -660,7 +673,8 @@ private:
             exec, comm, static_cast<gko::size_type>(nCoarse)
         ));
         gko::device_matrix_data<ValueType, G> pData {
-            exec, gko::dim<2> {nGlobal, nCoarseGlobal},
+            exec,
+            gko::dim<2> {nGlobal, nCoarseGlobal},
             gko::array<G> {exec, pRows.begin(), pRows.end()},
             gko::array<G> {exec, pCols.begin(), pCols.end()},
             gko::array<ValueType> {exec, pVals.begin(), pVals.end()}
@@ -711,7 +725,8 @@ private:
                 }
             }
         }
-        for (IndexType i = 0; i < n; ++i) tPtr[i + 1] += tPtr[i];
+        for (IndexType i = 0; i < n; ++i)
+            tPtr[i + 1] += tPtr[i];
         std::vector<IndexType> tIdx(static_cast<std::size_t>(tPtr[n]));
         {
             std::vector<IndexType> fill(tPtr.begin(), tPtr.end() - 1);
@@ -731,7 +746,8 @@ private:
         for (IndexType i = 0; i < n; ++i)
         {
             bool any = false;
-            for (auto e = rp[i]; e < rp[i + 1] && !any; ++e) any = strong[e];
+            for (auto e = rp[i]; e < rp[i + 1] && !any; ++e)
+                any = strong[e];
             weight[i] = static_cast<double>(tPtr[i + 1] - tPtr[i])
                       + tieBreak(static_cast<std::uint64_t>(i));
             status[i] = any ? undecided : fine;
@@ -870,9 +886,12 @@ private:
                 if (pmx > 0 && row.size() > pmx)
                 {
                     ValueType total {};
-                    for (const auto& cv : row) total += cv.second;
+                    for (const auto& cv : row)
+                        total += cv.second;
                     std::partial_sort(
-                        row.begin(), row.begin() + static_cast<std::ptrdiff_t>(pmx), row.end(),
+                        row.begin(),
+                        row.begin() + static_cast<std::ptrdiff_t>(pmx),
+                        row.end(),
                         [](const auto& a, const auto& b)
                         {
                             return std::abs(a.second) > std::abs(b.second)
@@ -881,14 +900,17 @@ private:
                     );
                     row.resize(pmx);
                     ValueType kept {};
-                    for (const auto& cv : row) kept += cv.second;
+                    for (const auto& cv : row)
+                        kept += cv.second;
                     if (kept != ValueType {})
                     {
-                        for (auto& cv : row) cv.second *= total / kept;
+                        for (auto& cv : row)
+                            cv.second *= total / kept;
                     }
                 }
                 std::sort(
-                    row.begin(), row.end(),
+                    row.begin(),
+                    row.end(),
                     [](const auto& a, const auto& b) { return a.first < b.first; }
                 );
             }
@@ -923,28 +945,29 @@ private:
 template<typename ValueType = gko::default_precision, typename IndexType = gko::int32>
 inline gko::config::configuration_map pmisExtConfigMap()
 {
-    return {{"neon::PmisExt",
-             [](const gko::config::pnode& config,
-                const gko::config::registry&,
-                gko::config::type_descriptor) -> gko::deferred_factory_parameter<gko::LinOpFactory>
+    return {
+        {"neon::PmisExt",
+         [](const gko::config::pnode& config,
+            const gko::config::registry&,
+            gko::config::type_descriptor) -> gko::deferred_factory_parameter<gko::LinOpFactory>
+         {
+             auto params = PmisExt<ValueType, IndexType>::build();
+             for (const auto& [key, value] : config.get_map())
              {
-                 auto params = PmisExt<ValueType, IndexType>::build();
-                 for (const auto& [key, value] : config.get_map())
+                 if (key == "type" || key == "value_type") continue;
+                 if (key == "strength_threshold") params.with_strength_threshold(value.get_real());
+                 else if (key == "max_row_entries")
                  {
-                     if (key == "type" || key == "value_type") continue;
-                     if (key == "strength_threshold")
-                         params.with_strength_threshold(value.get_real());
-                     else if (key == "max_row_entries")
-                     {
-                         if (value.get_integer() < 0)
-                             throw std::invalid_argument("neon::PmisExt: max_row_entries must be >= 0");
-                         params.with_max_row_entries(static_cast<unsigned>(value.get_integer()));
-                     }
-                     else
-                         throw std::invalid_argument("neon::PmisExt: unknown key '" + key + "'");
+                     if (value.get_integer() < 0)
+                         throw std::invalid_argument("neon::PmisExt: max_row_entries must be >= 0");
+                     params.with_max_row_entries(static_cast<unsigned>(value.get_integer()));
                  }
-                 return params;
-             }}};
+                 else
+                     throw std::invalid_argument("neon::PmisExt: unknown key '" + key + "'");
+             }
+             return params;
+         }}
+    };
 }
 
 } // namespace NeoN::la::ginkgo

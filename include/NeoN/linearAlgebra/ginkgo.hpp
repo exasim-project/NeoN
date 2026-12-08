@@ -21,7 +21,7 @@
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/linearAlgebra/utilities.hpp"
 #include "NeoN/linearAlgebra/ginkgo/mergedPgm.hpp" // MergedPgm mergeLevels-style coarsening
-#include "NeoN/linearAlgebra/ginkgo/pmisExt.hpp" // PmisExt: PMIS + extended interpolation
+#include "NeoN/linearAlgebra/ginkgo/pmisExt.hpp"   // PmisExt: PMIS + extended interpolation
 
 
 namespace NeoN::la::ginkgo
