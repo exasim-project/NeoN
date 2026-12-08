@@ -137,6 +137,21 @@ TEMPLATE_TEST_CASE("laplacianOperator fixedValue", "[template]", scalar, Vec3)
     }
 }
 
+// face-varying gamma and phi of "explicit laplacianOperator scales with gamma", usable on host
+// and device
+NEON_INLINE_FUNCTION scalar gammaTestInternal(const localIdx facei)
+{
+    return scalar(1.5) + scalar(0.5) * scalar(facei);
+}
+NEON_INLINE_FUNCTION scalar gammaTestBoundary(const localIdx bfi)
+{
+    return scalar(3.0) + scalar(2.0) * scalar(bfi);
+}
+NEON_INLINE_FUNCTION scalar gammaTestPhi(const localIdx celli)
+{
+    return scalar((celli + 1) * (celli + 1));
+}
+
 TEMPLATE_TEST_CASE("explicit laplacianOperator scales with gamma", "[template]", scalar, Vec3)
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
@@ -146,12 +161,18 @@ TEMPLATE_TEST_CASE("explicit laplacianOperator scales with gamma", "[template]",
     const scalar cellWidth = 1.0 / scalar(nCells);
     auto mesh = create1DUniformMesh(exec, nCells);
 
-    // a gamma of 1 hides a laplacian that drops gamma, so use a different value
-    const scalar gammaValue = 2.0;
+    // A gamma of 1 hides a laplacian that drops gamma, and a uniform gamma hides one that reads
+    // gamma at the wrong face, so every internal and boundary face gets its own value.
     auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
     fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
-    fill(gamma.internalVector(), gammaValue);
-    fill(gamma.boundaryData().value(), gammaValue);
+    parallelFor(
+        gamma.internalVector(),
+        NEON_LAMBDA(const localIdx facei) { return gammaTestInternal(facei); }
+    );
+    parallelFor(
+        gamma.boundaryData().value(),
+        NEON_LAMBDA(const localIdx bfi) { return gammaTestBoundary(bfi); }
+    );
 
     std::vector<fvcc::VolumeBoundary<TestType>> bcs;
     for (localIdx patchi = 0; patchi < 2; patchi++)
@@ -163,13 +184,46 @@ TEMPLATE_TEST_CASE("explicit laplacianOperator scales with gamma", "[template]",
         ));
     }
 
-    // phi_i = (i+1)^2: its second difference is 2 in every cell
     auto phi = fvcc::VolumeField<TestType>(exec, "phi", mesh, bcs);
     parallelFor(
         phi.internalVector(),
-        NEON_LAMBDA(const localIdx i) { return scalar((i + 1) * (i + 1)) * one<TestType>(); }
+        NEON_LAMBDA(const localIdx i) { return gammaTestPhi(i) * one<TestType>(); }
     );
     phi.correctBoundaryConditions();
+
+    // Reference on the host, face by face: gamma_f |S_f| snGrad_f added to the owner and
+    // subtracted from the neighbour, divided by the cell volume. The mesh is orthogonal, so the
+    // corrected scheme adds nothing. The fixedValue (0) faces are half a cell from the cell centre.
+    std::vector<scalar> expected(static_cast<size_t>(nCells), 0.0);
+    {
+        auto ownersH = mesh.faceOwners().copyToHost();
+        auto neighboursH = mesh.faceNeighbors().copyToHost();
+        auto areasH = mesh.faceAreas().copyToHost();
+        auto bOwnersH = mesh.boundaryMesh().faceOwners().copyToHost();
+        auto bAreasH = mesh.boundaryMesh().faceAreas().copyToHost();
+        auto volsH = mesh.cellVolumes().copyToHost();
+        const auto [owners, neighbours, areas, bOwners, bAreas, vols] =
+            views(ownersH, neighboursH, areasH, bOwnersH, bAreasH, volsH);
+        for (localIdx facei = 0; facei < mesh.nInternalFaces(); facei++)
+        {
+            const auto own = owners[facei];
+            const auto nei = neighbours[facei];
+            const scalar flux = gammaTestInternal(facei) * areas[facei]
+                              * (gammaTestPhi(nei) - gammaTestPhi(own)) / cellWidth;
+            expected[static_cast<size_t>(own)] += flux;
+            expected[static_cast<size_t>(nei)] -= flux;
+        }
+        for (localIdx bfi = 0; bfi < mesh.nBoundaryFaces(); bfi++)
+        {
+            const auto own = bOwners[bfi];
+            expected[static_cast<size_t>(own)] +=
+                gammaTestBoundary(bfi) * bAreas[bfi] * (0.0 - gammaTestPhi(own)) * 2.0 / cellWidth;
+        }
+        for (localIdx celli = 0; celli < nCells; celli++)
+        {
+            expected[static_cast<size_t>(celli)] /= vols[celli];
+        }
+    }
 
     SECTION("Gauss linear " + snGradScheme + " on " + execName)
     {
@@ -180,12 +234,15 @@ TEMPLATE_TEST_CASE("explicit laplacianOperator scales with gamma", "[template]",
 
         auto sourceHost = source.copyToHost();
         auto sourceV = sourceHost.view();
-        const scalar expected = gammaValue * 2.0 / (cellWidth * cellWidth);
-        // boundary cells see the fixedValue face, so only interior cells are checked
-        for (localIdx i = 1; i < nCells - 1; i++)
+        // every cell, including the two next to the fixedValue patches, so the boundary-face
+        // gamma is covered as well
+        for (localIdx i = 0; i < nCells; i++)
         {
+            const scalar e = expected[static_cast<size_t>(i)];
+            INFO("cell " << i << ", expected " << e);
             REQUIRE(
-                mag(sourceV[i] - expected * one<TestType>()) == Catch::Approx(0.0).margin(1e-8)
+                mag(sourceV[i] - e * one<TestType>())
+                == Catch::Approx(0.0).margin(1e-10 * std::max(scalar(1), std::abs(e)))
             );
         }
     }
