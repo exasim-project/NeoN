@@ -238,7 +238,9 @@ static void computeDivLaplacianBoundImpl(
             auto valFrac1 = valueFraction[bfi];
             auto valFrac2 = 1.0 - valFrac1;
 
-            const auto bweights = (fluxDiv >= 0) ? scalar(1) : scalar(0);
+            // the face value on a physical boundary is the patch value for either flow direction,
+            // so the upwind boundary weight is 1, as in the un-fused upwind div (and OpenFOAM)
+            const auto bweights = scalar(1);
 
             auto valueDiv = -bweights * coeffAOwn * fluxDiv * valFrac2;
             auto valueLap = bDeltaV[bfi] * coeffBOwn * fluxLap * valFrac1;
