@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/core/atomics.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
@@ -95,10 +96,8 @@ void computeLaplacianExp(
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            Kokkos::atomic_add(
-                &result[owners[i]], flux
-            ); // +γ_f|S_f| * fnGrad (outward gradient from owner)
-            Kokkos::atomic_sub(
+            atomicAdd(&result[owners[i]], flux); // +γ_f|S_f| * fnGrad (outward gradient from owner)
+            atomicSub(
                 &result[neighbors[i]], flux
             ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
         },
@@ -116,7 +115,7 @@ void computeLaplacianExp(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
-            Kokkos::atomic_add(&result[own], valueOwn);
+            atomicAdd(&result[own], valueOwn);
         },
         "computeLaplacianExplicitBoundary"
     );
@@ -131,9 +130,7 @@ void computeLaplacianExp(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
-                Kokkos::atomic_add(
-                    &result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]
-                );
+                atomicAdd(&result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]);
             },
             "computeLaplacianExplicitProc"
         );
@@ -190,7 +187,7 @@ void computeLaplacianProcBoundImpl(
             auto flux = bGammaV[bcfacei] * bcMagSf[bcfacei] * bDeltaCoeffs[bcfacei];
             auto value = flux * ownCoeff * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], value);
+            atomicSub(&values[ma.diagIdx(cell)], value);
             bValues[rowOrderV[procFacei]] += value;
             bndDiagValues[bcfacei] += value;
         },
@@ -320,12 +317,12 @@ void computeLaplacianBoundImpl(
                 flux * ownRowCoeff * refValFrac * bDeltaCoeffs[bfi] * one<AssemblyType>();
 
             bValues[bfi] += fluxContrib;
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], fluxContrib);
+            atomicSub(&values[ma.diagIdx(ownRow)], fluxContrib);
 
             auto valueRhs =
                 flux * ownRowCoeff
                 * (refValFrac * bDeltaCoeffs[bfi] * refValue[bfi] + refGradFrac * refGradient[bfi]);
-            Kokkos::atomic_sub(&rhs[ownRow], valueRhs);
+            atomicSub(&rhs[ownRow], valueRhs);
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceLaplacianCoefficients"
@@ -398,8 +395,8 @@ void computeLaplacianNonOrthCorrImpl(
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
             auto own = ownV[facei];
             auto nei = neiV[facei];
-            Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
-            Kokkos::atomic_add(&rhs[nei], corrFlux * coeff[nei]);
+            atomicSub(&rhs[own], FieldValueType(corrFlux * coeff[own]));
+            atomicAdd(&rhs[nei], FieldValueType(corrFlux * coeff[nei]));
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
@@ -429,7 +426,7 @@ void computeLaplacianNonOrthCorrImpl(
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwn[bcfacei];
                 auto corrFlux = corrB[bcfacei] * gammaB[bcfacei] * magFaceAreaB[bcfacei];
-                Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
+                atomicSub(&rhs[own], FieldValueType(corrFlux * coeff[own]));
                 if (storeFfc)
                 {
                     ffc[nInternalFaces + procFacei] = corrFlux * coeff[own];
@@ -488,8 +485,8 @@ void computeLaplacianIntImpl(
             values[ma.upperIdx(ownRow, facei)] += flux * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
-            Kokkos::atomic_sub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
+            atomicSub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
+            atomicSub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
         },
         "computeLocalLaplacianCoefficients"
     );
