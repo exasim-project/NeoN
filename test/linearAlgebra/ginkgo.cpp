@@ -73,6 +73,15 @@ TEST_CASE("Dictionary Parsing - Ginkgo")
         gko::config::pnode expected({{"key", gko::config::pnode {1.0}}});
         CHECK(node == expected);
     }
+    SECTION("Bool")
+    {
+        NeoN::Dictionary dict {{{"key", true}}};
+
+        auto node = NeoN::la::ginkgo::parse(dict);
+
+        gko::config::pnode expected({{"key", gko::config::pnode {true}}});
+        CHECK(node == expected);
+    }
     SECTION("Dict")
     {
         NeoN::Dictionary dict;

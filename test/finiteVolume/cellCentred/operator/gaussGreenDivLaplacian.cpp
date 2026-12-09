@@ -260,4 +260,168 @@ TEST_CASE("Div + Laplacian implicit transform diagCmpt matches unfused")
     REQUIRE_THAT(lsF.matrix().values(), Equals(lsU.matrix().values(), Approx {1e-12}));
 }
 
+// The fused div+Laplacian must record its boundary diagonal contribution in boundaryMatrix exactly
+// like the un-fused operators (diag -= x, boundaryMatrix += x): removeBoundaryContributions adds
+// boundaryMatrix back to the diagonal, and an earlier operator's contribution on a face is kept.
+TEST_CASE("Div + Laplacian boundaryMatrix matches unfused")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    auto mesh = create1DUniformMesh(exec, 10);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    // Dirichlet on one patch (Laplacian part), Neumann on the other (div part)
+    std::vector<fvcc::VolumeBoundary<scalar>> bcs;
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(
+        mesh, Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}}), 0
+    ));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(
+        mesh,
+        Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", scalar(1.0)}}),
+        1
+    ));
+    fvcc::VolumeField<scalar> phi(exec, "phi", mesh, bcs);
+    NeoN::fill(phi.internalVector(), 1.0);
+    phi.correctBoundaryConditions();
+
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    NeoN::fill(faceFlux.internalVector(), 1.0);
+    NeoN::fill(faceFlux.boundaryData().value(), 1.0);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    NeoN::fill(gamma.internalVector(), 2.0);
+    NeoN::fill(gamma.boundaryData().value(), 2.0);
+
+    // the fused operator needs an upwind-type div scheme
+    auto fvSchemes = MAKE_FV_SCHEMES();
+    NeoN::Dictionary divSchemes;
+    divSchemes.insert(
+        "div(faceFlux,phi)", NeoN::TokenList({std::string("Gauss"), std::string("upwind")})
+    );
+    fvSchemes.insert("divSchemes", divSchemes);
+    auto t = scalar(1.0);
+    auto dt = scalar(1.0);
+
+    SECTION("assembled system on " + execName)
+    {
+        auto unfused = NeoN::dsl::imp::div(faceFlux, phi) + NeoN::dsl::imp::laplacian(gamma, phi);
+        unfused.read(fvSchemes);
+        auto fused = NeoN::dsl::optimize(
+            NeoN::dsl::imp::div(faceFlux, phi) + NeoN::dsl::imp::laplacian(gamma, phi)
+        );
+        fused.read(fvSchemes);
+        REQUIRE(fused.size() < unfused.size()); // the optimizer fused the two operators
+
+        auto lsU = unfused.template assemble<scalar>(mesh, t, dt);
+        auto lsF = fused.template assemble<scalar>(mesh, t, dt);
+        REQUIRE_THAT(
+            lsF.boundaryMatrix().values(), Equals(lsU.boundaryMatrix().values(), Approx {1e-12})
+        );
+        REQUIRE_THAT(lsF.matrix().values(), Equals(lsU.matrix().values(), Approx {1e-12}));
+
+        auto lsUNoBnd = la::removeBoundaryContributions(lsU);
+        auto lsFNoBnd = la::removeBoundaryContributions(lsF);
+        REQUIRE_THAT(lsFNoBnd.matrix().diag(), Equals(lsUNoBnd.matrix().diag(), Approx {1e-12}));
+    }
+
+    SECTION("boundary contributions accumulate on top of an earlier operator on " + execName)
+    {
+        dsl::SpatialOperator<scalar> divOp = dsl::imp::div(faceFlux, phi);
+        dsl::SpatialOperator<scalar> lapOp = dsl::imp::laplacian(gamma, phi);
+        divOp.read(fvSchemes);
+        lapOp.read(fvSchemes);
+        dsl::SpatialOperator<scalar> fusedOp =
+            fvcc::GaussGreenDivLaplacian<scalar>(exec, divOp.getConfig(), lapOp.getConfig());
+        fusedOp.read(fvSchemes);
+
+        auto lsU = la::createEmptyLinearSystem<scalar>(mesh);
+        lapOp.implicitOperation(lsU);
+        divOp.implicitOperation(lsU);
+        lapOp.implicitOperation(lsU);
+
+        auto lsF = la::createEmptyLinearSystem<scalar>(mesh);
+        lapOp.implicitOperation(lsF);
+        fusedOp.implicitOperation(lsF);
+
+        REQUIRE_THAT(
+            lsF.boundaryMatrix().values(), Equals(lsU.boundaryMatrix().values(), Approx {1e-12})
+        );
+        REQUIRE_THAT(lsF.boundaryRhs(), Equals(lsU.boundaryRhs(), Approx {1e-12}));
+    }
+}
+
+// The fused div+Laplacian must assemble the same system as the un-fused div and Laplacian for every
+// boundary type and both flow directions on each patch. The tests above use outflow (or no flux) on
+// every boundary face, which leaves the inflow branch of the fused boundary kernel unchecked.
+TEST_CASE("Div + Laplacian fused matches unfused for inflow and outflow boundaries")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    // fixedValue, fixedGradient and zeroGradient (a fixedGradient of 0) on each patch
+    auto makeBoundaryDict = [](const int type)
+    {
+        if (type == 0)
+        {
+            return Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}});
+        }
+        const scalar gradient = type == 1 ? scalar(1.0) : scalar(0.0);
+        return Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", gradient}});
+    };
+    const int type0 = GENERATE(0, 1, 2);
+    const int type1 = GENERATE(0, 1, 2);
+    // outward boundary flux on each patch: positive is outflow, negative is inflow
+    const scalar flux0 = GENERATE(scalar(1.0), scalar(-1.0));
+    const scalar flux1 = GENERATE(scalar(1.0), scalar(-1.0));
+
+    auto mesh = create1DUniformMesh(exec, 10);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    std::vector<fvcc::VolumeBoundary<scalar>> bcs;
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type0), 0));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type1), 1));
+    fvcc::VolumeField<scalar> phi(exec, "phi", mesh, bcs);
+    NeoN::fill(phi.internalVector(), 1.0);
+    phi.correctBoundaryConditions();
+
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    NeoN::fill(faceFlux.internalVector(), 1.0);
+    // the 1D mesh has one face per patch: boundary face 0 is patch 0, boundary face 1 patch 1
+    parallelFor(
+        faceFlux.boundaryData().value(),
+        NEON_LAMBDA(const localIdx bfi) { return bfi == 0 ? flux0 : flux1; }
+    );
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    NeoN::fill(gamma.internalVector(), 2.0);
+    NeoN::fill(gamma.boundaryData().value(), 2.0);
+
+    // the fused operator needs an upwind-type div scheme
+    auto fvSchemes = MAKE_FV_SCHEMES();
+    NeoN::Dictionary divSchemes;
+    divSchemes.insert(
+        "div(faceFlux,phi)", NeoN::TokenList({std::string("Gauss"), std::string("upwind")})
+    );
+    fvSchemes.insert("divSchemes", divSchemes);
+    auto t = scalar(1.0);
+    auto dt = scalar(1.0);
+
+    auto unfused = NeoN::dsl::imp::div(faceFlux, phi) + NeoN::dsl::imp::laplacian(gamma, phi);
+    unfused.read(fvSchemes);
+    auto fused = NeoN::dsl::optimize(
+        NeoN::dsl::imp::div(faceFlux, phi) + NeoN::dsl::imp::laplacian(gamma, phi)
+    );
+    fused.read(fvSchemes);
+    REQUIRE(fused.size() < unfused.size()); // the optimizer fused the two operators
+
+    auto lsU = unfused.template assemble<scalar>(mesh, t, dt);
+    auto lsF = fused.template assemble<scalar>(mesh, t, dt);
+
+    INFO(
+        "patch types " << type0 << ", " << type1 << "; boundary fluxes " << flux0 << ", " << flux1
+                       << "; " << execName
+    );
+    REQUIRE_THAT(lsF.matrix().values(), Equals(lsU.matrix().values(), Approx {1e-12}));
+    REQUIRE_THAT(lsF.rhs(), Equals(lsU.rhs(), Approx {1e-12}));
+    REQUIRE_THAT(
+        lsF.boundaryMatrix().values(), Equals(lsU.boundaryMatrix().values(), Approx {1e-12})
+    );
+    REQUIRE_THAT(lsF.boundaryRhs(), Equals(lsU.boundaryRhs(), Approx {1e-12}));
+}
+
 } // namespace NeoN

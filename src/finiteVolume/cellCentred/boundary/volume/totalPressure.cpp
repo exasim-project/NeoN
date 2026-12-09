@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 NeoN authors
+//
+// SPDX-License-Identifier: MIT
+
+#include "NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/core/primitives/scalar.hpp"
+#include "NeoN/core/primitives/vec3.hpp"
+
+// Kernels of the totalPressure boundary condition. They live in a source file rather than the
+// header because NEON_LAMBDA must not be used in headers, see the note at its definition in
+// parallelAlgorithms.hpp.
+
+namespace NeoN::finiteVolume::cellCentred::volumeBoundary::detail
+{
+
+template<typename ValueType>
+void setTotalPressureValue(
+    Field<ValueType>& domainVector,
+    const UnstructuredMesh& mesh,
+    std::pair<localIdx, localIdx> range,
+    ValueType p0,
+    View<const NeoN::scalar> boundaryFlux,
+    bool hasFlux,
+    View<const Vec3> boundaryVelocity,
+    bool hasVelocity
+)
+{
+    auto [refGradV, valueV, valueFractionV, refValueV] = views(
+        domainVector.boundaryData().refGrad(),
+        domainVector.boundaryData().value(),
+        domainVector.boundaryData().valueFraction(),
+        domainVector.boundaryData().refValue()
+    );
+    (void)mesh;
+
+    NeoN::parallelFor(
+        domainVector.exec(),
+        range,
+        NEON_LAMBDA(const localIdx i) {
+            // nvcc forbids an extended __host__ __device__ lambda from FIRST capturing a
+            // variable inside an `if constexpr` body, and the velocity is only referenced
+            // there. Name both captures unconditionally first so the capture happens out
+            // here; the copies are a bool and a view handle, so this costs nothing.
+            [[maybe_unused]] const bool velocityKnown = hasVelocity;
+            [[maybe_unused]] const View<const Vec3> velocity = boundaryVelocity;
+
+            // pos0(phi): 1 on outflow (phi >= 0), 0 on inflow.
+            const bool inflow = hasFlux && boundaryFlux[i] < NeoN::scalar(0);
+
+            ValueType p = p0;
+            if constexpr (std::is_same<ValueType, NeoN::scalar>::value)
+            {
+                if (inflow && velocityKnown)
+                {
+                    const Vec3 u = velocity[i];
+                    const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+                    p = p0 - NeoN::scalar(0.5) * magSqrU;
+                }
+            }
+
+            valueFractionV[i] = NeoN::scalar(1);
+            refValueV[i] = p;
+            refGradV[i] = NeoN::zero<ValueType>();
+            valueV[i] = p;
+        },
+        "setTotalPressureValue"
+    );
+}
+
+template void setTotalPressureValue<scalar>(
+    Field<scalar>&,
+    const UnstructuredMesh&,
+    std::pair<localIdx, localIdx>,
+    scalar,
+    View<const NeoN::scalar>,
+    bool,
+    View<const Vec3>,
+    bool
+);
+template void setTotalPressureValue<Vec3>(
+    Field<Vec3>&,
+    const UnstructuredMesh&,
+    std::pair<localIdx, localIdx>,
+    Vec3,
+    View<const NeoN::scalar>,
+    bool,
+    View<const Vec3>,
+    bool
+);
+
+} // namespace NeoN::finiteVolume::cellCentred::volumeBoundary::detail

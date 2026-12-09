@@ -12,7 +12,7 @@ namespace NeoN::finiteVolume::cellCentred
 template<typename ValueType>
 void computeLaplacianExp(
     const FaceNormalGradient<ValueType>& faceNormalGradient,
-    const SurfaceField<scalar>&, // gamma,
+    const SurfaceField<scalar>& gamma,
     const VolumeField<ValueType>& phi,
     Vector<ValueType>& lapPhi,
     const dsl::Coeff operatorScaling
@@ -26,9 +26,15 @@ void computeLaplacianExp(
     const auto [owners, neighbors, boundaryFaceOwners] =
         views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
 
-    const auto [result, faceAreas, fnGrad, vol] =
-        views(lapPhi, mesh.faceAreas(), faceNormalGrad.internalVector(), mesh.cellVolumes());
-    const auto fnGradB = faceNormalGrad.boundaryData().value().view();
+    const auto [result, faceAreas, fnGrad, vol, gammaV] = views(
+        lapPhi,
+        mesh.faceAreas(),
+        faceNormalGrad.internalVector(),
+        mesh.cellVolumes(),
+        gamma.internalVector()
+    );
+    const auto [fnGradB, gammaB] =
+        views(faceNormalGrad.boundaryData().value(), gamma.boundaryData().value());
 
     auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
@@ -48,13 +54,13 @@ void computeLaplacianExp(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = faceAreas[i] * fnGrad[i];
+            ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
             Kokkos::atomic_add(
                 &result[owners[i]], flux
-            ); // +|S_f| * fnGrad (outward gradient from owner)
+            ); // +γ_f|S_f| * fnGrad (outward gradient from owner)
             Kokkos::atomic_sub(
                 &result[neighbors[i]], flux
-            ); // −|S_f| * fnGrad (inward gradient for neighbour)
+            ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
         },
         "computeLaplacianExplicitInternal"
     );
@@ -69,11 +75,29 @@ void computeLaplacianExp(
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
-            ValueType valueOwn = bFaceAreas[bfi] * fnGradB[bfi];
+            ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
             Kokkos::atomic_add(&result[own], valueOwn);
         },
         "computeLaplacianExplicitBoundary"
     );
+
+    // processor faces: add the outward flux to the local owner
+    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    if (nProcBoundaryFaces > 0)
+    {
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                auto bcfacei = nBoundaryFaces + procFacei;
+                auto own = boundaryFaceOwners[bcfacei];
+                Kokkos::atomic_add(
+                    &result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]
+                );
+            },
+            "computeLaplacianExplicitProc"
+        );
+    }
 
     parallelFor(
         exec,
@@ -306,9 +330,11 @@ void computeLaplacianNonOrthCorrImpl(
     // pressure equation that reconstructs the flux) AND the system is scalar. Momentum and
     // turbulence systems never reconstruct flux, so they keep a 0-size placeholder and allocate
     // nothing for the correction.
+    // internal faces first, then the processor faces
     const bool storeFfc = ls.keepFaceFluxCorrection() && std::is_same_v<FieldValueType, scalar>;
     auto& ffcPtr = ls.faceFluxCorrection();
-    const auto ffcSize = storeFfc ? nInternalFaces : localIdx {0};
+    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    const auto ffcSize = storeFfc ? nInternalFaces + nProcBoundaryFaces : localIdx {0};
     if (!ffcPtr || ffcPtr->size() != ffcSize)
     {
         ffcPtr = std::make_shared<Vector<FieldValueType>>(exec, ffcSize, zero<FieldValueType>());
@@ -345,6 +371,33 @@ void computeLaplacianNonOrthCorrImpl(
         },
         "computeLaplacianImplicitCorrection"
     );
+
+    // processor faces: deferred correction for the local owner
+    if (nProcBoundaryFaces > 0)
+    {
+        const auto nBoundaryFaces = mesh.nBoundaryFaces();
+        const auto [corrB, gammaB, magFaceAreaB, bOwn] = views(
+            corrField.boundaryData().value(),
+            gamma.boundaryData().value(),
+            mesh.boundaryMesh().faceAreas(),
+            mesh.boundaryMesh().faceOwners()
+        );
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                const auto bcfacei = nBoundaryFaces + procFacei;
+                const auto own = bOwn[bcfacei];
+                auto corrFlux = corrB[bcfacei] * gammaB[bcfacei] * magFaceAreaB[bcfacei];
+                Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
+                if (storeFfc)
+                {
+                    ffc[nInternalFaces + procFacei] = corrFlux * coeff[own];
+                }
+            },
+            "computeLaplacianImplicitCorrectionProc"
+        );
+    }
 }
 
 template<typename FieldValueType, typename AssemblyType = FieldValueType>
