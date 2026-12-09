@@ -14,7 +14,7 @@ set(NeoN_ADIOS2_VERSION "2.10.2")
 set(NeoN_SUNDIALS_VERSION "7.5.0")
 set(NeoN_JSON_VERSION "3.11.3")
 set(NeoN_GINKGO_VERSION "2.0.0")
-set(NeoN_GINKGO_TAG "13c9174360667ad8ae8f1d9e8523c554f2c06e7d")
+set(NeoN_GINKGO_TAG "3a8f805061462f96324d66e1b19a76ea7c3af049")
 set(NeoN_CATCH2_VERSION "3.4.0")
 set(NeoN_SPDLOG_VERSION "1.16.0")
 # Default for standalone builds, within the nanobind>=3,<4 build requirement. A build that exchanges

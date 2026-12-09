@@ -465,7 +465,7 @@ SolverStatsEntry solve_impl(
     exec->synchronize();
     auto startEval = std::chrono::steady_clock::now();
 
-    using vec = gko::matrix::Dense<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     label nrows = rhs.size();
     const auto b = gkoVecView(exec, rhs.data(), nrows);
     auto x = gkoVecView(exec, xIn.data(), nrows);
@@ -527,7 +527,7 @@ SolverStats solve_impl(
     exec->synchronize();
     auto startEval = std::chrono::steady_clock::now();
 
-    using vec = gko::matrix::Dense<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     label nrows = rhs.size();
     const auto b = gkoVecView(exec, rhs.data(), nrows); // [nrows x 3]
     auto x = gkoVecView(exec, xIn.data(), nrows);       // [nrows x 3]
@@ -540,7 +540,8 @@ SolverStats solve_impl(
     mtx->apply(one, x, neg_one, res);
 
     // compute_norm2 on [nrows x 3] writes a [1 x 3] result — one L2 norm per column.
-    auto colNorms = [&](std::shared_ptr<gko::matrix::Dense<scalar>> v) -> std::array<scalar, 3>
+    auto colNorms = [&](std::shared_ptr<gko::matrix::MultiVector<scalar>> v
+                    ) -> std::array<scalar, 3>
     {
         auto nv = vec::create(exec, gko::dim<2> {1, 3});
         v->compute_norm2(nv);
@@ -605,7 +606,10 @@ std::unique_ptr<gko::LinOp> GinkgoSolver::generateSolver(std::shared_ptr<const g
 }
 
 SolverStatsEntry GinkgoSolver::withL1Report(
-    SolverStatsEntry entry, const gko::LinOp* mtx, const gko::LinOp* b, const gko::LinOp* x
+    SolverStatsEntry entry,
+    const gko::LinOp* mtx,
+    const gko::AbstractMultiVector* b,
+    const gko::AbstractMultiVector* x
 ) const
 {
     // The in-config criterion decides convergence but only reports through l1Report_; the
@@ -847,9 +851,9 @@ SolverStats GinkgoSolver::solve(
             );
         return stats;
     }
-    using vec = gko::matrix::Dense<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     label nrows = sys.rhs().size();
-    // Mutable [nrows x 3] Dense view of x — write-through to x.data()
+    // Mutable [nrows x 3] view of x — write-through to x.data()
     auto xDense = gkoVecView(gkoExec_, x.data(), nrows);
     const scalar* rhsScalar = reinterpret_cast<const scalar*>(sys.rhs().data());
 
@@ -861,7 +865,7 @@ SolverStats GinkgoSolver::solve(
         gko::span spanAll {gko::size_type {0}, static_cast<gko::size_type>(nrows)};
         gko::span spanC {col, col + 1};
 
-        // [nrows x 1] const strided Dense view of rhs column col (no copy)
+        // [nrows x 1] const strided view of rhs column col (no copy)
         // Data at rhsScalar+col, stride 3; array size = 3*nrows-col covers all nrows elements
         auto b_col = gko::share(vec::create_const(
             gkoExec_,
@@ -872,8 +876,8 @@ SolverStats GinkgoSolver::solve(
             3
         ));
 
-        // [nrows x 1] mutable strided Dense view of x column col — write-through to x.data()
-        auto x_col = xDense->create_submatrix(spanAll, spanC);
+        // [nrows x 1] mutable strided view of x column col — write-through to x.data()
+        auto x_col = xDense->create_subview(spanAll, spanC);
 
         auto initNorm_v = vec::create(gkoExec_, gko::dim<2> {1, 1});
         b_col->compute_norm2(initNorm_v); // initResNorm = ||b_col||₂  (x starts at 0)
