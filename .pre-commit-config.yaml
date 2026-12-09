@@ -27,6 +27,14 @@ repos:
       - id: typos
   - repo: local
     hooks:
+      # Under nvcc a NEON_LAMBDA or KOKKOS_LAMBDA in a header can crash with a call to 0x0, see the
+      # note at NEON_LAMBDA's definition in include/NeoN/core/parallelAlgorithms.hpp. Move the
+      # kernel into a source file, or use a named functor for a template that must stay in a header.
+      - id: no-lambda-kernels-in-headers
+        name: no NEON_LAMBDA or KOKKOS_LAMBDA in headers
+        language: pygrep
+        entry: '(NEON|KOKKOS)_LAMBDA\s*\('
+        files: ^include/.*\.(hpp|h)$
       # The official reuse hook only supports calling lint, so we need our own hook
       # For MIT License
       - id: reuse-annotate-mit

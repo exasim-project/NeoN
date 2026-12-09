@@ -20,21 +20,7 @@ namespace detail
 template<typename ValueType>
 void setFixedValue(
     Field<ValueType>& domainVector, std::pair<sizeType, sizeType> range, ValueType fixedValue
-)
-{
-    auto refValue = domainVector.boundaryData().refValue().view();
-    auto value = domainVector.boundaryData().value().view();
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            refValue[i] = fixedValue;
-            value[i] = fixedValue;
-        },
-        "setFixedValueSurface"
-    );
-}
+);
 }
 
 template<typename ValueType>

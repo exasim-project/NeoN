@@ -116,17 +116,7 @@ void rayleighScale(
     const gko::matrix::Dense<ValueType>* num,
     const gko::matrix::Dense<ValueType>* den,
     gko::matrix::Dense<ValueType>* sf
-)
-{
-    const auto* n = num->get_const_values();
-    const auto* d = den->get_const_values();
-    auto* s = sf->get_values();
-    forEachOn(
-        *sf->get_executor(),
-        sf->get_size()[1],
-        NEON_LAMBDA(const localIdx c) { s[c] = d[c] != ValueType {} ? n[c] / d[c] : ValueType {1}; }
-    );
-}
+);
 
 /** @brief Fused update of the scale-corrected prolongation, per rank-local row i and column c:
  *    x = beta x + alpha (sf d + D^-1 (r - sf A d)),  sf per column, D^-1 per row.
@@ -151,37 +141,11 @@ void fusedScaledUpdate(
     bool alphaPerCol,
     const ValueType* be,
     bool betaPerCol
-)
-{
-    forEachOn(
-        exec,
-        static_cast<gko::size_type>(rows * nc),
-        NEON_LAMBDA(const localIdx k) {
-            const localIdx i = k / nc;
-            const localIdx c = k % nc;
-            const ValueType s = sv[c];
-            const ValueType upd =
-                s * dv[i * ds + c] + di[i] * (rv[i * rs + c] - s * av[i * ads + c]);
-            const ValueType b = be[betaPerCol ? c : 0];
-            const ValueType xo = b == ValueType {} ? ValueType {} : b * xv[i * xs + c];
-            xv[i * xs + c] = xo + al[alphaPerCol ? c : 0] * upd;
-        }
-    );
-}
+);
 
 /** @brief Set the square Dense @p m to the identity (on its executor). */
 template<typename ValueType>
-void setIdentity(gko::matrix::Dense<ValueType>* m)
-{
-    m->fill(ValueType {});
-    auto* v = m->get_values();
-    const localIdx stride = static_cast<localIdx>(m->get_stride());
-    forEachOn(
-        *m->get_executor(),
-        m->get_size()[0],
-        NEON_LAMBDA(const localIdx i) { v[i * stride + i] = ValueType {1}; }
-    );
-}
+void setIdentity(gko::matrix::Dense<ValueType>* m);
 
 #ifdef NF_WITH_MPI_SUPPORT
 /**
@@ -485,20 +449,7 @@ private:
 /** @brief D^-1 of a Csr's diagonal (zero where the diagonal is zero). */
 template<typename ValueType, typename IndexType>
 std::shared_ptr<const gko::matrix::Diagonal<ValueType>>
-invertedDiagonal(const gko::matrix::Csr<ValueType, IndexType>* mtx)
-{
-    // invert in place on mtx's executor (no copy of the diagonal to the host and back)
-    auto diag = gko::share(mtx->extract_diagonal());
-    auto* v = diag->get_values();
-    forEachOn(
-        *diag->get_executor(),
-        diag->get_size()[0],
-        NEON_LAMBDA(const localIdx i) {
-            v[i] = v[i] != ValueType {} ? ValueType {1} / v[i] : ValueType {};
-        }
-    );
-    return diag;
-}
+invertedDiagonal(const gko::matrix::Csr<ValueType, IndexType>* mtx);
 
 } // namespace detail
 
