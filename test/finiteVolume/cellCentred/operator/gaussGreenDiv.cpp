@@ -193,6 +193,79 @@ TEST_CASE("DivOperator implicit boundary contributions are accumulated")
     }
 }
 
+TEST_CASE("DivOperator implicit matches explicit for boundary conditions")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    // fixedValue, fixedGradient and zeroGradient (a fixedGradient of 0) on each patch
+    auto makeBoundaryDict = [](const int type)
+    {
+        if (type == 0)
+        {
+            return Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}});
+        }
+        const scalar gradient = type == 1 ? scalar(3.0) : scalar(0.0);
+        return Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", gradient}});
+    };
+    const int type0 = GENERATE(0, 1, 2);
+    const int type1 = GENERATE(0, 1, 2);
+    // a flux and an operator coefficient other than 1, so a term missing either factor shows up
+    const scalar coeff = GENERATE(scalar(1.0), scalar(-2.5));
+    const scalar flux = 2.0;
+
+    const localIdx nCells = 10;
+    auto mesh = create1DUniformMesh(exec, nCells);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    std::vector<fvcc::VolumeBoundary<scalar>> bcs;
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type0), 0));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type1), 1));
+    fvcc::VolumeField<scalar> phi(exec, "phi", mesh, bcs);
+    // a non-uniform field, so the face values differ from face to face
+    auto phiV = phi.internalVector().view();
+    parallelFor(
+        exec,
+        {0, nCells},
+        NEON_LAMBDA(const localIdx celli) { phiV[celli] = scalar(1) + scalar(celli * celli) / 10; }
+    );
+    phi.correctBoundaryConditions();
+
+    // uniform flow in +x: inflow through patch 0, outflow through patch 1
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    fill(faceFlux.internalVector(), flux);
+    parallelFor(
+        faceFlux.boundaryData().value(),
+        NEON_LAMBDA(const localIdx bfi) { return bfi == 0 ? -flux : flux; }
+    );
+
+    Input input = TokenList({std::string("Gauss"), std::string("upwind")});
+
+    // implicit: A*phi - b is the sum of the face fluxes F*phi_f of each cell
+    auto ls = la::createEmptyLinearSystem<scalar>(mesh);
+    dsl::SpatialOperator divImp = coeff * dsl::imp::div(faceFlux, phi);
+    divImp.read(input);
+    divImp.implicitOperation(ls);
+    auto res = Vector<scalar>(exec, nCells, 0.0);
+    computeResidual(ls.matrix(), ls.rhs(), phi.internalVector(), res);
+
+    // explicit: the same sum, divided by the cell volume, with phi_f taken from the boundary values
+    auto result = Vector<scalar>(exec, nCells, 0.0);
+    dsl::SpatialOperator divExp = coeff * dsl::exp::div(faceFlux, phi);
+    divExp.read(input);
+    divExp.explicitOperation(result);
+
+    auto resHost = res.copyToHost();
+    auto resultHost = result.copyToHost();
+    auto volHost = mesh.cellVolumes().copyToHost();
+    auto [resV, resultV, volV] = views(resHost, resultHost, volHost);
+
+    INFO("patch types " << type0 << ", " << type1 << "; coeff " << coeff << "; " << execName);
+    for (localIdx celli = 0; celli < nCells; celli++)
+    {
+        INFO("cell " << celli);
+        REQUIRE(resV[celli] == Catch::Approx(resultV[celli] * volV[celli]).margin(1e-12));
+    }
+}
+
 TEMPLATE_TEST_CASE(
     "Face based and cellbased iteration give same results", "[template]", NeoN::scalar
 )
