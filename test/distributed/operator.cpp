@@ -518,10 +518,8 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
     // Build the distributed Ginkgo matrix
     auto gkoExec = NeoN::la::ginkgo::getGkoExecutor(exec);
     const CommunicationPattern& commPattern = lsDst.commPattern();
-    auto comm = gko::experimental::mpi::communicator(
-        commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-    );
-    std::shared_ptr<gko::experimental::distributed::index_map<NeoN::label, gko::int64>> imapCache;
+    auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
+    std::shared_ptr<gko::distributed::index_map<NeoN::label, gko::int64>> imapCache;
     std::shared_ptr<gko::matrix::Coo<NeoN::scalar, NeoN::localIdx>> nonLocalMtxCache;
     std::shared_ptr<const gko::LinOp> distMtxCache;
     const scalar* localValPtrCache = nullptr;
@@ -542,7 +540,7 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
     auto gkoMtx = createMtx();
 
     // The local CSR block must share memory with lsDst.matrix().values_
-    using dist_mtx = gko::experimental::distributed::Matrix<scalar, label, gko::int64>;
+    using dist_mtx = gko::distributed::Matrix<scalar, label, gko::int64>;
     const auto* distMtxPtr = gko::as<const dist_mtx>(gkoMtx.get());
     auto localLinOp = distMtxPtr->get_local_matrix();
     const auto* localCsr = gko::as<const gko::matrix::Csr<scalar, localIdx>>(localLinOp.get());
