@@ -12,7 +12,7 @@ namespace NeoN::finiteVolume::cellCentred
 template<typename ValueType>
 void computeLaplacianExp(
     const FaceNormalGradient<ValueType>& faceNormalGradient,
-    const SurfaceField<scalar>&, // gamma,
+    const SurfaceField<scalar>& gamma,
     const VolumeField<ValueType>& phi,
     Vector<ValueType>& lapPhi,
     const dsl::Coeff operatorScaling
@@ -26,9 +26,15 @@ void computeLaplacianExp(
     const auto [owners, neighbors, boundaryFaceOwners] =
         views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
 
-    const auto [result, faceAreas, fnGrad, vol] =
-        views(lapPhi, mesh.faceAreas(), faceNormalGrad.internalVector(), mesh.cellVolumes());
-    const auto fnGradB = faceNormalGrad.boundaryData().value().view();
+    const auto [result, faceAreas, fnGrad, vol, gammaV] = views(
+        lapPhi,
+        mesh.faceAreas(),
+        faceNormalGrad.internalVector(),
+        mesh.cellVolumes(),
+        gamma.internalVector()
+    );
+    const auto [fnGradB, gammaB] =
+        views(faceNormalGrad.boundaryData().value(), gamma.boundaryData().value());
 
     auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
@@ -48,13 +54,13 @@ void computeLaplacianExp(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = faceAreas[i] * fnGrad[i];
+            ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
             Kokkos::atomic_add(
                 &result[owners[i]], flux
-            ); // +|S_f| * fnGrad (outward gradient from owner)
+            ); // +γ_f|S_f| * fnGrad (outward gradient from owner)
             Kokkos::atomic_sub(
                 &result[neighbors[i]], flux
-            ); // −|S_f| * fnGrad (inward gradient for neighbour)
+            ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
         },
         "computeLaplacianExplicitInternal"
     );
@@ -69,7 +75,7 @@ void computeLaplacianExp(
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
-            ValueType valueOwn = bFaceAreas[bfi] * fnGradB[bfi];
+            ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
             Kokkos::atomic_add(&result[own], valueOwn);
         },
         "computeLaplacianExplicitBoundary"
@@ -85,7 +91,9 @@ void computeLaplacianExp(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
-                Kokkos::atomic_add(&result[own], bFaceAreas[bcfacei] * fnGradB[bcfacei]);
+                Kokkos::atomic_add(
+                    &result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]
+                );
             },
             "computeLaplacianExplicitProc"
         );
