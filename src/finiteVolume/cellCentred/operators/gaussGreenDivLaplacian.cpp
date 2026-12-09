@@ -250,8 +250,10 @@ static void computeDivLaplacianBoundImpl(
             bValues[bfi] += valueA;
 
             // div rhs
-            auto valueRhsA = (fluxDiv * coeffAOwn * (valFrac1 * refValue[bfi]))
-                           + valFrac2 * refGradient[bfi] * (1.0 / deltaCoeffsA[bfi]);
+            // both known parts of the face value are convected by the face flux
+            auto valueRhsA = bweights * fluxDiv * coeffAOwn
+                           * (valFrac1 * refValue[bfi]
+                              + valFrac2 * refGradient[bfi] * (1.0 / deltaCoeffsA[bfi]));
             // lap rhs
             auto valueRhsB =
                 fluxLap * coeffBOwn
