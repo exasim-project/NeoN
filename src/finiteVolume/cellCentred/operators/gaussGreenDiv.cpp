@@ -8,6 +8,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "NeoN/core/atomics.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp"
@@ -93,8 +94,8 @@ void computeDiv(
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = faceFlux[i] * phiF[i];
-            Kokkos::atomic_add(&res[owners[i]], flux);    // F_f outward from owner
-            Kokkos::atomic_sub(&res[neighbors[i]], flux); // F_f inward to neighbor
+            atomicAdd(&res[owners[i]], flux);    // F_f outward from owner
+            atomicSub(&res[neighbors[i]], flux); // F_f inward to neighbor
         },
         "sumFluxesInternal"
     );
@@ -105,7 +106,7 @@ void computeDiv(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = faceOwners[bfi];
             ValueType valueOwn = bFaceFlux[bfi] * bPhiF[bfi];
-            Kokkos::atomic_add(&res[own], valueOwn); // boundary face: F_f outward from owner
+            atomicAdd(&res[own], valueOwn); // boundary face: F_f outward from owner
         },
         "sumFluxesBoundary"
     );
@@ -121,7 +122,7 @@ void computeDiv(
                 auto own = faceOwners[bfi];
                 scalar outwardFlux =
                     bNormalSign[bfi] > scalar(0) ? bFaceFlux[bfi] : -bFaceFlux[bfi];
-                Kokkos::atomic_add(&res[own], outwardFlux * bPhiF[bfi]);
+                atomicAdd(&res[own], outwardFlux * bPhiF[bfi]);
             },
             "sumFluxesProc"
         );
@@ -235,7 +236,7 @@ void computeDivProcBoundImpl(
             auto weight = isOwnerFace ? bWeightsV[bcfacei] : (scalar(1) - bWeightsV[bcfacei]);
             auto fluxContrib = sign * weight * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], fluxContrib);
+            atomicSub(&values[ma.diagIdx(cell)], fluxContrib);
             bndDiagValues[bcfacei] += fluxContrib;
             auto valueOff =
                 -sign * (scalar(1) - weight) * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
@@ -296,7 +297,7 @@ void computeDivBoundImpl(
             // it is stored separately in bMatrix
             bValues[bfi] += flux;
             // diagonal contribution
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], flux);
+            atomicSub(&values[ma.diagIdx(ownRow)], flux);
 
             // Explicit RHS contribution from the mixed BC:
             //   φ_f = refValFrac * refValue               (Dirichlet part)
@@ -307,7 +308,7 @@ void computeDivBoundImpl(
             auto valueRhs = bweights[bfi] * bFaceFluxV[bfi] * ownCoeff
                           * (refValFrac * refValue[bfi]
                              + refGradFrac * refGradient[bfi] * (1 / deltaCoeffs[bfi]));
-            Kokkos::atomic_sub(&rhs[ownRow], valueRhs);
+            atomicSub(&rhs[ownRow], valueRhs);
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceGaussGreenDivCoefficients"
@@ -366,8 +367,8 @@ void computeDivIntImp(
             values[ma.upperIdx(ownRow, facei)] += neiFluxContrib * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], ownFluxContrib * ownCoeff);
-            Kokkos::atomic_sub(&values[ma.diagIdx(neiRow)], neiFluxContrib * neiCoeff);
+            atomicSub(&values[ma.diagIdx(ownRow)], ownFluxContrib * ownCoeff);
+            atomicSub(&values[ma.diagIdx(neiRow)], neiFluxContrib * neiCoeff);
         },
         "computeLocalGaussGreenDivCoefficients"
     );
@@ -522,8 +523,8 @@ void addDivCorrectionToRhs(
             // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
             // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
             const FieldValueType contrib = fluxV[facei] * corrV[facei];
-            Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
-            Kokkos::atomic_add(&rhs[nei], operatorScaling[nei] * contrib);
+            atomicSub(&rhs[own], operatorScaling[own] * contrib);
+            atomicAdd(&rhs[nei], operatorScaling[nei] * contrib);
         },
         "addDivCorrectionToRhs"
     );
@@ -553,7 +554,7 @@ void addDivCorrectionToRhs(
                 const scalar outwardFlux =
                     bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const FieldValueType contrib = outwardFlux * bCorrV[bcfacei];
-                Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
+                atomicSub(&rhs[own], operatorScaling[own] * contrib);
             },
             "addDivCorrectionToRhsProc"
         );

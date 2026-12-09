@@ -130,9 +130,7 @@ void computeLaplacianExp(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
-                Kokkos::atomic_add(
-                    &result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]
-                );
+                atomicAdd(&result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]);
             },
             "computeLaplacianExplicitProc"
         );
@@ -189,7 +187,7 @@ void computeLaplacianProcBoundImpl(
             auto flux = bGammaV[bcfacei] * bcMagSf[bcfacei] * bDeltaCoeffs[bcfacei];
             auto value = flux * ownCoeff * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], value);
+            atomicSub(&values[ma.diagIdx(cell)], value);
             bValues[rowOrderV[procFacei]] += value;
             bndDiagValues[bcfacei] += value;
         },
@@ -319,7 +317,7 @@ void computeLaplacianBoundImpl(
                 flux * ownRowCoeff * refValFrac * bDeltaCoeffs[bfi] * one<AssemblyType>();
 
             bValues[bfi] += fluxContrib;
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], fluxContrib);
+            atomicSub(&values[ma.diagIdx(ownRow)], fluxContrib);
 
             auto valueRhs =
                 flux * ownRowCoeff
@@ -487,8 +485,8 @@ void computeLaplacianIntImpl(
             values[ma.upperIdx(ownRow, facei)] += flux * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
-            Kokkos::atomic_sub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
+            atomicSub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
+            atomicSub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
         },
         "computeLocalLaplacianCoefficients"
     );

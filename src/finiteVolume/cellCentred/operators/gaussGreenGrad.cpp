@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "NeoN/core/atomics.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -123,7 +124,7 @@ void computeGrad(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
-            Kokkos::atomic_add(&surfGradPhi[own], valueOwn);
+            atomicAdd(&surfGradPhi[own], valueOwn);
         },
         "computeGradBoundary"
     );
@@ -139,7 +140,7 @@ void computeGrad(
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
                 Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                Kokkos::atomic_add(&surfGradPhi[own], flux);
+                atomicAdd(&surfGradPhi[own], flux);
             },
             "computeProcGradBoundary"
         );
