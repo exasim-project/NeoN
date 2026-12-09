@@ -124,7 +124,7 @@ void setBoundarySparsityPatternImpl(
     parallelFor(
         exec,
         {0, nBoundaryFaces},
-        KOKKOS_LAMBDA(const localIdx bfacei) {
+        NEON_LAMBDA(const localIdx bfacei) {
             localIdx celli = faceCellsV[bfacei];
             colIdxV[bfacei] = celli + diagOffsV[celli]; // TODO the meaning of colIdxV  is
                                                         // currently unused and undefined
@@ -161,7 +161,7 @@ void setOffDiagonalSparsityPatternImpl(
     parallelFor(
         exec,
         {0, nProcFaces},
-        KOKKOS_LAMBDA(const localIdx pfacei) {
+        NEON_LAMBDA(const localIdx pfacei) {
             const localIdx sortedIdx = rowOrderV[pfacei];
             localIdx celli = faceCellsV[nBoundaryFaces + pfacei];
             // Store the local row index in sorted (ascending owner) order. The global offset is
@@ -204,7 +204,7 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     parallelFor(
         SerialExecutor {},
         {0, nInternalFaces},
-        KOKKOS_LAMBDA(const localIdx facei) {
+        NEON_LAMBDA(const localIdx facei) {
             // hit on performance on serial
             auto own = faceOwnHV[facei];
             auto nei = faceNeiHV[facei];
@@ -227,7 +227,7 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     parallelFor(
         SerialExecutor {},
         {0, nInternalFaces},
-        KOKKOS_LAMBDA(const localIdx facei) {
+        NEON_LAMBDA(const localIdx facei) {
             auto nei = faceNeiHV[facei];
             auto own = faceOwnHV[facei];
 
@@ -247,7 +247,7 @@ void setSparsityPatternFaceToMatrixAddressSerial(
 
     map(
         nFacesPerCellH,
-        KOKKOS_LAMBDA(const localIdx celli) {
+        NEON_LAMBDA(const localIdx celli) {
             auto nFaces = nFacesPerCellHV[celli];
             // store number of lower entries as diagonal offset
             diagOffsetHV[celli] = static_cast<uint8_t>(nFaces);
@@ -260,7 +260,7 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     parallelFor(
         SerialExecutor {},
         {0, nInternalFaces},
-        KOKKOS_LAMBDA(const localIdx facei) {
+        NEON_LAMBDA(const localIdx facei) {
             auto nei = faceNeiHV[facei];
             auto own = faceOwnHV[facei];
 
@@ -310,7 +310,7 @@ void setProcBoundarySparsityPattern(
     parallelFor(
         exec,
         {0, nProcBoundaryFaces},
-        KOKKOS_LAMBDA(const localIdx bfacei) {
+        NEON_LAMBDA(const localIdx bfacei) {
             // TODO compute colIdx
             rowIdxV[bfacei] = faceCellsV[bfacei + nBoundaryFaces] + globalOffset;
             colIdxV[bfacei] = faceCellsV[bfacei + nBoundaryFaces] + globalOffset;
