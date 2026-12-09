@@ -287,6 +287,27 @@ void applyMatrixRelaxation(
         }
     }
 
+    // processor-face couplings are stored in offDiagonalMatrix but count towards sumOff too
+    const auto& offDiag = ls.offDiagonalMatrix();
+    const localIdx nOffDiag = offDiag.nNonZeros();
+    Vector<MatrixValueType> sumOffProc(
+        ls.exec(), nOffDiag > 0 ? nCells : 0, zero<MatrixValueType>()
+    );
+    auto sumOffProcV = sumOffProc.view();
+    if (nOffDiag > 0)
+    {
+        const auto offRowIdxs = offDiag.sparsity()->rowIdxs().view();
+        const auto offValues = offDiag.values().view();
+        parallelFor(
+            ls.exec(),
+            {0, nOffDiag},
+            NEON_LAMBDA(const localIdx i) {
+                Kokkos::atomic_add(&sumOffProcV[offRowIdxs[i]], componentMag(offValues[i]));
+            },
+            "applyMatrixRelaxation::sumOffProc"
+        );
+    }
+
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
     // per-call O(nCells) `sumOff` scratch allocation. Each cell needs only its OWN row's
@@ -313,6 +334,10 @@ void applyMatrixRelaxation(
                 {
                     sumOff = sumOff + componentMag(matrix.values[idx]);
                 }
+            }
+            if (nOffDiag > 0)
+            {
+                sumOff = sumOff + sumOffProcV[celli];
             }
             const auto diagIdx = ma.diagIdx(celli);
             const auto dAug = matrix.values[diagIdx];                   // augmented, boundary-baked

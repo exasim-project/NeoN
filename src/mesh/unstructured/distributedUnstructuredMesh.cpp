@@ -66,21 +66,6 @@ UnstructuredMesh create1DUniformMeshPart(const Executor exec, const localIdx nCe
 
     labelVector faceCells(exec, faceCellVec);
 
-    // Face geometry data for each boundary slot (2 slots regardless of rank).
-    // For the last rank the boundary face ordering is [xmax, proc-left] — the
-    // face data vectors are in that order too (swapped relative to rank-0/mid).
-    std::vector<Vec3> bcFaceCentersVec {{xOffset, 0.0, 0.0}, {xOffset + rightBoundary, 0.0, 0.0}};
-    std::vector<Vec3> bcFaceNormalsVec {{-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}};
-    std::vector<scalar> bcFaceAreasVec {1.0, 1.0};
-    std::vector<Vec3> bcFaceUnitNormalsVec {{-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}};
-    if (isLast)
-    {
-        std::swap(bcFaceCentersVec[0], bcFaceCentersVec[1]);
-        std::swap(bcFaceNormalsVec[0], bcFaceNormalsVec[1]);
-        std::swap(bcFaceAreasVec[0], bcFaceAreasVec[1]);
-        std::swap(bcFaceUnitNormalsVec[0], bcFaceUnitNormalsVec[1]);
-    }
-
     auto baseMesh = create1DUniformMesh(exec, nCells, rightBoundary);
 
     // Shift the rank-local mesh geometry into its global position (see xOffset above). Only
@@ -101,27 +86,35 @@ UnstructuredMesh create1DUniformMeshPart(const Executor exec, const localIdx nCe
     shiftXInPlace(baseMesh.cellCenters());
     shiftXInPlace(baseMesh.faceCenters());
 
-    // Owner-cell centres held on the boundary mesh need the same shift (const accessor → copy).
-    auto ownerCellCentersH = baseMesh.boundaryMesh().ownerCellCenters().copyToHost();
+    // the base boundary faces are [xmin, xmax], the last rank stores [xmax, proc-left]
+    const auto& baseBMesh = baseMesh.boundaryMesh();
+    auto boundaryFaceData = [&](const auto& baseData, scalar shiftX = 0)
     {
-        auto v = ownerCellCentersH.view();
-        const auto ownerCellCentersHSize = toLocalIdx(ownerCellCentersH.size());
-        for (localIdx i = 0; i < ownerCellCentersHSize; ++i)
-            v[i][0] += xOffset;
-    }
-    auto ownerCellCentersGlobal = ownerCellCentersH.copyToExecutor(exec);
+        auto h = baseData.copyToHost();
+        auto hv = h.view();
+        if constexpr (std::is_same_v<std::decay_t<decltype(hv[0])>, Vec3>)
+        {
+            hv[0][0] += shiftX;
+            hv[1][0] += shiftX;
+        }
+        if (isLast)
+        {
+            std::swap(hv[0], hv[1]);
+        }
+        return h.copyToExecutor(exec);
+    };
 
     BoundaryMesh boundaryMesh(
         exec,
         faceCells,
-        {exec, bcFaceCentersVec},
-        ownerCellCentersGlobal,
-        {exec, bcFaceNormalsVec},
-        {exec, bcFaceAreasVec},
-        {exec, bcFaceUnitNormalsVec},
-        baseMesh.boundaryMesh().delta(),
+        boundaryFaceData(baseBMesh.faceCenters(), xOffset),
+        boundaryFaceData(baseBMesh.ownerCellCenters(), xOffset),
+        boundaryFaceData(baseBMesh.faceNormals()),
+        boundaryFaceData(baseBMesh.faceAreas()),
+        boundaryFaceData(baseBMesh.faceUnitNormals()),
+        boundaryFaceData(baseBMesh.delta()),
         {exec, boundaryWeights},
-        baseMesh.boundaryMesh().deltaCoeffs(),
+        boundaryFaceData(baseBMesh.deltaCoeffs()),
         {0, 1, 2}, // offset: 2 patches
         nProcBoundaryFaces,
         neighRanks
