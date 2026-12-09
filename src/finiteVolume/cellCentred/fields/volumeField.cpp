@@ -6,6 +6,7 @@
 #include "NeoN/core/macros.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -137,3 +138,23 @@ void VolumeField<ValueType>::correctBoundaryConditions(const BoundaryContext& ct
 NN_FOR_ALL_VALUE_TYPES(NN_DECLARE_FIELD);
 
 }
+
+namespace NeoN::finiteVolume::cellCentred::volumeFieldDetail
+{
+
+// crossInto lives in a source file rather than the header because NEON_LAMBDA must not be used in
+// headers, see the note at its definition in parallelAlgorithms.hpp.
+
+void crossInto(const Executor& exec, Vector<Vec3>& target, const Vector<Vec3>& other)
+{
+    auto out = target.view();
+    auto rhs = other.view();
+    parallelFor(
+        exec,
+        {0, out.size()},
+        NEON_LAMBDA(const localIdx i) { out[i] = out[i] ^ rhs[i]; },
+        "vec3FieldCross"
+    );
+}
+
+} // namespace NeoN::finiteVolume::cellCentred::volumeFieldDetail

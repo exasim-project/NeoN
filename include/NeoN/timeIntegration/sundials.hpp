@@ -77,6 +77,28 @@ inline ARKODE_ERKTableID stringToERKTable(const std::string& key)
     return ARKODE_ERK_NONE; // avoids compiler warnings.
 }
 
+// Kernels of fieldToSunNVectorImpl and sunNVectorToVectorImpl. Named functors rather than
+// NEON_LAMBDAs, see the note at NEON_LAMBDA's definition.
+template<typename SunViewType, typename FieldViewType>
+struct FieldToSunNVectorKernel
+{
+    SunViewType view;
+    FieldViewType fieldView;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const localIdx i) const { view(i) = fieldView[i]; }
+};
+
+template<typename SunViewType, typename ValueType>
+struct SunNVectorToVectorKernel
+{
+    SunViewType view;
+    ValueType* fieldData;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const localIdx i) const { fieldData[i] = view(i); }
+};
+
 /**
  * @brief Converts NeoN Vector data to SUNDIALS N_Vector format.
  * @tparam SKVectorType The SUNDIALS Kokkos vector type
@@ -93,7 +115,7 @@ void fieldToSunNVectorImpl(const NeoN::Vector<ValueType>& field, N_Vector& vecto
     NeoN::parallelFor(
         field.exec(),
         field.range(),
-        NEON_LAMBDA(const localIdx i) { view(i) = fieldView[i]; },
+        FieldToSunNVectorKernel<decltype(view), decltype(fieldView)> {view, fieldView},
         "fieldToSunNVector"
     );
 };
@@ -147,7 +169,7 @@ void sunNVectorToVectorImpl(const N_Vector& vector, NeoN::Vector<ValueType>& fie
     NeoN::parallelFor(
         field.exec(),
         field.range(),
-        NEON_LAMBDA(const localIdx i) { fieldData[i] = view(i); },
+        SunNVectorToVectorKernel<decltype(view), ValueType> {view, fieldData},
         "sunNVectorToVectorImpl"
     );
 };
