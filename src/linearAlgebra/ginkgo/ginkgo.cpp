@@ -211,6 +211,10 @@ gko::config::pnode NeoN::la::ginkgo::parse(const Dictionary& dictIn)
         {
             return node;
         }
+        if (auto node = parseAny(bool {}))
+        {
+            return node;
+        }
 
         NF_THROW("Dictionary key " + key + " has unsupported type: " + dict[key].type().name());
     };
