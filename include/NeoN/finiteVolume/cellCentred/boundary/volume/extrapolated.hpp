@@ -13,7 +13,6 @@
 namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 {
 
-// TODO move to source file
 namespace detail
 {
 // Without this function the compiler warns that calling a __host__ function
@@ -25,33 +24,7 @@ void extrapolateValue(
     Field<ValueType>& domainVector,
     const UnstructuredMesh& mesh,
     std::pair<localIdx, localIdx> range
-)
-{
-    const auto iVector = domainVector.internalVector().view();
-
-    auto [refGradient, value, valueFraction, refValue, boundaryFaceOwners] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue(),
-        mesh.boundaryMesh().faceOwners()
-    );
-
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            // operator / is not defined for all ValueTypes
-            ValueType internalCellValue = iVector[boundaryFaceOwners[i]];
-            value[i] = internalCellValue;
-            valueFraction[i] = 1.0;          // only use refValue
-            refValue[i] = internalCellValue; // not used
-            refGradient[i] = zero<ValueType>();
-        },
-        "extrapolateValue"
-    );
-}
+);
 }
 
 template<typename ValueType>

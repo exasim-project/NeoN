@@ -52,10 +52,8 @@ la::SolverStats iterativeSolveImpl(
     // subtract the explicit source term from the rhs
     auto expTmp = optExp.explicitOperation(solution.mesh().nCells());
     auto [vol, expSource, rhs] = views(solution.mesh().cellVolumes(), expTmp, ls.rhs());
-    parallelFor(
-        solution.exec(),
-        {0, rhs.size()},
-        NEON_LAMBDA(const localIdx i) { rhs[i] -= expSource[i] * vol[i]; }
+    subtractVolumeScaledSource<typename VectorType::ElementType>(
+        solution.exec(), rhs, expSource, vol
     );
 
     auto solver = la::Solver(solution.exec(), fvSolution);
@@ -172,6 +170,59 @@ KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
     );
 }
 
+namespace detail
+{
+// Kernels of applyMatrixRelaxation and applyFieldRelaxation, defined in src/dsl/solver.cpp.
+
+/* @brief Sum of the diagonal of a scalar matrix. */
+scalar sumDiagonal(
+    const Executor& exec, View<const scalar> values, const la::FaceToMatrixView& ma, localIdx nCells
+);
+
+/* @brief Sum of component cmpt of the diagonal of a Vec3 matrix. */
+scalar sumDiagonal(
+    const Executor& exec,
+    View<const Vec3> values,
+    const la::FaceToMatrixView& ma,
+    localIdx nCells,
+    int cmpt
+);
+
+/* @brief Accumulates the magnitude of the processor couplings per row. For scalar and Vec3. */
+template<typename MatrixValueType>
+void sumOffProcMagnitudes(
+    const Executor& exec,
+    View<MatrixValueType> sumOffProc,
+    View<const localIdx> offRowIdxs,
+    View<const MatrixValueType> offValues,
+    localIdx nOffDiag
+);
+
+/* @brief The fused relaxation kernel of applyMatrixRelaxation, see there. For the (matrix, rhs)
+ * value types (scalar, scalar), (scalar, Vec3) and (Vec3, Vec3). */
+template<typename MatrixValueType, typename RHSValueType>
+void relaxDiagonal(
+    const Executor& exec,
+    View<MatrixValueType> matrixValues,
+    View<RHSValueType> rhs,
+    const la::FaceToMatrixView& ma,
+    View<const localIdx> rowOffs,
+    View<const localIdx> colIdxs,
+    View<const RHSValueType> field,
+    View<const MatrixValueType> sumOffProc,
+    localIdx nOffDiag,
+    localIdx nCells,
+    scalar invAlpha,
+    MatrixValueType convention
+);
+
+/* @brief psi = prev + alpha * (psi - prev). For scalar and Vec3. */
+template<typename ValueType>
+void relaxField(
+    const Executor& exec, View<ValueType> current, View<const ValueType> prev, scalar alpha
+);
+} // namespace detail
+
 /* @brief Apply equation (matrix) under-relaxation to an assembled LinearSystem.
  *
  * NeoN bakes boundary contributions permanently into the CSR diagonal at assembly time,
@@ -257,15 +308,7 @@ void applyMatrixRelaxation(
     auto convention = one<MatrixValueType>();
     if constexpr (std::is_same_v<MatrixValueType, scalar>)
     {
-        scalar sumDiag = 0;
-        parallelReduce(
-            ls.exec(),
-            {0, nCells},
-            NEON_LAMBDA(const localIdx celli, scalar& sum) {
-                sum += matrix.values[ma.diagIdx(celli)];
-            },
-            sumDiag
-        );
+        scalar sumDiag = detail::sumDiagonal(ls.exec(), matrix.values, ma, nCells);
         globalSum(sumDiag);
         convention = sumDiag >= 0 ? scalar(1) : scalar(-1);
     }
@@ -273,15 +316,7 @@ void applyMatrixRelaxation(
     {
         for (int cmpt = 0; cmpt < 3; ++cmpt)
         {
-            scalar sumDiag = 0;
-            parallelReduce(
-                ls.exec(),
-                {0, nCells},
-                NEON_LAMBDA(const localIdx celli, scalar& sum) {
-                    sum += matrix.values[ma.diagIdx(celli)][cmpt];
-                },
-                sumDiag
-            );
+            scalar sumDiag = detail::sumDiagonal(ls.exec(), matrix.values, ma, nCells, cmpt);
             globalSum(sumDiag);
             convention[cmpt] = sumDiag >= 0 ? scalar(1) : scalar(-1);
         }
@@ -298,13 +333,8 @@ void applyMatrixRelaxation(
     {
         const auto offRowIdxs = offDiag.sparsity()->rowIdxs().view();
         const auto offValues = offDiag.values().view();
-        parallelFor(
-            ls.exec(),
-            {0, nOffDiag},
-            NEON_LAMBDA(const localIdx i) {
-                Kokkos::atomic_add(&sumOffProcV[offRowIdxs[i]], componentMag(offValues[i]));
-            },
-            "applyMatrixRelaxation::sumOffProc"
+        detail::sumOffProcMagnitudes<MatrixValueType>(
+            ls.exec(), sumOffProcV, offRowIdxs, offValues, nOffDiag
         );
     }
 
@@ -322,32 +352,19 @@ void applyMatrixRelaxation(
     // the unrelaxed fixed point. Off-diagonal sum + diagonal algebra are in MatrixValueType;
     // the source-correction cross term (dRelaxed - dAug)*field is MatrixValueType * RHSValueType
     // (scalar * Vec3 in the segregated momentum form).
-    parallelFor(
+    detail::relaxDiagonal<MatrixValueType, RHSValueType>(
         ls.exec(),
-        {0, nCells},
-        NEON_LAMBDA(const localIdx celli) {
-            // Off-diagonal magnitude sum — cell-based CSR row gather, NO atomics (perf lever).
-            auto sumOff = zero<MatrixValueType>();
-            for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
-            {
-                if (colIdxs[idx] != celli)
-                {
-                    sumOff = sumOff + componentMag(matrix.values[idx]);
-                }
-            }
-            if (nOffDiag > 0)
-            {
-                sumOff = sumOff + sumOffProcV[celli];
-            }
-            const auto diagIdx = ma.diagIdx(celli);
-            const auto dAug = matrix.values[diagIdx];                   // augmented, boundary-baked
-            const auto dDom = componentMax(componentMag(dAug), sumOff); // dominance clamp
-            // scale whole augmented diag by 1/alpha
-            const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
-            matrix.values[diagIdx] = dRelaxed;
-            rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli]; // source corr
-        },
-        "applyMatrixRelaxation"
+        matrix.values,
+        rhs,
+        ma,
+        rowOffs,
+        colIdxs,
+        field,
+        sumOffProcV,
+        nOffDiag,
+        nCells,
+        invAlpha,
+        convention
     );
 }
 
@@ -392,14 +409,7 @@ void applyFieldRelaxation(
     NF_ASSERT(solution.size() == previous.size(), "applyFieldRelaxation: field/prev size mismatch");
 
     auto [current, prev] = views(solution.internalVector(), previous);
-    parallelFor(
-        solution.exec(),
-        {0, solution.size()},
-        NEON_LAMBDA(const localIdx celli) {
-            current[celli] = prev[celli] + alpha * (current[celli] - prev[celli]);
-        },
-        "applyFieldRelaxation"
-    );
+    detail::relaxField<typename VectorType::ElementType>(solution.exec(), current, prev, alpha);
 }
 
 /* @brief Snapshot a field's internal vector for use as the `previous` arg to

@@ -27,6 +27,52 @@
 namespace NeoN::dsl
 {
 
+namespace detail
+{
+// Kernels of the post-assembly functors and of the explicit source subtraction, defined in
+// src/dsl/expression.cpp for scalar and Vec3 (and a scalar matrix with a Vec3 rhs).
+
+/* @brief rhs[i] -= source[i] * vol[i] */
+template<typename ValueType>
+void subtractVolumeScaledSource(
+    const Executor& exec, View<ValueType> rhs, View<const ValueType> source, View<const scalar> vol
+);
+
+/* @brief Pins the reference cell: doubles its diagonal and adds diag * refValue to its rhs. */
+template<typename MatrixValueType, typename RHSValueType>
+void setReferenceCell(
+    const Executor& exec,
+    View<MatrixValueType> matrixValues,
+    View<RHSValueType> rhs,
+    const la::FaceToMatrixView& ma,
+    localIdx refCell,
+    RHSValueType refValue
+);
+
+/* @brief Row sweep of FixedValueConstraints, see there. */
+template<typename ValueType>
+void applyFixedValueConstraints(
+    const Executor& exec,
+    View<const localIdx> rowOffs,
+    View<const localIdx> colIdxs,
+    View<ValueType> matrixValues,
+    View<ValueType> rhs,
+    View<const scalar> mask,
+    View<const ValueType> values,
+    localIdx nCells
+);
+
+/* @brief Zeros the processor-coupling entries of pinned rows. */
+template<typename ValueType>
+void zeroPinnedOffDiagonal(
+    const Executor& exec,
+    View<const localIdx> offRowIdxs,
+    View<ValueType> offValues,
+    View<const scalar> mask,
+    localIdx nnz
+);
+} // namespace detail
+
 template<typename VectorType, typename IndexType>
 struct PostAssemblyBase
 {
@@ -77,17 +123,7 @@ public:
         const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
         auto refVal = refValue_;
         auto refCell = *refCell_;
-        parallelFor(
-            ls.exec(),
-            {refCell, refCell + 1},
-            NEON_LAMBDA(const localIdx celli) {
-                auto dIdx = ma.diagIdx(celli);
-                auto diagVal = lsView.matrix.values[dIdx];
-                lsView.rhs[celli] += diagVal * refVal;
-                lsView.matrix.values[dIdx] += diagVal;
-            },
-            "SetReference"
-        );
+        detail::setReferenceCell(ls.exec(), lsView.matrix.values, lsView.rhs, ma, refCell, refVal);
     }
 
     /** @brief Segregated scalar-matrix / ValueType-rhs form. The scalar diagonal scales the
@@ -105,17 +141,7 @@ public:
         const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
         auto refVal = refValue_;
         auto refCell = *refCell_;
-        parallelFor(
-            ls.exec(),
-            {refCell, refCell + 1},
-            NEON_LAMBDA(const localIdx celli) {
-                auto dIdx = ma.diagIdx(celli);
-                auto diagVal = lsView.matrix.values[dIdx];
-                lsView.rhs[celli] += diagVal * refVal;
-                lsView.matrix.values[dIdx] += diagVal;
-            },
-            "SetReference"
-        );
+        detail::setReferenceCell(ls.exec(), lsView.matrix.values, lsView.rhs, ma, refCell, refVal);
     }
 
 private:
@@ -192,40 +218,8 @@ public:
         // a NON-pinned row that couples into a pinned column relocates that term to its own source
         // and zeros it (OpenFOAM's column cut). Parallelising over rows means each row owns its own
         // rhs entry and its own off-diagonal slots, so no atomics are needed.
-        parallelFor(
-            ls.exec(),
-            {0, nCells_},
-            NEON_LAMBDA(const localIdx row) {
-                const bool rowPinned = mask[row] != scalar(0);
-                ValueType diagVal = zero<ValueType>();
-                for (auto o = rowOffs[row]; o < rowOffs[row + 1]; ++o)
-                {
-                    const auto col = colIdxs[o];
-                    if (col == row)
-                    {
-                        diagVal = matrixValues[o];
-                        continue;
-                    }
-                    if (rowPinned)
-                    {
-                        // pinned cell's own row: decouple it entirely
-                        matrixValues[o] = zero<ValueType>();
-                    }
-                    else if (mask[col] != scalar(0))
-                    {
-                        // neighbour row coupling INTO a pinned cell: move the term to this row's
-                        // source as a constant, then drop the coefficient (OF setValues column cut)
-                        rhs[row] -= matrixValues[o] * vals[col];
-                        matrixValues[o] = zero<ValueType>();
-                    }
-                }
-                if (rowPinned)
-                {
-                    // row now reads A[c,c]*x_c = A[c,c]*value[c] => x_c = value[c]
-                    rhs[row] = diagVal * vals[row];
-                }
-            },
-            "FixedValueConstraints"
+        detail::applyFixedValueConstraints<ValueType>(
+            ls.exec(), rowOffs, colIdxs, matrixValues, rhs, mask, vals, nCells_
         );
         // Zero offDiagonalMatrix entries for pinned rows so that proc-boundary
         // couplings do not contribute to the residual of constrained cells.
@@ -235,14 +229,7 @@ public:
         {
             const auto offRowIdxs = offDiag.sparsity()->rowIdxs().view();
             auto offValues = offDiag.values().view();
-            parallelFor(
-                ls.exec(),
-                {0, nnz},
-                NEON_LAMBDA(const localIdx i) {
-                    if (mask[offRowIdxs[i]] != scalar(0)) offValues[i] = zero<ValueType>();
-                },
-                "FixedValueConstraints::offDiag"
-            );
+            detail::zeroPinnedOffDiagonal<ValueType>(ls.exec(), offRowIdxs, offValues, mask, nnz);
         }
     }
 
@@ -373,11 +360,7 @@ public:
     {
         auto expTmp = explicitOperation(mesh.nCells());
         auto [vol, expSource, rhs] = views(mesh.cellVolumes(), expTmp, ls.rhs());
-        parallelFor(
-            ls.exec(),
-            {0, static_cast<localIdx>(rhs.size())},
-            NEON_LAMBDA(const localIdx i) { rhs[i] -= expSource[i] * vol[i]; }
-        );
+        detail::subtractVolumeScaledSource<ValueType>(ls.exec(), rhs, expSource, vol);
     }
 
     /** @brief construct a linear system and force assembly including explicit source terms

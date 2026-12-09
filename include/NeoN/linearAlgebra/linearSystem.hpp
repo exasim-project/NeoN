@@ -439,6 +439,24 @@ LinearSystem<ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType> crea
  * @note templated on the full LinearSystem parameter set so it also accepts the segregated
  * vector-solve form (scalar matrix, Vec3 rhs): the scalar boundary diagonal is reversed on the
  * scalar matrix while the rhs reversal uses the field (RHS) value type. **/
+namespace kernels
+{
+/* @brief Adds each boundary face's diagonal and rhs contribution back to its cell, the kernel of
+ * removeBoundaryContributions. Defined in linearSystem.cpp for the (matrix, rhs) value types
+ * (scalar, scalar), (scalar, Vec3) and (Vec3, Vec3).
+ */
+template<typename MatrixValueType, typename RHSValueType>
+void addBoundaryContributions(
+    const Executor& exec,
+    View<MatrixValueType> matrixValues,
+    View<RHSValueType> rhs,
+    const FaceToMatrixView& ma,
+    View<const localIdx> boundaryCells,
+    View<const MatrixValueType> boundaryValues,
+    View<const RHSValueType> boundaryRhs
+);
+}
+
 template<
     typename MatrixValueType,
     typename RHSValueType,
@@ -460,15 +478,9 @@ removeBoundaryContributions(
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
-    parallelFor(
-        ls.exec(),
-        {0, bMatrix.values.size()},
-        NEON_LAMBDA(const localIdx facei) {
-            const auto celli = bMatrix.sparsity.rowOffs[facei]; // cell index stored in rowOffs
-            Kokkos::atomic_add(&matrix.values[ma.diagIdx(celli)], bMatrix.values[facei]);
-            Kokkos::atomic_add(&rhs[celli], bRhs[facei]);
-        },
-        "removeBoundaryContributions"
+    // the cell index of a boundary face is stored in the boundary matrix's rowOffs
+    kernels::addBoundaryContributions<MatrixValueType, RHSValueType>(
+        ls.exec(), matrix.values, rhs, ma, bMatrix.sparsity.rowOffs, bMatrix.values, bRhs
     );
 
     return ls;

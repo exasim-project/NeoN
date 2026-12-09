@@ -142,7 +142,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
         parallelFor(
             bmtx.exec(),
             {0, static_cast<localIdx>(nNonLocalNnz)},
-            KOKKOS_LAMBDA(const localIdx i) { cachedValsPtr[i] = bValV[i]; },
+            NEON_LAMBDA(const localIdx i) { cachedValsPtr[i] = bValV[i]; },
             "updateNonLocalValues"
         );
         fence(bmtx.exec());
@@ -184,7 +184,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
         parallelFor(
             bmtx.exec(),
             {0, static_cast<localIdx>(nNonLocalNnz)},
-            KOKKOS_LAMBDA(const localIdx i) { cachedValsPtr[i] = bValV[i]; },
+            NEON_LAMBDA(const localIdx i) { cachedValsPtr[i] = bValV[i]; },
             "updateNonLocalValues"
         );
         fence(bmtx.exec());
@@ -218,7 +218,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
         parallelFor(
             bmtx.exec(),
             {0, static_cast<localIdx>(nNonLocalNnz)},
-            KOKKOS_LAMBDA(const localIdx i) {
+            NEON_LAMBDA(const localIdx i) {
                 widenedColsView[i] = static_cast<global_index_type>(offDiagColsView[i]);
             },
             "widenOffDiagonalColumns"
@@ -262,7 +262,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
         parallelFor(
             bmtx.exec(),
             {0, static_cast<localIdx>(nNonLocalNnz)},
-            KOKKOS_LAMBDA(const localIdx i) {
+            NEON_LAMBDA(const localIdx i) {
                 nlRowV[i] = static_cast<IndexType>(bRowV[i]);
                 nlColV[i] = static_cast<IndexType>(mappedPtr[i]);
                 nlValV[i] = bValV[i];
