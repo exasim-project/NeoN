@@ -40,11 +40,11 @@ std::shared_ptr<const gko::LinOp> createGkoMtx(const NeoNMatrixType& mtx);
 template<typename IndexType>
 std::shared_ptr<const gko::LinOp> createGkoMtxDist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     const CSRMatrix<scalar, IndexType>& mtx,
     const COOMatrix<scalar, IndexType>& bmtx,
     const CommunicationPattern& commPattern,
-    std::shared_ptr<gko::experimental::distributed::index_map<label, gko::int64>>& imapCache,
+    std::shared_ptr<gko::distributed::index_map<label, gko::int64>>& imapCache,
     std::shared_ptr<gko::matrix::Coo<scalar, IndexType>>& nonLocalMtxCache,
     std::shared_ptr<const gko::LinOp>& distMtxCache,
     const scalar*& localValPtrCache
@@ -57,14 +57,14 @@ gko::array<T> gkoArrayView(std::shared_ptr<const gko::Executor> exec, std::span<
     return gko::make_array_view(exec, values.size(), values.data());
 }
 
-/** @brief Non-owning mutable Dense view; 1 column for scalar*, 3 columns for Vec3* */
+/** @brief Non-owning mutable MultiVector view; 1 column for scalar*, 3 columns for Vec3* */
 template<typename T>
-std::shared_ptr<gko::matrix::Dense<scalar>>
+std::shared_ptr<gko::matrix::MultiVector<scalar>>
 gkoVecView(std::shared_ptr<const gko::Executor> exec, T* ptr, localIdx s)
 {
     constexpr sizeType cols = std::is_same_v<T, Vec3> ? 3 : 1;
     auto size = static_cast<sizeType>(s);
-    return gko::share(gko::matrix::Dense<scalar>::create(
+    return gko::share(gko::matrix::MultiVector<scalar>::create(
         exec,
         gko::dim<2> {size, cols},
         gkoArrayView<scalar>(exec, std::span<scalar> {reinterpret_cast<scalar*>(ptr), cols * size}),
@@ -72,14 +72,14 @@ gkoVecView(std::shared_ptr<const gko::Executor> exec, T* ptr, localIdx s)
     ));
 }
 
-/** @brief Non-owning const Dense view; 1 column for scalar*, 3 columns for Vec3* */
+/** @brief Non-owning const MultiVector view; 1 column for scalar*, 3 columns for Vec3* */
 template<typename T>
-std::shared_ptr<const gko::matrix::Dense<scalar>>
+std::shared_ptr<const gko::matrix::MultiVector<scalar>>
 gkoVecView(std::shared_ptr<const gko::Executor> exec, const T* ptr, localIdx s)
 {
     constexpr sizeType cols = std::is_same_v<T, Vec3> ? 3 : 1;
     auto size = static_cast<sizeType>(s);
-    return gko::share(gko::matrix::Dense<scalar>::create_const(
+    return gko::share(gko::matrix::MultiVector<scalar>::create_const(
         exec,
         gko::dim<2> {size, cols},
         gko::array<scalar>::const_view(exec, cols * size, reinterpret_cast<const scalar*>(ptr)),
@@ -87,11 +87,11 @@ gkoVecView(std::shared_ptr<const gko::Executor> exec, const T* ptr, localIdx s)
     ));
 }
 
-/** @brief retrieve a scalar value from a ginkgo dense matrix on any executor */
+/** @brief retrieve a scalar value from a ginkgo multi-vector on any executor */
 template<typename InType>
 scalar retrieve(const InType& in)
 {
-    using vec = gko::matrix::Dense<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     auto host = vec::create(in->get_executor()->get_master(), gko::dim<2> {1});
     host->copy_from(in);
     return host->at(0);
@@ -157,7 +157,10 @@ std::shared_ptr<gko::stop::CriterionFactory> makeL1CriterionFactory(
  * Defined in ginkgoL1Stop.cpp.
  */
 scalar scaledL1Residual(
-    const gko::LinOp* mtx, const gko::LinOp* b, const gko::LinOp* x, scalar normFactor
+    const gko::LinOp* mtx,
+    const gko::AbstractMultiVector* b,
+    const gko::AbstractMultiVector* x,
+    scalar normFactor
 );
 
 /** @brief Solve @p solver with an L1-scaled residual stopping criterion attached.
@@ -169,8 +172,8 @@ scalar scaledL1Residual(
 L1ResidualResult solveWithL1Stop(
     std::shared_ptr<const gko::Executor> exec,
     std::shared_ptr<const gko::LinOp> mtx,
-    std::shared_ptr<const gko::matrix::Dense<scalar>> b,
-    std::shared_ptr<gko::matrix::Dense<scalar>> x,
+    std::shared_ptr<const gko::matrix::MultiVector<scalar>> b,
+    std::shared_ptr<gko::matrix::MultiVector<scalar>> x,
     gko::LinOp* solver,
     const L1ResidualControl& control
 );
@@ -185,8 +188,8 @@ L1ResidualResult solveWithL1Stop(
 L1ResidualResult solveWithL1StopDist(
     std::shared_ptr<const gko::Executor> exec,
     std::shared_ptr<const gko::LinOp> mtx,
-    std::shared_ptr<const gko::experimental::distributed::Vector<scalar>> b,
-    std::shared_ptr<gko::experimental::distributed::Vector<scalar>> x,
+    std::shared_ptr<const gko::distributed::Vector<scalar>> b,
+    std::shared_ptr<gko::distributed::Vector<scalar>> x,
     gko::LinOp* solver,
     const L1ResidualControl& control
 );
@@ -427,12 +430,14 @@ private:
      * solve) refresh the final residual when the report is stale.
      */
     SolverStatsEntry withL1Report(
-        SolverStatsEntry entry, const gko::LinOp* mtx, const gko::LinOp* b, const gko::LinOp* x
+        SolverStatsEntry entry,
+        const gko::LinOp* mtx,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* x
     ) const;
 #ifdef NF_WITH_MPI_SUPPORT
     // Both caches are null until the first solve; after that topology is fixed.
-    mutable std::shared_ptr<gko::experimental::distributed::index_map<label, gko::int64>>
-        cachedImap_;
+    mutable std::shared_ptr<gko::distributed::index_map<label, gko::int64>> cachedImap_;
     mutable std::shared_ptr<gko::matrix::Coo<scalar, localIdx>> cachedNonLocalMtx_;
     // Distributed-matrix wrapper and the local value buffer it views. While the buffer is unchanged
     // (NeoN re-assembles in place), createGkoMtxDist returns the wrapper instead of rebuilding it,

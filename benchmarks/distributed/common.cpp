@@ -390,12 +390,9 @@ void runDistributedMomentumBenchmark(
 
 #if NF_WITH_GINKGO
         const auto& commPattern = ls.commPattern();
-        auto comm = gko::experimental::mpi::communicator(
-            commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-        );
+        auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
         auto gkoExec = NeoN::la::ginkgo::getGkoExecutor(exec);
-        std::shared_ptr<gko::experimental::distributed::index_map<NeoN::label, gko::int64>>
-            imapCache0;
+        std::shared_ptr<gko::distributed::index_map<NeoN::label, gko::int64>> imapCache0;
         std::shared_ptr<gko::matrix::Coo<NeoN::scalar, NeoN::localIdx>> nonLocalMtxCache0;
         std::shared_ptr<const gko::LinOp> distMtxCache0;
         const NeoN::scalar* localValPtrCache0 = nullptr;
@@ -438,9 +435,7 @@ void runDistributedMomentumBenchmark(
         // LinearSystem<Vec3> is solved component-by-component as scalar systems;
         // extract component 0 (representative of all 3, same sparsity pattern).
         const auto& commPattern = ls.commPattern();
-        auto comm = gko::experimental::mpi::communicator(
-            commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-        );
+        auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
         auto gkoExec = NeoN::la::ginkgo::getGkoExecutor(exec);
         auto mtx0 = la::getComponent<0>(ls.matrix());
         const auto nonLocalValues0 = NeoN::getComponent<0>(ls.offDiagonalMatrix().values());
@@ -448,8 +443,7 @@ void runDistributedMomentumBenchmark(
             nonLocalValues0, ls.offDiagonalMatrix().sparsity()
         );
 
-        std::shared_ptr<gko::experimental::distributed::index_map<NeoN::label, gko::int64>>
-            imapCache1;
+        std::shared_ptr<gko::distributed::index_map<NeoN::label, gko::int64>> imapCache1;
         std::shared_ptr<gko::matrix::Coo<NeoN::scalar, NeoN::localIdx>> nonLocalMtxCache1;
 
         BENCHMARK_ADVANCED(std::string(execName))(Catch::Benchmark::Chronometer meter)
@@ -491,12 +485,9 @@ void runDistributedMomentumBenchmark(
 
 #if NF_WITH_GINKGO
         const auto& commPattern = ls.commPattern();
-        auto comm = gko::experimental::mpi::communicator(
-            commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-        );
+        auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
         auto gkoExec = NeoN::la::ginkgo::getGkoExecutor(exec);
-        std::shared_ptr<gko::experimental::distributed::index_map<NeoN::label, gko::int64>>
-            imapCache2;
+        std::shared_ptr<gko::distributed::index_map<NeoN::label, gko::int64>> imapCache2;
         std::shared_ptr<gko::matrix::Coo<NeoN::scalar, NeoN::localIdx>> nonLocalMtxCache2;
         std::shared_ptr<const gko::LinOp> distMtxCache2;
         const NeoN::scalar* localValPtrCache2 = nullptr;
@@ -539,12 +530,9 @@ void runDistributedMomentumBenchmark(
 
 #if NF_WITH_GINKGO
         const auto& commPattern = ls.commPattern();
-        auto comm = gko::experimental::mpi::communicator(
-            commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-        );
+        auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
         auto gkoExec = NeoN::la::ginkgo::getGkoExecutor(exec);
-        std::shared_ptr<gko::experimental::distributed::index_map<NeoN::label, gko::int64>>
-            imapCache3;
+        std::shared_ptr<gko::distributed::index_map<NeoN::label, gko::int64>> imapCache3;
         std::shared_ptr<gko::matrix::Coo<NeoN::scalar, NeoN::localIdx>> nonLocalMtxCache3;
         std::shared_ptr<const gko::LinOp> distMtxCache3;
         const NeoN::scalar* localValPtrCache3 = nullptr;

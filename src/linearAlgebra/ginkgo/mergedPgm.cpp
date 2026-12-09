@@ -17,9 +17,9 @@ namespace NeoN::la::ginkgo::detail
 
 template<typename ValueType>
 void rayleighScale(
-    const gko::matrix::Dense<ValueType>* num,
-    const gko::matrix::Dense<ValueType>* den,
-    gko::matrix::Dense<ValueType>* sf
+    const gko::matrix::MultiVector<ValueType>* num,
+    const gko::matrix::MultiVector<ValueType>* den,
+    gko::matrix::MultiVector<ValueType>* sf
 )
 {
     const auto* n = num->get_const_values();
@@ -70,7 +70,7 @@ void fusedScaledUpdate(
 }
 
 template<typename ValueType>
-void setIdentity(gko::matrix::Dense<ValueType>* m)
+void setIdentity(gko::matrix::MultiVector<ValueType>* m)
 {
     m->fill(ValueType {});
     auto* v = m->get_values();
@@ -100,7 +100,7 @@ invertedDiagonal(const gko::matrix::Csr<ValueType, IndexType>* mtx)
 }
 
 template void rayleighScale<
-    float>(const gko::matrix::Dense<float>*, const gko::matrix::Dense<float>*, gko::matrix::Dense<float>*);
+    float>(const gko::matrix::MultiVector<float>*, const gko::matrix::MultiVector<float>*, gko::matrix::MultiVector<float>*);
 template void fusedScaledUpdate<float>(
     const gko::Executor&,
     localIdx,
@@ -120,13 +120,13 @@ template void fusedScaledUpdate<float>(
     const float*,
     bool
 );
-template void setIdentity<float>(gko::matrix::Dense<float>*);
+template void setIdentity<float>(gko::matrix::MultiVector<float>*);
 template std::shared_ptr<const gko::matrix::Diagonal<float>>
 invertedDiagonal<float, gko::int32>(const gko::matrix::Csr<float, gko::int32>*);
 template std::shared_ptr<const gko::matrix::Diagonal<float>>
 invertedDiagonal<float, gko::int64>(const gko::matrix::Csr<float, gko::int64>*);
 template void rayleighScale<
-    double>(const gko::matrix::Dense<double>*, const gko::matrix::Dense<double>*, gko::matrix::Dense<double>*);
+    double>(const gko::matrix::MultiVector<double>*, const gko::matrix::MultiVector<double>*, gko::matrix::MultiVector<double>*);
 template void fusedScaledUpdate<double>(
     const gko::Executor&,
     localIdx,
@@ -146,7 +146,7 @@ template void fusedScaledUpdate<double>(
     const double*,
     bool
 );
-template void setIdentity<double>(gko::matrix::Dense<double>*);
+template void setIdentity<double>(gko::matrix::MultiVector<double>*);
 template std::shared_ptr<const gko::matrix::Diagonal<double>>
 invertedDiagonal<double, gko::int32>(const gko::matrix::Csr<double, gko::int32>*);
 template std::shared_ptr<const gko::matrix::Diagonal<double>>

@@ -17,24 +17,24 @@ namespace NeoN::la::ginkgo
 namespace
 {
 
-using dense = gko::matrix::Dense<scalar>;
+using mvec = gko::matrix::MultiVector<scalar>;
 
 #ifdef NF_WITH_MPI_SUPPORT
-using dist = gko::experimental::distributed::Vector<scalar>;
+using dist = gko::distributed::Vector<scalar>;
 #endif
 
 // Small additive guard added to the norm factor so a trivially-converged (zero)
 // system reports a finite, well-defined scaled residual instead of 0/0.
 constexpr scalar normFactorSmall = 1e-20;
 
-// Copies a [1 × ncols] Dense result to host and returns the sum of all columns.
+// Copies a [1 × ncols] result to host and returns the sum of all columns.
 // For scalar systems (ncols = 1) this is identical to retrieve(). For multi-column
 // systems (e.g. Vec3 mapped as [nrows × 3]) it sums the per-column contributions to
 // produce a single scalar norm/mean value for the stopping criterion.
-scalar sumRetrieve(const dense* d)
+scalar sumRetrieve(const mvec* d)
 {
     const auto ncols = d->get_size()[1];
-    auto host = dense::create(d->get_executor()->get_master(), gko::dim<2> {1, ncols});
+    auto host = mvec::create(d->get_executor()->get_master(), gko::dim<2> {1, ncols});
     host->copy_from(d);
     scalar total = 0;
     for (gko::size_type c = 0; c < ncols; ++c)
@@ -44,11 +44,11 @@ scalar sumRetrieve(const dense* d)
 
 /* @brief Create a vector shaped like @p like (same executor / distribution) with every
  * entry equal to @p value. Overloaded per concrete vector type so the criterion below
- * stays a single implementation shared by the serial (Dense) and distributed paths.
+ * stays a single implementation shared by the serial (MultiVector) and distributed paths.
  */
-std::unique_ptr<dense> makeConstantLike(const dense& like, scalar value)
+std::unique_ptr<mvec> makeConstantLike(const mvec& like, scalar value)
 {
-    auto field = dense::create(like.get_executor(), like.get_size());
+    auto field = mvec::create(like.get_executor(), like.get_size());
     field->fill(value);
     return field;
 }
@@ -93,19 +93,19 @@ std::pair<scalar, std::vector<scalar>> computeL1NormFactor(
     const VecType* r
 )
 {
-    const auto one = gko::initialize<dense>({1.0}, exec);
+    const auto one = gko::initialize<mvec>({1.0}, exec);
     const auto ncols = x->get_size()[1];
 
     // xRef per column: for multi-RHS (e.g. Vec3 as [nrows×3]) each column gets its own
     // reference state equal to that column's mean. This matches OpenFOAM's per-component
     // L1 norm factor and ensures per-column residuals are computed correctly.
     // For single-column solves (ncols=1) this is identical to the scalar mean.
-    auto meanDense = dense::create(exec, gko::dim<2> {1, ncols});
-    x->compute_mean(meanDense);
+    auto mean = mvec::create(exec, gko::dim<2> {1, ncols});
+    x->compute_mean(mean);
 
     // xRefField[i][c] = mean(x[:,c]) for all rows i  (per-column constant field)
     auto xRefField = makeConstantLike(*x, 1.0);
-    xRefField->scale(meanDense);
+    xRefField->scale(mean);
     auto Axref = makeConstantLike(*b, 0.0);
     mtx->apply(xRefField, Axref);
 
@@ -121,11 +121,11 @@ std::pair<scalar, std::vector<scalar>> computeL1NormFactor(
     term->add_scaled(one, term2);
 
     // Per-column norm1 (rows summed, one value per column; global sum for distributed)
-    auto nf = dense::create(exec, gko::dim<2> {1, ncols});
+    auto nf = mvec::create(exec, gko::dim<2> {1, ncols});
     term->compute_norm1(nf);
 
     // Copy to host to extract per-column values
-    auto nh = dense::create(exec->get_master(), gko::dim<2> {1, ncols});
+    auto nh = mvec::create(exec->get_master(), gko::dim<2> {1, ncols});
     nh->copy_from(nf);
 
     std::vector<scalar> perCol(ncols);
@@ -144,11 +144,11 @@ scalar
 scaledL1ResidualTyped(const gko::LinOp* mtx, const VecType* b, const VecType* x, scalar normFactor)
 {
     const auto exec = x->get_executor();
-    const auto one = gko::initialize<dense>({1.0}, exec);
-    const auto negOne = gko::initialize<dense>({-1.0}, exec);
+    const auto one = gko::initialize<mvec>({1.0}, exec);
+    const auto negOne = gko::initialize<mvec>({-1.0}, exec);
     auto r = b->clone();
     mtx->apply(negOne, x, one, r);
-    auto rNorm = dense::create(exec, gko::dim<2> {1, r->get_size()[1]});
+    auto rNorm = mvec::create(exec, gko::dim<2> {1, r->get_size()[1]});
     r->compute_norm1(rNorm);
     return sumRetrieve(rNorm.get()) / normFactor;
 }
@@ -164,7 +164,7 @@ scaledL1ResidualTyped(const gko::LinOp* mtx, const VecType* b, const VecType* x,
  * norms are global.
  *
  * The criterion is NOT templated on the vector type: a single factory serves the serial
- * (gko::matrix::Dense), multi-RHS (Vec3 as a [nrows x 3] Dense) and distributed
+ * (gko::matrix::MultiVector), multi-RHS (Vec3 as a [nrows x 3] MultiVector) and distributed
  * (distributed::Vector) solves. check_impl() dispatches on the runtime type of the solver's
  * solution/residual, and a templated checkTyped() carries the per-type implementation. This
  * lets a SINGLE factory instance be registered once in the Ginkgo config registry and named
@@ -200,7 +200,7 @@ public:
         // where they are sourced from the CriterionArgs in the constructor instead.
         std::shared_ptr<const gko::LinOp> GKO_FACTORY_PARAMETER_SCALAR(matrix, nullptr);
 
-        std::shared_ptr<const gko::LinOp> GKO_FACTORY_PARAMETER_SCALAR(b, nullptr);
+        std::shared_ptr<const gko::AbstractMultiVector> GKO_FACTORY_PARAMETER_SCALAR(b, nullptr);
 
         std::add_pointer<scalar>::type GKO_FACTORY_PARAMETER_SCALAR(init_residual, NULL);
 
@@ -246,11 +246,10 @@ public:
 
 protected:
 
-    bool check_impl(
+    gko::stopping_indicators check_impl(
         gko::uint8 stoppingId,
         bool setFinalized,
         gko::array<gko::stopping_status>* stop_status,
-        bool* one_changed,
         const Criterion::Updater& updater
     ) override
     {
@@ -259,32 +258,31 @@ protected:
         // it is set on every check that can stop.
         if (updater.solution_ == nullptr)
         {
-            return false;
+            return {};
         }
 
         // Dispatch on the concrete runtime vector type so one criterion/factory serves the
-        // serial (Dense) and distributed paths.
-        if (dynamic_cast<const dense*>(updater.solution_) != nullptr)
+        // serial (MultiVector) and distributed paths.
+        if (dynamic_cast<const mvec*>(updater.solution_) != nullptr)
         {
-            return checkTyped<dense>(stoppingId, setFinalized, stop_status, one_changed, updater);
+            return checkTyped<mvec>(stoppingId, setFinalized, stop_status, updater);
         }
 #ifdef NF_WITH_MPI_SUPPORT
         if (dynamic_cast<const dist*>(updater.solution_) != nullptr)
         {
-            return checkTyped<dist>(stoppingId, setFinalized, stop_status, one_changed, updater);
+            return checkTyped<dist>(stoppingId, setFinalized, stop_status, updater);
         }
 #endif
-        return false;
+        return {};
     }
 
 private:
 
     template<typename VecType>
-    bool checkTyped(
+    gko::stopping_indicators checkTyped(
         gko::uint8 stoppingId,
         bool setFinalized,
         gko::array<gko::stopping_status>* stop_status,
-        bool* one_changed,
         const Criterion::Updater& updater
     )
     {
@@ -303,7 +301,7 @@ private:
                                        || numIter % parameters_.check_frequency == 0));
         if (!mustEvaluate)
         {
-            return false;
+            return {};
         }
 
         // Prefer the solver's recurrent residual r = b - A x. Ginkgo's Cg/BiCGStab keep it
@@ -320,17 +318,17 @@ private:
         }
         else
         {
-            const auto one = gko::initialize<dense>({1.0}, exec);
-            const auto negOne = gko::initialize<dense>({-1.0}, exec);
+            const auto one = gko::initialize<mvec>({1.0}, exec);
+            const auto negOne = gko::initialize<mvec>({-1.0}, exec);
             rOwned = bVec->clone();
             matrix_->apply(negOne.get(), solution, one.get(), rOwned.get());
             r = rOwned.get();
         }
 
         const auto ncols = r->get_size()[1];
-        auto rNormDense = dense::create(exec, gko::dim<2> {1, ncols});
-        r->compute_norm1(rNormDense.get());
-        const scalar rNorm = sumRetrieve(rNormDense.get());
+        auto rNorm1 = mvec::create(exec, gko::dim<2> {1, ncols});
+        r->compute_norm1(rNorm1.get());
+        const scalar rNorm = sumRetrieve(rNorm1.get());
 
         const bool isFirstIter = firstIter_;
         if (firstIter_)
@@ -365,15 +363,15 @@ private:
             *(parameters_.num_iters) = numIter;
         }
 
-        // Per-column residuals for multi-RHS (Vec3) solves: copy rNormDense to host once and
+        // Per-column residuals for multi-RHS (Vec3) solves: copy rNorm1 to host once and
         // divide each column by its own normFactor for accurate per-component reporting.
         const bool hasPerColOut = ncols > 1 && !perColNormFactor_.empty()
                                && (parameters_.per_col_init_residuals != NULL
                                    || parameters_.per_col_final_residuals != NULL);
         if (hasPerColOut)
         {
-            auto nh = dense::create(exec->get_master(), gko::dim<2> {1, ncols});
-            nh->copy_from(rNormDense);
+            auto nh = mvec::create(exec->get_master(), gko::dim<2> {1, ncols});
+            nh->copy_from(rNorm1);
             if (isFirstIter && parameters_.per_col_init_residuals != NULL)
             {
                 auto& out = *parameters_.per_col_init_residuals;
@@ -390,37 +388,37 @@ private:
             }
         }
 
-        bool result = false;
+        gko::stopping_indicators result {};
         // stop if maximum number of iterations was reached
         if (numIter >= parameters_.max_iter)
         {
-            result = true;
+            result.all_converged = true;
         }
         // only test the tolerances once the minimum iteration count is reached
         else if (numIter >= parameters_.min_iter)
         {
             if (scaledResidual < parameters_.absolute_tolerance)
             {
-                result = true;
+                result.all_converged = true;
             }
             if (parameters_.relative_tolerance > 0.0
                 && scaledResidual < parameters_.relative_tolerance * initResidual_)
             {
-                result = true;
+                result.all_converged = true;
             }
         }
 
-        if (result)
+        if (result.all_converged)
         {
             this->set_all_statuses(stoppingId, setFinalized, stop_status);
-            *one_changed = true;
+            result.one_changed = true;
         }
         return result;
     }
 
     std::shared_ptr<const gko::LinOp> matrix_;
 
-    std::shared_ptr<const gko::LinOp> b_;
+    std::shared_ptr<const gko::AbstractMultiVector> b_;
 
     mutable bool firstIter_ = true;
 
@@ -494,21 +492,21 @@ L1ResidualResult attachL1StopAndSolve(
 L1ResidualResult solveWithL1Stop(
     std::shared_ptr<const gko::Executor> exec,
     std::shared_ptr<const gko::LinOp> mtx,
-    std::shared_ptr<const gko::matrix::Dense<scalar>> b,
-    std::shared_ptr<gko::matrix::Dense<scalar>> x,
+    std::shared_ptr<const gko::matrix::MultiVector<scalar>> b,
+    std::shared_ptr<gko::matrix::MultiVector<scalar>> x,
     gko::LinOp* solver,
     const L1ResidualControl& control
 )
 {
-    return attachL1StopAndSolve<dense>(exec, mtx, b, x, solver, control);
+    return attachL1StopAndSolve<mvec>(exec, mtx, b, x, solver, control);
 }
 
 #ifdef NF_WITH_MPI_SUPPORT
 L1ResidualResult solveWithL1StopDist(
     std::shared_ptr<const gko::Executor> exec,
     std::shared_ptr<const gko::LinOp> mtx,
-    std::shared_ptr<const gko::experimental::distributed::Vector<scalar>> b,
-    std::shared_ptr<gko::experimental::distributed::Vector<scalar>> x,
+    std::shared_ptr<const gko::distributed::Vector<scalar>> b,
+    std::shared_ptr<gko::distributed::Vector<scalar>> x,
     gko::LinOp* solver,
     const L1ResidualControl& control
 )
@@ -517,12 +515,16 @@ L1ResidualResult solveWithL1StopDist(
 }
 #endif
 
-scalar
-scaledL1Residual(const gko::LinOp* mtx, const gko::LinOp* b, const gko::LinOp* x, scalar normFactor)
+scalar scaledL1Residual(
+    const gko::LinOp* mtx,
+    const gko::AbstractMultiVector* b,
+    const gko::AbstractMultiVector* x,
+    scalar normFactor
+)
 {
-    if (const auto* xDense = dynamic_cast<const dense*>(x))
+    if (const auto* xLocal = dynamic_cast<const mvec*>(x))
     {
-        return scaledL1ResidualTyped(mtx, gko::as<dense>(b), xDense, normFactor);
+        return scaledL1ResidualTyped(mtx, gko::as<mvec>(b), xLocal, normFactor);
     }
 #ifdef NF_WITH_MPI_SUPPORT
     if (const auto* xDist = dynamic_cast<const dist*>(x))

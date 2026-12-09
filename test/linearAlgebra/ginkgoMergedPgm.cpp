@@ -26,6 +26,7 @@ using NeoN::la::LinearSystem;
 using MergedPgm = NeoN::la::ginkgo::MergedPgm<double, gko::int32>;
 using Csr = gko::matrix::Csr<double, gko::int32>;
 using Dense = gko::matrix::Dense<double>;
+using MultiVector = gko::matrix::MultiVector<double>;
 
 namespace
 {
@@ -200,7 +201,7 @@ TEST_CASE("MergedPgm generate_reuse - Ginkgo")
         auto firstCoarse = values(first->get_coarse_op().get());
 
         auto A2 = gko::share(gko::clone(A));
-        A2->scale(gko::initialize<Dense>({2.0}, exec));
+        A2->scale(gko::initialize<MultiVector>({2.0}, exec));
         auto second = factory->generate_reuse(A2, *reuseData);
 
         REQUIRE(second->get_prolong_op() == first->get_prolong_op());
@@ -246,17 +247,17 @@ TEST_CASE("MergedPgm generate_reuse - Ginkgo")
                     )
                     .on(exec)
                     ->generate(Ad);
-            auto b = Dense::create(exec, gko::dim<2> {200, 1});
+            auto b = MultiVector::create(exec, gko::dim<2> {200, 1});
             b->fill(1.0);
-            auto x = Dense::create(exec, gko::dim<2> {200, 1});
+            auto x = MultiVector::create(exec, gko::dim<2> {200, 1});
             x->fill(0.0);
             solver->apply(b, x);
 
             auto res = gko::clone(b);
-            auto one = gko::initialize<Dense>({1.0}, exec);
-            auto negOne = gko::initialize<Dense>({-1.0}, exec);
+            auto one = gko::initialize<MultiVector>({1.0}, exec);
+            auto negOne = gko::initialize<MultiVector>({-1.0}, exec);
             Ad->apply(negOne, x, one, res);
-            auto norm = Dense::create(exec, gko::dim<2> {1, 1});
+            auto norm = MultiVector::create(exec, gko::dim<2> {1, 1});
             res->compute_norm2(norm);
             REQUIRE(norm->at(0) < 1e-8 * std::sqrt(200.0));
         }
@@ -289,10 +290,8 @@ TEST_CASE("MergedPgm merge depths - Ginkgo")
             REQUIRE(std::all_of(pValues.begin(), pValues.end(), [](double v) { return v == 1.0; }));
 
             // the merged coarse operator is the Galerkin product R A P
-            auto AP = Csr::create(exec, gko::dim<2> {A->get_size()[0], nc});
-            A->apply(P, AP);
-            auto RAP = Csr::create(exec, gko::dim<2> {nc, nc});
-            R->apply(AP, RAP);
+            auto AP = A->multiply(P);
+            auto RAP = R->multiply(AP);
             auto expected = Dense::create(exec);
             auto actual = Dense::create(exec);
             RAP->convert_to(expected);
@@ -345,7 +344,7 @@ TEST_CASE("MergedPgm scale_correction - Ginkgo")
 
     auto vec = [&](gko::size_type rows, double shift)
     {
-        auto v = Dense::create(exec, gko::dim<2> {rows, 1});
+        auto v = MultiVector::create(exec, gko::dim<2> {rows, 1});
         for (gko::size_type i = 0; i < rows; ++i)
         {
             v->at(i, 0) = std::sin(0.37 * static_cast<double>(i) + shift);
@@ -355,19 +354,19 @@ TEST_CASE("MergedPgm scale_correction - Ginkgo")
     auto r = vec(n, 0.0);
     auto e = vec(nc, 1.0);
     auto x0 = vec(n, 2.0);
-    auto one = gko::initialize<Dense>({1.0}, exec);
+    auto one = gko::initialize<MultiVector>({1.0}, exec);
 
     SECTION("prolongation after a restriction applies the scaled correction")
     {
-        auto g = Dense::create(exec, gko::dim<2> {nc, 1});
+        auto g = MultiVector::create(exec, gko::dim<2> {nc, 1});
         scaled->get_restrict_op()->apply(r, g);
         auto x = gko::clone(x0);
         scaled->get_prolong_op()->apply(one, e, one, x);
 
         // expected: x0 + sf d + D^-1 (r - sf A d) with d = P e, sf = (d.r) / (d.A d)
-        auto d = Dense::create(exec, gko::dim<2> {n, 1});
+        auto d = MultiVector::create(exec, gko::dim<2> {n, 1});
         plain->get_prolong_op()->apply(e, d);
-        auto ad = Dense::create(exec, gko::dim<2> {n, 1});
+        auto ad = MultiVector::create(exec, gko::dim<2> {n, 1});
         A->apply(d, ad);
         double dr = 0.0, dad = 0.0;
         for (gko::size_type i = 0; i < n; ++i)
@@ -404,7 +403,7 @@ TEST_CASE("MergedPgm scale_correction - Ginkgo")
         auto reuseData = factory->create_empty_reuse_data();
         factory->generate_reuse(A, *reuseData);
         auto level = factory->generate_reuse(laplacian1D(exec, 120, 2.6), *reuseData);
-        auto g = Dense::create(exec, gko::dim<2> {nc, 1});
+        auto g = MultiVector::create(exec, gko::dim<2> {nc, 1});
         level->get_restrict_op()->apply(r, g);
         auto xScaled = gko::clone(x0);
         level->get_prolong_op()->apply(one, e, one, xScaled);
