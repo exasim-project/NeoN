@@ -26,10 +26,13 @@
 namespace NeoN
 {
 
+#ifdef NF_WITH_MPI_SUPPORT
 namespace detail
 {
 /* @brief Kernel of BoundaryData::waitAll: copies a received halo buffer into the patch.
- * A named functor rather than a lambda, see the note at NEON_LAMBDA's definition.
+ * A named functor rather than a lambda, see the note at NEON_LAMBDA's definition. Only the MPI
+ * build uses it, and only that build includes parallelAlgorithms.hpp, which defines
+ * NEON_INLINE_FUNCTION.
  */
 template<typename ValueType>
 struct CopyRecvBufferKernel
@@ -42,6 +45,7 @@ struct CopyRecvBufferKernel
     void operator()(const localIdx k) const { dst[start + k] = src[k]; }
 };
 }
+#endif
 
 /**
  * @class BoundaryData
