@@ -26,6 +26,22 @@
 namespace NeoN
 {
 
+namespace detail
+{
+/* @brief Kernel of BoundaryData::waitAll: copies a received halo buffer into the patch.
+ * A named functor rather than a lambda, see the note at NEON_LAMBDA's definition.
+ */
+template<typename ValueType>
+struct CopyRecvBufferKernel
+{
+    View<ValueType> dst;
+    View<const ValueType> src;
+    localIdx start;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const localIdx k) const { dst[start + k] = src[k]; }
+};
+}
 
 /**
  * @class BoundaryData
@@ -359,7 +375,7 @@ public:
                 parallelFor(
                     exec_,
                     {0, buf.patchSize},
-                    KOKKOS_LAMBDA(const localIdx k) { dstView[start + k] = srcView[k]; }
+                    detail::CopyRecvBufferKernel<ValueType> {dstView, srcView, start}
                 );
             }
             // The copy kernels read deviceRecvBuf, which commBuffers_.clear() below frees; with a

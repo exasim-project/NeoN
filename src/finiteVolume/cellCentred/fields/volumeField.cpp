@@ -182,7 +182,7 @@ void crossInto(const Executor& exec, Vector<Vec3>& target, const Vector<Vec3>& o
     parallelFor(
         exec,
         {0, out.size()},
-        KOKKOS_LAMBDA(const localIdx i) { out[i] = out[i] ^ rhs[i]; },
+        NEON_LAMBDA(const localIdx i) { out[i] = out[i] ^ rhs[i]; },
         "vec3FieldCross"
     );
 }

@@ -48,7 +48,7 @@ struct MapKernel
     ViewType view;
     Inner inner;
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void operator()(const localIdx i) const { view[i] = inner(i); }
 };
 
@@ -58,7 +58,7 @@ struct FillKernel
     ViewType view;
     ValueType value;
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void operator()(const localIdx i) const { view[i] = value; }
 };
 
@@ -68,7 +68,7 @@ struct SetContainerKernel
     ViewType view;
     SrcViewType src;
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void operator()(const localIdx i) const { view[i] = src[i]; }
 };
 

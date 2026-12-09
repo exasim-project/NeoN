@@ -12,11 +12,13 @@
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 
-// Do not use NEON_LAMBDA inside function templates or inline functions defined in headers; use a
-// named functor instead (see detail::ContainerAssignKernel). Under nvcc the host-side call slots of
+// Do not use NEON_LAMBDA or KOKKOS_LAMBDA in headers. Define the kernel in a source file, where a
+// lambda is safe, or, for a template that must stay in a header because it takes arbitrary types,
+// use a named functor (see detail::ContainerAssignKernel). Under nvcc the host-side call slots of
 // an extended lambda are TU-local (anonymous namespace), while the surrounding template code is
 // weak and merged once per DSO; if the copy that builds the lambda and the copy that calls it come
 // from different TUs, the call goes through an unset slot to 0x0.
+// The pre-commit hook no-lambda-kernels-in-headers enforces this rule (for KOKKOS_LAMBDA too).
 #ifdef NN_WITH_KOKKOS
 #define NEON_LAMBDA KOKKOS_LAMBDA
 #define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
@@ -28,6 +30,7 @@ using Kokkos::atomic_sub;
 }
 #else
 #define NEON_LAMBDA [&]
+#define NEON_INLINE_FUNCTION inline
 namespace NeoN
 {
 // using atomic_add = [](auto& a, auto b){a+b;};
@@ -89,7 +92,7 @@ struct ContainerAssignKernel
     ViewType view;
     Kernel kernel;
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void operator()(const localIdx i) const { view[i] = kernel(i); }
 };
 }
