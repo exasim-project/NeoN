@@ -19,15 +19,15 @@
 namespace NeoN::la::ginkgo
 {
 
-std::shared_ptr<gko::LinOp> gkoVecViewDist(
+std::shared_ptr<gko::AbstractMultiVector> gkoVecViewDist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     scalar* ptr,
     localIdx s
 )
 {
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
-    using vec = gko::matrix::Dense<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     auto size = static_cast<sizeType>(s);
     return gko::share(dist_vec::create(
         exec,
@@ -36,15 +36,15 @@ std::shared_ptr<gko::LinOp> gkoVecViewDist(
     ));
 }
 
-std::shared_ptr<gko::LinOp> gkoVecViewDist(
+std::shared_ptr<gko::AbstractMultiVector> gkoVecViewDist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     Vec3* ptr,
     localIdx s
 )
 {
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
-    using vec = gko::matrix::Dense<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     auto size = static_cast<sizeType>(s);
     return gko::share(dist_vec::create(
         exec,
@@ -59,15 +59,15 @@ std::shared_ptr<gko::LinOp> gkoVecViewDist(
 }
 
 
-std::shared_ptr<const gko::LinOp> gkoConstVecViewDist(
+std::shared_ptr<const gko::AbstractMultiVector> gkoConstVecViewDist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     const scalar* ptr,
     localIdx s
 )
 {
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
-    using vec = gko::matrix::Dense<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     auto size = static_cast<sizeType>(s);
     return gko::share(dist_vec::create_const(
         exec,
@@ -78,15 +78,15 @@ std::shared_ptr<const gko::LinOp> gkoConstVecViewDist(
     ));
 }
 
-std::shared_ptr<const gko::LinOp> gkoConstVecViewDist(
+std::shared_ptr<const gko::AbstractMultiVector> gkoConstVecViewDist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     const Vec3* ptr,
     localIdx s
 )
 {
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
-    using vec = gko::matrix::Dense<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
     auto size = static_cast<sizeType>(s);
     return gko::share(dist_vec::create_const(
         exec,
@@ -103,11 +103,11 @@ std::shared_ptr<const gko::LinOp> gkoConstVecViewDist(
 template<typename IndexType>
 std::shared_ptr<const gko::LinOp> createGkoMtxDist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     const CSRMatrix<scalar, IndexType>& mtx,
     const COOMatrix<scalar, IndexType>& bmtx,
     const CommunicationPattern& commPattern,
-    std::shared_ptr<gko::experimental::distributed::index_map<label, gko::int64>>& imapCache,
+    std::shared_ptr<gko::distributed::index_map<label, gko::int64>>& imapCache,
     std::shared_ptr<gko::matrix::Coo<scalar, IndexType>>& nonLocalMtxCache,
     std::shared_ptr<const gko::LinOp>& distMtxCache,
     const scalar*& localValPtrCache
@@ -119,7 +119,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
     static_cast<void>(commPattern);
 
     using global_index_type = gko::int64;
-    using dist_mtx = gko::experimental::distributed::Matrix<scalar, label, global_index_type>;
+    using dist_mtx = gko::distributed::Matrix<scalar, label, global_index_type>;
 
     const auto nNonLocalNnz = static_cast<gko::size_type>(bmtx.values().size());
 
@@ -196,11 +196,10 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
     }
 
     // First call: build partition, index_map, column mapping, and non-local COO structure.
-    auto partition = gko::share(
-        gko::experimental::distributed::build_partition_from_local_size<label, global_index_type>(
+    auto partition =
+        gko::share(gko::distributed::build_partition_from_local_size<label, global_index_type>(
             exec, comm, nrows
-        )
-    );
+        ));
 
     // First global row index owned by this rank. get_range_bounds() points into the partition's
     // executor memory (device memory when `exec` is a GPU executor), so the single value is pulled
@@ -234,10 +233,9 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
 
     if (!imapCache)
     {
-        imapCache =
-            std::make_shared<gko::experimental::distributed::index_map<label, global_index_type>>(
-                exec, partition, comm.rank(), recv_connections
-            );
+        imapCache = std::make_shared<gko::distributed::index_map<label, global_index_type>>(
+            exec, partition, comm.rank(), recv_connections
+        );
     }
     const auto& imap = *imapCache;
     const auto numNonLocalElements = imap.get_non_local_size();
@@ -245,7 +243,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
     // Map global column indices into the non-local index space. Every off-diagonal entry maps to
     // a known remote column — the assembly phase guarantees this by construction.
     const auto mapped =
-        imap.map_to_local(recv_connections, gko::experimental::distributed::index_space::non_local);
+        imap.map_to_local(recv_connections, gko::distributed::index_space::non_local);
 
     // Build local-row, local-column, and value arrays on device. Row indices are already
     // local (0-based per rank) — no offset subtraction needed.
@@ -291,7 +289,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
 
 SolverStatsEntry solve_impl_dist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     const Vector<scalar>& rhs,
     Vector<scalar>& xIn,
     std::shared_ptr<const gko::LinOp> mtx,
@@ -301,8 +299,8 @@ SolverStatsEntry solve_impl_dist(
 {
     exec->synchronize();
     auto startEval = std::chrono::steady_clock::now();
-    using vec = gko::matrix::Dense<scalar>;
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
     label nrows = rhs.size();
 
     const auto b = gkoConstVecViewDist(exec, comm, rhs.data(), nrows);
@@ -340,7 +338,7 @@ SolverStatsEntry solve_impl_dist(
     mtx->apply(one, x, neg_one, res);
 
     auto init = gko::initialize<vec>({0.0}, exec);
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
     gko::as<dist_vec>(res)->compute_norm2(init);
     scalar initResNorm = retrieve(init);
 
@@ -371,7 +369,7 @@ SolverStatsEntry solve_impl_dist(
 
 SolverStats solve_impl_dist(
     std::shared_ptr<const gko::Executor> exec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     const Vector<Vec3>& rhs,
     Vector<Vec3>& xIn,
     std::shared_ptr<const gko::LinOp> mtx,
@@ -381,8 +379,8 @@ SolverStats solve_impl_dist(
 {
     exec->synchronize();
     auto startEval = std::chrono::steady_clock::now();
-    using vec = gko::matrix::Dense<scalar>;
-    using dist_vec = gko::experimental::distributed::Vector<scalar>;
+    using vec = gko::matrix::MultiVector<scalar>;
+    using dist_vec = gko::distributed::Vector<scalar>;
     label nrows = rhs.size();
 
     const auto b = gkoConstVecViewDist(exec, comm, rhs.data(), nrows);
@@ -434,7 +432,7 @@ SolverStats solve_impl_dist(
     mtx->apply(one, x, neg_one, res);
 
     // compute_norm2 on a [n x 3] dist_vec writes a [1 x 3] result — one L2 norm per column.
-    auto colNorms = [&](std::shared_ptr<gko::LinOp> v) -> std::array<scalar, 3>
+    auto colNorms = [&](std::shared_ptr<gko::AbstractMultiVector> v) -> std::array<scalar, 3>
     {
         auto nv = vec::create(exec, gko::dim<2> {1, 3});
         gko::as<dist_vec>(v)->compute_norm2(nv);
@@ -480,7 +478,7 @@ void solveComponentDist(
     auto& generate,
     auto& stats,
     const L1ResidualControl* l1Control,
-    std::shared_ptr<gko::experimental::distributed::index_map<label, gko::int64>>& imapCache,
+    std::shared_ptr<gko::distributed::index_map<label, gko::int64>>& imapCache,
     std::shared_ptr<gko::matrix::Coo<scalar, localIdx>>& nonLocalMtxCache
 )
 {
@@ -495,9 +493,7 @@ void solveComponentDist(
     auto nonLocalMtx = COOMatrix<scalar, localIdx> {nonLocalValues, nonLocalSparsity};
 
     const CommunicationPattern& commPattern = sys.commPattern();
-    auto comm = gko::experimental::mpi::communicator(
-        commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-    );
+    auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
     // The component values are a temporary copy, so the wrapper must not be cached: pass locals.
     std::shared_ptr<const gko::LinOp> uncachedDistMtx;
     const scalar* uncachedLocalValPtr = nullptr;
@@ -561,7 +557,7 @@ void solveImplicitTransformComponentDist(
     Vector<Vec3>& x,
     const ExecType& exec,
     std::shared_ptr<const gko::Executor> gkoExec,
-    const gko::experimental::mpi::communicator& comm,
+    const gko::mpi::communicator& comm,
     std::shared_ptr<const gko::LinOp> gkoMtx,
     const GenerateType& generate,
     SolverStats& stats,
@@ -590,9 +586,7 @@ SolverStats GinkgoSolver::solveDist(
 ) const
 {
     const CommunicationPattern& commPattern = sys.commPattern();
-    auto comm = gko::experimental::mpi::communicator(
-        commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-    );
+    auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
     auto gkoMtx = createGkoMtxDist(
         gkoExec_,
         comm,
@@ -644,9 +638,7 @@ SolverStats GinkgoSolver::solveDist(
 ) const
 {
     const CommunicationPattern& commPattern = sys.commPattern();
-    auto comm = gko::experimental::mpi::communicator(
-        commPattern.env.comm(), !commPattern.env.gpuAwareMpi()
-    );
+    auto comm = gko::mpi::communicator(commPattern.env.comm(), !commPattern.env.gpuAwareMpi());
     // When the configFile names the L1 criterion it is already built into the solver
     // (l1InConfig_); suppress the post-hoc attach so it is not applied twice.
     const L1ResidualControl* l1Control =
@@ -730,10 +722,7 @@ SolverStats GinkgoSolver::solveDist(
     return solve_impl_dist(gkoExec_, comm, sys.rhs(), x, gkoMtx, solver, l1Control);
 }
 
-template std::
-    shared_ptr<const gko::LinOp>
-    createGkoMtxDist<
-        localIdx>(std::shared_ptr<const gko::Executor>, const gko::experimental::mpi::communicator&, const CSRMatrix<scalar, localIdx>&, const COOMatrix<scalar, localIdx>&, const CommunicationPattern&, std::shared_ptr<gko::experimental::distributed::index_map<label, gko::int64>>&, std::shared_ptr<gko::matrix::Coo<scalar, localIdx>>&, std::shared_ptr<const gko::LinOp>&, const scalar*&);
+template std::shared_ptr<const gko::LinOp> createGkoMtxDist<localIdx>(std::shared_ptr<const gko::Executor>, const gko::mpi::communicator&, const CSRMatrix<scalar, localIdx>&, const COOMatrix<scalar, localIdx>&, const CommunicationPattern&, std::shared_ptr<gko::distributed::index_map<label, gko::int64>>&, std::shared_ptr<gko::matrix::Coo<scalar, localIdx>>&, std::shared_ptr<const gko::LinOp>&, const scalar*&);
 
 }
 
