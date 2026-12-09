@@ -25,11 +25,15 @@ class \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{Neo\+N\+::la\+::\+Linear
 namespace \mbox{\hyperlink{namespaceNeoN}{NeoN}}
 \begin{DoxyCompactList}\small\item\em Integer types used throughout \doxylink{namespaceNeoN}{NeoN}. \end{DoxyCompactList}\item 
 namespace \mbox{\hyperlink{namespaceNeoN_1_1la}{Neo\+N\+::la}}
-\end{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels}{Neo\+N\+::la\+::kernels}}
+\begin{DoxyCompactList}\small\item\em for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.\+g., div). \end{DoxyCompactList}\end{DoxyCompactItemize}
 \doxysubsubsection*{Functions}
 \begin{DoxyCompactItemize}
 \item 
 {\footnotesize template$<$typename Value\+Type, typename RHSValue\+Type = Value\+Type, typename System\+Matrix\+Type = CSRMatrix$<$\+Value\+Type, local\+Idx$>$, typename Boundary\+Matrix\+Type = COOMatrix$<$\+Value\+Type, local\+Idx$>$$>$ }\\\mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{Linear\+System}}$<$ Value\+Type, RHSValue\+Type, System\+Matrix\+Type, Boundary\+Matrix\+Type $>$ \mbox{\hyperlink{namespaceNeoN_1_1la_aaae043565c645c4e3a2736f57d50edd5}{Neo\+N\+::la\+::create\+Empty\+Linear\+System}} (const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&mesh, std\+::shared\+\_\+ptr$<$ \mbox{\hyperlink{classNeoN_1_1la_1_1MeshIterationStrategy}{Mesh\+Iteration\+Strategy}} $>$ strategy=std\+::make\+\_\+shared$<$ \mbox{\hyperlink{classNeoN_1_1la_1_1FaceBasedIterator}{Face\+Based\+Iterator}} $>$())
 \item 
+{\footnotesize template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993}{Neo\+N\+::la\+::kernels\+::add\+Boundary\+Contributions}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$ matrix\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$ rhs, const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{Face\+To\+Matrix\+View}} \&ma, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ boundary\+Cells, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$ boundary\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const RHSValue\+Type $>$ boundary\+Rhs)
+\item 
 {\footnotesize template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type, typename System\+Matrix\+Type, typename Boundary\+Matrix\+Type$>$ }\\\mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la\+::\+Linear\+System}}$<$ Matrix\+Value\+Type, RHSValue\+Type, System\+Matrix\+Type, Boundary\+Matrix\+Type $>$ \mbox{\hyperlink{namespaceNeoN_1_1la_aa6dd3553a28cafb95c58985e40e6cb7c}{Neo\+N\+::la\+::remove\+Boundary\+Contributions}} (const \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la\+::\+Linear\+System}}$<$ Matrix\+Value\+Type, RHSValue\+Type, System\+Matrix\+Type, Boundary\+Matrix\+Type $>$ \&ls\+In)
-\begin{DoxyCompactList}\small\item\em for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.\+g., div). \end{DoxyCompactList}\end{DoxyCompactItemize}
+\end{DoxyCompactItemize}

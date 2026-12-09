@@ -21,9 +21,27 @@ struct \mbox{\hyperlink{structNeoN_1_1dsl_1_1detail_1_1DslTermValueType_3_01Temp
 \item 
 void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_ad8976365db4098976daec1b06513b470}{to\+Vector}} (\mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{Coeff}} \&coeff, \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&rhs)
 \item 
+{\footnotesize template$<$typename Value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a0a036e458c5b2c2913630ca1522fc279}{subtract\+Volume\+Scaled\+Source}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ rhs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ source, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ vol)
+\item 
+{\footnotesize template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a64cbc8ca15e77885c3d12dd0c4fb7013}{set\+Reference\+Cell}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$ matrix\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$ rhs, const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&ma, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} ref\+Cell, RHSValue\+Type ref\+Value)
+\item 
+{\footnotesize template$<$typename Value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a4babc48388fda8e95bd657d353103192}{apply\+Fixed\+Value\+Constraints}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ row\+Offs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ col\+Idxs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ matrix\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ rhs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ mask, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ values, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Cells)
+\item 
+{\footnotesize template$<$typename Value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a3a68afd1e05f27a06434af8b0e4110de}{zero\+Pinned\+Off\+Diagonal}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ off\+Row\+Idxs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ off\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ mask, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} nnz)
+\item 
 {\footnotesize template$<$typename Vector\+Type, typename Index\+Type$>$ }\\\mbox{\hyperlink{structNeoN_1_1la_1_1SolverStats}{la\+::\+Solver\+Stats}} \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_ae90a6e47f89931541f21ef22ce8c86b5}{iterative\+Solve\+Impl}} (\mbox{\hyperlink{classNeoN_1_1dsl_1_1Expression}{Expression}}$<$ typename Vector\+Type\+::\+Element\+Type $>$ \&\mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1exp}{exp}}, \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la\+::\+Linear\+System}}$<$ typename Vector\+Type\+::\+Element\+Type $>$ \&ls, Vector\+Type \&solution, \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} t, \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} dt, const \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}} \&fv\+Schemes, const \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}} \&fv\+Solution, std\+::vector$<$ const \mbox{\hyperlink{structNeoN_1_1dsl_1_1PostAssemblyBase}{Post\+Assembly\+Base}}$<$ typename Vector\+Type\+::\+Element\+Type, Index\+Type $>$ \texorpdfstring{$\ast$}{*} $>$ ps=\{\})
 \item 
 {\footnotesize template$<$typename Vector\+Type, typename Index\+Type$>$ }\\\mbox{\hyperlink{structNeoN_1_1la_1_1SolverStats}{la\+::\+Solver\+Stats}} \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_aa5c1f7a5cd6aa007933aed142fba87fb}{iterative\+Solve\+Impl}} (\mbox{\hyperlink{classNeoN_1_1dsl_1_1Expression}{Expression}}$<$ typename Vector\+Type\+::\+Element\+Type $>$ \&\mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1exp}{exp}}, Vector\+Type \&solution, \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} t, \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} dt, const \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}} \&fv\+Solution, std\+::vector$<$ const \mbox{\hyperlink{structNeoN_1_1dsl_1_1PostAssemblyBase}{Post\+Assembly\+Base}}$<$ typename Vector\+Type\+::\+Element\+Type, Index\+Type $>$ \texorpdfstring{$\ast$}{*} $>$ ps=\{\})
+\item 
+\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_a03d8edbf5bd60f2353be214f8982e6fb}{sum\+Diagonal}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ values, const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&ma, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Cells)
+\item 
+\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_ad62114bc074209637416ea369f03b70b}{sum\+Diagonal}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ values, const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&ma, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Cells, int cmpt)
+\item 
+{\footnotesize template$<$typename Matrix\+Value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_aebe0454d213e05687041fbb728d2540f}{sum\+Off\+Proc\+Magnitudes}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$ sum\+Off\+Proc, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ off\+Row\+Idxs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$ off\+Values, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Off\+Diag)
+\item 
+{\footnotesize template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_ac90567b98b722129f1fac421de618dea}{relax\+Diagonal}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$ matrix\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$ rhs, const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&ma, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ row\+Offs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ col\+Idxs, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const RHSValue\+Type $>$ field, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$ sum\+Off\+Proc, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Off\+Diag, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Cells, \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} inv\+Alpha, Matrix\+Value\+Type convention)
+\item 
+{\footnotesize template$<$typename Value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1dsl_1_1detail_acc4a745a741d64f95e7a6a52d8dfa0b7}{relax\+Field}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ current, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ prev, \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} alpha)
 \end{DoxyCompactItemize}
 
 
@@ -46,6 +64,13 @@ Definition at line \mbox{\hyperlink{equation_8hpp_source_l00109}{109}} of file \
 \label{doc-func-members}
 \Hypertarget{namespaceNeoN_1_1dsl_1_1detail_doc-func-members}
 \doxysubsection{Function Documentation}
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_a4babc48388fda8e95bd657d353103192}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!applyFixedValueConstraints@{applyFixedValueConstraints}}
+\index{applyFixedValueConstraints@{applyFixedValueConstraints}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{applyFixedValueConstraints()}{applyFixedValueConstraints()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_a4babc48388fda8e95bd657d353103192} 
+template$<$typename Value\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::apply\+Fixed\+Value\+Constraints (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{row\+Offs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{col\+Idxs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{matrix\+Values}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{rhs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$}]{mask}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$}]{values}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Cells}{}\end{DoxyParamCaption})}
+
 \Hypertarget{namespaceNeoN_1_1dsl_1_1detail_ae90a6e47f89931541f21ef22ce8c86b5}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!iterativeSolveImpl@{iterativeSolveImpl}}
 \index{iterativeSolveImpl@{iterativeSolveImpl}!NeoN::dsl::detail@{NeoN::dsl::detail}}
 \doxysubsubsection{\texorpdfstring{iterativeSolveImpl()}{iterativeSolveImpl()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
@@ -66,11 +91,65 @@ template$<$typename Vector\+Type, typename Index\+Type$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{dsl_2solver_8hpp_source_l00070}{70}} of file \mbox{\hyperlink{dsl_2solver_8hpp_source}{solver.\+hpp}}.
+Definition at line \mbox{\hyperlink{dsl_2solver_8hpp_source_l00068}{68}} of file \mbox{\hyperlink{dsl_2solver_8hpp_source}{solver.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_ac90567b98b722129f1fac421de618dea}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!relaxDiagonal@{relaxDiagonal}}
+\index{relaxDiagonal@{relaxDiagonal}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{relaxDiagonal()}{relaxDiagonal()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_ac90567b98b722129f1fac421de618dea} 
+template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::relax\+Diagonal (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$}]{matrix\+Values}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$}]{rhs}{, }\item[{const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&}]{ma}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{row\+Offs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{col\+Idxs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const RHSValue\+Type $>$}]{field}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$}]{sum\+Off\+Proc}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Off\+Diag}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Cells}{, }\item[{\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}}]{inv\+Alpha}{, }\item[{Matrix\+Value\+Type}]{convention}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_acc4a745a741d64f95e7a6a52d8dfa0b7}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!relaxField@{relaxField}}
+\index{relaxField@{relaxField}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{relaxField()}{relaxField()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_acc4a745a741d64f95e7a6a52d8dfa0b7} 
+template$<$typename Value\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::relax\+Field (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{current}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$}]{prev}{, }\item[{\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}}]{alpha}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_a64cbc8ca15e77885c3d12dd0c4fb7013}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!setReferenceCell@{setReferenceCell}}
+\index{setReferenceCell@{setReferenceCell}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{setReferenceCell()}{setReferenceCell()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_a64cbc8ca15e77885c3d12dd0c4fb7013} 
+template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::set\+Reference\+Cell (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$}]{matrix\+Values}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$}]{rhs}{, }\item[{const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&}]{ma}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{ref\+Cell}{, }\item[{RHSValue\+Type}]{ref\+Value}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_a0a036e458c5b2c2913630ca1522fc279}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!subtractVolumeScaledSource@{subtractVolumeScaledSource}}
+\index{subtractVolumeScaledSource@{subtractVolumeScaledSource}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{subtractVolumeScaledSource()}{subtractVolumeScaledSource()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_a0a036e458c5b2c2913630ca1522fc279} 
+template$<$typename Value\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::subtract\+Volume\+Scaled\+Source (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{rhs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$}]{source}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$}]{vol}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_a03d8edbf5bd60f2353be214f8982e6fb}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!sumDiagonal@{sumDiagonal}}
+\index{sumDiagonal@{sumDiagonal}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{sumDiagonal()}{sumDiagonal()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_a03d8edbf5bd60f2353be214f8982e6fb} 
+\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} Neo\+N\+::dsl\+::detail\+::sum\+Diagonal (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$}]{values}{, }\item[{const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&}]{ma}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Cells}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_ad62114bc074209637416ea369f03b70b}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!sumDiagonal@{sumDiagonal}}
+\index{sumDiagonal@{sumDiagonal}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{sumDiagonal()}{sumDiagonal()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_ad62114bc074209637416ea369f03b70b} 
+\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} Neo\+N\+::dsl\+::detail\+::sum\+Diagonal (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$}]{values}{, }\item[{const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la\+::\+Face\+To\+Matrix\+View}} \&}]{ma}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Cells}{, }\item[{int}]{cmpt}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_aebe0454d213e05687041fbb728d2540f}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!sumOffProcMagnitudes@{sumOffProcMagnitudes}}
+\index{sumOffProcMagnitudes@{sumOffProcMagnitudes}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{sumOffProcMagnitudes()}{sumOffProcMagnitudes()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_aebe0454d213e05687041fbb728d2540f} 
+template$<$typename Matrix\+Value\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::sum\+Off\+Proc\+Magnitudes (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$}]{sum\+Off\+Proc}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{off\+Row\+Idxs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$}]{off\+Values}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Off\+Diag}{}\end{DoxyParamCaption})}
 
 \Hypertarget{namespaceNeoN_1_1dsl_1_1detail_ad8976365db4098976daec1b06513b470}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!toVector@{toVector}}
 \index{toVector@{toVector}!NeoN::dsl::detail@{NeoN::dsl::detail}}
 \doxysubsubsection{\texorpdfstring{toVector()}{toVector()}}
 {\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_ad8976365db4098976daec1b06513b470} 
 void Neo\+N\+::dsl\+::detail\+::to\+Vector (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{Coeff}} \&}]{coeff}{, }\item[{\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&}]{rhs}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_1_1dsl_1_1detail_a3a68afd1e05f27a06434af8b0e4110de}\index{NeoN::dsl::detail@{NeoN::dsl::detail}!zeroPinnedOffDiagonal@{zeroPinnedOffDiagonal}}
+\index{zeroPinnedOffDiagonal@{zeroPinnedOffDiagonal}!NeoN::dsl::detail@{NeoN::dsl::detail}}
+\doxysubsubsection{\texorpdfstring{zeroPinnedOffDiagonal()}{zeroPinnedOffDiagonal()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1dsl_1_1detail_a3a68afd1e05f27a06434af8b0e4110de} 
+template$<$typename Value\+Type$>$ \\
+void Neo\+N\+::dsl\+::detail\+::zero\+Pinned\+Off\+Diagonal (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{off\+Row\+Idxs}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{off\+Values}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$}]{mask}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{nnz}{}\end{DoxyParamCaption})}
 

@@ -42,119 +42,90 @@
 \DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00038}00038\ \ \ \ \ ValueType\ outletValue,}
 \DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00039}00039\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ NeoN::scalar>}}\ boundaryFlux,}
 \DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00040}00040\ \ \ \ \ \textcolor{keywordtype}{bool}\ hasFlux}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00041}00041\ )}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00042}00042\ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00043}00043\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ internalV\ =\ domainVector.\mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internalVector}}().view();}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00041}00041\ );}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00042}00042\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00043}00043\ \}}
 \DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00044}00044\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00045}00045\ \ \ \ \ \textcolor{keyword}{auto}\ [refGradV,\ valueV,\ valueFractionV,\ refValueV,\ boundaryFaceOwnersV]\ =\ \mbox{\hyperlink{namespaceNeoN_af9198d29681d27f9a478aa99c01c00b9}{views}}(}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00046}00046\ \ \ \ \ \ \ \ \ domainVector.\mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}}().refGrad(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00047}00047\ \ \ \ \ \ \ \ \ domainVector.\mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}}().value(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00048}00048\ \ \ \ \ \ \ \ \ domainVector.\mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}}().valueFraction(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00049}00049\ \ \ \ \ \ \ \ \ domainVector.\mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}}().refValue(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00050}00050\ \ \ \ \ \ \ \ \ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_ae46f5b369b8f80fee5d36ef8b18fd301}{boundaryMesh}}().\mbox{\hyperlink{classNeoN_1_1BoundaryMesh_abee97709eb5b6dc8013626b811bf62a5}{faceOwners}}()}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00051}00051\ \ \ \ \ );}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00052}00052\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00053}00053\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1fcf079c91daa08b6f3295b97788441}{NeoN::parallelFor}}(}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00054}00054\ \ \ \ \ \ \ \ \ domainVector.\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00055}00055\ \ \ \ \ \ \ \ \ range,}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00056}00056\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a9498b53fd8bbd2ab12440cef550e6533}{NEON\_LAMBDA}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00057}00057\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ owner\ =\ boundaryFaceOwnersV[i];}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_abad01face12f9693da8be65752f00b4bad1efad72dc5b17dc66a46767c32fff40}{internal}}\ =\ internalV[owner];}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00059}00059\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00060}00060\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ Outflow\ where\ the\ face\ flux\ is\ non-\/negative;\ otherwise\ inflow\ (zero-\/gradient).}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00061}00061\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{NeoN::scalar}}\ valueFraction\ =\ (hasFlux\ \&\&\ boundaryFlux[i]\ >=\ 0.0)\ ?\ 1.0\ :\ 0.0;}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00045}00045\ \textcolor{comment}{//\ outletInlet\ fixes\ the\ value\ on\ outflow\ faces\ and\ extrapolates\ (zero\ gradient)\ on\ inflow\ faces,}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00046}00046\ \textcolor{comment}{//\ decided\ per\ face\ by\ the\ sign\ of\ the\ face\ flux\ phi.\ It\ mirrors\ OpenFOAM's\ outletInlet}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00047}00047\ \textcolor{comment}{//\ (mixedFvPatchField\ with\ valueFraction\ =\ pos0(phi),\ refValue\ =\ outletValue,\ refGrad\ =\ 0).}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00048}00048\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00049}00049\ \textcolor{comment}{//\ The\ flux\ is\ looked\ up\ by\ name\ (key\ "{}phi"{},\ default\ "{}phi"{})\ from\ the\ BoundaryContext\ passed\ to\ the}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00050}00050\ \textcolor{comment}{//\ context-\/aware\ correctBoundaryCondition\ overload.\ The\ plain\ overload\ has\ no\ flux\ and\ degenerates}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00051}00051\ \textcolor{comment}{//\ to\ zeroGradient.}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00052}00052\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00053}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet}{00053}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a695c1b404f11fddd0a60424c1918adf4}{OutletInlet}}\ :}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00054}00054\ \ \ \ \ \textcolor{keyword}{public}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeBoundaryFactory}{VolumeBoundaryFactory}}<ValueType>::template\ \mbox{\hyperlink{classRuntimeSelectionFactory_1_1Register}{Register}}<OutletInlet<ValueType>>}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00055}00055\ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00056}00056\ \ \ \ \ \textcolor{keyword}{using\ }Base\ =}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00057}00057\ \ \ \ \ \ \ \ \ \textcolor{keyword}{typename}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeBoundaryFactory}{VolumeBoundaryFactory<ValueType>::template}}\ \mbox{\hyperlink{classRuntimeSelectionFactory_1_1Register}{Register<OutletInlet<ValueType>}}>;}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00058}00058\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00059}00059\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00060}00060\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00061}00061\ \ \ \ \ \textcolor{keyword}{using\ }Base::correctBoundaryCondition;}
 \DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00062}00062\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00063}00063\ \ \ \ \ \ \ \ \ \ \ \ \ valueFractionV[i]\ =\ valueFraction;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00064}00064\ \ \ \ \ \ \ \ \ \ \ \ \ refValueV[i]\ =\ outletValue;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00065}00065\ \ \ \ \ \ \ \ \ \ \ \ \ refGradV[i]\ =\ \mbox{\hyperlink{namespaceNeoN_a4beedab28f9499a108fea579a833f101}{NeoN::zero<ValueType>}}();}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ \ \ \ \ valueV[i]\ =\ outletValue\ *\ valueFraction\ +\ \mbox{\hyperlink{namespaceNeoN_abad01face12f9693da8be65752f00b4bad1efad72dc5b17dc66a46767c32fff40}{internal}}\ *\ (1.0\ -\/\ valueFraction);}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00067}00067\ \ \ \ \ \ \ \ \ \},}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00068}00068\ \ \ \ \ \ \ \ \ \textcolor{stringliteral}{"{}setOutletInletValue"{}}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00069}00069\ \ \ \ \ );}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00070}00070\ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00071}00071\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00072}00072\ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00073}00073\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00074}00074\ \textcolor{comment}{//\ outletInlet\ fixes\ the\ value\ on\ outflow\ faces\ and\ extrapolates\ (zero\ gradient)\ on\ inflow\ faces,}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00075}00075\ \textcolor{comment}{//\ decided\ per\ face\ by\ the\ sign\ of\ the\ face\ flux\ phi.\ It\ mirrors\ OpenFOAM's\ outletInlet}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00076}00076\ \textcolor{comment}{//\ (mixedFvPatchField\ with\ valueFraction\ =\ pos0(phi),\ refValue\ =\ outletValue,\ refGrad\ =\ 0).}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00077}00077\ \textcolor{comment}{//}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00078}00078\ \textcolor{comment}{//\ The\ flux\ is\ looked\ up\ by\ name\ (key\ "{}phi"{},\ default\ "{}phi"{})\ from\ the\ BoundaryContext\ passed\ to\ the}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00079}00079\ \textcolor{comment}{//\ context-\/aware\ correctBoundaryCondition\ overload.\ The\ plain\ overload\ has\ no\ flux\ and\ degenerates}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00080}00080\ \textcolor{comment}{//\ to\ zeroGradient.}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00081}00081\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00082}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet}{00082}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a695c1b404f11fddd0a60424c1918adf4}{OutletInlet}}\ :}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00083}00083\ \ \ \ \ \textcolor{keyword}{public}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeBoundaryFactory}{VolumeBoundaryFactory}}<ValueType>::template\ \mbox{\hyperlink{classRuntimeSelectionFactory_1_1Register}{Register}}<OutletInlet<ValueType>>}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00084}00084\ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00085}00085\ \ \ \ \ \textcolor{keyword}{using\ }Base\ =}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00086}00086\ \ \ \ \ \ \ \ \ \textcolor{keyword}{typename}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeBoundaryFactory}{VolumeBoundaryFactory<ValueType>::template}}\ \mbox{\hyperlink{classRuntimeSelectionFactory_1_1Register}{Register<OutletInlet<ValueType>}}>;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00087}00087\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00088}00088\ \textcolor{keyword}{public}:}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00089}00089\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00090}00090\ \ \ \ \ \textcolor{keyword}{using\ }Base::correctBoundaryCondition;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00091}00091\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00092}00092\ \ \ \ \ \textcolor{comment}{//\ As\ inletOutlet:\ the\ boundary\ value\ is\ recomputed\ every\ correction\ (assignable),\ and\ the}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00093}00093\ \ \ \ \ \textcolor{comment}{//\ per-\/face\ refValue/valueFraction\ drive\ the\ operators\ (no\ global\ Dirichlet\ flag).}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00094}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a695c1b404f11fddd0a60424c1918adf4}{00094}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a695c1b404f11fddd0a60424c1918adf4}{OutletInlet}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\&\ dict,\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ patchID)}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00095}00095\ \ \ \ \ \ \ \ \ :\ Base(mesh,\ dict,\ patchID,\ \{.assignable\ =\ \textcolor{keyword}{true},\ .fixesValue\ =\ \textcolor{keyword}{false}\}),\ mesh\_(mesh),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00096}00096\ \ \ \ \ \ \ \ \ \ \ outletValue\_(dict.get<ValueType>(\textcolor{stringliteral}{"{}outletValue"{}})),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00097}00097\ \ \ \ \ \ \ \ \ \ \ phiName\_(dict.contains(\textcolor{stringliteral}{"{}phi"{}})\ ?\ dict.get<std::string>(\textcolor{stringliteral}{"{}phi"{}})\ :\ std::string(\textcolor{stringliteral}{"{}phi"{}}))}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00098}00098\ \ \ \ \ \{\}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00099}00099\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00100}00100\ \ \ \ \ \textcolor{comment}{//\ No\ context\ =>\ no\ flux\ available:\ behave\ as\ zero-\/gradient.}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00101}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_ac3db0928b5dfa1c79c51ee49a41942de}{00101}}\ \ \ \ \ \textcolor{keyword}{virtual}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_ac3db0928b5dfa1c79c51ee49a41942de}{correctBoundaryCondition}}(\mbox{\hyperlink{classNeoN_1_1Field}{Field<ValueType>}}\&\ domainVector)\ \textcolor{keyword}{final}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00102}00102\ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00103}00103\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail_added75ce243ce0cfef8a5dd822af3a81}{detail::setOutletInletValue}}(}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00104}00104\ \ \ \ \ \ \ \ \ \ \ \ \ domainVector,\ mesh\_,\ this-\/>range(),\ outletValue\_,\ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ NeoN::scalar>}}\ \{\},\ false}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00105}00105\ \ \ \ \ \ \ \ \ );}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00106}00106\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00107}00107\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00108}00108\ \ \ \ \ \textcolor{comment}{//\ Context-\/aware:\ read\ the\ face\ flux\ phi\ and\ switch\ outflow/inflow\ per\ face.}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00109}00109\ \ \ \ \ \textcolor{keyword}{virtual}\ \textcolor{keywordtype}{void}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00110}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a684607b452b752ba847baac6270a4b8c}{00110}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a684607b452b752ba847baac6270a4b8c}{correctBoundaryCondition}}(\mbox{\hyperlink{classNeoN_1_1Field}{Field<ValueType>}}\&\ domainVector,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundaryContext}{BoundaryContext}}\&\ ctx)\ \textcolor{keyword}{final}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00111}00111\ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00112}00112\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (ctx.hasSurfaceScalar(phiName\_))}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00113}00113\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00114}00114\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\&\ phi\ =\ ctx.surfaceScalarField(phiName\_);}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00115}00115\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail_added75ce243ce0cfef8a5dd822af3a81}{detail::setOutletInletValue}}(}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00116}00116\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ domainVector,}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00117}00117\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ mesh\_,}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00118}00118\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ this-\/>range(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00119}00119\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ outletValue\_,}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00120}00120\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ phi.boundaryData().value().view(),}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00121}00121\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{true}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00122}00122\ \ \ \ \ \ \ \ \ \ \ \ \ );}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00123}00123\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00124}00124\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00125}00125\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00126}00126\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_ac3db0928b5dfa1c79c51ee49a41942de}{correctBoundaryCondition}}(domainVector);}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00127}00127\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00128}00128\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00129}00129\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00130}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_af0439a35e3e18b07a99e4dfc6105be0d}{00130}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_af0439a35e3e18b07a99e4dfc6105be0d}{name}}()\ \{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}outletInlet"{}};\ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00131}00131\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00132}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6d4beed9df113d331bec23dd6ffab5e3}{00132}}\ \ \ \ \ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6d4beed9df113d331bec23dd6ffab5e3}{getName}}()\textcolor{keyword}{\ const\ override\ }\{\ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_af0439a35e3e18b07a99e4dfc6105be0d}{name}}();\ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00133}00133\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00134}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a14b262f38e4677cc59a759433a2a09f4}{00134}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a14b262f38e4677cc59a759433a2a09f4}{doc}}()}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00135}00135\ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00136}00136\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}Outlet/inlet:\ fixed\ outletValue\ on\ outflow\ faces,\ zero-\/gradient\ on\ inflow\ faces\ "{}}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00137}00137\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{stringliteral}{"{}(switched\ per\ face\ by\ the\ sign\ of\ the\ face\ flux\ phi)."{}};}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00138}00138\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00139}00139\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00140}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6cfcf696cebf32890f30562859b86610}{00140}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6cfcf696cebf32890f30562859b86610}{schema}}()\ \{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}none"{}};\ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00141}00141\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00142}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_aea62912293ddf28a49af2d6f5b425129}{00142}}\ \ \ \ \ \textcolor{keyword}{virtual}\ std::unique\_ptr<VolumeBoundaryFactory<ValueType>>\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_aea62912293ddf28a49af2d6f5b425129}{clone}}()\ const\ final}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00143}00143\ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00144}00144\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ std::make\_unique<OutletInlet>(*\textcolor{keyword}{this});}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00145}00145\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00146}00146\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00147}00147\ \textcolor{keyword}{private}:}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00148}00148\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00149}00149\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh\_;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00150}00150\ \ \ \ \ ValueType\ outletValue\_;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00151}00151\ \ \ \ \ std::string\ phiName\_;}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00152}00152\ \};}
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00153}00153\ }
-\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00154}00154\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred::volumeBoundary}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00063}00063\ \ \ \ \ \textcolor{comment}{//\ As\ inletOutlet:\ the\ boundary\ value\ is\ recomputed\ every\ correction\ (assignable),\ and\ the}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00064}00064\ \ \ \ \ \textcolor{comment}{//\ per-\/face\ refValue/valueFraction\ drive\ the\ operators\ (no\ global\ Dirichlet\ flag).}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00065}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a695c1b404f11fddd0a60424c1918adf4}{00065}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a695c1b404f11fddd0a60424c1918adf4}{OutletInlet}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\&\ dict,\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ patchID)}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ :\ Base(mesh,\ dict,\ patchID,\ \{.assignable\ =\ \textcolor{keyword}{true},\ .fixesValue\ =\ \textcolor{keyword}{false}\}),\ mesh\_(mesh),}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00067}00067\ \ \ \ \ \ \ \ \ \ \ outletValue\_(dict.get<ValueType>(\textcolor{stringliteral}{"{}outletValue"{}})),}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00068}00068\ \ \ \ \ \ \ \ \ \ \ phiName\_(dict.contains(\textcolor{stringliteral}{"{}phi"{}})\ ?\ dict.get<std::string>(\textcolor{stringliteral}{"{}phi"{}})\ :\ std::string(\textcolor{stringliteral}{"{}phi"{}}))}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00069}00069\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00070}00070\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00071}00071\ \ \ \ \ \textcolor{comment}{//\ No\ context\ =>\ no\ flux\ available:\ behave\ as\ zero-\/gradient.}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00072}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_ac3db0928b5dfa1c79c51ee49a41942de}{00072}}\ \ \ \ \ \textcolor{keyword}{virtual}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_ac3db0928b5dfa1c79c51ee49a41942de}{correctBoundaryCondition}}(\mbox{\hyperlink{classNeoN_1_1Field}{Field<ValueType>}}\&\ domainVector)\ \textcolor{keyword}{final}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00073}00073\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00074}00074\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail_added75ce243ce0cfef8a5dd822af3a81}{detail::setOutletInletValue}}(}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00075}00075\ \ \ \ \ \ \ \ \ \ \ \ \ domainVector,\ mesh\_,\ this-\/>range(),\ outletValue\_,\ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ NeoN::scalar>}}\ \{\},\ false}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00076}00076\ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00077}00077\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00078}00078\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00079}00079\ \ \ \ \ \textcolor{comment}{//\ Context-\/aware:\ read\ the\ face\ flux\ phi\ and\ switch\ outflow/inflow\ per\ face.}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00080}00080\ \ \ \ \ \textcolor{keyword}{virtual}\ \textcolor{keywordtype}{void}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00081}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a684607b452b752ba847baac6270a4b8c}{00081}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a684607b452b752ba847baac6270a4b8c}{correctBoundaryCondition}}(\mbox{\hyperlink{classNeoN_1_1Field}{Field<ValueType>}}\&\ domainVector,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundaryContext}{BoundaryContext}}\&\ ctx)\ \textcolor{keyword}{final}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00082}00082\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00083}00083\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (ctx.hasSurfaceScalar(phiName\_))}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00084}00084\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00085}00085\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\&\ phi\ =\ ctx.surfaceScalarField(phiName\_);}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00086}00086\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail_added75ce243ce0cfef8a5dd822af3a81}{detail::setOutletInletValue}}(}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00087}00087\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ domainVector,}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00088}00088\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ mesh\_,}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00089}00089\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ this-\/>range(),}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00090}00090\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ outletValue\_,}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00091}00091\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ phi.boundaryData().value().view(),}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00092}00092\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{true}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00093}00093\ \ \ \ \ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00094}00094\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00095}00095\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00096}00096\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00097}00097\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_ac3db0928b5dfa1c79c51ee49a41942de}{correctBoundaryCondition}}(domainVector);}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00098}00098\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00099}00099\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00100}00100\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00101}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_af0439a35e3e18b07a99e4dfc6105be0d}{00101}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_af0439a35e3e18b07a99e4dfc6105be0d}{name}}()\ \{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}outletInlet"{}};\ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00102}00102\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00103}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6d4beed9df113d331bec23dd6ffab5e3}{00103}}\ \ \ \ \ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6d4beed9df113d331bec23dd6ffab5e3}{getName}}()\textcolor{keyword}{\ const\ override\ }\{\ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_af0439a35e3e18b07a99e4dfc6105be0d}{name}}();\ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00104}00104\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00105}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a14b262f38e4677cc59a759433a2a09f4}{00105}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a14b262f38e4677cc59a759433a2a09f4}{doc}}()}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00106}00106\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00107}00107\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}Outlet/inlet:\ fixed\ outletValue\ on\ outflow\ faces,\ zero-\/gradient\ on\ inflow\ faces\ "{}}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00108}00108\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{stringliteral}{"{}(switched\ per\ face\ by\ the\ sign\ of\ the\ face\ flux\ phi)."{}};}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00109}00109\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00110}00110\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00111}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6cfcf696cebf32890f30562859b86610}{00111}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_a6cfcf696cebf32890f30562859b86610}{schema}}()\ \{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}none"{}};\ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00112}00112\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00113}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_aea62912293ddf28a49af2d6f5b425129}{00113}}\ \ \ \ \ \textcolor{keyword}{virtual}\ std::unique\_ptr<VolumeBoundaryFactory<ValueType>>\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1OutletInlet_aea62912293ddf28a49af2d6f5b425129}{clone}}()\ const\ final}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00114}00114\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00115}00115\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ std::make\_unique<OutletInlet>(*\textcolor{keyword}{this});}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00116}00116\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00117}00117\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00118}00118\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00119}00119\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00120}00120\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh\_;}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00121}00121\ \ \ \ \ ValueType\ outletValue\_;}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00122}00122\ \ \ \ \ std::string\ phiName\_;}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00123}00123\ \};}
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00124}00124\ }
+\DoxyCodeLine{\Hypertarget{outletInlet_8hpp_source_l00125}00125\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred::volumeBoundary}}
 
 \end{DoxyCode}

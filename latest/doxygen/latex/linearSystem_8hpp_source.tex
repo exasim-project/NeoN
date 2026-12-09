@@ -409,41 +409,53 @@
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00433}00433\ \ \ \ \ \textcolor{keywordflow}{return}\ ls;}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00434}00434\ \}}
 \DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00435}00435\ }
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00442}00442\ \textcolor{keyword}{template}<}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00443}00443\ \ \ \ \ \textcolor{keyword}{typename}\ MatrixValueType,}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00444}00444\ \ \ \ \ \textcolor{keyword}{typename}\ RHSValueType,}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00445}00445\ \ \ \ \ \textcolor{keyword}{typename}\ SystemMatrixType,}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00446}00446\ \ \ \ \ \textcolor{keyword}{typename}\ BoundaryMatrixType>}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00447}00447\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<MatrixValueType,\ RHSValueType,\ SystemMatrixType,\ BoundaryMatrixType>}}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00448}\mbox{\hyperlink{namespaceNeoN_1_1la_aa6dd3553a28cafb95c58985e40e6cb7c}{00448}}\ \mbox{\hyperlink{namespaceNeoN_1_1la_aa6dd3553a28cafb95c58985e40e6cb7c}{removeBoundaryContributions}}(}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00449}00449\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<MatrixValueType,\ RHSValueType,\ SystemMatrixType,\ BoundaryMatrixType>}}\&}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00450}00450\ \ \ \ \ \ \ \ \ lsIn}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00451}00451\ )}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00452}00452\ \{}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00453}00453\ \ \ \ \ \textcolor{keyword}{auto}\ ls\ =}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00454}00454\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<MatrixValueType,\ RHSValueType,\ SystemMatrixType,\ BoundaryMatrixType>}}(lsIn);}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00455}00455\ \ \ \ \ \textcolor{keyword}{auto}\ lsView\ =\ ls.view();}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00456}00456\ \ \ \ \ \textcolor{keyword}{auto}\&\ matrix\ =\ lsView.matrix;}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00457}00457\ \ \ \ \ \textcolor{keyword}{auto}\&\ rhs\ =\ lsView.rhs;}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00458}00458\ \ \ \ \ \textcolor{keyword}{auto}\&\ bMatrix\ =\ lsView.boundaryMatrix;}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00459}00459\ \ \ \ \ \textcolor{keyword}{auto}\&\ bRhs\ =\ lsView.boundaryRhs;}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00460}00460\ }
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00461}00461\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ ma\ =\ ls.faceToMatrixAddress()-\/>\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}(ls.matrix().sparsity()-\/>rowOffs().view());}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00462}00462\ }
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00463}00463\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1fcf079c91daa08b6f3295b97788441}{parallelFor}}(}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00464}00464\ \ \ \ \ \ \ \ \ ls.exec(),}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00465}00465\ \ \ \ \ \ \ \ \ \{0,\ bMatrix.values.size()\},}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00466}00466\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a9498b53fd8bbd2ab12440cef550e6533}{NEON\_LAMBDA}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ facei)\ \{}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00467}00467\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ celli\ =\ bMatrix.sparsity.rowOffs[facei];\ \textcolor{comment}{//\ cell\ index\ stored\ in\ rowOffs}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00468}00468\ \ \ \ \ \ \ \ \ \ \ \ \ Kokkos::atomic\_add(\&matrix.values[ma.diagIdx(celli)],\ bMatrix.values[facei]);}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00469}00469\ \ \ \ \ \ \ \ \ \ \ \ \ Kokkos::atomic\_add(\&rhs[celli],\ bRhs[facei]);}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00470}00470\ \ \ \ \ \ \ \ \ \},}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00471}00471\ \ \ \ \ \ \ \ \ \textcolor{stringliteral}{"{}removeBoundaryContributions"{}}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00472}00472\ \ \ \ \ );}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00473}00473\ }
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00474}00474\ \ \ \ \ \textcolor{keywordflow}{return}\ ls;}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00475}00475\ \}}
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00476}00476\ }
-\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00477}00477\ \}\ \textcolor{comment}{//\ namespace\ NeoN::la}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00442}\mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels}{00442}}\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels}{kernels}}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00443}00443\ \{}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00444}00444\ \textcolor{comment}{/*\ @brief\ Adds\ each\ boundary\ face's\ diagonal\ and\ rhs\ contribution\ back\ to\ its\ cell,\ the\ kernel\ of}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00445}00445\ \textcolor{comment}{\ *\ removeBoundaryContributions.\ Defined\ in\ linearSystem.cpp\ for\ the\ (matrix,\ rhs)\ value\ types}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00446}00446\ \textcolor{comment}{\ *\ (scalar,\ scalar),\ (scalar,\ Vec3)\ and\ (Vec3,\ Vec3).}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00447}00447\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00448}00448\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ MatrixValueType,\ \textcolor{keyword}{typename}\ RHSValueType>}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00449}\mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993}{00449}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993}{addBoundaryContributions}}(}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00450}00450\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00451}00451\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<MatrixValueType>}}\ matrixValues,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00452}00452\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<RHSValueType>}}\ rhs,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00453}00453\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{FaceToMatrixView}}\&\ ma,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00454}00454\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ localIdx>}}\ boundaryCells,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00455}00455\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ MatrixValueType>}}\ boundaryValues,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00456}00456\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ RHSValueType>}}\ boundaryRhs}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00457}00457\ );}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00458}00458\ \}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00459}00459\ }
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00460}00460\ \textcolor{keyword}{template}<}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00461}00461\ \ \ \ \ \textcolor{keyword}{typename}\ MatrixValueType,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00462}00462\ \ \ \ \ \textcolor{keyword}{typename}\ RHSValueType,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00463}00463\ \ \ \ \ \textcolor{keyword}{typename}\ SystemMatrixType,}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00464}00464\ \ \ \ \ \textcolor{keyword}{typename}\ BoundaryMatrixType>}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00465}00465\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<MatrixValueType,\ RHSValueType,\ SystemMatrixType,\ BoundaryMatrixType>}}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00466}\mbox{\hyperlink{namespaceNeoN_1_1la_aa6dd3553a28cafb95c58985e40e6cb7c}{00466}}\ \mbox{\hyperlink{namespaceNeoN_1_1la_aa6dd3553a28cafb95c58985e40e6cb7c}{removeBoundaryContributions}}(}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00467}00467\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<MatrixValueType,\ RHSValueType,\ SystemMatrixType,\ BoundaryMatrixType>}}\&}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00468}00468\ \ \ \ \ \ \ \ \ lsIn}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00469}00469\ )}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00470}00470\ \{}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00471}00471\ \ \ \ \ \textcolor{keyword}{auto}\ ls\ =}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00472}00472\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<MatrixValueType,\ RHSValueType,\ SystemMatrixType,\ BoundaryMatrixType>}}(lsIn);}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00473}00473\ \ \ \ \ \textcolor{keyword}{auto}\ lsView\ =\ ls.view();}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00474}00474\ \ \ \ \ \textcolor{keyword}{auto}\&\ matrix\ =\ lsView.matrix;}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00475}00475\ \ \ \ \ \textcolor{keyword}{auto}\&\ rhs\ =\ lsView.rhs;}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00476}00476\ \ \ \ \ \textcolor{keyword}{auto}\&\ bMatrix\ =\ lsView.boundaryMatrix;}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00477}00477\ \ \ \ \ \textcolor{keyword}{auto}\&\ bRhs\ =\ lsView.boundaryRhs;}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00478}00478\ }
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00479}00479\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ ma\ =\ ls.faceToMatrixAddress()-\/>\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}(ls.matrix().sparsity()-\/>rowOffs().view());}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00480}00480\ }
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00481}00481\ \ \ \ \ \textcolor{comment}{//\ the\ cell\ index\ of\ a\ boundary\ face\ is\ stored\ in\ the\ boundary\ matrix's\ rowOffs}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00482}00482\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993}{kernels::addBoundaryContributions<MatrixValueType,\ RHSValueType>}}(}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00483}00483\ \ \ \ \ \ \ \ \ ls.exec(),\ matrix.values,\ rhs,\ ma,\ bMatrix.sparsity.rowOffs,\ bMatrix.values,\ bRhs}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00484}00484\ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00485}00485\ }
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00486}00486\ \ \ \ \ \textcolor{keywordflow}{return}\ ls;}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00487}00487\ \}}
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00488}00488\ }
+\DoxyCodeLine{\Hypertarget{linearSystem_8hpp_source_l00489}00489\ \}\ \textcolor{comment}{//\ namespace\ NeoN::la}}
 
 \end{DoxyCode}

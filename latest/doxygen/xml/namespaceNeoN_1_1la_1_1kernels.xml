@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="namespaceNeoN_1_1la_1_1kernels" kind="namespace" language="C++">
+    <compoundname>NeoN::la::kernels</compoundname>
+    <sectiondef kind="func">
+      <memberdef kind="function" id="namespaceNeoN_1_1la_1_1kernels_1a41ab5210d13068a2b7904c31dfa5e993" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename MatrixValueType</type>
+          </param>
+          <param>
+            <type>typename RHSValueType</type>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::la::kernels::addBoundaryContributions</definition>
+        <argsstring>(const Executor &amp;exec, View&lt; MatrixValueType &gt; matrixValues, View&lt; RHSValueType &gt; rhs, const FaceToMatrixView &amp;ma, View&lt; const localIdx &gt; boundaryCells, View&lt; const MatrixValueType &gt; boundaryValues, View&lt; const RHSValueType &gt; boundaryRhs)</argsstring>
+        <name>addBoundaryContributions</name>
+        <qualifiedname>NeoN::la::kernels::addBoundaryContributions</qualifiedname>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1a1100afa054a40cdbc07e3f94b712f389" kindref="member">Executor</ref> &amp;</type>
+          <declname>exec</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; MatrixValueType &gt;</type>
+          <declname>matrixValues</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; RHSValueType &gt;</type>
+          <declname>rhs</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structNeoN_1_1la_1_1FaceToMatrixView" kindref="compound">FaceToMatrixView</ref> &amp;</type>
+          <declname>ma</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; const <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
+          <declname>boundaryCells</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; const MatrixValueType &gt;</type>
+          <declname>boundaryValues</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; const RHSValueType &gt;</type>
+          <declname>boundaryRhs</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/linearAlgebra/linearSystem.hpp" line="449" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/linearAlgebra/linearSystem.hpp" declline="449" declcolumn="6"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.g., div). </para>
+    </briefdescription>
+    <detaileddescription>
+<para><simplesect kind="note"><para>templated on the full <ref refid="classNeoN_1_1la_1_1LinearSystem" kindref="compound">LinearSystem</ref> parameter set so it also accepts the segregated vector-solve form (scalar matrix, <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> rhs): the scalar boundary diagonal is reversed on the scalar matrix while the rhs reversal uses the field (RHS) value type. </para>
+</simplesect>
+</para>
+    </detaileddescription>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/linearAlgebra/linearSystem.hpp" line="442" column="1"/>
+  </compounddef>
+</doxygen>

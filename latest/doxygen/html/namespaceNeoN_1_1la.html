@@ -77,6 +77,7 @@ $(function() {
 <div id="doc-content">
 <div class="header">
   <div class="summary">
+<a href="#namespaces">Namespaces</a> &#124;
 <a href="#nested-classes">Classes</a> &#124;
 <a href="#typedef-members">Typedefs</a> &#124;
 <a href="#func-members">Functions</a>  </div>
@@ -84,6 +85,11 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+Namespaces</h2></td></tr>
+<tr class="memitem:kernels" id="r_kernels"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceNeoN_1_1la_1_1kernels.html">kernels</a></td></tr>
+<tr class="memdesc:namespaceNeoN_1_1la_1_1kernels"><td class="mdescLeft">&#160;</td><td class="mdescRight">for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.g., div). <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:CooSparsityPattern" id="r_CooSparsityPattern"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classNeoN_1_1la_1_1CooSparsityPattern.html">CooSparsityPattern</a></td></tr>
@@ -140,7 +146,6 @@ Functions</h2></td></tr>
 <tr class="memitem:aaae043565c645c4e3a2736f57d50edd5 template"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1la_1_1LinearSystem.html">LinearSystem</a>&lt; ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaae043565c645c4e3a2736f57d50edd5">createEmptyLinearSystem</a> (const <a class="el" href="classNeoN_1_1UnstructuredMesh.html">UnstructuredMesh</a> &amp;mesh, std::shared_ptr&lt; <a class="el" href="classNeoN_1_1la_1_1MeshIterationStrategy.html">MeshIterationStrategy</a> &gt; strategy=std::make_shared&lt; <a class="el" href="classNeoN_1_1la_1_1FaceBasedIterator.html">FaceBasedIterator</a> &gt;())</td></tr>
 <tr class="memitem:aa6dd3553a28cafb95c58985e40e6cb7c" id="r_aa6dd3553a28cafb95c58985e40e6cb7c"><td class="memTemplParams" colspan="2">template&lt;typename MatrixValueType, typename RHSValueType, typename SystemMatrixType, typename BoundaryMatrixType&gt; </td></tr>
 <tr class="memitem:aa6dd3553a28cafb95c58985e40e6cb7c template"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1la_1_1LinearSystem.html">la::LinearSystem</a>&lt; MatrixValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa6dd3553a28cafb95c58985e40e6cb7c">removeBoundaryContributions</a> (const <a class="el" href="classNeoN_1_1la_1_1LinearSystem.html">la::LinearSystem</a>&lt; MatrixValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType &gt; &amp;lsIn)</td></tr>
-<tr class="memdesc:aa6dd3553a28cafb95c58985e40e6cb7c"><td class="mdescLeft">&#160;</td><td class="mdescRight">for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.g., div).  <br /></td></tr>
 <tr class="memitem:adf0e2e0fd0c0edb0caf3488bcc1ec63c" id="r_adf0e2e0fd0c0edb0caf3488bcc1ec63c"><td class="memTemplParams" colspan="2">template&lt;typename ValueType, typename IndexType&gt; </td></tr>
 <tr class="memitem:adf0e2e0fd0c0edb0caf3488bcc1ec63c template"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1Vector.html">Vector</a>&lt; ValueType &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf0e2e0fd0c0edb0caf3488bcc1ec63c">upper</a> (const <a class="el" href="#a690f2e4f5426e73ae0dfdd2ee1949a69">CSRMatrix</a>&lt; ValueType, IndexType &gt; &amp;)</td></tr>
 <tr class="memdesc:adf0e2e0fd0c0edb0caf3488bcc1ec63c"><td class="mdescLeft">&#160;</td><td class="mdescRight">extract the upper triangular of the matrix  <br /></td></tr>
@@ -491,10 +496,7 @@ template&lt;typename MatrixValueType, typename RHSValueType, typename SystemMatr
 </table>
 </div><div class="memdoc">
 
-<p>for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.g., div). </p>
-<dl class="section note"><dt>Note</dt><dd>templated on the full <a class="el" href="classNeoN_1_1la_1_1LinearSystem.html" title="A class representing a linear system of equations.">LinearSystem</a> parameter set so it also accepts the segregated vector-solve form (scalar matrix, <a class="el" href="classNeoN_1_1Vec3.html" title="A class for the representation of a 3D Vec3.">Vec3</a> rhs): the scalar boundary diagonal is reversed on the scalar matrix while the rhs reversal uses the field (RHS) value type. </dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00448">448</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00466">466</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
