@@ -21,6 +21,7 @@
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/linearAlgebra/utilities.hpp"
 #include "NeoN/linearAlgebra/ginkgo/mergedPgm.hpp" // MergedPgm mergeLevels-style coarsening
+#include "NeoN/linearAlgebra/ginkgo/pmisExt.hpp"   // PmisExt: PMIS + extended interpolation
 
 
 namespace NeoN::la::ginkgo
@@ -306,7 +307,13 @@ public:
         // a report sink. If the parsed config actually references it, the criterion lives
         // INSIDE the built solver (l1InConfig_) and reports via l1Report_; otherwise the
         // existing post-hoc attach in solve() handles the flag-only case unchanged.
-        gko::config::registry reg(mergedPgmConfigMap<scalar>());
+        // the level types of NeoN: neon::MergedPgm, neon::DenseInverse, neon::PmisExt
+        auto neonTypes = mergedPgmConfigMap<scalar>();
+        for (auto& entry : pmisExtConfigMap<scalar>())
+        {
+            neonTypes.insert(entry);
+        }
+        gko::config::registry reg(neonTypes);
         if (l1Control_)
         {
             l1CritFactory_ = makeL1CriterionFactory(gkoExec_, *l1Control_, &l1Report_);
