@@ -15,6 +15,20 @@ namespace NeoN::finiteVolume::cellCentred
 {
 
 
+namespace detail
+{
+/* @brief Sp / SuSp contributions of a source term to a scalar matrix with a ValueType
+ * right-hand side, see SourceTerm::implicitOperation. Defined in sourceTerm.cpp for Vec3. */
+template<typename ValueType>
+void sourceTermScalarMatrix(
+    la::LinearSystem<scalar, ValueType>& ls,
+    const VolumeField<scalar>& spCoeff,
+    const VolumeField<ValueType>& field,
+    const dsl::Coeff operatorScaling,
+    bool suSp
+);
+} // namespace detail
+
 template<typename ValueType>
 class SourceTerm : public dsl::OperatorMixin<VolumeField<ValueType>>
 {
@@ -44,6 +58,22 @@ public:
     void explicitOperation(Vector<ValueType>& source) const;
 
     void implicitOperation(la::LinearSystem<ValueType>& ls) const;
+
+    /* Scalar-matrix / ValueType-rhs (segregated vector-solve) form, the one the DSL assembles a
+     * momentum equation in: the coefficient is the same for every component, so the Sp and SuSp
+     * contributions go on the shared scalar diagonal. */
+    template<typename U = ValueType>
+        requires(!std::is_same_v<U, scalar>)
+    void implicitOperation(la::LinearSystem<scalar, U>& ls) const
+    {
+        if (!spCoeff_)
+        {
+            NF_ERROR_EXIT("Not implemented");
+        }
+        detail::sourceTermScalarMatrix<U>(
+            ls, *spCoeff_, this->field_, this->getCoefficient(), suSp_
+        );
+    }
 
     void read(const Input&) {}
 
