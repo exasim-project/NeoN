@@ -16,52 +16,16 @@ namespace NeoN::finiteVolume::cellCentred::surfaceBoundary
 namespace detail
 {
 // Scalar specialization: zero flux at the symmetry plane
-inline void applySymmetry(
+void applySymmetry(
     Field<scalar>& domainVector,
     [[maybe_unused]] const UnstructuredMesh&,
     std::pair<sizeType, sizeType> range
-)
-{
-    auto [refValueV, valueV] =
-        views(domainVector.boundaryData().refValue(), domainVector.boundaryData().value());
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            refValueV[i] = 0;
-            valueV[i] = 0;
-        },
-        "computeSymmetryBoundaryScalar"
-    );
-}
+);
 
 // Vec3 specialization: zero the normal component of the existing face value
-inline void applySymmetry(
+void applySymmetry(
     Field<Vec3>& domainVector, const UnstructuredMesh& mesh, std::pair<sizeType, sizeType> range
-)
-{
-    auto [refValueV, valueV, nHatV] = views(
-        domainVector.boundaryData().refValue(),
-        domainVector.boundaryData().value(),
-        mesh.boundaryMesh().faceUnitNormals()
-    );
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            const Vec3 n = nHatV[i];
-            const Vec3 v = valueV[i];
-            const scalar vn = v & n;
-            const Vec3 vtan = v - n * vn;
-
-            refValueV[i] = vtan;
-            valueV[i] = vtan;
-        },
-        "computeSymmetryBoundaryVec3"
-    );
-}
+);
 } // namespace detail
 
 
