@@ -12,6 +12,56 @@
 namespace NeoN::dsl::detail
 {
 
+namespace
+{
+// Positive part of value times sign, per component.
+NEON_INLINE_FUNCTION scalar signedPositivePart(const scalar value, const scalar sign)
+{
+    return Kokkos::max(value * sign, scalar(0));
+}
+
+NEON_INLINE_FUNCTION Vec3 signedPositivePart(const Vec3& value, const Vec3& sign)
+{
+    return Vec3(
+        Kokkos::max(value[0] * sign[0], scalar(0)),
+        Kokkos::max(value[1] * sign[1], scalar(0)),
+        Kokkos::max(value[2] * sign[2], scalar(0))
+    );
+}
+
+// Componentwise product.
+NEON_INLINE_FUNCTION scalar componentMultiply(const scalar lhs, const scalar rhs)
+{
+    return lhs * rhs;
+}
+
+NEON_INLINE_FUNCTION Vec3 componentMultiply(const Vec3& lhs, const Vec3& rhs)
+{
+    return Vec3(lhs[0] * rhs[0], lhs[1] * rhs[1], lhs[2] * rhs[2]);
+}
+
+// Atomic add, component by component for a Vec3.
+NEON_INLINE_FUNCTION void atomicAddValue(scalar* dest, const scalar value)
+{
+    Kokkos::atomic_add(dest, value);
+}
+
+NEON_INLINE_FUNCTION void atomicAddValue(Vec3* dest, const Vec3& value)
+{
+    Kokkos::atomic_add(&(*dest)[0], value[0]);
+    Kokkos::atomic_add(&(*dest)[1], value[1]);
+    Kokkos::atomic_add(&(*dest)[2], value[2]);
+}
+
+// Sum of the components.
+NEON_INLINE_FUNCTION scalar componentSum(const scalar value) { return value; }
+
+NEON_INLINE_FUNCTION scalar componentSum(const Vec3& value)
+{
+    return value[0] + value[1] + value[2];
+}
+} // namespace
+
 scalar sumDiagonal(
     const Executor& exec, View<const scalar> values, const la::FaceToMatrixView& ma, localIdx nCells
 )
@@ -76,7 +126,9 @@ void relaxDiagonal(
     localIdx nOffDiag,
     localIdx nCells,
     scalar invAlpha,
-    MatrixValueType convention
+    MatrixValueType convention,
+    View<const MatrixValueType> negBoundaryV,
+    bool hasNegBoundary
 )
 {
     parallelFor(
@@ -97,14 +149,111 @@ void relaxDiagonal(
                 sumOff = sumOff + sumOffProcV[celli];
             }
             const auto diagIdx = ma.diagIdx(celli);
-            const auto dAug = matrixValues[diagIdx];                    // augmented, boundary-baked
-            const auto dDom = componentMax(componentMag(dAug), sumOff); // dominance clamp
+            const auto dAug = matrixValues[diagIdx]; // augmented, boundary-baked
+            // boundary coefficients count with their magnitude (negBoundaryV, see the caller)
+            const auto dMag =
+                hasNegBoundary
+                    ? componentMag(componentMultiply(dAug, convention) + negBoundaryV[celli])
+                    : componentMag(dAug);
+            const auto dDom = componentMax(dMag, sumOff); // dominance clamp
             // scale whole augmented diag by 1/alpha
             const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
             matrixValues[diagIdx] = dRelaxed;
             rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli]; // source corr
         },
         "applyMatrixRelaxation"
+    );
+}
+
+template<typename MatrixValueType>
+bool hasNegativeBoundaryCoeffs(
+    const Executor& exec,
+    View<const MatrixValueType> boundaryValues,
+    localIdx nBoundaryFaces,
+    MatrixValueType convention
+)
+{
+    scalar nNegative = 0;
+    parallelReduce(
+        exec,
+        {0, nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi, scalar& sum) {
+            if (componentSum(signedPositivePart(boundaryValues[bfi], convention)) > 0)
+            {
+                sum += 1;
+            }
+        },
+        nNegative
+    );
+    return nNegative > 0;
+}
+
+template<typename MatrixValueType>
+void sumBoundaryMagnitudeExcess(
+    const Executor& exec,
+    View<MatrixValueType> negBoundary,
+    View<const MatrixValueType> boundaryValues,
+    View<const localIdx> boundaryCells,
+    localIdx nBoundaryFaces,
+    MatrixValueType convention
+)
+{
+    parallelFor(
+        exec,
+        {0, nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi) {
+            const auto extra = scalar(2) * signedPositivePart(boundaryValues[bfi], convention);
+            if (componentSum(extra) > 0)
+            {
+                atomicAddValue(&negBoundary[boundaryCells[bfi]], extra);
+            }
+        },
+        "applyMatrixRelaxationBoundaryMagnitude"
+    );
+}
+
+void relaxDiagonalTransform(
+    const Executor& exec,
+    View<scalar> matrixValues,
+    View<Vec3> rhs,
+    const la::FaceToMatrixView& ma,
+    View<const localIdx> rowOffs,
+    View<const localIdx> colIdxs,
+    View<const Vec3> field,
+    View<const scalar> sumOffProcV,
+    localIdx nOffDiag,
+    localIdx nCells,
+    scalar invAlpha,
+    scalar convention,
+    View<const Vec3> boundsV,
+    View<const scalar> negBoundaryV,
+    bool hasNegBoundary
+)
+{
+    parallelFor(
+        exec,
+        {0, nCells},
+        NEON_LAMBDA(const localIdx celli) {
+            // couplings across processor faces count too
+            scalar sumOff = nOffDiag > 0 ? sumOffProcV[celli] : scalar(0);
+            for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
+            {
+                if (colIdxs[idx] != celli)
+                {
+                    sumOff += Kokkos::abs(matrixValues[idx]);
+                }
+            }
+            const auto diagIdx = ma.diagIdx(celli);
+            const scalar dAug = matrixValues[diagIdx];
+            const scalar dMag = hasNegBoundary
+                                  ? Kokkos::abs(convention * dAug + negBoundaryV[celli])
+                                  : Kokkos::abs(dAug);
+            const scalar dDom = Kokkos::max(dMag + boundsV[celli][0], sumOff);
+            const scalar dRelaxed = convention * (dDom * invAlpha - boundsV[celli][1]);
+            matrixValues[diagIdx] = dRelaxed;
+            rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli];
+        },
+        "applyMatrixRelaxationTransform"
     );
 }
 
@@ -123,6 +272,15 @@ void relaxField(
     );
 }
 
+template bool
+hasNegativeBoundaryCoeffs<scalar>(const Executor&, View<const scalar>, localIdx, scalar);
+template bool hasNegativeBoundaryCoeffs<Vec3>(const Executor&, View<const Vec3>, localIdx, Vec3);
+template void sumBoundaryMagnitudeExcess<scalar>(
+    const Executor&, View<scalar>, View<const scalar>, View<const localIdx>, localIdx, scalar
+);
+template void sumBoundaryMagnitudeExcess<Vec3>(
+    const Executor&, View<Vec3>, View<const Vec3>, View<const localIdx>, localIdx, Vec3
+);
 template void sumOffProcMagnitudes<scalar>(
     const Executor&, View<scalar>, View<const localIdx>, View<const scalar>, localIdx
 );
@@ -143,7 +301,9 @@ template void relaxDiagonal<scalar, scalar>(
     localIdx,
     localIdx,
     scalar,
-    scalar
+    scalar,
+    View<const scalar>,
+    bool
 );
 template void relaxDiagonal<scalar, Vec3>(
     const Executor&,
@@ -157,7 +317,9 @@ template void relaxDiagonal<scalar, Vec3>(
     localIdx,
     localIdx,
     scalar,
-    scalar
+    scalar,
+    View<const scalar>,
+    bool
 );
 template void relaxDiagonal<Vec3, Vec3>(
     const Executor&,
@@ -171,7 +333,9 @@ template void relaxDiagonal<Vec3, Vec3>(
     localIdx,
     localIdx,
     scalar,
-    Vec3
+    Vec3,
+    View<const Vec3>,
+    bool
 );
 
 } // namespace NeoN::dsl::detail

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <concepts>
@@ -213,7 +214,53 @@ void relaxDiagonal(
     localIdx nOffDiag,
     localIdx nCells,
     scalar invAlpha,
+    MatrixValueType convention,
+    View<const MatrixValueType> negBoundary,
+    bool hasNegBoundary
+);
+
+/* @brief True if a boundary face holds a negative diagonal coefficient (in the system's sign
+ * convention; boundaryMatrix stores the coefficient with the opposite sign). For scalar and Vec3.
+ */
+template<typename MatrixValueType>
+bool hasNegativeBoundaryCoeffs(
+    const Executor& exec,
+    View<const MatrixValueType> boundaryValues,
+    localIdx nBoundaryFaces,
     MatrixValueType convention
+);
+
+/* @brief Accumulates |b| - b = 2 max(-b, 0) of the boundary diagonal coefficients b per cell, see
+ * applyMatrixRelaxation. For scalar and Vec3. */
+template<typename MatrixValueType>
+void sumBoundaryMagnitudeExcess(
+    const Executor& exec,
+    View<MatrixValueType> negBoundary,
+    View<const MatrixValueType> boundaryValues,
+    View<const localIdx> boundaryCells,
+    localIdx nBoundaryFaces,
+    MatrixValueType convention
+);
+
+/* @brief The relaxation kernel of a segregated vector system (scalar matrix, Vec3 rhs) with
+ * implicit transform boundaries, see applyMatrixRelaxation. bounds holds per cell the sums of the
+ * largest ([0]) and of the smallest ([1]) component of the patch diagonal. */
+void relaxDiagonalTransform(
+    const Executor& exec,
+    View<scalar> matrixValues,
+    View<Vec3> rhs,
+    const la::FaceToMatrixView& ma,
+    View<const localIdx> rowOffs,
+    View<const localIdx> colIdxs,
+    View<const Vec3> field,
+    View<const scalar> sumOffProc,
+    localIdx nOffDiag,
+    localIdx nCells,
+    scalar invAlpha,
+    scalar convention,
+    View<const Vec3> bounds,
+    View<const scalar> negBoundary,
+    bool hasNegBoundary
 );
 
 /* @brief psi = prev + alpha * (psi - prev). For scalar and Vec3. */
@@ -338,6 +385,72 @@ void applyMatrixRelaxation(
         );
     }
 
+    // fvMatrix::relax() adds the MAGNITUDE of the diagonal coefficient of every non-coupled
+    // boundary face before the dominance clamp, and takes the coefficient itself out again after
+    // the division by alpha. A negative coefficient -- convection into the domain through a face
+    // that takes the cell value, e.g. backflow through a zeroGradient outlet -- therefore counts
+    // with its magnitude: the diagonal that is clamped and divided by alpha is larger than the
+    // assembled one by the sum of |b| - b = 2 max(-b, 0) over the boundary faces of the cell. The
+    // boundary matrix holds -b per boundary face (see removeBoundaryContributions). The scratch
+    // vector is allocated only when such a face exists.
+    Vector<MatrixValueType> negBoundary(ls.exec(), 0);
+    {
+        const auto bValues = lsView.boundaryMatrix.values;
+        const localIdx nBnd = std::min(
+            static_cast<localIdx>(solution.mesh().nBoundaryFaces()),
+            static_cast<localIdx>(bValues.size())
+        );
+        if (nBnd > 0
+            && detail::hasNegativeBoundaryCoeffs<MatrixValueType>(
+                ls.exec(), bValues, nBnd, convention
+            ))
+        {
+            negBoundary = Vector<MatrixValueType>(ls.exec(), nCells, zero<MatrixValueType>());
+            detail::sumBoundaryMagnitudeExcess<MatrixValueType>(
+                ls.exec(),
+                negBoundary.view(),
+                bValues,
+                solution.mesh().boundaryMesh().faceOwners().view(),
+                nBnd,
+                convention
+            );
+        }
+    }
+    const bool hasNegBoundary = negBoundary.size() > 0;
+    const auto negBoundaryV = negBoundary.view();
+
+    // Implicit transform boundaries (slip/symmetry) of a vector field keep their diagonal outside
+    // the matrix (LinearSystem::diagCmpt). fvMatrix::relax() treats every non-coupled patch alike:
+    // D += cmptMax(|internalCoeffs|) before the dominance clamp and the division by alpha,
+    // D -= cmptMin(internalCoeffs) after it. For a patch baked into the diagonal (fixedValue) that
+    // is the plain scaling below; for a transform patch max and min differ and the relaxed scalar
+    // diagonal becomes (D + bMax)/alpha - bMin, which changes rAU (hence the converged SIMPLE
+    // solution) in the cells next to the patch. The couplings across processor faces count too.
+    if constexpr (std::is_same_v<MatrixValueType, scalar> && std::is_same_v<RHSValueType, Vec3>)
+    {
+        if (ls.diagCmptBounds() && ls.diagCmptBounds()->size() > 0)
+        {
+            detail::relaxDiagonalTransform(
+                ls.exec(),
+                matrix.values,
+                rhs,
+                ma,
+                rowOffs,
+                colIdxs,
+                field,
+                sumOffProcV,
+                nOffDiag,
+                nCells,
+                invAlpha,
+                convention,
+                std::as_const(*ls.diagCmptBounds()).view(),
+                negBoundaryV,
+                hasNegBoundary
+            );
+            return;
+        }
+    }
+
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
     // per-call O(nCells) `sumOff` scratch allocation. Each cell needs only its OWN row's
@@ -364,7 +477,9 @@ void applyMatrixRelaxation(
         nOffDiag,
         nCells,
         invAlpha,
-        convention
+        convention,
+        negBoundaryV,
+        hasNegBoundary
     );
 }
 
