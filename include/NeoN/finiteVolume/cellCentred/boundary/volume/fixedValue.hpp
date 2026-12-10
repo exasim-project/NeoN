@@ -91,6 +91,18 @@ public:
         }
     }
 
+    void setPatchValues(const Vector<ValueType>& values) final
+    {
+        if (toLocalIdx(values.size()) != this->patchSize())
+        {
+            NF_THROW(
+                "setPatchValues: " + std::to_string(values.size()) + " values for a patch of "
+                + std::to_string(this->patchSize()) + " faces"
+            );
+        }
+        fixedValues_ = values;
+    }
+
     static std::string name() { return "fixedValue"; }
 
     std::string getName() const override { return name(); }
