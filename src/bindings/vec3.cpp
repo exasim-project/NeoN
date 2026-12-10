@@ -77,21 +77,26 @@ void registerVec3(nb::module_& m)
         .def(
             "__add__",
             [](const NeoN::Vec3& a, const NeoN::Vec3& b) { return a + b; },
+            // NotImplemented for other operands, so Python tries their reflected operator
+            nb::is_operator(),
             "Add two Vec3s"
         )
         .def(
             "__sub__",
             [](const NeoN::Vec3& a, const NeoN::Vec3& b) { return a - b; },
+            nb::is_operator(),
             "Subtract two Vec3s"
         )
         .def(
             "__mul__",
             [](const NeoN::Vec3& v, NeoN::scalar s) { return v * s; },
+            nb::is_operator(),
             "Multiply Vec3 by scalar"
         )
         .def(
             "__rmul__",
             [](const NeoN::Vec3& v, NeoN::scalar s) { return s * v; },
+            nb::is_operator(),
             "Multiply scalar by Vec3"
         )
 
