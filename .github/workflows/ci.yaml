@@ -383,7 +383,9 @@ jobs:
           # create virtual environment
           python -m venv venv
           source venv/bin/activate
-          pip install "nanobind>=3,<4" pytest numpy
+          pip install "nanobind>=3,<4" pytest numpy h5py "vtk>=9.7"
+          # From source, so that it binds to the Open MPI NeoN is built against (VTKHDF MPI tests).
+          pip install --no-binary=mpi4py mpi4py
 
       - name: Build NeoN without Ginkgo
         run: |
@@ -525,7 +527,7 @@ jobs:
       - uses: seanmiddleditch/gha-setup-ninja@master
       - name: configure
         run: |
-          cmake --preset develop  -DKokkos_DIR="D:/dev/Kokkos/lib/cmake/Kokkos" -DNeoN_DEVEL_TOOLS=OFF -DNeoN_WITH_UMPIRE=OFF -DNeoN_WITH_GINKGO=OFF -DNeoN_WITH_MPI=OFF
+          cmake --preset develop  -DKokkos_DIR="D:/dev/Kokkos/lib/cmake/Kokkos" -DNeoN_DEVEL_TOOLS=OFF -DNeoN_WITH_UMPIRE=OFF -DNeoN_WITH_GINKGO=OFF -DNeoN_WITH_MPI=OFF -DNeoN_WITH_HDF5=OFF
         shell: cmd
 
       - name: build

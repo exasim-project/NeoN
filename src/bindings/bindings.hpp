@@ -27,6 +27,9 @@ void registerReconstruct(nanobind::module_& m);
 void registerInitialization(nanobind::module_& m);
 void registerLinearAlgebra(nanobind::module_& m);
 void registerDSL(nanobind::module_& m);
+#if NF_WITH_HDF5
+void registerVtkHdfWriter(nanobind::module_& m);
+#endif
 
 // Database bindings
 void registerDocument(nanobind::module_& m);

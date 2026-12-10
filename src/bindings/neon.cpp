@@ -31,6 +31,9 @@ NB_MODULE(_neon, m)
     NeoN::bindings::registerInitialization(m);
     NeoN::bindings::registerLinearAlgebra(m);
     NeoN::bindings::registerDSL(m);
+#if NF_WITH_HDF5
+    NeoN::bindings::registerVtkHdfWriter(m);
+#endif
 
     // Database bindings
     NeoN::bindings::registerDocument(m);
@@ -44,4 +47,6 @@ NB_MODULE(_neon, m)
 
     // needed by neon.solve
     m.attr("__has_ginkgo__") = static_cast<bool>(NF_WITH_GINKGO);
+    // neon.vtkhdf needs it
+    m.attr("__has_hdf5__") = static_cast<bool>(NF_WITH_HDF5);
 }
