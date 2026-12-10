@@ -53,10 +53,8 @@ la::SolverStats iterativeSolveImpl(
     // subtract the explicit source term from the rhs
     auto expTmp = optExp.explicitOperation(solution.mesh().nCells());
     auto [vol, expSource, rhs] = views(solution.mesh().cellVolumes(), expTmp, ls.rhs());
-    parallelFor(
-        solution.exec(),
-        {0, rhs.size()},
-        NEON_LAMBDA(const localIdx i) { rhs[i] -= expSource[i] * vol[i]; }
+    subtractVolumeScaledSource<typename VectorType::ElementType>(
+        solution.exec(), rhs, expSource, vol
     );
 
     auto solver = la::Solver(solution.exec(), fvSolution);
@@ -173,56 +171,104 @@ KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
     );
 }
 
-//! @brief Positive part of value times sign, per component (scalar overload).
-KOKKOS_INLINE_FUNCTION scalar signedPositivePart(const scalar value, const scalar sign)
+namespace detail
 {
-    return Kokkos::max(value * sign, scalar(0));
-}
+// Kernels of applyMatrixRelaxation and applyFieldRelaxation, defined in src/dsl/solver.cpp.
 
-//! @brief Positive part of value times sign, per component (Vec3 overload).
-KOKKOS_INLINE_FUNCTION Vec3 signedPositivePart(const Vec3& value, const Vec3& sign)
-{
-    return Vec3(
-        Kokkos::max(value[0] * sign[0], scalar(0)),
-        Kokkos::max(value[1] * sign[1], scalar(0)),
-        Kokkos::max(value[2] * sign[2], scalar(0))
-    );
-}
+/* @brief Sum of the diagonal of a scalar matrix. */
+scalar sumDiagonal(
+    const Executor& exec, View<const scalar> values, const la::FaceToMatrixView& ma, localIdx nCells
+);
 
-//! @brief Componentwise product (scalar overload).
-KOKKOS_INLINE_FUNCTION scalar componentMultiply(const scalar lhs, const scalar rhs)
-{
-    return lhs * rhs;
-}
+/* @brief Sum of component cmpt of the diagonal of a Vec3 matrix. */
+scalar sumDiagonal(
+    const Executor& exec,
+    View<const Vec3> values,
+    const la::FaceToMatrixView& ma,
+    localIdx nCells,
+    int cmpt
+);
 
-//! @brief Componentwise product (Vec3 overload).
-KOKKOS_INLINE_FUNCTION Vec3 componentMultiply(const Vec3& lhs, const Vec3& rhs)
-{
-    return Vec3(lhs[0] * rhs[0], lhs[1] * rhs[1], lhs[2] * rhs[2]);
-}
+/* @brief Accumulates the magnitude of the processor couplings per row. For scalar and Vec3. */
+template<typename MatrixValueType>
+void sumOffProcMagnitudes(
+    const Executor& exec,
+    View<MatrixValueType> sumOffProc,
+    View<const localIdx> offRowIdxs,
+    View<const MatrixValueType> offValues,
+    localIdx nOffDiag
+);
 
-//! @brief Atomic add (scalar overload).
-KOKKOS_INLINE_FUNCTION void atomicAddValue(scalar* dest, const scalar value)
-{
-    Kokkos::atomic_add(dest, value);
-}
+/* @brief The fused relaxation kernel of applyMatrixRelaxation, see there. For the (matrix, rhs)
+ * value types (scalar, scalar), (scalar, Vec3) and (Vec3, Vec3). */
+template<typename MatrixValueType, typename RHSValueType>
+void relaxDiagonal(
+    const Executor& exec,
+    View<MatrixValueType> matrixValues,
+    View<RHSValueType> rhs,
+    const la::FaceToMatrixView& ma,
+    View<const localIdx> rowOffs,
+    View<const localIdx> colIdxs,
+    View<const RHSValueType> field,
+    View<const MatrixValueType> sumOffProc,
+    localIdx nOffDiag,
+    localIdx nCells,
+    scalar invAlpha,
+    MatrixValueType convention,
+    View<const MatrixValueType> negBoundary,
+    bool hasNegBoundary
+);
 
-//! @brief Atomic add, component by component (Vec3 overload).
-KOKKOS_INLINE_FUNCTION void atomicAddValue(Vec3* dest, const Vec3& value)
-{
-    Kokkos::atomic_add(&(*dest)[0], value[0]);
-    Kokkos::atomic_add(&(*dest)[1], value[1]);
-    Kokkos::atomic_add(&(*dest)[2], value[2]);
-}
+/* @brief True if a boundary face holds a negative diagonal coefficient (in the system's sign
+ * convention; boundaryMatrix stores the coefficient with the opposite sign). For scalar and Vec3.
+ */
+template<typename MatrixValueType>
+bool hasNegativeBoundaryCoeffs(
+    const Executor& exec,
+    View<const MatrixValueType> boundaryValues,
+    localIdx nBoundaryFaces,
+    MatrixValueType convention
+);
 
-//! @brief Sum of the components (scalar overload).
-KOKKOS_INLINE_FUNCTION scalar componentSum(const scalar value) { return value; }
+/* @brief Accumulates |b| - b = 2 max(-b, 0) of the boundary diagonal coefficients b per cell, see
+ * applyMatrixRelaxation. For scalar and Vec3. */
+template<typename MatrixValueType>
+void sumBoundaryMagnitudeExcess(
+    const Executor& exec,
+    View<MatrixValueType> negBoundary,
+    View<const MatrixValueType> boundaryValues,
+    View<const localIdx> boundaryCells,
+    localIdx nBoundaryFaces,
+    MatrixValueType convention
+);
 
-//! @brief Sum of the components (Vec3 overload).
-KOKKOS_INLINE_FUNCTION scalar componentSum(const Vec3& value)
-{
-    return value[0] + value[1] + value[2];
-}
+/* @brief The relaxation kernel of a segregated vector system (scalar matrix, Vec3 rhs) with
+ * implicit transform boundaries, see applyMatrixRelaxation. bounds holds per cell the sums of the
+ * largest ([0]) and of the smallest ([1]) component of the patch diagonal. */
+void relaxDiagonalTransform(
+    const Executor& exec,
+    View<scalar> matrixValues,
+    View<Vec3> rhs,
+    const la::FaceToMatrixView& ma,
+    View<const localIdx> rowOffs,
+    View<const localIdx> colIdxs,
+    View<const Vec3> field,
+    View<const scalar> sumOffProc,
+    localIdx nOffDiag,
+    localIdx nCells,
+    scalar invAlpha,
+    scalar convention,
+    View<const Vec3> bounds,
+    View<const scalar> negBoundary,
+    bool hasNegBoundary
+);
+
+/* @brief psi = prev + alpha * (psi - prev). For scalar and Vec3. */
+template<typename ValueType>
+void relaxField(
+    const Executor& exec, View<ValueType> current, View<const ValueType> prev, scalar alpha
+);
+} // namespace detail
 
 /* @brief Apply equation (matrix) under-relaxation to an assembled LinearSystem.
  *
@@ -309,15 +355,7 @@ void applyMatrixRelaxation(
     auto convention = one<MatrixValueType>();
     if constexpr (std::is_same_v<MatrixValueType, scalar>)
     {
-        scalar sumDiag = 0;
-        parallelReduce(
-            ls.exec(),
-            {0, nCells},
-            NEON_LAMBDA(const localIdx celli, scalar& sum) {
-                sum += matrix.values[ma.diagIdx(celli)];
-            },
-            sumDiag
-        );
+        scalar sumDiag = detail::sumDiagonal(ls.exec(), matrix.values, ma, nCells);
         globalSum(sumDiag);
         convention = sumDiag >= 0 ? scalar(1) : scalar(-1);
     }
@@ -325,15 +363,7 @@ void applyMatrixRelaxation(
     {
         for (int cmpt = 0; cmpt < 3; ++cmpt)
         {
-            scalar sumDiag = 0;
-            parallelReduce(
-                ls.exec(),
-                {0, nCells},
-                NEON_LAMBDA(const localIdx celli, scalar& sum) {
-                    sum += matrix.values[ma.diagIdx(celli)][cmpt];
-                },
-                sumDiag
-            );
+            scalar sumDiag = detail::sumDiagonal(ls.exec(), matrix.values, ma, nCells, cmpt);
             globalSum(sumDiag);
             convention[cmpt] = sumDiag >= 0 ? scalar(1) : scalar(-1);
         }
@@ -350,15 +380,11 @@ void applyMatrixRelaxation(
     {
         const auto offRowIdxs = offDiag.sparsity()->rowIdxs().view();
         const auto offValues = offDiag.values().view();
-        parallelFor(
-            ls.exec(),
-            {0, nOffDiag},
-            NEON_LAMBDA(const localIdx i) {
-                Kokkos::atomic_add(&sumOffProcV[offRowIdxs[i]], componentMag(offValues[i]));
-            },
-            "applyMatrixRelaxation::sumOffProc"
+        detail::sumOffProcMagnitudes<MatrixValueType>(
+            ls.exec(), sumOffProcV, offRowIdxs, offValues, nOffDiag
         );
     }
+
     // fvMatrix::relax() adds the MAGNITUDE of the diagonal coefficient of every non-coupled
     // boundary face before the dominance clamp, and takes the coefficient itself out again after
     // the division by alpha. A negative coefficient -- convection into the domain through a face
@@ -369,42 +395,61 @@ void applyMatrixRelaxation(
     // vector is allocated only when such a face exists.
     Vector<MatrixValueType> negBoundary(ls.exec(), 0);
     {
-        const auto& bMesh = solution.mesh().boundaryMesh();
         const auto bValues = lsView.boundaryMatrix.values;
         const localIdx nBnd = std::min(
             static_cast<localIdx>(solution.mesh().nBoundaryFaces()),
             static_cast<localIdx>(bValues.size())
         );
-        scalar nNegative = 0;
-        if (nBnd > 0)
-        {
-            parallelReduce(
-                ls.exec(),
-                {0, nBnd},
-                NEON_LAMBDA(const localIdx bfi, scalar& sum) {
-                    if (componentSum(signedPositivePart(bValues[bfi], convention)) > 0) sum += 1;
-                },
-                nNegative
-            );
-        }
-        if (nNegative > 0)
+        if (nBnd > 0
+            && detail::hasNegativeBoundaryCoeffs<MatrixValueType>(
+                ls.exec(), bValues, nBnd, convention
+            ))
         {
             negBoundary = Vector<MatrixValueType>(ls.exec(), nCells, zero<MatrixValueType>());
-            auto negV = negBoundary.view();
-            const auto bCells = bMesh.faceOwners().view();
-            parallelFor(
+            detail::sumBoundaryMagnitudeExcess<MatrixValueType>(
                 ls.exec(),
-                {0, nBnd},
-                NEON_LAMBDA(const localIdx bfi) {
-                    const auto extra = scalar(2) * signedPositivePart(bValues[bfi], convention);
-                    if (componentSum(extra) > 0) atomicAddValue(&negV[bCells[bfi]], extra);
-                },
-                "applyMatrixRelaxationBoundaryMagnitude"
+                negBoundary.view(),
+                bValues,
+                solution.mesh().boundaryMesh().faceOwners().view(),
+                nBnd,
+                convention
             );
         }
     }
     const bool hasNegBoundary = negBoundary.size() > 0;
     const auto negBoundaryV = negBoundary.view();
+
+    // Implicit transform boundaries (slip/symmetry) of a vector field keep their diagonal outside
+    // the matrix (LinearSystem::diagCmpt). fvMatrix::relax() treats every non-coupled patch alike:
+    // D += cmptMax(|internalCoeffs|) before the dominance clamp and the division by alpha,
+    // D -= cmptMin(internalCoeffs) after it. For a patch baked into the diagonal (fixedValue) that
+    // is the plain scaling below; for a transform patch max and min differ and the relaxed scalar
+    // diagonal becomes (D + bMax)/alpha - bMin, which changes rAU (hence the converged SIMPLE
+    // solution) in the cells next to the patch. The couplings across processor faces count too.
+    if constexpr (std::is_same_v<MatrixValueType, scalar> && std::is_same_v<RHSValueType, Vec3>)
+    {
+        if (ls.diagCmptBounds() && ls.diagCmptBounds()->size() > 0)
+        {
+            detail::relaxDiagonalTransform(
+                ls.exec(),
+                matrix.values,
+                rhs,
+                ma,
+                rowOffs,
+                colIdxs,
+                field,
+                sumOffProcV,
+                nOffDiag,
+                nCells,
+                invAlpha,
+                convention,
+                std::as_const(*ls.diagCmptBounds()).view(),
+                negBoundaryV,
+                hasNegBoundary
+            );
+            return;
+        }
+    }
 
     // FUSED single-pass relaxation: compute the off-diagonal magnitude sum inline and apply
     // the dominance clamp + diagonal boost + source correction in ONE kernel, eliminating the
@@ -420,74 +465,21 @@ void applyMatrixRelaxation(
     // the unrelaxed fixed point. Off-diagonal sum + diagonal algebra are in MatrixValueType;
     // the source-correction cross term (dRelaxed - dAug)*field is MatrixValueType * RHSValueType
     // (scalar * Vec3 in the segregated momentum form).
-    // Implicit transform boundaries (slip/symmetry) of a vector field keep their diagonal outside
-    // the matrix (LinearSystem::diagCmpt). fvMatrix::relax() treats every non-coupled patch alike:
-    // D += cmptMax(|internalCoeffs|) before the dominance clamp and the division by alpha,
-    // D -= cmptMin(internalCoeffs) after it. For a patch baked into the diagonal (fixedValue) that
-    // is the plain scaling below; for a transform patch max and min differ and the relaxed scalar
-    // diagonal becomes (D + bMax)/alpha - bMin, which changes rAU (hence the converged SIMPLE
-    // solution) in the cells next to the patch.
-    if constexpr (std::is_same_v<MatrixValueType, scalar> && std::is_same_v<RHSValueType, Vec3>)
-    {
-        if (ls.diagCmptBounds() && ls.diagCmptBounds()->size() > 0)
-        {
-            const auto boundsV = ls.diagCmptBounds()->view();
-            parallelFor(
-                ls.exec(),
-                {0, nCells},
-                NEON_LAMBDA(const localIdx celli) {
-                    // couplings across processor faces count too (sumOffProc above)
-                    scalar sumOff = nOffDiag > 0 ? sumOffProcV[celli] : scalar(0);
-                    for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
-                    {
-                        if (colIdxs[idx] != celli) sumOff += Kokkos::abs(matrix.values[idx]);
-                    }
-                    const auto diagIdx = ma.diagIdx(celli);
-                    const scalar dAug = matrix.values[diagIdx];
-                    const scalar dMag = hasNegBoundary
-                                          ? Kokkos::abs(convention * dAug + negBoundaryV[celli])
-                                          : Kokkos::abs(dAug);
-                    const scalar dDom = Kokkos::max(dMag + boundsV[celli][0], sumOff);
-                    const scalar dRelaxed = convention * (dDom * invAlpha - boundsV[celli][1]);
-                    matrix.values[diagIdx] = dRelaxed;
-                    rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli];
-                },
-                "applyMatrixRelaxationTransform"
-            );
-            return;
-        }
-    }
-
-    parallelFor(
+    detail::relaxDiagonal<MatrixValueType, RHSValueType>(
         ls.exec(),
-        {0, nCells},
-        NEON_LAMBDA(const localIdx celli) {
-            // Off-diagonal magnitude sum — cell-based CSR row gather, NO atomics (perf lever).
-            auto sumOff = zero<MatrixValueType>();
-            for (localIdx idx = rowOffs[celli]; idx < rowOffs[celli + 1]; ++idx)
-            {
-                if (colIdxs[idx] != celli)
-                {
-                    sumOff = sumOff + componentMag(matrix.values[idx]);
-                }
-            }
-            if (nOffDiag > 0)
-            {
-                sumOff = sumOff + sumOffProcV[celli];
-            }
-            const auto diagIdx = ma.diagIdx(celli);
-            const auto dAug = matrix.values[diagIdx]; // augmented, boundary-baked
-            const auto dMag =
-                hasNegBoundary
-                    ? componentMag(componentMultiply(dAug, convention) + negBoundaryV[celli])
-                    : componentMag(dAug);
-            const auto dDom = componentMax(dMag, sumOff); // dominance clamp
-            // scale whole augmented diag by 1/alpha
-            const auto dRelaxed = componentCopySign(dDom * invAlpha, convention);
-            matrix.values[diagIdx] = dRelaxed;
-            rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli]; // source corr
-        },
-        "applyMatrixRelaxation"
+        matrix.values,
+        rhs,
+        ma,
+        rowOffs,
+        colIdxs,
+        field,
+        sumOffProcV,
+        nOffDiag,
+        nCells,
+        invAlpha,
+        convention,
+        negBoundaryV,
+        hasNegBoundary
     );
 }
 
@@ -532,14 +524,7 @@ void applyFieldRelaxation(
     NF_ASSERT(solution.size() == previous.size(), "applyFieldRelaxation: field/prev size mismatch");
 
     auto [current, prev] = views(solution.internalVector(), previous);
-    parallelFor(
-        solution.exec(),
-        {0, solution.size()},
-        NEON_LAMBDA(const localIdx celli) {
-            current[celli] = prev[celli] + alpha * (current[celli] - prev[celli]);
-        },
-        "applyFieldRelaxation"
-    );
+    detail::relaxField<typename VectorType::ElementType>(solution.exec(), current, prev, alpha);
 }
 
 /* @brief Snapshot a field's internal vector for use as the `previous` arg to

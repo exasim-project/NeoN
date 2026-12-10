@@ -302,11 +302,11 @@ void computeDivBoundImpl(
             //   φ_f = refValFrac * refValue               (Dirichlet part)
             //       + refGradFrac * (φ_C + refGradient/δ)  (Neumann part)
             // The implicit valFrac2 * φ_C term is handled via fluxContrib above.
-            // bweights converts the Dirichlet face value to a cell-to-face flux contribution;
-            // the Neumann gradient correction (refGradient/δ) enters directly as a known increment.
-            auto valueRhs =
-                (bweights[bfi] * bFaceFluxV[bfi] * ownCoeff * (refValFrac * refValue[bfi]))
-                + refGradFrac * refGradient[bfi] * (1 / deltaCoeffs[bfi]);
+            // Both known parts of φ_f, refValue and refGradient/δ, are convected by the face flux,
+            // so both are multiplied by bweights * flux * coeff.
+            auto valueRhs = bweights[bfi] * bFaceFluxV[bfi] * ownCoeff
+                          * (refValFrac * refValue[bfi]
+                             + refGradFrac * refGradient[bfi] * (1 / deltaCoeffs[bfi]));
             Kokkos::atomic_sub(&rhs[ownRow], valueRhs);
             bRhs[bfi] += valueRhs;
         },
