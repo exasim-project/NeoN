@@ -5,6 +5,8 @@
 #pragma once
 
 #include "NeoN/core/dictionary.hpp"
+#include "NeoN/core/error.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/vector/vectorTypeDefs.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/core/primitives/label.hpp"
@@ -149,6 +151,28 @@ public:
     labelVector& faceNeighbors() { return faceNeighbors_; }
 
     /**
+     * @brief Shift of the neighbour cell centre of the internal faces (periodic faces).
+     *
+     * An internal face that joins two cells across a periodic boundary sees its neighbour cell at
+     * cellCenters[neighbour] + shift. The vector is empty (no periodic faces) or has one entry
+     * per internal face, zero on ordinary faces. The face centre and normal of such a face are
+     * those on the owner's side.
+     *
+     * @return The shift per internal face, or an empty vector.
+     */
+    const vectorVector& neighbourCentreShift() const { return neighbourCentreShift_; }
+
+    /** @brief Set the shift of the neighbour cell centres (size 0 or nInternalFaces). */
+    void setNeighbourCentreShift(vectorVector shift)
+    {
+        NF_ASSERT(
+            shift.size() == 0 || shift.size() == nInternalFaces_,
+            "neighbourCentreShift: one entry per internal face"
+        );
+        neighbourCentreShift_ = std::move(shift);
+    }
+
+    /**
      * @brief Get the number of cells in the mesh.
      *
      * @return The number of cells in the mesh.
@@ -273,6 +297,11 @@ private:
      * @brief Vector of labels of face neighbor cells.
      */
     labelVector faceNeighbors_;
+
+    /**
+     * @brief Shift of the neighbour cell centre per internal face (empty: none).
+     */
+    vectorVector neighbourCentreShift_;
 
     /**
      * @brief Number of cells in the mesh.

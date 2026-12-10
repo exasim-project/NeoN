@@ -31,6 +31,12 @@
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
+#include <algorithm>
+#include <memory>
+#include <vector>
+#include <string>
+#include <typeinfo>
+
 #ifdef NF_WITH_MPI_SUPPORT
 #include "NeoN/distributed/communicationPattern.hpp"
 #endif
@@ -277,6 +283,67 @@ void setSparsityPatternFaceToMatrixAddressSerial(
         },
         "setSparsityPatternFaceToMatrixAddress::computeUpperTriangular"
     );
+
+    // The columns of a row are ascending when the faces are in upper-triangular order (owner,
+    // then neighbour, ascending). Faces in another order (periodic faces appended to the internal
+    // faces) leave a row unsorted: sort it and move the face offsets along. Two faces between
+    // the same pair of cells would be a duplicate matrix entry.
+    {
+        std::vector<localIdx> newPos(static_cast<std::size_t>(colIdxH.size()));
+        std::vector<localIdx> order;
+        bool anyUnsorted = false;
+        for (localIdx celli = 0; celli < static_cast<localIdx>(nCells); ++celli)
+        {
+            const localIdx start = static_cast<localIdx>(rowOffsHV[celli]);
+            const localIdx end = static_cast<localIdx>(rowOffsHV[celli + 1]);
+            bool sorted = true;
+            for (localIdx k = start + 1; k < end; ++k)
+            {
+                if (colIdxHV[k] <= colIdxHV[k - 1]) sorted = false;
+            }
+            for (localIdx k = start; k < end; ++k)
+                newPos[static_cast<std::size_t>(k)] = k;
+            if (sorted) continue;
+            anyUnsorted = true;
+            order.resize(static_cast<std::size_t>(end - start));
+            for (localIdx k = start; k < end; ++k)
+                order[static_cast<std::size_t>(k - start)] = k;
+            std::sort(
+                order.begin(),
+                order.end(),
+                [&](localIdx a, localIdx b) { return colIdxHV[a] < colIdxHV[b]; }
+            );
+            std::vector<IndexType> cols(order.size());
+            for (std::size_t k = 0; k < order.size(); ++k)
+            {
+                cols[k] = colIdxHV[order[k]];
+                newPos[static_cast<std::size_t>(order[k])] = start + static_cast<localIdx>(k);
+                NF_ASSERT(
+                    k == 0 || cols[k] != cols[k - 1],
+                    "two faces between the same pair of cells (a periodic direction needs at "
+                    "least three cells)"
+                );
+            }
+            for (std::size_t k = 0; k < order.size(); ++k)
+            {
+                colIdxHV[start + static_cast<localIdx>(k)] = cols[k];
+            }
+        }
+        if (anyUnsorted)
+        {
+            for (localIdx facei = 0; facei < static_cast<localIdx>(nInternalFaces); ++facei)
+            {
+                const localIdx startNei = static_cast<localIdx>(rowOffsHV[faceNeiHV[facei]]);
+                const localIdx startOwn = static_cast<localIdx>(rowOffsHV[faceOwnHV[facei]]);
+                neiOffsetHV[facei] = static_cast<uint8_t>(
+                    newPos[static_cast<std::size_t>(startNei + neiOffsetHV[facei])] - startNei
+                );
+                ownOffsetHV[facei] = static_cast<uint8_t>(
+                    newPos[static_cast<std::size_t>(startOwn + ownOffsetHV[facei])] - startOwn
+                );
+            }
+        }
+    }
 
     // NOTE copy back to device
     const auto exec = mesh.exec();
