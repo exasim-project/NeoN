@@ -7,6 +7,8 @@
 #if NF_WITH_GINKGO
 
 #include <chrono>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 
@@ -29,6 +31,23 @@ namespace NeoN::la::ginkgo
 std::shared_ptr<gko::Executor> getGkoExecutor(Executor exec);
 
 gko::config::pnode parse(const Dictionary& dict);
+
+/** @brief A user-supplied wrapper around the preconditioner of a GinkgoSolver.
+ *
+ * Called at every solver generation with the system matrix and a generator of the configured
+ * (base) preconditioner, which may be applied to another matrix of the same layout (e.g. a
+ * modified copy). Returns the preconditioner to use. Lets an application add knowledge about
+ * the matrix that the generic preconditioners lack (e.g. strongly coupled cell groups spanning
+ * ranks). Selected by the solver entry `preconditionerWrapper <name>`; needs reuseSetup and a
+ * preconditioner given as a dictionary.
+ */
+using PreconditionerGenerator =
+    std::function<std::shared_ptr<gko::LinOp>(std::shared_ptr<const gko::LinOp>)>;
+using PreconditionerWrapper = std::function<
+    std::shared_ptr<gko::LinOp>(std::shared_ptr<const gko::LinOp>, const PreconditionerGenerator&)>;
+
+/** @brief Registry of the preconditioner wrappers by name (process-wide). */
+std::map<std::string, PreconditionerWrapper>& preconditionerWrappers();
 
 /** @brief create a ginkgo matrix by creating views */
 template<typename NeoNMatrixType>
@@ -300,6 +319,10 @@ public:
           reuseSetup_(readFlag(solverConfig, "reuseSetup", true)),
           l1Control_(readL1ResidualControl(solverConfig)), config_(parse(solverConfig))
     {
+        if (solverConfig.contains("preconditionerWrapper"))
+        {
+            precondWrapper_ = solverConfig.get<std::string>("preconditionerWrapper");
+        }
         // Register NeoN's L1-scaled residual criterion in the Ginkgo config registry so a
         // configFile can name it (l1CriterionKey) in its "criteria" array. Only needed when
         // the L1 stop is requested (l1ScaledResidual); the factory carries the tolerances and
@@ -412,6 +435,8 @@ private:
     // Preconditioner factory split off the config for reuse (null without reuseSetup or when the
     // config has no preconditioner map); generateSolver() attaches what it generates.
     std::shared_ptr<const gko::LinOpFactory> precondFactory_;
+    std::string precondWrapper_; //!< name in preconditionerWrappers(), empty: none
+    mutable bool wrapperWarned_ = false;
     // Reuse data of precondFactory_, or of factory_ without one; null until the first solve.
     mutable std::unique_ptr<gko::LinOpFactory::ReuseData> reuseData_;
     // L1-scaled residual criterion registered into the config registry (l1Control_ set).
