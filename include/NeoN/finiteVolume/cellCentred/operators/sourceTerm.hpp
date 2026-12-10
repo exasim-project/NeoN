@@ -15,6 +15,20 @@ namespace NeoN::finiteVolume::cellCentred
 {
 
 
+namespace detail
+{
+/* @brief Sp / SuSp contributions of a source term to a scalar matrix with a ValueType
+ * right-hand side, see SourceTerm::implicitOperation. Defined in sourceTerm.cpp for Vec3. */
+template<typename ValueType>
+void sourceTermScalarMatrix(
+    la::LinearSystem<scalar, ValueType>& ls,
+    const VolumeField<scalar>& spCoeff,
+    const VolumeField<ValueType>& field,
+    const dsl::Coeff operatorScaling,
+    bool suSp
+);
+} // namespace detail
+
 template<typename ValueType>
 class SourceTerm : public dsl::OperatorMixin<VolumeField<ValueType>>
 {
@@ -56,33 +70,8 @@ public:
         {
             NF_ERROR_EXIT("Not implemented");
         }
-        const auto operatorScaling = this->getCoefficient();
-        const auto vol = spCoeff_->mesh().cellVolumes().view();
-        const auto coeff = spCoeff_->internalVector().view();
-        auto values = ls.matrix().values().view();
-        const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-        auto rhs = ls.rhs().view();
-        const auto fieldView = this->field_.internalVector().view();
-        const bool suSp = suSp_;
-        NeoN::parallelFor(
-            ls.exec(),
-            {0, coeff.size()},
-            NEON_LAMBDA(const localIdx celli) {
-                const scalar c = coeff[celli];
-                const scalar scaling = operatorScaling[celli];
-                if (suSp)
-                {
-                    const scalar cPos = c > scalar(0) ? c : scalar(0);
-                    const scalar cNeg = c < scalar(0) ? c : scalar(0);
-                    values[ma.diagIdx(celli)] += scaling * cPos * vol[celli];
-                    rhs[celli] += -scaling * cNeg * vol[celli] * fieldView[celli];
-                }
-                else
-                {
-                    values[ma.diagIdx(celli)] += scaling * c * vol[celli];
-                }
-            },
-            "Sp::implicitOperationScalarMtx"
+        detail::sourceTermScalarMatrix<U>(
+            ls, *spCoeff_, this->field_, this->getCoefficient(), suSp_
         );
     }
 
