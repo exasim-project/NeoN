@@ -45,6 +45,63 @@ void setTotalPressureValue(
     bool hasVelocity
 );
 
+// Compressible form of totalPressure (OpenFOAM's psi variant), gM1ByG = (gamma - 1)/gamma:
+//
+//   gamma > 1:  p = p0 / (1 + 0.5 psi gM1ByG (1 - pos0(phi)) magSqr(U))^(1/gM1ByG)
+//   gamma = 1:  p = p0 / (1 + 0.5 psi (1 - pos0(phi)) magSqr(U))
+//
+// psi, phi and U are the boundary values of the compressibility, the face flux and the velocity.
+inline void setCompressibleTotalPressureValue(
+    Field<NeoN::scalar>& domainVector,
+    std::pair<localIdx, localIdx> range,
+    NeoN::scalar p0,
+    NeoN::scalar gamma,
+    View<const NeoN::scalar> boundaryFlux,
+    View<const Vec3> boundaryVelocity,
+    View<const NeoN::scalar> boundaryPsi
+)
+{
+    auto [refGradV, valueV, valueFractionV, refValueV] = views(
+        domainVector.boundaryData().refGrad(),
+        domainVector.boundaryData().value(),
+        domainVector.boundaryData().valueFraction(),
+        domainVector.boundaryData().refValue()
+    );
+
+    NeoN::parallelFor(
+        domainVector.exec(),
+        range,
+        NEON_LAMBDA(const localIdx i) {
+            const NeoN::scalar inflow =
+                boundaryFlux[i] < NeoN::scalar(0) ? NeoN::scalar(1) : NeoN::scalar(0);
+            const Vec3 u = boundaryVelocity[i];
+            const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+
+            NeoN::scalar p;
+            if (gamma > NeoN::scalar(1))
+            {
+                const NeoN::scalar gM1ByG = (gamma - NeoN::scalar(1)) / gamma;
+                p = p0
+                  / Kokkos::pow(
+                        NeoN::scalar(1)
+                            + NeoN::scalar(0.5) * boundaryPsi[i] * gM1ByG * inflow * magSqrU,
+                        NeoN::scalar(1) / gM1ByG
+                  );
+            }
+            else
+            {
+                p = p0 / (NeoN::scalar(1) + NeoN::scalar(0.5) * boundaryPsi[i] * inflow * magSqrU);
+            }
+
+            valueFractionV[i] = NeoN::scalar(1);
+            refValueV[i] = p;
+            refGradV[i] = NeoN::scalar(0);
+            valueV[i] = p;
+        },
+        "setCompressibleTotalPressureValue"
+    );
+}
+
 } // namespace detail
 
 // totalPressure fixes the *total* pressure on a patch: the static pressure it imposes is the
@@ -58,7 +115,12 @@ void setTotalPressureValue(
 // solver that wants the dynamic head must call correctBoundaryConditions(ctx) with phi and U
 // inserted.
 //
-// Not modelled: the compressible forms (psi/rho variants) and a time-varying p0.
+// Compressible form: with the dictionary entry psi (the name of the compressibility field,
+// default "none") and gamma (default 1), the BC uses OpenFOAM's psi variant (see
+// detail::setCompressibleTotalPressureValue); psi, phi and U must all be in the context,
+// otherwise it falls back to the incompressible form.
+//
+// Not modelled: the rho variant and a time-varying p0.
 template<typename ValueType>
 class TotalPressure :
     public VolumeBoundaryFactory<ValueType>::template Register<TotalPressure<ValueType>>
@@ -76,7 +138,9 @@ public:
         : Base(mesh, dict, patchID, {.assignable = true, .fixesValue = true}), mesh_(mesh),
           p0_(dict.get<ValueType>("p0")), // required: an omitted datum is a case-setup error
           phiName_(dict.contains("phi") ? dict.get<std::string>("phi") : std::string("phi")),
-          uName_(dict.contains("U") ? dict.get<std::string>("U") : std::string("U"))
+          uName_(dict.contains("U") ? dict.get<std::string>("U") : std::string("U")),
+          psiName_(dict.contains("psi") ? dict.get<std::string>("psi") : std::string("none")),
+          gamma_(dict.contains("gamma") ? dict.get<NeoN::scalar>("gamma") : NeoN::scalar(1))
     {}
 
     // No context => no flux or velocity: a plain fixedValue at p0.
@@ -101,6 +165,23 @@ public:
         const bool hasFlux = ctx.hasSurfaceScalar(phiName_);
         const bool hasVelocity = ctx.hasVector(uName_);
 
+        if constexpr (std::is_same<ValueType, NeoN::scalar>::value)
+        {
+            if (psiName_ != "none" && hasFlux && hasVelocity && ctx.hasScalar(psiName_))
+            {
+                detail::setCompressibleTotalPressureValue(
+                    domainVector,
+                    this->range(),
+                    p0_,
+                    gamma_,
+                    ctx.surfaceScalarField(phiName_).boundaryData().value().view(),
+                    ctx.vectorFieldPtr(uName_).boundaryData().value().view(),
+                    ctx.scalarFieldPtr(psiName_).boundaryData().value().view()
+                );
+                return;
+            }
+        }
+
         detail::setTotalPressureValue(
             domainVector,
             mesh_,
@@ -124,7 +205,9 @@ public:
         return "Total-pressure patch: static pressure p0 on outflow, p0 minus the dynamic "
                "head 0.5*magSqr(U) on inflow, so the entering stream carries total pressure "
                "p0. Needs phi and U in the BoundaryContext; without them it is a fixedValue "
-               "at p0.";
+               "at p0. With psi (and gamma) given, the compressible form "
+               "p0/(1 + 0.5 psi (gamma-1)/gamma (1 - pos0(phi)) magSqr(U))^(gamma/(gamma-1)) "
+               "is used.";
     }
 
     static std::string schema() { return "none"; }
@@ -140,6 +223,8 @@ private:
     ValueType p0_;
     std::string phiName_;
     std::string uName_;
+    std::string psiName_;
+    NeoN::scalar gamma_;
 };
 
 } // namespace NeoN::finiteVolume::cellCentred::volumeBoundary
