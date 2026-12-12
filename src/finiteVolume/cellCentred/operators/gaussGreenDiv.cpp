@@ -9,6 +9,7 @@
 #include <unordered_map>
 
 #include "NeoN/core/atomics.hpp"
+#include "NeoN/core/atomicView.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp"
@@ -89,13 +90,14 @@ void computeDiv(
     //   neighbor cell: F_f is inward  (S_f points into neighbor)  → −F_f * φ_f  (subtract)
     //
     // This computes +∇·(F φ) (positive divergence form).
+    const auto sum = atomicView(exec, res);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = faceFlux[i] * phiF[i];
-            atomicAdd(&res[owners[i]], flux);    // F_f outward from owner
-            atomicSub(&res[neighbors[i]], flux); // F_f inward to neighbor
+            sum[owners[i]] += flux;    // F_f outward from owner
+            sum[neighbors[i]] -= flux; // F_f inward to neighbor
         },
         "sumFluxesInternal"
     );
@@ -106,7 +108,7 @@ void computeDiv(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = faceOwners[bfi];
             ValueType valueOwn = bFaceFlux[bfi] * bPhiF[bfi];
-            atomicAdd(&res[own], valueOwn); // boundary face: F_f outward from owner
+            sum[own] += valueOwn; // boundary face: F_f outward from owner
         },
         "sumFluxesBoundary"
     );
@@ -122,7 +124,7 @@ void computeDiv(
                 auto own = faceOwners[bfi];
                 scalar outwardFlux =
                     bNormalSign[bfi] > scalar(0) ? bFaceFlux[bfi] : -bFaceFlux[bfi];
-                atomicAdd(&res[own], outwardFlux * bPhiF[bfi]);
+                sum[own] += outwardFlux * bPhiF[bfi];
             },
             "sumFluxesProc"
         );
