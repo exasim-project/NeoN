@@ -53,6 +53,23 @@ void computeLimitedLinearWeights(
     bool cellLimitedGradient = false
 );
 
+/* @brief blended central/upwind weights of the limitedLinearV scheme (vector fields).
+ *
+ * Same blend as computeLimitedLinearWeights, but the TVD ratio is formed along the direction of
+ * the face difference dU = U_nei - U_own (OpenFOAM's NVDVTVDV): gradf = dU & dU and
+ * gradcf = dU & (gradU_upwind . d), where d = C_nei - C_own. One limiter is applied to all
+ * components, so the interpolated vector keeps the direction of the central/upwind blend.
+ */
+void computeLimitedLinearVWeights(
+    const VolumeField<Vec3>& src,
+    const SurfaceField<scalar>& flux,
+    const SurfaceField<scalar>& cdWeights,
+    const SurfaceField<Vec3>& faceDeltaOwner,
+    const SurfaceField<Vec3>& faceDeltaNeighbour,
+    scalar twoByk,
+    SurfaceField<scalar>& weights
+);
+
 /* @brief limitedLinear surface interpolation.
  *
  * Registered for scalar fields only. Limiting a vector field is conventionally done on
@@ -218,6 +235,133 @@ private:
     bool cellLimitedGradient_;
 };
 
+/* @brief limitedLinearV surface interpolation (Vec3 fields only).
+ *
+ * Spec: "limitedLinearV <k>", k in [0, 1]. The TVD ratio uses the unlimited Gauss-Green tensor
+ * gradient of the interpolated field.
+ */
+template<typename ValueType>
+class LimitedLinearV :
+    public SurfaceInterpolationFactory<ValueType>::template Register<LimitedLinearV<ValueType>>
+{
+    using Base =
+        SurfaceInterpolationFactory<ValueType>::template Register<LimitedLinearV<ValueType>>;
+
+public:
+
+    LimitedLinearV(const Executor& exec, const UnstructuredMesh& mesh, Input input)
+        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
+          twoByk_(readTwoByk(input))
+    {
+        geometryScheme_->ensureFaceDeltas();
+    };
+
+    static std::string name() { return "limitedLinearV"; }
+
+    static std::string doc() { return "limitedLinearV interpolation (TVD limited blend, vector)"; }
+
+    static std::string schema() { return "none"; }
+
+    void interpolate(const VolumeField<ValueType>&, SurfaceField<ValueType>&) const override
+    {
+        NF_ERROR_EXIT("limitedLinearV interpolation scheme requires a faceFlux");
+    }
+
+    void interpolate(
+        const SurfaceField<scalar>& flux,
+        const VolumeField<ValueType>& src,
+        SurfaceField<ValueType>& dst
+    ) const override
+    {
+        SurfaceField<scalar> blended(
+            src.exec(),
+            "limitedLinearVWeights",
+            src.mesh(),
+            createCalculatedBCs<SurfaceBoundary<scalar>>(src.mesh())
+        );
+        weight(flux, src, blended);
+        computeLinearInterpolation(src, blended, dst);
+    }
+
+    void weight(const VolumeField<ValueType>&, SurfaceField<scalar>&) const override
+    {
+        NF_ERROR_EXIT("limitedLinearV interpolation scheme requires a faceFlux");
+    }
+
+    void weight(
+        const SurfaceField<scalar>& flux,
+        const VolumeField<ValueType>& src,
+        SurfaceField<scalar>& weights
+    ) const override
+    {
+        computeLimitedLinearVWeights(
+            src,
+            flux,
+            geometryScheme_->weights(),
+            geometryScheme_->faceDeltaOwner(),
+            geometryScheme_->faceDeltaNeighbour(),
+            twoByk_,
+            weights
+        );
+    }
+
+    std::unique_ptr<SurfaceInterpolationFactory<ValueType>> clone() const override
+    {
+        return std::make_unique<LimitedLinearV>(*this);
+    }
+
+private:
+
+    static scalar readTwoByk(Input& input)
+    {
+        scalar k = 0;
+        if (std::holds_alternative<NeoN::TokenList>(input))
+        {
+            auto& tokens = std::get<NeoN::TokenList>(input);
+            if (tokens.peekIs<scalar>())
+            {
+                k = tokens.next<scalar>();
+            }
+            else if (tokens.peekIs<label>())
+            {
+                k = static_cast<scalar>(tokens.next<label>());
+            }
+            else
+            {
+                NF_THROW("limitedLinearV requires a numeric coefficient: 'limitedLinearV <k>'");
+            }
+            if (tokens.peekIs<std::string>())
+            {
+                NF_THROW(
+                    std::string("limitedLinearV accepts no option after its coefficient, got ")
+                    + tokens.next<std::string>()
+                );
+            }
+        }
+        else
+        {
+            const auto& dict = std::get<NeoN::Dictionary>(input);
+            if (!dict.contains("limitedLinearCoeff"))
+            {
+                NF_THROW("limitedLinearV requires the dictionary entry 'limitedLinearCoeff'");
+            }
+            k = dict.get<scalar>("limitedLinearCoeff");
+        }
+
+        if (!(k >= scalar(0) && k <= scalar(1)))
+        {
+            NF_THROW(
+                std::string("limitedLinearV coefficient must be in [0, 1], got ")
+                + std::to_string(k)
+            );
+        }
+        return scalar(2) / Kokkos::max(k, ROOTVSMALL);
+    }
+
+    const std::shared_ptr<GeometryScheme> geometryScheme_;
+    scalar twoByk_;
+};
+
 } // namespace NeoN::finiteVolume::cellCentred
 
 namespace NeoN
@@ -225,7 +369,7 @@ namespace NeoN
 
 namespace fvcc = finiteVolume::cellCentred;
 
-// Instantiated in limitedLinear.cpp, so includers do not compile the members again.
 extern template class fvcc::LimitedLinear<scalar>;
+extern template class fvcc::LimitedLinearV<Vec3>;
 
 }

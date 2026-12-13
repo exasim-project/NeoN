@@ -20,6 +20,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
+#include "NeoN/core/primitives/tensor.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -60,11 +61,10 @@ scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scala
 
 /* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.
  *
- * BoundaryMesh::delta() only stores Cf - C_local, which is half of the centre-to-centre vector the
- * TVD ratio needs; using it directly halves gradcf and can select a different limiter for no reason
- * other than the face crossing a rank boundary. The missing half is the neighbouring rank's own
- * delta: with delta_x = Cf - C_x, C_nei - C_own = delta_own - delta_nei. This is pure geometry, so
- * the halo exchange runs once per mesh and every later weight evaluation reads the cached vector.
+ * The TVD ratio needs the full centre-to-centre vector, but each rank only knows its own half,
+ * delta_x = Cf - C_x, taken from the face and cell centres. With the neighbouring rank's half,
+ * C_nei - C_own = delta_own - delta_nei. This is pure geometry, so the halo exchange runs once per
+ * mesh and every later weight evaluation reads the cached vector.
  */
 std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const UnstructuredMesh& mesh)
 {
@@ -85,7 +85,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         exec, "limitedLinearProcDelta", mesh, createCalculatedBCs<SurfaceBoundary<Vec3>>(mesh)
     );
     auto remoteV = remoteDelta.boundaryData().value().view();
-    const auto bDelta = bMesh.delta().view();
+    const auto [bFaceCenters, bOwnerCenters] = views(bMesh.faceCenters(), bMesh.ownerCellCenters());
 
     auto delta = std::make_shared<Vector<Vec3>>(exec, nProcBoundaryFaces, zero<Vec3>());
     auto deltaV = delta->view();
@@ -95,7 +95,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            remoteV[bcfacei] = bDelta[bcfacei];
+            remoteV[bcfacei] = bFaceCenters[bcfacei] - bOwnerCenters[bcfacei];
         },
         "limitedLinearProcDeltaFill"
     );
@@ -118,7 +118,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            deltaV[procFacei] = bDelta[bcfacei] - remoteV[bcfacei];
+            deltaV[procFacei] = (bFaceCenters[bcfacei] - bOwnerCenters[bcfacei]) - remoteV[bcfacei];
         },
         "limitedLinearProcDeltaCombine"
     );
@@ -234,8 +234,7 @@ void computeLimitedLinearWeights(
     {
         const auto& bMesh = mesh.boundaryMesh();
         const auto bOwners = bMesh.faceOwners().view();
-        // normalSign (+1 owner-side, -1 non-owner-side) of the rank-local cell, stored in the
-        // boundary weights for processor patches; see linearUpwind's correction path.
+        // > 0 if the stored proc-face flux points out of the local owner
         const auto bNormalSignV = bMesh.weights().view();
         const auto bSrcV = src.boundaryData().value().view();
         const auto bGradV = gradPhi.boundaryData().value().view();
@@ -251,11 +250,9 @@ void computeLimitedLinearWeights(
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwners[bcfacei];
-                // bOwners is the rank-local cell, but the stored proc-face flux is in the global
-                // face orientation, so the flux LEAVING the local cell is normalSign * F. Both the
-                // upwind-cell selection and the local-cell weight must use that; the raw flux makes
-                // the non-owner rank pick the opposite upwind cell and write the opposite weight.
-                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                // the upwind cell and the weight of the local cell follow the flux out of it
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const scalar gradf = bSrcV[bcfacei] - srcS[own];
                 const scalar gradcf =
                     dProcV[procFacei] & (outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei]);
@@ -268,11 +265,109 @@ void computeLimitedLinearWeights(
     }
 }
 
+void computeLimitedLinearVWeights(
+    const VolumeField<Vec3>& src,
+    const SurfaceField<scalar>& flux,
+    const SurfaceField<scalar>& cdWeights,
+    const SurfaceField<Vec3>& faceDeltaOwner,
+    const SurfaceField<Vec3>& faceDeltaNeighbour,
+    const scalar twoByk,
+    SurfaceField<scalar>& weights
+)
+{
+    const auto exec = weights.exec();
+    const auto& mesh = weights.mesh();
+
+    // gradU(i,j) = dU_i/dx_j, so (gradU & d) is the change of U along d (OpenFOAM's d & gradU).
+    VolumeField<Tensor> gradPhi(
+        exec, "limitedLinearVGrad", mesh, createCalculatedProcBCs<VolumeBoundary<Tensor>>(mesh)
+    );
+    fill(gradPhi.internalVector(), zero<Tensor>());
+    fill(gradPhi.boundaryData().value(), zero<Tensor>());
+    GaussGreenGrad(exec, mesh).gradTensor(src, gradPhi);
+    gradPhi.correctBoundaryConditions();
+
+    auto wS = weights.internalVector().view();
+    auto wB = weights.boundaryData().value().view();
+    const auto [srcS, gradS, cdS, dOwnS, dNeiS, fluxS, ownerS, neighS] = views(
+        src.internalVector(),
+        gradPhi.internalVector(),
+        cdWeights.internalVector(),
+        faceDeltaOwner.internalVector(),
+        faceDeltaNeighbour.internalVector(),
+        flux.internalVector(),
+        mesh.faceOwners(),
+        mesh.faceNeighbors()
+    );
+
+    const auto nBoundaryFaces = mesh.nBoundaryFaces();
+
+    parallelFor(
+        exec,
+        {0, mesh.nInternalFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            const auto own = ownerS[facei];
+            const auto nei = neighS[facei];
+            const Vec3 d = dOwnS[facei] - dNeiS[facei];
+            const Vec3 gradfV = srcS[nei] - srcS[own];
+            const scalar gradf = gradfV & gradfV;
+            const scalar gradcf =
+                gradfV & ((fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei]) & d);
+            const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+            const scalar upwindW = fluxS[facei] >= scalar(0) ? scalar(1) : scalar(0);
+            wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
+        },
+        "computeLimitedLinearVWeightsInternal"
+    );
+
+    parallelFor(
+        exec,
+        {0, nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi) { wB[bfi] = scalar(1); },
+        "computeLimitedLinearVWeightsBoundary"
+    );
+
+    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    if (nProcBoundaryFaces > 0)
+    {
+        const auto& bMesh = mesh.boundaryMesh();
+        const auto bOwners = bMesh.faceOwners().view();
+        const auto bNormalSignV = bMesh.weights().view();
+        const auto bSrcV = src.boundaryData().value().view();
+        const auto bGradV = gradPhi.boundaryData().value().view();
+        const auto bFluxV = flux.boundaryData().value().view();
+        const auto bCdV = cdWeights.boundaryData().value().view();
+        const auto procDelta = procFaceDelta(exec, mesh);
+        const auto dProcV = procDelta->view();
+
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                const auto bcfacei = nBoundaryFaces + procFacei;
+                const auto own = bOwners[bcfacei];
+                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                const Vec3 gradfV = bSrcV[bcfacei] - srcS[own];
+                const scalar gradf = gradfV & gradfV;
+                const scalar gradcf =
+                    gradfV
+                    & ((outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei]) & dProcV[procFacei]
+                    );
+                const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+                const scalar upwindW = outwardFlux >= scalar(0) ? scalar(1) : scalar(0);
+                wB[bcfacei] = limiter * bCdV[bcfacei] + (scalar(1) - limiter) * upwindW;
+            },
+            "computeLimitedLinearVWeightsProcBoundary"
+        );
+    }
+}
+
 } // namespace NeoN::finiteVolume::cellCentred
 
 namespace NeoN
 {
 
 template class fvcc::LimitedLinear<scalar>;
+template class fvcc::LimitedLinearV<Vec3>;
 
 }
