@@ -165,4 +165,82 @@ TEST_CASE("gaussGreenGrad cell-based matches face-based sum")
     }
 }
 
+// The vector gradient sums each cell's internal faces in the same way; same reference as above.
+TEST_CASE("gaussGreenGrad cell-based tensor gradient matches face-based sum")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Vec3>>(mesh);
+    fvcc::VolumeField<Vec3> u(exec, "U", mesh, bcs);
+    Catch::randomizeVector(u);
+    u.correctBoundaryConditions();
+
+    std::vector<scalar> scaling(static_cast<sizeType>(mesh.nCells()));
+    for (sizeType i = 0; i < scaling.size(); ++i)
+    {
+        scaling[i] = 1.0 + 0.25 * static_cast<scalar>(i % 5);
+    }
+    const Vector<scalar> scalingField(exec, scaling); // dsl::Coeff only views the field
+    const dsl::Coeff coeff(scalingField);
+
+    // face-based reference on the host
+    fvcc::SurfaceField<Vec3> uf(
+        exec, "Uf", mesh, fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<Vec3>>(mesh)
+    );
+    fvcc::Linear<Vec3>(exec, mesh, Dictionary()).interpolate(u, uf);
+    auto [own, nei, sf, bOwn, bSf, vol, ufI, ufB] = copyToHosts(
+        mesh.faceOwners(),
+        mesh.faceNeighbors(),
+        mesh.faceNormals(),
+        mesh.boundaryMesh().faceOwners(),
+        mesh.boundaryMesh().faceNormals(),
+        mesh.cellVolumes(),
+        uf.internalVector(),
+        uf.boundaryData().value()
+    );
+    // d U_row / d x_col = sum_f U_f[row] * S_f[col] / V
+    const auto flux = [](const Vec3& faceU, const Vec3& faceSf)
+    {
+        Tensor t = zero<Tensor>();
+        for (sizeType row = 0; row < 3; ++row)
+        {
+            for (sizeType col = 0; col < 3; ++col)
+            {
+                t(row, col) = faceU[row] * faceSf[col];
+            }
+        }
+        return t;
+    };
+    std::vector<Tensor> expected(static_cast<sizeType>(mesh.nCells()), zero<Tensor>());
+    for (localIdx f = 0; f < mesh.nInternalFaces(); ++f)
+    {
+        const Tensor t = flux(ufI.view()[f], sf.view()[f]);
+        expected[static_cast<sizeType>(own.view()[f])] += t;
+        expected[static_cast<sizeType>(nei.view()[f])] -= t;
+    }
+    for (localIdx f = 0; f < mesh.nBoundaryFaces(); ++f)
+    {
+        expected[static_cast<sizeType>(bOwn.view()[f])] += flux(ufB.view()[f], bSf.view()[f]);
+    }
+
+    const auto gradU = fvcc::GaussGreenGrad(exec, mesh).gradTensor(u, coeff);
+    const auto gradHost = gradU.internalVector().copyToHost();
+    for (localIdx c = 0; c < mesh.nCells(); ++c)
+    {
+        const scalar scale = scaling[static_cast<sizeType>(c)] / vol.view()[c];
+        const Tensor result = gradHost.view()[c];
+        for (sizeType row = 0; row < 3; ++row)
+        {
+            for (sizeType col = 0; col < 3; ++col)
+            {
+                INFO("cell " << c << " row " << row << " col " << col);
+                const scalar reference = expected[static_cast<sizeType>(c)](row, col) * scale;
+                REQUIRE(result(row, col) == Catch::Approx(reference).margin(1e-12));
+            }
+        }
+    }
+}
+
 }
