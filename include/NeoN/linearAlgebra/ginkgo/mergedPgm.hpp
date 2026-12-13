@@ -83,7 +83,7 @@ template<typename Kernel>
 void forEachOn(const gko::Executor& exec, gko::size_type n, const Kernel& kernel)
 {
     // Host executors are their own master.
-    if (exec.get_master().get() != &exec)
+    if (exec.get_host().get() != &exec)
     {
         const bool sameStream = onKokkosStream(exec);
         if (!sameStream)
@@ -363,10 +363,10 @@ private:
         {
             if (!hostDots_ || hostDots_->get_size() != v->get_size())
             {
-                hostDots_ = mvec::create(exec->get_master(), v->get_size());
+                hostDots_ = mvec::create(exec->get_host(), v->get_size());
             }
             hostDots_->copy_from(v);
-            comm.all_reduce(exec->get_master(), hostDots_->get_values(), count, MPI_SUM);
+            comm.all_reduce(exec->get_host(), hostDots_->get_values(), count, MPI_SUM);
             v->copy_from(hostDots_);
         }
         else
@@ -884,7 +884,7 @@ private:
     gko::array<IndexType> agg_from_rowgatherer(const gko::LinOp* rgOp) const
     {
         auto exec = this->get_executor();
-        auto host = exec->get_master();
+        auto host = exec->get_host();
         auto rg = gko::as<const row_gatherer>(rgOp);
         auto fineRows = rg->get_size()[0];
         gko::array<IndexType> agg(host, fineRows);
@@ -907,7 +907,7 @@ private:
     ) const
     {
         auto exec = this->get_executor();
-        auto host = exec->get_master();
+        auto host = exec->get_host();
         gko::array<IndexType> cols(host, fineRows);
         std::copy(mergedAgg.begin(), mergedAgg.end(), cols.get_data());
         gko::array<IndexType> rowPtrs(host, fineRows + 1);

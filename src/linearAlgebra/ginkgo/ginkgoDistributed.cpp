@@ -133,7 +133,7 @@ std::shared_ptr<const gko::LinOp> createGkoMtxDist(
     if (distMtxCache && imapCache && nonLocalMtxCache)
     {
         cacheHit = localValPtrCache == mtx.values().data() ? 1 : 0;
-        comm.all_reduce(exec->get_master(), &cacheHit, 1, MPI_MIN);
+        comm.all_reduce(exec->get_host(), &cacheHit, 1, MPI_MIN);
     }
     if (cacheHit)
     {
@@ -436,7 +436,7 @@ SolverStats solve_impl_dist(
     {
         auto nv = vec::create(exec, gko::dim<2> {1, 3});
         gko::as<dist_vec>(v)->compute_norm2(nv);
-        auto nh = vec::create(exec->get_master(), gko::dim<2> {1, 3});
+        auto nh = vec::create(exec->get_host(), gko::dim<2> {1, 3});
         nh->copy_from(nv);
         return {nh->at(0, 0), nh->at(0, 1), nh->at(0, 2)};
     };

@@ -566,7 +566,7 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
         auto cachedValues =
             gko::make_const_array_view(gkoExec, nOffDiag, nonLocalCoo->get_const_values())
                 .copy_to_array();
-        cachedValues.set_executor(gkoExec->get_master());
+        cachedValues.set_executor(gkoExec->get_host());
         auto expected = lsDst.offDiagonalMatrix().values().copyToHost();
         for (localIdx i = 0; i < nOffDiag; ++i)
         {
