@@ -16,6 +16,7 @@
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "bindings.hpp"
+#include "fieldOperators.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -27,29 +28,6 @@ namespace
 {
 using ScalarSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::scalar>;
 using VectorSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::Vec3>;
-
-// Same precondition as the VolumeField binary operators: element i must mean the same face in
-// both operands. Without this the underlying Vector ops abort the interpreter on an assert
-// (or, for `assign`, silently resize the target) instead of raising in Python.
-template<typename FieldA, typename FieldB>
-void requireCompatible(const FieldA& a, const FieldB& b, const char* op)
-{
-    if (&a.mesh() != &b.mesh())
-    {
-        throw std::invalid_argument(std::string(op) + ": operands must live on the same mesh");
-    }
-    if (a.exec() != b.exec())
-    {
-        throw std::invalid_argument(std::string(op) + ": operands must live on the same executor");
-    }
-    if (a.internalVector().size() != b.internalVector().size()
-        || a.boundaryData().value().size() != b.boundaryData().value().size())
-    {
-        throw std::invalid_argument(
-            std::string(op) + ": operands must have matching internal and boundary sizes"
-        );
-    }
-}
 }
 
 void registerSurfaceField(nb::module_& m)
@@ -256,6 +234,7 @@ void registerSurfaceField(nb::module_& m)
             "other"_a,
             "Scale a Vec3 surface field face-by-face by this scalar surface field"
         );
+    bindInPlaceOperators<ScalarSurf, ScalarSurf, NeoN::scalar>();
 
     nb::class_<fvcc::SurfaceField<NeoN::Vec3>>(
         m, "VectorSurfaceField", "Surface field for Vec3 values"
@@ -385,6 +364,7 @@ void registerSurfaceField(nb::module_& m)
             "other"_a,
             "Element-wise subtraction of two Vec3 surface fields"
         );
+    bindInPlaceOperators<VectorSurf, ScalarSurf, NeoN::Vec3>();
 
     m.def(
         "create_calculated_surface_bcs_scalar",
