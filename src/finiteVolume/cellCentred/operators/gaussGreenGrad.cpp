@@ -275,26 +275,38 @@ void computeGradTensor(
     auto gT = gradU.view();
     const auto atomic = atomicOps(exec);
 
-    const auto [owner, nei, SfAll, V, bFaceCells] = views(
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.faceNormals(),
-        mesh.cellVolumes(),
-        mesh.boundaryMesh().faceOwners()
+    const auto [owner, SfAll, V, bFaceCells] = views(
+        mesh.faceOwners(), mesh.faceNormals(), mesh.cellVolumes(), mesh.boundaryMesh().faceOwners()
     );
     const auto ufInt = uf.internalVector().view();
     const auto ufBound = uf.boundaryData().value().view();
 
-    const localIdx nInt = mesh.nInternalFaces();
     const localIdx nBnd = mesh.nBoundaryFaces();
 
+    // Each cell sums its own internal faces, as in computeGrad, so no atomics are needed.
+    const auto cellFaces = readOrCreateCellFaces(mesh);
+    const auto [cellFacesValues, cellFacesSegments] =
+        views(cellFaces->values(), cellFaces->segments());
     parallelFor(
         exec,
-        {0, nInt},
-        NEON_LAMBDA(const localIdx f) {
-            const Tensor flux = faceGradTensor(SfAll[f], ufInt[f]);
-            atomic(gT[owner[f]]) += flux;
-            atomic(gT[nei[f]]) -= flux;
+        {0, mesh.nCells()},
+        NEON_LAMBDA(const localIdx celli) {
+            Tensor grad = zero<Tensor>();
+            for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
+            {
+                const auto f = cellFacesValues[i];
+                const Tensor flux = faceGradTensor(SfAll[f], ufInt[f]);
+                // S_f points out of the owner and into the neighbour
+                if (owner[f] == celli)
+                {
+                    grad += flux;
+                }
+                else
+                {
+                    grad -= flux;
+                }
+            }
+            gT[celli] += grad;
         },
         "computeGradTensorInternal"
     );
