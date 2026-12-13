@@ -266,12 +266,6 @@ void atomicAddTensor(Tensor* target, sizeType row, sizeType col, scalar value)
     Kokkos::atomic_add(&(*target)(row, col), value);
 }
 
-KOKKOS_INLINE_FUNCTION
-void atomicSubTensor(Tensor* target, sizeType row, sizeType col, scalar value)
-{
-    Kokkos::atomic_sub(&(*target)(row, col), value);
-}
-
 void computeGradTensor(
     const VolumeField<Vec3>& u,
     const SurfaceInterpolation<Vec3>& surfInterpVec,
@@ -287,37 +281,39 @@ void computeGradTensor(
 
     auto gT = gradU.view();
 
-    const auto [owner, nei, SfAll, V, bFaceCells] = views(
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.faceNormals(),
-        mesh.cellVolumes(),
-        mesh.boundaryMesh().faceOwners()
+    const auto [owner, SfAll, V, bFaceCells] = views(
+        mesh.faceOwners(), mesh.faceNormals(), mesh.cellVolumes(), mesh.boundaryMesh().faceOwners()
     );
     const auto ufInt = uf.internalVector().view();
     const auto ufBound = uf.boundaryData().value().view();
 
-    const localIdx nInt = mesh.nInternalFaces();
     const localIdx nBnd = mesh.nBoundaryFaces();
 
+    // Each cell sums its own internal faces, as in computeGrad, so no atomics are needed.
+    const auto cellFaces = readOrCreateCellFaces(mesh);
+    const auto [cellFacesValues, cellFacesSegments] =
+        views(cellFaces->values(), cellFaces->segments());
     parallelFor(
         exec,
-        {0, nInt},
-        NEON_LAMBDA(const localIdx f) {
-            const Vec3 sf = SfAll[f];
-            const Vec3 faceU = ufInt[f];
-            const auto o = owner[f];
-            const auto n = nei[f];
-            // gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
-            for (sizeType row = 0; row < 3; ++row)
+        {0, mesh.nCells()},
+        NEON_LAMBDA(const localIdx celli) {
+            Tensor grad = zero<Tensor>();
+            for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
             {
-                for (sizeType col = 0; col < 3; ++col)
+                const auto f = cellFacesValues[i];
+                // S_f points out of the owner and into the neighbour
+                const Vec3 sf = owner[f] == celli ? SfAll[f] : -1.0 * SfAll[f];
+                const Vec3 faceU = ufInt[f];
+                // gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
+                for (sizeType row = 0; row < 3; ++row)
                 {
-                    const scalar c = sf[col] * faceU[row];
-                    atomicAddTensor(&gT[o], row, col, c);
-                    atomicSubTensor(&gT[n], row, col, c);
+                    for (sizeType col = 0; col < 3; ++col)
+                    {
+                        grad(row, col) += sf[col] * faceU[row];
+                    }
                 }
             }
+            gT[celli] += grad;
         },
         "computeGradTensorInternal"
     );
