@@ -92,7 +92,7 @@ template<typename InType>
 scalar retrieve(const InType& in)
 {
     using vec = gko::matrix::MultiVector<scalar>;
-    auto host = vec::create(in->get_executor()->get_master(), gko::dim<2> {1});
+    auto host = vec::create(in->get_executor()->get_host(), gko::dim<2> {1});
     host->copy_from(in);
     return host->at(0);
 }
