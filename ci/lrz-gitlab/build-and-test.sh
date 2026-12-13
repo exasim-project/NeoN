@@ -27,6 +27,15 @@ echo "=== MPI launcher: ${MPIEXEC} ==="
 
 # Use the Ginkgo of the image unless cmake/Versions.cmake requests a commit it lacks.
 GINKGO_ARGS="$(./ci/ginkgo-cmake-args.sh)"
+# The images put their Ginkgo on LD_LIBRARY_PATH, which the loader searches before the RUNPATH of
+# the build tree. A Ginkgo built with CPM has the same soname, so drop the image's from the path,
+# or the tests load it instead.
+if [ -n "${GINKGO_ARGS}" ]; then
+    LD_LIBRARY_PATH="$(printf '%s' "${LD_LIBRARY_PATH:-}" | tr ':' '\n' |
+        { grep -vx "${Ginkgo_ROOT:-/opt/ginkgo}/lib\(64\)\?/\?" || true; } | paste -sd: -)"
+    export LD_LIBRARY_PATH
+    echo "LD_LIBRARY_PATH without the image's Ginkgo: ${LD_LIBRARY_PATH}"
+fi
 
 echo "=== Tool versions ==="
 cmake --version
