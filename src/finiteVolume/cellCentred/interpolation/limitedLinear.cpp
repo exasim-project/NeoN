@@ -20,6 +20,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
+#include "NeoN/core/primitives/tensor.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -264,11 +265,108 @@ void computeLimitedLinearWeights(
     }
 }
 
+void computeLimitedLinearVWeights(
+    const VolumeField<Vec3>& src,
+    const SurfaceField<scalar>& flux,
+    const SurfaceField<scalar>& cdWeights,
+    const SurfaceField<Vec3>& faceDeltaOwner,
+    const SurfaceField<Vec3>& faceDeltaNeighbour,
+    const scalar twoByk,
+    SurfaceField<scalar>& weights
+)
+{
+    const auto exec = weights.exec();
+    const auto& mesh = weights.mesh();
+
+    // gradU(i,j) = dU_i/dx_j, so (gradU & d) is the change of U along d (OpenFOAM's d & gradU).
+    VolumeField<Tensor> gradPhi(
+        exec, "limitedLinearVGrad", mesh, createCalculatedProcBCs<VolumeBoundary<Tensor>>(mesh)
+    );
+    fill(gradPhi.internalVector(), zero<Tensor>());
+    fill(gradPhi.boundaryData().value(), zero<Tensor>());
+    GaussGreenGrad(exec, mesh).gradTensor(src, gradPhi);
+    gradPhi.correctBoundaryConditions();
+
+    auto wS = weights.internalVector().view();
+    auto wB = weights.boundaryData().value().view();
+    const auto [srcS, gradS, cdS, dOwnS, dNeiS, fluxS, ownerS, neighS] = views(
+        src.internalVector(),
+        gradPhi.internalVector(),
+        cdWeights.internalVector(),
+        faceDeltaOwner.internalVector(),
+        faceDeltaNeighbour.internalVector(),
+        flux.internalVector(),
+        mesh.faceOwners(),
+        mesh.faceNeighbors()
+    );
+
+    const auto nBoundaryFaces = mesh.nBoundaryFaces();
+
+    parallelFor(
+        exec,
+        {0, mesh.nInternalFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            const auto own = ownerS[facei];
+            const auto nei = neighS[facei];
+            const Vec3 d = dOwnS[facei] - dNeiS[facei];
+            const Vec3 gradfV = srcS[nei] - srcS[own];
+            const scalar gradf = gradfV & gradfV;
+            const scalar gradcf =
+                gradfV & ((fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei]) & d);
+            const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+            const scalar upwindW = fluxS[facei] >= scalar(0) ? scalar(1) : scalar(0);
+            wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
+        },
+        "computeLimitedLinearVWeightsInternal"
+    );
+
+    parallelFor(
+        exec,
+        {0, nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi) { wB[bfi] = scalar(1); },
+        "computeLimitedLinearVWeightsBoundary"
+    );
+
+    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    if (nProcBoundaryFaces > 0)
+    {
+        const auto& bMesh = mesh.boundaryMesh();
+        const auto bOwners = bMesh.faceOwners().view();
+        const auto bNormalSignV = bMesh.weights().view();
+        const auto bSrcV = src.boundaryData().value().view();
+        const auto bGradV = gradPhi.boundaryData().value().view();
+        const auto bFluxV = flux.boundaryData().value().view();
+        const auto bCdV = cdWeights.boundaryData().value().view();
+        const auto procDelta = procFaceDelta(exec, mesh);
+        const auto dProcV = procDelta->view();
+
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                const auto bcfacei = nBoundaryFaces + procFacei;
+                const auto own = bOwners[bcfacei];
+                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                const Vec3 gradfV = bSrcV[bcfacei] - srcS[own];
+                const scalar gradf = gradfV & gradfV;
+                const scalar gradcf = gradfV
+                                    & ((outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei])
+                                       & dProcV[procFacei]);
+                const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+                const scalar upwindW = outwardFlux >= scalar(0) ? scalar(1) : scalar(0);
+                wB[bcfacei] = limiter * bCdV[bcfacei] + (scalar(1) - limiter) * upwindW;
+            },
+            "computeLimitedLinearVWeightsProcBoundary"
+        );
+    }
+}
+
 } // namespace NeoN::finiteVolume::cellCentred
 
 namespace NeoN
 {
 
 template class fvcc::LimitedLinear<scalar>;
+template class fvcc::LimitedLinearV<Vec3>;
 
 }
