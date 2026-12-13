@@ -545,7 +545,7 @@ SolverStats solve_impl(
     {
         auto nv = vec::create(exec, gko::dim<2> {1, 3});
         v->compute_norm2(nv);
-        auto nh = vec::create(exec->get_master(), gko::dim<2> {1, 3});
+        auto nh = vec::create(exec->get_host(), gko::dim<2> {1, 3});
         nh->copy_from(nv);
         return {nh->at(0, 0), nh->at(0, 1), nh->at(0, 2)};
     };

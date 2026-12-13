@@ -31,7 +31,7 @@ constexpr scalar normFactorSmall = 1e-20;
 scalar sumRetrieve(const mvec* d)
 {
     const auto ncols = d->get_size()[1];
-    auto host = mvec::create(d->get_executor()->get_master(), gko::dim<2> {1, ncols});
+    auto host = mvec::create(d->get_executor()->get_host(), gko::dim<2> {1, ncols});
     host->copy_from(d);
     scalar total = 0;
     for (gko::size_type c = 0; c < ncols; ++c)
@@ -122,7 +122,7 @@ std::pair<scalar, std::vector<scalar>> computeL1NormFactor(
     term->compute_norm1(nf);
 
     // Copy to host to extract per-column values
-    auto nh = mvec::create(exec->get_master(), gko::dim<2> {1, ncols});
+    auto nh = mvec::create(exec->get_host(), gko::dim<2> {1, ncols});
     nh->copy_from(nf);
 
     std::vector<scalar> perCol(ncols);
@@ -367,7 +367,7 @@ private:
                                    || parameters_.per_col_final_residuals != NULL);
         if (hasPerColOut)
         {
-            auto nh = mvec::create(exec->get_master(), gko::dim<2> {1, ncols});
+            auto nh = mvec::create(exec->get_host(), gko::dim<2> {1, ncols});
             nh->copy_from(rNorm1);
             if (isFirstIter && parameters_.per_col_init_residuals != NULL)
             {
