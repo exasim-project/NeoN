@@ -1,21 +1,21 @@
 # Version 0.4.0 (unreleased)
 ## Features
 ### Misc
-- Python bindings: `vector[:] = ...` on every vector class takes a NumPy array (also for a vector on the GPU), another vector or one value, e.g. `U.internal_vector()[:] = array`
-- Python bindings: add `+`, `-`, `*`, `+=`, `-=` and `*=` to the vector classes, as in C++; operands of different sizes or executors raise `ValueError`
-- Python bindings: add `nn.fence(exec)` and `nn.exp.div(phi, U)` for a Vec3 field; `VectorVolumeField.assign` raises `ValueError` for a field of another mesh, as the scalar one does, and `SerialExecutor() == CPUExecutor()` is `False` instead of a `TypeError`
-- Python bindings: a `pip` install contains the type stub `_neon.pyi` (not for CUDA and Windows builds, which generate none), and `neon.solve` takes its arguments by name: `eqn`, `solution`, `t`, `dt`, `fv_schemes`, `fv_solution`
-- Python bindings: `nn.Dictionary({"divSchemes": {"default": ["Gauss", "linear"]}})` makes a dictionary from a Python dict, also a nested one
-- Python bindings: the four field classes take a start value, `nn.ScalarVolumeField(exec, "nut", mesh, 0.0)`, for the internal and boundary values
-- Python bindings: printing a field shows its name, size and executor, e.g. `ScalarVolumeField("p", 4 cells, SerialExecutor)`
-- Python bindings: add `nn.mag_sf(mesh)`, the face areas as a scalar surface field
-- Python bindings: add `nn.dot(a, b)` for two Vec3 volume fields
-- Python bindings: add `v.sum()`, `v.sum(weights=mesh.cell_volumes)`, `v.max()` and `v.min()` to the vector classes; they run on the executor of the vector and give the value of one MPI rank
-- Python bindings: add the minus sign `-x` for operators and expressions, surface fields and Vec3 volume fields, e.g. `-nn.exp.grad(p)`
-- Python bindings: add `U + V`, `2.0 * U`, `U * 2.0` and `U / 2.0` for Vec3 volume fields, and the last three for Vec3 surface fields
-- Python bindings: add `nn.copy(field)` for the four field classes, an independent copy with the boundary conditions; it belongs to no database
-- Python bindings: `lhs == rhs` between operators or expressions makes an equation, as in C++, with `lhs()`, `rhs()` and `expression()`; `neon.solve` accepts it. It gave `False` before
-- Python bindings: add `nn.create_2d_uniform_mesh` and `nn.create_3d_uniform_mesh`
+- Python bindings: `vector[:] = ...` on every vector class takes a NumPy array (also for a vector on the GPU), another vector or one value, e.g. `U.internal_vector()[:] = array` [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `+`, `-`, `*`, `+=`, `-=` and `*=` to the vector classes, as in C++; operands of different sizes or executors raise `ValueError` [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `nn.fence(exec)` and `nn.exp.div(phi, U)` for a Vec3 field; `VectorVolumeField.assign` raises `ValueError` for a field of another mesh, as the scalar one does, and `SerialExecutor() == CPUExecutor()` is `False` instead of a `TypeError` [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: a `pip` install contains the type stub `_neon.pyi` (not for CUDA and Windows builds, which generate none), and `neon.solve` takes its arguments by name: `eqn`, `solution`, `t`, `dt`, `fv_schemes`, `fv_solution` [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: `nn.Dictionary({"divSchemes": {"default": ["Gauss", "linear"]}})` makes a dictionary from a Python dict, also a nested one [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: the four field classes take a start value, `nn.ScalarVolumeField(exec, "nut", mesh, 0.0)`, for the internal and boundary values [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: printing a field shows its name, size and executor, e.g. `ScalarVolumeField("p", 4 cells, SerialExecutor)` [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `nn.mag_sf(mesh)`, the face areas as a scalar surface field [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `nn.dot(a, b)` for two Vec3 volume fields [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `v.sum()`, `v.sum(weights=mesh.cell_volumes)`, `v.max()` and `v.min()` to the vector classes; they run on the executor of the vector and give the value of one MPI rank [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add the minus sign `-x` for operators and expressions, surface fields and Vec3 volume fields, e.g. `-nn.exp.grad(p)` [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `U + V`, `2.0 * U`, `U * 2.0` and `U / 2.0` for Vec3 volume fields, and the last three for Vec3 surface fields [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `nn.copy(field)` for the four field classes, an independent copy with the boundary conditions; it belongs to no database [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: `lhs == rhs` between operators or expressions makes an equation, as in C++, with `lhs()`, `rhs()` and `expression()`; `neon.solve` accepts it. It gave `False` before [#796](https://github.com/exasim-project/NeoN/pull/796)
+- Python bindings: add `nn.create_2d_uniform_mesh` and `nn.create_3d_uniform_mesh` [#796](https://github.com/exasim-project/NeoN/pull/796)
 - Add an fvm/fvc-style Python field API: in-place operators and `f[:] = ...` on volume and surface fields, `field.boundary_field[i]` live patch views (by patch index), `nn.sqr`/`nn.mag`/`nn.min`/`nn.max`, `nn.exp.interpolate`, `nn.exp.reconstruct`, `nn.imp.sp`, Vec3 volume-field subtraction and per-face Dirichlet values on a patch; `nn.exp.interpolate` raises `ValueError` for an unknown or flux-dependent scheme instead of exiting the process [#755](https://github.com/exasim-project/NeoN/pull/755)
 - Python bindings: add `Dictionary.isDict(key)`, `Dictionary.entryType(key)` and `TokenList.type_name(idx)`, which name the stored type (`"int"`, `"double"`, `"string"`, `"bool"`, `"Vec3"`, `"TokenList"`, `"Dictionary"`), and, named as in pybFoam, `Dictionary.get[T](key)` (`KeyError` if missing) and `Dictionary.getOrDefault[T](key, default_value)` for `T` in `int`, `float`, `str`, `bool` (a bool, or a Switch word such as `yes`/`off` stored as a string), `Vec3`, `TokenList`, `Dictionary` and `list[str]`; a wrong-typed `get_*` raises `TypeError`, a missing key `KeyError` and a token index out of range `IndexError`, without writing to stderr. Add `TokenList::isType<T>(idx)` [#756](https://github.com/exasim-project/NeoN/pull/756)
 - Add `operator==` to the DSL: `lhs == rhs` builds an `Equation` that keeps both sides as separate expressions and converts to `lhs - rhs`, so a momentum equation can be written as `ddt(U) + div(phi, U) - laplacian(nu, U) == -grad(p)` while its left-hand side is still available on its own, e.g. for the H operator of PISO/SIMPLE
