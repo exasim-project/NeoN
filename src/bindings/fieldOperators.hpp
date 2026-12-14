@@ -5,16 +5,21 @@
 #pragma once
 
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/variant.h>
 
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/vector/vectorFreeFunctions.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary.hpp"
+#include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "fullSlice.hpp"
 
 namespace NeoN::bindings
@@ -66,6 +71,38 @@ NEON_BINDINGS_SCALE_KERNEL(scaleByVector, Vec3, *)
 NEON_BINDINGS_SCALE_KERNEL(divideByVector, scalar, /)
 NEON_BINDINGS_SCALE_KERNEL(divideByVector, Vec3, /)
 #undef NEON_BINDINGS_SCALE_KERNEL
+}
+
+// Field(exec, name, mesh, value), shared by the volume and surface field classes.
+template<typename Field, typename Boundary, typename ValueType>
+void bindUniformConstructor()
+{
+    namespace nb = nanobind;
+    using namespace nb::literals;
+
+    nb::borrow<nb::class_<Field>>(nb::type<Field>())
+        .def(
+            "__init__",
+            [](Field& field,
+               const Executor& exec,
+               std::string name,
+               const UnstructuredMesh& mesh,
+               ValueType value)
+            {
+                auto bcs = finiteVolume::cellCentred::createCalculatedBCs<Boundary>(mesh);
+                new (&field) Field(exec, std::move(name), mesh, bcs);
+                field.internalVector() = value;
+                field.boundaryData().value() = value;
+            },
+            // the field keeps a reference to the mesh
+            nb::keep_alive<1, 4>(),
+            "exec"_a,
+            "name"_a,
+            "mesh"_a,
+            "value"_a,
+            "Create a field with calculated boundary conditions; value sets the internal and the "
+            "boundary values"
+        );
 }
 
 // In-place arithmetic and `[:]` assignment, shared by the volume and surface field classes.

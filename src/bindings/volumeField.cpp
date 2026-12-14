@@ -687,6 +687,7 @@ void registerVolumeField(nb::module_& m)
         .def("__rtruediv__", &rdivScalarField, nb::is_operator())
         .def("__pow__", &powFieldScalar, nb::is_operator())
         .def("__neg__", &negField, nb::is_operator());
+    bindUniformConstructor<ScalarVol, fvcc::VolumeBoundary<NeoN::scalar>, NeoN::scalar>();
     bindInPlaceOperators<ScalarVol, ScalarVol, NeoN::scalar>();
 
     // Elementwise lower bound: max(field, low) — used to keep k / epsilon positive.
@@ -853,6 +854,7 @@ void registerVolumeField(nb::module_& m)
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
         )
         .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>());
+    bindUniformConstructor<VectorVol, fvcc::VolumeBoundary<NeoN::Vec3>, NeoN::Vec3>();
     bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
 
     m.def(

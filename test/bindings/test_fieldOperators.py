@@ -10,6 +10,8 @@ is then the scalar expectation times that direction. Internal and boundary value
 different so a kernel that skips the boundary is caught.
 """
 
+import gc
+
 import pytest
 
 import neon
@@ -188,3 +190,45 @@ def test_in_place_operators_reject_mismatched_meshes(executor, cls, scalar_cls):
     with pytest.raises(ValueError):
         f[:] = other
     _assert_values(f, 6.0, 60.0)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_constructor_with_a_start_value(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+
+    f = cls(exec, "nut", mesh, _value(cls, 5.0))
+
+    assert f.name == "nut"
+    _assert_values(f, 5.0, 5.0)
+    # the boundary conditions are calculated: they keep the values
+    f.correct_boundary_conditions()
+    _assert_values(f, 5.0, 5.0)
+    _assert_values(cls(exec, "nut", mesh, value=_value(cls, 0.0)), 0.0, 0.0)
+
+
+BOUNDARY_CONDITIONS = {
+    neon.ScalarVolumeField: neon.create_calculated_volume_bcs_scalar,
+    neon.VectorVolumeField: neon.create_calculated_volume_bcs_vec3,
+    neon.ScalarSurfaceField: neon.create_calculated_surface_bcs_scalar,
+    neon.VectorSurfaceField: neon.create_calculated_surface_bcs_vec3,
+}
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_constructor_tells_a_value_from_boundary_conditions(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+
+    _assert_values(cls(exec, "f", mesh, BOUNDARY_CONDITIONS[cls](mesh)), 0.0, 0.0)
+    for wrong in ("1.0", [1.0], None):
+        with pytest.raises(TypeError):
+            cls(exec, "f", mesh, wrong)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_constructor_with_a_start_value_keeps_the_mesh_alive(executor, cls, scalar_cls):
+    name, exec = executor
+    f = cls(exec, "f", neon.create_2d_uniform_mesh(exec, 3, 2), _value(cls, 1.0))
+    gc.collect()
+    assert f.mesh().n_cells() == 6
