@@ -544,7 +544,14 @@ void registerDSL(nb::module_& m)
            scalar t,
            scalar dt,
            const Dictionary& schemes,
-           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); }
+           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); },
+        "eqn"_a,
+        "solution"_a,
+        "t"_a,
+        "dt"_a,
+        "fv_schemes"_a,
+        "fv_solution"_a,
+        "Solve the equation for the field solution, from time t to t + dt"
     );
 
     m.def(
@@ -554,7 +561,14 @@ void registerDSL(nb::module_& m)
            scalar t,
            scalar dt,
            const Dictionary& schemes,
-           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); }
+           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); },
+        "eqn"_a,
+        "solution"_a,
+        "t"_a,
+        "dt"_a,
+        "fv_schemes"_a,
+        "fv_solution"_a,
+        "Solve the equation for the field solution, from time t to t + dt"
     );
 
     // Test hook: assemble only the implicit SPATIAL operators of an expression into an empty

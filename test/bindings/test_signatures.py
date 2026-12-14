@@ -5,6 +5,7 @@
 import inspect
 import re
 
+import neon
 import neon._neon as _neon
 
 # nanobind shows the C++ type in a signature if it has no caster for it, e.g. when
@@ -48,3 +49,12 @@ def test_all_signatures_use_python_types():
         if UNCONVERTED_TYPE.search(doc)
     }
     assert not unconverted, f"functions with C++ types in their signature: {unconverted}"
+
+
+def test_solve_names_its_arguments():
+    signatures = [line for line in neon.solve.__doc__.split("\n") if line.startswith("solve(")]
+    assert signatures
+    for signature in signatures:
+        assert "arg" not in signature
+        for name in ("eqn", "solution", "t", "dt", "fv_schemes", "fv_solution"):
+            assert f"{name}: " in signature
