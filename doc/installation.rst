@@ -14,12 +14,51 @@ Building NeoN from source requires
 * CMake >= 3.22
 * `Ninja <https://ninja-build.org/>`_ (required by the provided CMake presets)
 * gcc >= 13 or clang >= 19
-* Kokkos 5.0 - 5.2 (fetched automatically, see below)
 
-Optional dependencies:
+Third-party libraries
+^^^^^^^^^^^^^^^^^^^^^
 
-* MPI, enabled by default; disable it with ``-DNeoN_WITH_MPI=OFF`` if no MPI implementation is installed
-* PETSc, SUNDIALS and ADIOS2, enabled via ``NeoN_WITH_PETSC``, ``NeoN_WITH_SUNDIALS`` and ``NeoN_WITH_ADIOS2``
+The table below lists the third-party libraries NeoN uses, what each is used for, and the CMake
+switch that controls it. If enabled, MPI and PETSc must already be installed on the system; all
+other libraries are fetched automatically if no system install is found (see below).
+
++---------------+---------------------------------------------------+-------------------------------+---------+
+| Library       | Purpose                                           | CMake switch                  | Default |
++===============+===================================================+===============================+=========+
+| Kokkos        | Performance portability layer: runs NeoN's        | required                      |         |
+| (5.0 - 5.2)   | kernels on CPUs and GPUs                          |                               |         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| Ginkgo        | Sparse linear solvers and preconditioners         | ``NeoN_WITH_GINKGO``          | ON      |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| Umpire        | Memory management: pooled allocation on host and  | ``NeoN_WITH_UMPIRE``          | ON      |
+|               | device, shared with Ginkgo [experimental]         |                               |         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| MPI           | Distributed-memory parallelism                    | ``NeoN_WITH_MPI``             | ON      |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| spdlog        | Logging backend                                   | ``NeoN_WITH_SPDLOG``          | OFF     |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| PETSc         | Alternative linear solver backend                 | ``NeoN_WITH_PETSC``           | OFF     |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| SUNDIALS      | Time integration (explicit Runge-Kutta schemes)   | ``NeoN_WITH_SUNDIALS``        | OFF     |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| ADIOS2        | Parallel I/O                                      | ``NeoN_WITH_ADIOS2``          | OFF     |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| cpptrace      | Stack traces on errors                            | always used                   |         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| fmt           | String formatting                                 | always used                   |         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| nlohmann_json | JSON parsing, required by Ginkgo                  | with ``NeoN_WITH_GINKGO``     |         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| Catch2        | Unit test and benchmark framework                 | with ``NeoN_BUILD_TESTS`` or  |         |
+|               |                                                   | ``NeoN_BUILD_BENCHMARKS``     |         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+| nanobind      | C++/Python bindings                               | with                          |         |
+|               |                                                   | ``NeoN_BUILD_PYTHON_BINDINGS``|         |
++---------------+---------------------------------------------------+-------------------------------+---------+
+
+If no MPI implementation is installed, disable it with ``-DNeoN_WITH_MPI=OFF``.
+Enabling Umpire also sets ``BUILD_SHARED_LIBS=ON``, so that NeoN and Ginkgo share one Umpire
+memory pool.
 
 For GPU support:
 
@@ -85,20 +124,28 @@ you can specify the number of CPU cores as shown above.
 The following can be chained with -D<DesiredBuildFlags>=<Value> to the CMake command.
 Most relevant build flags are:
 
-+---------------------+--------------------------------+---------+
-| Flag                | Description                    | Default |
-+=====================+================================+=========+
-| CMAKE_BUILD_TYPE    | Build in debug or release mode | Debug   |
-+---------------------+--------------------------------+---------+
-| NeoN_BUILD_DOC      | Build NeoN with documentation  | ON      |
-+---------------------+--------------------------------+---------+
-| NeoN_BUILD_TESTS    | Build NeoN with tests          | OFF     |
-+---------------------+--------------------------------+---------+
-| NeoN_BUILD_EXAMPLES | Build the examples             | OFF     |
-+---------------------+--------------------------------+---------+
++------------------------------+---------------------------------------------+---------+
+| Flag                         | Description                                 | Default |
++==============================+=============================================+=========+
+| CMAKE_BUILD_TYPE             | Build in debug or release mode              | Release |
++------------------------------+---------------------------------------------+---------+
+| NeoN_BUILD_DOC               | Build the documentation                     | OFF     |
++------------------------------+---------------------------------------------+---------+
+| NeoN_BUILD_TESTS             | Build the unit tests                        | OFF     |
++------------------------------+---------------------------------------------+---------+
+| NeoN_BUILD_BENCHMARKS        | Build the benchmarks in ``benchmarks/``     | OFF     |
++------------------------------+---------------------------------------------+---------+
+| NeoN_BUILD_EXAMPLES          | Build the examples                          | OFF     |
++------------------------------+---------------------------------------------+---------+
+| NeoN_BUILD_PYTHON_BINDINGS   | Build the Python bindings (``neon_pde``),   | OFF     |
+|                              | see :doc:`python_bindings`                  |         |
++------------------------------+---------------------------------------------+---------+
+| NeoN_WITH_<LIBRARY>          | Enable or disable an optional third-party   |         |
+|                              | library, see `Third-party libraries`_       |         |
++------------------------------+---------------------------------------------+---------+
 
 To browse the full list of build options it is recommended to use a build tool like ``ccmake``.
-By opening the the project with cmake-gui you can easily set these flags and configure the build.
+By opening the project with cmake-gui you can easily set these flags and configure the build.
 NeoN specific build flags are prefixed by ``NeoN_``.
 
 .. note::
@@ -201,13 +248,13 @@ Next we create a development environment for NeoN and add NeoN to it.
     spack env create  -d NeoN-env
     spack env activate NeoN-env
     cd NeoN-env
-    spack develop --path /home/greole/data/code/NeoN neon
+    spack develop --path /path/to/NeoN neon
 
-Next we install clang 17 as a compiler into our environment
+Next we install clang 19 as a compiler into our environment
 
    .. code-block:: bash
 
-    spack add llvm@17
+    spack add llvm@19
     spack install
     spack compiler add "$(spack location -i llvm)"
 
@@ -215,7 +262,7 @@ Next, we add NeoN with the required dependencies.
 
    .. code-block:: bash
 
-     spack add neon+test++cuda ^kokkos cuda_arch=80 cxxstd=20  ^ginkgo cuda_arch=80   %llvm@17
+     spack add neon+test++cuda ^kokkos cuda_arch=80 cxxstd=20  ^ginkgo cuda_arch=80   %llvm@19
      spack install
 
 
@@ -227,6 +274,13 @@ Configure with ``-DNeoN_BUILD_TESTS=ON`` (enabled in the ``develop`` preset) and
 .. code-block:: bash
 
     ctest --preset develop
+
+Benchmarks are built with ``-DNeoN_BUILD_BENCHMARKS=ON`` (enabled in the ``profiling`` preset)
+and run via
+
+.. code-block:: bash
+
+    ctest --preset profiling
 
 Workflow with vscode
 ^^^^^^^^^^^^^^^^^^^^
