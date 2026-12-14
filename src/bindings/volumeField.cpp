@@ -272,6 +272,23 @@ void magSqrVec(
     );
 }
 
+void dotVec(
+    const NeoN::Executor& exec,
+    const NeoN::Vector<NeoN::Vec3>& a,
+    const NeoN::Vector<NeoN::Vec3>& b,
+    ScalarVec& out,
+    std::string label
+)
+{
+    auto [aV, bV, outV] = NeoN::views(a, b, out);
+    NeoN::parallelFor(
+        exec,
+        {0, out.size()},
+        NEON_LAMBDA(const NeoN::localIdx i) { outV[i] = aV[i] & bV[i]; },
+        std::move(label)
+    );
+}
+
 ScalarVol mulFieldField(const ScalarVol& a, const ScalarVol& b)
 {
     requireCompatible(a, b, "field * field");
@@ -442,6 +459,24 @@ ScalarVol magSqrField(const VectorVol& a)
     ScalarVol r(a.exec(), "tmp", a.mesh(), bcs);
     magSqrVec(a.exec(), a.internalVector(), r.internalVector(), "fieldMagSqr");
     magSqrVec(a.exec(), a.boundaryData().value(), r.boundaryData().value(), "fieldMagSqr::b");
+    return r;
+}
+
+// Elementwise dot product, e.g. grad(k) & grad(omega) in the kOmegaSST cross diffusion.
+ScalarVol dotFieldField(const VectorVol& a, const VectorVol& b)
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    requireCompatible(a, b, "dot(a, b)");
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::scalar>>(a.mesh());
+    ScalarVol r(a.exec(), "tmp", a.mesh(), bcs);
+    dotVec(r.exec(), a.internalVector(), b.internalVector(), r.internalVector(), "fieldDot");
+    dotVec(
+        r.exec(),
+        a.boundaryData().value(),
+        b.boundaryData().value(),
+        r.boundaryData().value(),
+        "fieldDot::b"
+    );
     return r;
 }
 
@@ -917,6 +952,14 @@ void registerVolumeField(nb::module_& m)
         "field1"_a,
         "field2"_a,
         "Element-wise cross product of two Vec3 volume fields, internal and boundary alike"
+    );
+    m.def(
+        "dot",
+        &dotFieldField,
+        nb::keep_alive<0, 1>(),
+        "a"_a,
+        "b"_a,
+        "Elementwise dot product of two Vec3 volume fields, returning a scalar volume field"
     );
     m.def(
         "mag_sqr",
