@@ -243,3 +243,16 @@ def test_repr_names_the_field_its_size_and_executor(executor, cls, scalar_cls):
     size = "7 internal faces" if "Surface" in cls.__name__ else "6 cells"
     assert repr(f) == f'{cls.__name__}("p", {size}, {exec.name()})'
     assert str(f) == repr(f)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_unary_minus(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    result = -f
+
+    assert isinstance(result, cls)
+    _assert_values(result, -6.0, -60.0)
+    _assert_values(f, 6.0, 60.0)

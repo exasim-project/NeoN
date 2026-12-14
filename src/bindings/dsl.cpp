@@ -251,6 +251,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
             nb::keep_alive<0, 1>()
         )
         .def(
+            "__neg__",
+            [](const SpatialOp& self) { return scalar(-1.0) * self; },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
             "__add__",
             [](SpatialOp& self, const SpatialOp& rhs) { return self + rhs; },
             nb::is_operator(),
@@ -288,6 +294,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
             nb::keep_alive<0, 1>()
         )
         .def(
+            "__neg__",
+            [](const TemporalOp& self) { return scalar(-1.0) * self; },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
             "__add__",
             [](TemporalOp& self, const TemporalOp& rhs) { return self + rhs; },
             nb::is_operator(),
@@ -321,6 +333,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
         .def(
             "__rmul__",
             [](const Expr& self, scalar coeff) { return coeff * self; },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
+            "__neg__",
+            [](const Expr& self) { return scalar(-1.0) * self; },
             nb::is_operator(),
             nb::keep_alive<0, 1>()
         )

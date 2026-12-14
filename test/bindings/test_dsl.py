@@ -462,6 +462,54 @@ FIELD_SOURCE_FORMS = {
 }
 
 
+# 3*phi - 6 = 0 again, with a minus sign on an operator or on an expression.
+NEGATED_FORMS = {
+    "operator": (lambda eqn, f: eqn + -exp.source(f), 2.0),
+    "expression": (lambda eqn, f: -(-eqn + exp.source(f)), 2.0),
+    "twice": (lambda eqn, f: eqn - -exp.source(f), -2.0),
+}
+
+
+@pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
+@pytest.mark.parametrize("build, expected", NEGATED_FORMS.values(), ids=NEGATED_FORMS)
+def test_unary_minus_changes_the_sign_of_a_term(executor, build, expected):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 2, 2)
+
+    values = _solve_source_balance(exec, mesh, neon.ScalarVolumeField, 6.0, build)
+
+    np.testing.assert_allclose(values, expected, rtol=1e-10)
+
+
+@pytest.mark.parametrize("cls", [neon.ScalarVolumeField, neon.VectorVolumeField])
+def test_unary_minus_negates_the_assembled_matrix(executor, cls):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    phi = cls(exec, "phi", mesh)
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 3.0)
+    expr_cls = neon.ExpressionScalar if cls is neon.ScalarVolumeField else neon.ExpressionVector
+
+    def matrix(term):
+        values, _ = neon.assemble_spatial(expr_cls(exec) + term, mesh)
+        return np.array([v if isinstance(v, float) else [v[0], v[1], v[2]] for v in values])
+
+    term = imp.sp(coeff, phi)
+    assert np.abs(matrix(term)).max() > 0.0
+    np.testing.assert_allclose(matrix(-term), -matrix(term), rtol=1e-12)
+    np.testing.assert_allclose(matrix(-(term + term)), -2.0 * matrix(term), rtol=1e-12)
+
+
+def test_unary_minus_keeps_the_type(executor):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    T = neon.ScalarVolumeField(exec, "T", mesh)
+    U = neon.VectorVolumeField(exec, "U", mesh)
+    for term in (imp.ddt(T), imp.ddt(U), exp.grad(T), exp.source(T), imp.ddt(T) + exp.source(T)):
+        assert type(-term) is type(term)
+
+
 @pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
 @pytest.mark.parametrize("build, expected", FIELD_SOURCE_FORMS.values(), ids=FIELD_SOURCE_FORMS)
 def test_volume_field_in_an_equation_is_an_explicit_source(executor, build, expected):

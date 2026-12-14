@@ -519,6 +519,15 @@ VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
     return r;
 }
 
+// Scale a Vec3 field by a constant.
+VectorVol mulVectorFieldScalar(const VectorVol& a, NeoN::scalar s)
+{
+    VectorVol r = seededLike(a);
+    r.internalVector() *= s;
+    r.boundaryData().value() *= s;
+    return r;
+}
+
 // Scale a Vec3 field cell-by-cell by a scalar field, e.g. rAU*grad(p).
 VectorVol mulScalarVectorFields(const ScalarVol& s, const VectorVol& v)
 {
@@ -889,7 +898,13 @@ void registerVolumeField(nb::module_& m)
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
         )
-        .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>());
+        .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def(
+            "__neg__",
+            [](const VectorVol& a) { return mulVectorFieldScalar(a, -1.0); },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        );
     bindUniformConstructor<VectorVol, fvcc::VolumeBoundary<NeoN::Vec3>, NeoN::Vec3>();
     bindRepr<VectorVol>("cells");
     bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
