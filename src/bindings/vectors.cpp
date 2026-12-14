@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <stdexcept>
+#include <string>
 #include <type_traits>
 
 #include <nanobind/nanobind.h>
@@ -10,12 +12,14 @@
 #include <nanobind/stl/vector.h>
 #include <nanobind/ndarray.h>
 
+#include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/vector/vectorTypeDefs.hpp"
 #include "bindings.hpp"
+#include "fullSlice.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -68,6 +72,34 @@ struct VectorTraits<NeoN::Tensor>
     static constexpr sizeType components = 9;
 };
 
+// A host array with the shape np.asarray(vector) has: (n,) or (n, components)
+template<typename T>
+using HostArray = std::conditional_t<
+    VectorTraits<T>::components == 1,
+    nb::ndarray<
+        const typename VectorTraits<T>::ComponentType,
+        nb::ndim<1>,
+        nb::c_contig,
+        nb::device::cpu>,
+    nb::ndarray<
+        const typename VectorTraits<T>::ComponentType,
+        nb::shape<-1, VectorTraits<T>::components>,
+        nb::c_contig,
+        nb::device::cpu>>;
+
+// Copy into the memory self already has: NumPy views of a host vector stay valid.
+template<typename T>
+void copyInto(NeoN::Vector<T>& self, const T* data, sizeType size, const NeoN::Executor& from)
+{
+    if (size != self.size())
+    {
+        throw std::invalid_argument(
+            "vector[:] = values: " + std::to_string(size) + " values but the vector has "
+            + std::to_string(self.size())
+        );
+    }
+    std::visit(NeoN::detail::deepCopyVisitor<T>(size, data, self.data()), from, self.exec());
+}
 
 template<typename T>
 nb::class_<NeoN::Vector<T>>
@@ -106,6 +138,50 @@ declare_vector(nb::module_& m, const std::string& name, const std::string& doc =
                 "Copy the vector data to host (CPU) and return as new vector"
             )
             .def("resize", &NeoN::Vector<T>::resize, "size"_a, "Resize the vector to a new size")
+            .def(
+                "__setitem__",
+                [](NeoN::Vector<T>& self, nb::handle key, const NeoN::Vector<T>& other)
+                {
+                    requireFullSlice(key);
+                    if (self.exec() != other.exec())
+                    {
+                        throw std::invalid_argument(
+                            "vector[:] = other: both must live on the same executor"
+                        );
+                    }
+                    copyInto(self, other.data(), other.size(), other.exec());
+                },
+                "key"_a,
+                "other"_a,
+                "v[:] = other: copy the values of another vector"
+            )
+            .def(
+                "__setitem__",
+                [](NeoN::Vector<T>& self, nb::handle key, T value)
+                {
+                    requireFullSlice(key);
+                    self = value;
+                },
+                "key"_a,
+                "value"_a,
+                "v[:] = value: one value for every element"
+            )
+            .def(
+                "__setitem__",
+                [](NeoN::Vector<T>& self, nb::handle key, HostArray<T> host)
+                {
+                    requireFullSlice(key);
+                    copyInto(
+                        self,
+                        reinterpret_cast<const T*>(host.data()),
+                        static_cast<sizeType>(host.shape(0)),
+                        NeoN::SerialExecutor()
+                    );
+                },
+                "key"_a,
+                "values"_a,
+                "v[:] = array: copy a host (NumPy) array, also to a vector on the GPU"
+            )
             .def(
                 "__repr__",
                 [name](NeoN::Vector<T>& self)

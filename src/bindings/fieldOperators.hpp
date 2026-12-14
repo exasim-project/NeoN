@@ -15,6 +15,7 @@
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/vector/vectorFreeFunctions.hpp"
+#include "fullSlice.hpp"
 
 namespace NeoN::bindings
 {
@@ -65,17 +66,6 @@ NEON_BINDINGS_SCALE_KERNEL(scaleByVector, Vec3, *)
 NEON_BINDINGS_SCALE_KERNEL(divideByVector, scalar, /)
 NEON_BINDINGS_SCALE_KERNEL(divideByVector, Vec3, /)
 #undef NEON_BINDINGS_SCALE_KERNEL
-}
-
-// Only `field[:] = value` is supported: a partial slice would leave the boundary values
-// undefined relative to the internal ones.
-inline void requireFullSlice(nanobind::handle key)
-{
-    if (!nanobind::isinstance<nanobind::slice>(key) || !key.attr("start").is_none()
-        || !key.attr("stop").is_none() || !key.attr("step").is_none())
-    {
-        throw nanobind::index_error("fields only support full-slice assignment: field[:] = value");
-    }
 }
 
 // In-place arithmetic and `[:]` assignment, shared by the volume and surface field classes.

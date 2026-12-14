@@ -10,6 +10,7 @@ except:
 
 import numpy as np
 import neon
+import pytest
 
 
 def test_scalar_vector(executor):
@@ -142,3 +143,82 @@ def test_tensor_vector_copy_to_host(executor):
     assert arr.shape == (3, 9)
     for i in range(3):
         assert list(arr[i]) == [float(9 * i + k) for k in range(9)]
+
+
+# vector class, values as np.asarray(vector) returns them, one value for every element
+ASSIGNABLE = [
+    pytest.param(neon.ScalarVector, np.array([1.5, -2.0, 3.25]), 4.5, id="scalar"),
+    pytest.param(
+        neon.VectorVector, np.arange(9.0).reshape(3, 3), neon.Vec3(1.0, 2.0, 3.0), id="Vec3"
+    ),
+    pytest.param(
+        neon.TensorVector,
+        np.arange(27.0).reshape(3, 9),
+        neon.Tensor(*range(1, 10)),
+        id="Tensor",
+    ),
+    pytest.param(neon.LabelVector, np.array([7, -1, 3]), 5, id="label"),
+]
+
+
+def _host(vector):
+    return np.asarray(vector.copy_to_host())
+
+
+@pytest.mark.parametrize(("cls", "values", "value"), ASSIGNABLE)
+def test_full_slice_takes_a_numpy_array(executor, cls, values, value):
+    v = cls(executor[1], 3)
+    v[:] = values
+    np.testing.assert_array_equal(_host(v), values)
+
+
+@pytest.mark.parametrize(("cls", "values", "value"), ASSIGNABLE)
+def test_full_slice_takes_one_value(executor, cls, values, value):
+    v = cls(executor[1], 3)
+    v[:] = value
+    np.testing.assert_array_equal(_host(v), _host(cls(executor[1], 3, value)))
+
+
+@pytest.mark.parametrize(("cls", "values", "value"), ASSIGNABLE)
+def test_full_slice_copies_another_vector(executor, cls, values, value):
+    v, other = cls(executor[1], 3), cls(executor[1], 3)
+    other[:] = values
+    v[:] = other
+    other[:] = value
+    np.testing.assert_array_equal(_host(v), values)
+
+
+def test_full_slice_takes_a_strided_array(executor):
+    v = neon.ScalarVector(executor[1], 3)
+    v[:] = np.arange(6.0)[::2]
+    np.testing.assert_array_equal(_host(v), [0.0, 2.0, 4.0])
+
+
+def test_a_numpy_view_sees_the_assigned_values():
+    v = neon.ScalarVector(neon.SerialExecutor(), 3)
+    view = np.asarray(v)
+    v[:] = np.array([1.0, 2.0, 3.0])
+    np.testing.assert_array_equal(view, [1.0, 2.0, 3.0])
+
+
+def test_setting_the_internal_vector_of_a_field(executor):
+    mesh = neon.create_1d_uniform_mesh(executor[1], 3)
+    field = neon.ScalarVolumeField(executor[1], "T", mesh)
+    field.internal_vector()[:] = np.array([1.0, 2.0, 3.0])
+    np.testing.assert_array_equal(_host(field.internal_vector()), [1.0, 2.0, 3.0])
+
+
+def test_wrong_size_raises_and_leaves_the_vector_unchanged(executor):
+    v = neon.ScalarVector(executor[1], 3, 1.0)
+    with pytest.raises(ValueError, match="2 values but the vector has 3"):
+        v[:] = np.zeros(2)
+    with pytest.raises(ValueError, match="4 values but the vector has 3"):
+        v[:] = neon.ScalarVector(executor[1], 4, 0.0)
+    np.testing.assert_array_equal(_host(v), [1.0, 1.0, 1.0])
+
+
+@pytest.mark.parametrize("key", [0, slice(0, 2)])
+def test_only_the_full_slice_is_supported(executor, key):
+    v = neon.ScalarVector(executor[1], 3)
+    with pytest.raises(IndexError, match="full-slice"):
+        v[key] = 1.0
