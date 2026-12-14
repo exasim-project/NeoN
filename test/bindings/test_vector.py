@@ -352,3 +352,91 @@ def test_operations_without_a_clear_meaning_raise_type_error(executor):
     ):
         with pytest.raises(TypeError):
             op()
+
+
+def _components(value):
+    """A number, Vec3 or Tensor as an array."""
+    if isinstance(value, neon.Vec3):
+        return np.array([value[i] for i in range(3)])
+    if isinstance(value, neon.Tensor):
+        return np.array([value[i, j] for i in range(3) for j in range(3)])
+    return np.array(value)
+
+
+# the largest and the smallest element are neither the first nor the last one
+REDUCED = np.array([0.1, -7.5, 3.0, 42.25, 1.0 / 3.0, -2.0])
+
+
+def test_scalar_vector_reductions(executor):
+    v = _vector(neon.ScalarVector, executor[1], REDUCED)
+    weights = _vector(neon.ScalarVector, executor[1], np.arange(1.0, 7.0))
+    assert v.sum() == pytest.approx(REDUCED.sum(), rel=1e-12)
+    assert v.sum(weights=weights) == pytest.approx((REDUCED * np.arange(1.0, 7.0)).sum(), rel=1e-12)
+    assert v.max() == 42.25
+    assert v.min() == -7.5
+
+
+def test_reductions_of_values_with_one_sign(executor):
+    """The start value of the reduction, e.g. 0, must not take part in max and min."""
+    assert neon.ScalarVector(executor[1], [-3.0, -2.0]).max() == -2.0
+    assert neon.ScalarVector(executor[1], [3.0, 2.0]).min() == 2.0
+    assert neon.LabelVector(executor[1], [-3, -2]).max() == -2
+    assert neon.LabelVector(executor[1], [3, 2]).min() == 2
+
+
+def test_reductions_of_a_large_vector(executor):
+    values = np.sin(np.arange(100_000.0)) + 2.0
+    v = _vector(neon.ScalarVector, executor[1], values)
+    assert v.sum() == pytest.approx(values.sum(), rel=1e-12)
+    assert v.max() == values.max()
+    assert v.min() == values.min()
+
+
+@pytest.mark.parametrize(("cls", "n"), [(neon.VectorVector, 3), (neon.TensorVector, 9)])
+def test_sum_adds_component_by_component(executor, cls, n):
+    values = (1.0 + np.arange(7.0 * n).reshape(7, n)) ** 1.3
+    weights = np.arange(1.0, 8.0)
+    v = _vector(cls, executor[1], values)
+    w = _vector(neon.ScalarVector, executor[1], weights)
+    np.testing.assert_allclose(_components(v.sum()), values.sum(axis=0), rtol=1e-12)
+    np.testing.assert_allclose(
+        _components(v.sum(weights=w)), (values * weights[:, None]).sum(axis=0), rtol=1e-12
+    )
+    # no order of vectors
+    assert not hasattr(v, "max")
+    assert not hasattr(v, "min")
+
+
+def test_label_vector_sum_does_not_overflow(executor):
+    v = neon.LabelVector(executor[1], 3, 2**31 - 1)
+    assert v.sum() == 3 * (2**31 - 1)
+    assert v.max() == v.min() == 2**31 - 1
+
+
+def test_volume_integral_on_a_3d_mesh(executor):
+    mesh = neon.create_3d_uniform_mesh(executor[1], 3, 2, 4, Lx=3.0, Ly=4.0, Lz=2.0)
+    # the integral of (x, y, z) over the box
+    integral = _components(mesh.cell_centers.sum(weights=mesh.cell_volumes))
+    np.testing.assert_allclose(integral, 24.0 * np.array([1.5, 2.0, 1.0]), rtol=1e-12)
+
+
+def test_reductions_of_an_empty_vector(executor):
+    exec = executor[1]
+    v = neon.ScalarVector(exec, 0)
+    assert v.sum() == 0.0
+    assert v.sum(weights=neon.ScalarVector(exec, 0)) == 0.0
+    assert neon.LabelVector(exec, 0).sum() == 0
+    np.testing.assert_array_equal(_components(neon.VectorVector(exec, 0).sum()), np.zeros(3))
+    with pytest.raises(ValueError, match="empty"):
+        v.max()
+    with pytest.raises(ValueError, match="empty"):
+        v.min()
+
+
+def test_sum_rejects_wrong_weights(executor):
+    name, exec = executor
+    v = neon.ScalarVector(exec, 3, 2.0)
+    with pytest.raises(ValueError, match="sizes differ, 3 and 4"):
+        v.sum(weights=neon.ScalarVector(exec, 4, 1.0))
+    with pytest.raises(ValueError, match="same executor"):
+        v.sum(weights=neon.ScalarVector(_other_executor(name), 3, 1.0))

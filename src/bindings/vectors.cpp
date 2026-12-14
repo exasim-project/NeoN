@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -14,6 +16,7 @@
 
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/executor/executor.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -205,6 +208,135 @@ void bindArithmetic(nb::class_<NeoN::Vector<T>>& cls)
     }
 }
 
+// Kernels of the reductions. Named functors rather than NEON_LAMBDAs, since they are templates
+// instantiated from binding lambdas, see fieldOperators.hpp.
+template<typename T, typename Sum>
+struct SumKernel
+{
+    NeoN::View<const T> values;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const NeoN::localIdx i, Sum& sum) const { sum += values[i]; }
+};
+
+template<typename T>
+struct WeightedSumKernel
+{
+    NeoN::View<const T> values;
+    NeoN::View<const NeoN::scalar> weights;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const NeoN::localIdx i, T& sum) const { sum += values[i] * weights[i]; }
+};
+
+template<typename T>
+struct MaxKernel
+{
+    NeoN::View<const T> values;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const NeoN::localIdx i, T& max) const
+    {
+        if (values[i] > max) max = values[i];
+    }
+};
+
+template<typename T>
+struct MinKernel
+{
+    NeoN::View<const T> values;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const NeoN::localIdx i, T& min) const
+    {
+        if (values[i] < min) min = values[i];
+    }
+};
+
+template<typename T>
+void requireNotEmpty(const NeoN::Vector<T>& v, const std::string& op)
+{
+    if (v.empty())
+    {
+        throw std::invalid_argument(op + " of an empty vector");
+    }
+}
+
+// Reductions on the executor of the vector; max and min only for numbers.
+template<typename T>
+void bindReductions(nb::class_<NeoN::Vector<T>>& cls)
+{
+    using Vec = NeoN::Vector<T>;
+    // many labels can add up to more than a label holds
+    using Sum = std::conditional_t<std::is_integral_v<T>, std::int64_t, T>;
+
+    cls.def(
+        "sum",
+        [](const Vec& self)
+        {
+            Sum sum {};
+            NeoN::parallelReduce(self.exec(), self.range(), SumKernel<T, Sum> {self.view()}, sum);
+            return sum;
+        },
+        "The sum of all elements, 0 for an empty vector. In a parallel run this is the value of "
+        "one MPI rank only"
+    );
+    if constexpr (!std::is_integral_v<T>)
+    {
+        cls.def(
+            "sum",
+            [](const Vec& self, const NeoN::Vector<NeoN::scalar>& weights)
+            {
+                requireMatching(self, weights, "vector.sum(weights)");
+                T sum {};
+                NeoN::parallelReduce(
+                    self.exec(),
+                    self.range(),
+                    WeightedSumKernel<T> {self.view(), weights.view()},
+                    sum
+                );
+                return sum;
+            },
+            "weights"_a,
+            "The sum of element * weight, e.g. with mesh.cell_volumes as weights; 0 for an empty "
+            "vector. In a parallel run this is the value of one MPI rank only"
+        );
+    }
+    if constexpr (VectorTraits<T>::components == 1)
+    {
+        cls.def(
+               "max",
+               [](const Vec& self)
+               {
+                   requireNotEmpty(self, "max");
+                   T max = std::numeric_limits<T>::lowest();
+                   Kokkos::Max<T> reducer(max);
+                   NeoN::parallelReduce(
+                       self.exec(), self.range(), MaxKernel<T> {self.view()}, reducer
+                   );
+                   return max;
+               },
+               "The largest element, ignoring nan; ValueError for an empty vector. In a parallel "
+               "run this is the value of one MPI rank only"
+        )
+            .def(
+                "min",
+                [](const Vec& self)
+                {
+                    requireNotEmpty(self, "min");
+                    T min = std::numeric_limits<T>::max();
+                    Kokkos::Min<T> reducer(min);
+                    NeoN::parallelReduce(
+                        self.exec(), self.range(), MinKernel<T> {self.view()}, reducer
+                    );
+                    return min;
+                },
+                "The smallest element, ignoring nan; ValueError for an empty vector. In a "
+                "parallel run this is the value of one MPI rank only"
+            );
+    }
+}
+
 template<typename T>
 nb::class_<NeoN::Vector<T>>
 declare_vector(nb::module_& m, const std::string& name, const std::string& doc = "")
@@ -326,6 +458,7 @@ declare_vector(nb::module_& m, const std::string& name, const std::string& doc =
                 "Get numpy array interface (CPU vectors only)"
             );
     bindArithmetic(vector_class);
+    bindReductions(vector_class);
 
     return vector_class;
 }
