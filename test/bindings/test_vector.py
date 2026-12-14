@@ -222,3 +222,133 @@ def test_only_the_full_slice_is_supported(executor, key):
     v = neon.ScalarVector(executor[1], 3)
     with pytest.raises(IndexError, match="full-slice"):
         v[key] = 1.0
+
+
+def test_vector_vector_does_not_take_a_float():
+    v = neon.VectorVector(neon.SerialExecutor(), 3)
+    with pytest.raises(TypeError):
+        v[:] = 0.0
+
+
+def _other_executor(name):
+    return neon.CPUExecutor() if name == "serial" else neon.SerialExecutor()
+
+
+def _vector(cls, exec, values):
+    v = cls(exec, len(values))
+    v[:] = values
+    return v
+
+
+# every component of every element has another value, so a mixed-up index or component shows up
+def _two_vectors(exec, cls, values):
+    return _vector(cls, exec, values), _vector(cls, exec, 10 - 3 * values)
+
+
+@pytest.mark.parametrize(("cls", "values", "value"), ASSIGNABLE)
+def test_vector_add_and_sub(executor, cls, values, value):
+    a, b = _two_vectors(executor[1], cls, values)
+    np.testing.assert_allclose(_host(a + b), 10 - 2 * values, rtol=1e-12)
+    np.testing.assert_allclose(_host(a - b), 4 * values - 10, rtol=1e-12)
+    # the operands keep their values
+    np.testing.assert_array_equal(_host(a), values)
+    np.testing.assert_array_equal(_host(b), 10 - 3 * values)
+
+
+@pytest.mark.parametrize(("cls", "values", "value"), ASSIGNABLE)
+def test_vector_times_a_number(executor, cls, values, value):
+    v = _vector(cls, executor[1], values)
+    for result in (2 * v, v * 2):
+        assert isinstance(result, cls)
+        np.testing.assert_allclose(_host(result), 2 * values, rtol=1e-12)
+    if cls is not neon.LabelVector:
+        np.testing.assert_allclose(_host(0.1 * v), 0.1 * values, rtol=1e-12)
+
+
+@pytest.mark.parametrize("cls", [neon.ScalarVector, neon.LabelVector])
+def test_vector_times_vector(executor, cls):
+    values = np.array([7, -1, 3])
+    a, b = _two_vectors(executor[1], cls, values)
+    np.testing.assert_allclose(_host(a * b), values * (10 - 3 * values), rtol=1e-12)
+
+
+@pytest.mark.parametrize(("cls", "values", "value"), ASSIGNABLE)
+def test_vector_in_place_operators_keep_the_object(executor, cls, values, value):
+    a, b = _two_vectors(executor[1], cls, values)
+    same = a
+    a += b
+    np.testing.assert_allclose(_host(a), 10 - 2 * values, rtol=1e-12)
+    a -= b
+    np.testing.assert_allclose(_host(a), values, rtol=1e-12)
+    a *= 2
+    np.testing.assert_allclose(_host(a), 2 * values, rtol=1e-12)
+    if cls in (neon.ScalarVector, neon.LabelVector):
+        a *= b
+        np.testing.assert_allclose(_host(a), 2 * values * (10 - 3 * values), rtol=1e-12)
+    assert a is same
+
+
+def test_in_place_operator_changes_the_field(executor):
+    mesh = neon.create_2d_uniform_mesh(executor[1], 2, 2)
+    field = neon.VectorVolumeField(executor[1], "U", mesh)
+    values = np.arange(12.0).reshape(4, 3)
+    field.internal_vector()[:] = values
+    v = field.internal_vector()
+    v *= 0.5
+    assert v is field.internal_vector()
+    np.testing.assert_allclose(_host(field.internal_vector()), 0.5 * values, rtol=1e-12)
+
+
+def _iadd(a, b):
+    a += b
+
+
+def _isub(a, b):
+    a -= b
+
+
+def _imul(a, b):
+    a *= b
+
+
+VECTOR_OPERATORS = {
+    "add": lambda a, b: a + b,
+    "sub": lambda a, b: a - b,
+    "mul": lambda a, b: a * b,
+    "iadd": _iadd,
+    "isub": _isub,
+    "imul": _imul,
+}
+
+
+@pytest.mark.parametrize("op", VECTOR_OPERATORS.values(), ids=VECTOR_OPERATORS)
+def test_vector_operators_reject_mismatched_operands(executor, op):
+    name, exec = executor
+    v = neon.ScalarVector(exec, 3, 2.0)
+    with pytest.raises(ValueError, match="sizes differ, 3 and 2"):
+        op(v, neon.ScalarVector(exec, 2, 1.0))
+    with pytest.raises(ValueError, match="same executor"):
+        op(v, neon.ScalarVector(_other_executor(name), 3, 1.0))
+    np.testing.assert_array_equal(_host(v), [2.0, 2.0, 2.0])
+
+
+def test_operations_without_a_clear_meaning_raise_type_error(executor):
+    name, exec = executor
+    s = neon.ScalarVector(exec, 3, 2.0)
+    u = neon.VectorVector(exec, 3, neon.Vec3(1.0, 2.0, 3.0))
+    t = neon.TensorVector(exec, 3, neon.Tensor(1.0))
+    labels = neon.LabelVector(exec, 3, 2)
+    for op in (
+        lambda: u * u,
+        lambda: t * t,
+        lambda: s + u,
+        lambda: s + 1.0,
+        lambda: s / 2.0,
+        lambda: -s,
+        lambda: labels * 2.5,
+        lambda: 2.5 * labels,
+        lambda: _imul(labels, 2.5),
+        lambda: _imul(u, u),
+    ):
+        with pytest.raises(TypeError):
+            op()

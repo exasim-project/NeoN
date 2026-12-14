@@ -101,6 +101,110 @@ void copyInto(NeoN::Vector<T>& self, const T* data, sizeType size, const NeoN::E
     std::visit(NeoN::detail::deepCopyVisitor<T>(size, data, self.data()), from, self.exec());
 }
 
+// The C++ kernels index the right operand directly and check it in debug builds only.
+template<typename A, typename B>
+void requireMatching(const NeoN::Vector<A>& a, const NeoN::Vector<B>& b, const std::string& op)
+{
+    if (a.exec() != b.exec())
+    {
+        throw std::invalid_argument(op + ": both must live on the same executor");
+    }
+    if (a.size() != b.size())
+    {
+        throw std::invalid_argument(
+            op + ": the sizes differ, " + std::to_string(a.size()) + " and "
+            + std::to_string(b.size())
+        );
+    }
+}
+
+// The operators C++ Vector has. The in-place ones return the same Python object (rv_policy::none).
+template<typename T>
+void bindArithmetic(nb::class_<NeoN::Vector<T>>& cls)
+{
+    using Vec = NeoN::Vector<T>;
+    // C++ would cut the factor of an integer vector, 2.5 to 2: take an integer only.
+    using Factor = std::conditional_t<std::is_integral_v<T>, T, NeoN::scalar>;
+
+    cls.def(
+           "__add__",
+           [](const Vec& a, const Vec& b)
+           {
+               requireMatching(a, b, "vector + vector");
+               return a + b;
+           },
+           nb::is_operator()
+    )
+        .def(
+            "__sub__",
+            [](const Vec& a, const Vec& b)
+            {
+                requireMatching(a, b, "vector - vector");
+                return a - b;
+            },
+            nb::is_operator()
+        )
+        .def(
+            "__mul__",
+            [](Vec& a, Factor s) { return a * static_cast<NeoN::scalar>(s); },
+            nb::is_operator()
+        )
+        .def(
+            "__rmul__",
+            [](Vec& a, Factor s) { return a * static_cast<NeoN::scalar>(s); },
+            nb::is_operator()
+        )
+        .def(
+            "__iadd__",
+            [](Vec& a, const Vec& b) -> Vec&
+            {
+                requireMatching(a, b, "vector += vector");
+                return a += b;
+            },
+            nb::is_operator(),
+            nb::rv_policy::none
+        )
+        .def(
+            "__isub__",
+            [](Vec& a, const Vec& b) -> Vec&
+            {
+                requireMatching(a, b, "vector -= vector");
+                return a -= b;
+            },
+            nb::is_operator(),
+            nb::rv_policy::none
+        )
+        .def(
+            "__imul__",
+            [](Vec& a, Factor s) -> Vec& { return a *= static_cast<NeoN::scalar>(s); },
+            nb::is_operator(),
+            nb::rv_policy::none
+        );
+    // not for Vec3: its product could mean dot, cross or component by component
+    if constexpr (VectorTraits<T>::components == 1)
+    {
+        cls.def(
+               "__mul__",
+               [](Vec& a, const Vec& b)
+               {
+                   requireMatching(a, b, "vector * vector");
+                   return a * b;
+               },
+               nb::is_operator()
+        )
+            .def(
+                "__imul__",
+                [](Vec& a, const Vec& b) -> Vec&
+                {
+                    requireMatching(a, b, "vector *= vector");
+                    return a *= b;
+                },
+                nb::is_operator(),
+                nb::rv_policy::none
+            );
+    }
+}
+
 template<typename T>
 nb::class_<NeoN::Vector<T>>
 declare_vector(nb::module_& m, const std::string& name, const std::string& doc = "")
@@ -221,7 +325,7 @@ declare_vector(nb::module_& m, const std::string& name, const std::string& doc =
                 nb::rv_policy::reference_internal,
                 "Get numpy array interface (CPU vectors only)"
             );
-
+    bindArithmetic(vector_class);
 
     return vector_class;
 }
