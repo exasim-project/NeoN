@@ -396,6 +396,27 @@ void registerSurfaceField(nb::module_& m)
             "Element-wise subtraction of two Vec3 surface fields"
         )
         .def(
+            "__mul__",
+            &mulVectorFieldScalar,
+            nb::keep_alive<0, 1>(),
+            "scalar"_a,
+            "Scale a Vec3 surface field by a constant"
+        )
+        .def(
+            "__rmul__",
+            &mulVectorFieldScalar,
+            nb::keep_alive<0, 1>(),
+            "scalar"_a,
+            "Scale a Vec3 surface field by a constant"
+        )
+        .def(
+            "__truediv__",
+            [](const VectorSurf& a, NeoN::scalar s) { return mulVectorFieldScalar(a, 1.0 / s); },
+            nb::keep_alive<0, 1>(),
+            "scalar"_a,
+            "Divide a Vec3 surface field by a constant"
+        )
+        .def(
             "__neg__",
             [](const VectorSurf& a) { return mulVectorFieldScalar(a, -1.0); },
             nb::keep_alive<0, 1>(),

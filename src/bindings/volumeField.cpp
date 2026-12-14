@@ -509,6 +509,16 @@ VectorVol seededLike(const VectorVol& proto)
     return result;
 }
 
+// Elementwise Vec3 field + Vec3 field.
+VectorVol addVectorFields(const VectorVol& a, const VectorVol& b)
+{
+    requireCompatible(a, b, "field + field");
+    VectorVol r = seededLike(a);
+    r.internalVector() += b.internalVector();
+    r.boundaryData().value() += b.boundaryData().value();
+    return r;
+}
+
 // Elementwise Vec3 field - Vec3 field, e.g. the velocity corrector U = HbyA - rAU*grad(p).
 VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
 {
@@ -898,7 +908,16 @@ void registerVolumeField(nb::module_& m)
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
         )
+        .def("__add__", &addVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
         .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def("__mul__", &mulVectorFieldScalar, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def("__rmul__", &mulVectorFieldScalar, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def(
+            "__truediv__",
+            [](const VectorVol& a, NeoN::scalar s) { return mulVectorFieldScalar(a, 1.0 / s); },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
         .def(
             "__neg__",
             [](const VectorVol& a) { return mulVectorFieldScalar(a, -1.0); },

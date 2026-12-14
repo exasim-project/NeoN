@@ -256,3 +256,51 @@ def test_unary_minus(executor, cls, scalar_cls):
     assert isinstance(result, cls)
     _assert_values(result, -6.0, -60.0)
     _assert_values(f, 6.0, 60.0)
+
+
+VEC3_FIELDS = [neon.VectorVolumeField, neon.VectorSurfaceField]
+
+
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_sum_and_scaling(executor, cls):
+    name, exec = executor
+    mesh = neon.create_3d_uniform_mesh(exec, 2, 3, 2)
+    u = _field(cls, exec, mesh, 6.0, 60.0)
+    v = _field(cls, exec, mesh, 2.0, 20.0)
+
+    for result, internal, boundary in (
+        (u + v, 8.0, 80.0),
+        (2.0 * u, 12.0, 120.0),
+        (u * 2.0, 12.0, 120.0),
+        (2 * u, 12.0, 120.0),
+        (u / 4.0, 1.5, 15.0),
+    ):
+        assert isinstance(result, cls)
+        _assert_values(result, internal, boundary)
+    # the operands keep their values
+    _assert_values(u, 6.0, 60.0)
+    _assert_values(v, 2.0, 20.0)
+
+
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_sum_rejects_another_mesh(executor, cls):
+    name, exec = executor
+    u = cls(exec, "u", neon.create_2d_uniform_mesh(exec, 2, 2))
+    v = cls(exec, "v", neon.create_2d_uniform_mesh(exec, 2, 2))
+    with pytest.raises(ValueError, match="same mesh"):
+        u + v
+
+
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_results_keep_the_mesh_alive(executor, cls):
+    name, exec = executor
+
+    def results():
+        mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+        u = _field(cls, exec, mesh, 6.0, 60.0)
+        return [-u, 2.0 * u, u * 2.0, u / 2.0]
+
+    fields = results()
+    gc.collect()
+    for f in fields:
+        assert f.mesh().n_cells() == 6
