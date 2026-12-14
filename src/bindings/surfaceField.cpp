@@ -9,6 +9,7 @@
 
 #include <stdexcept>
 
+#include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
@@ -28,6 +29,19 @@ namespace
 {
 using ScalarSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::scalar>;
 using VectorSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::Vec3>;
+
+// The face areas as a field. Two sources: mesh.faceAreas() starts with the internal faces, but what
+// follows depends on the mesh (an OpenFOAM mesh also lists the faces of empty patches there).
+// Only the boundary mesh has the order of the boundary values, processor faces last.
+ScalarSurf magSf(const NeoN::UnstructuredMesh& mesh)
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
+    ScalarSurf r(mesh.exec(), "magSf", mesh, bcs);
+    NeoN::setContainer(r.internalVector(), mesh.faceAreas().view());
+    r.boundaryData().value() = mesh.boundaryMesh().faceAreas();
+    return r;
+}
 }
 
 void registerSurfaceField(nb::module_& m)
@@ -369,6 +383,15 @@ void registerSurfaceField(nb::module_& m)
     bindUniformConstructor<VectorSurf, fvcc::SurfaceBoundary<NeoN::Vec3>, NeoN::Vec3>();
     bindRepr<VectorSurf>("internal faces");
     bindInPlaceOperators<VectorSurf, ScalarSurf, NeoN::Vec3>();
+
+    m.def(
+        "mag_sf",
+        &magSf,
+        // the field keeps a reference to the mesh
+        nb::keep_alive<0, 1>(),
+        "mesh"_a,
+        "The face areas as a scalar surface field magSf, with the internal and the boundary faces"
+    );
 
     m.def(
         "create_calculated_surface_bcs_scalar",
