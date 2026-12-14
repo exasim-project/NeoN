@@ -412,3 +412,67 @@ def test_dictionary_get_str_keeps_embedded_nul():
     d.insert_token_list("words", neon.TokenList(["a\0b", "c"]))
     assert d.get[str]("s") == "left\0right"
     assert d.get[list[str]]("words") == ["a\0b", "c"]
+
+
+# Dictionary from a Python dict
+def test_dictionary_from_a_python_dict():
+    sub = neon.Dictionary({"n": 1})
+    d = neon.Dictionary(
+        {
+            "flag": True,
+            "n": 3,
+            "tol": 1e-6,
+            "scheme": "linear",
+            "U": neon.Vec3(1.0, 2.0, 3.0),
+            "tokens": neon.TokenList(["a", "b"]),
+            "sub": sub,
+        }
+    )
+    assert d.size() == 7
+    # a bool is not stored as an int, nor an int as a double
+    assert d.entryType("flag") == "bool"
+    assert d.get_bool("flag") is True
+    assert d.entryType("n") == "int"
+    assert d.get_int("n") == 3
+    assert d.get_double("tol") == 1e-6
+    assert d.get_string("scheme") == "linear"
+    assert d.get_vec3("U") == neon.Vec3(1.0, 2.0, 3.0)
+    assert d.get_token_list("tokens").get_string(1) == "b"
+    # a Dictionary is copied
+    sub.insert_int("n", 2)
+    assert d.subDict("sub").get_int("n") == 1
+
+
+def test_dictionary_from_a_nested_python_dict():
+    d = neon.Dictionary(
+        {"divSchemes": {"div(phi,U)": ["Gauss", "limitedLinear", 0.5, 1, True]}, "a": {"b": {"c": 1}}}
+    )
+    tokens = d.subDict("divSchemes").get_token_list("div(phi,U)")
+    assert [tokens.type_name(i) for i in range(tokens.size())] == [
+        "string",
+        "string",
+        "double",
+        "int",
+        "bool",
+    ]
+    assert tokens.get_double(2) == 0.5
+    assert d.subDict("a").subDict("b").get_int("c") == 1
+
+
+def test_dictionary_from_an_empty_dict():
+    assert neon.Dictionary({}).empty()
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, (1, 2), 1j, b"linear", 2**40, {"bad": None}, [1.0, None]],
+    ids=["None", "tuple", "complex", "bytes", "large_int", "nested", "in_list"],
+)
+def test_dictionary_names_the_key_of_an_unsupported_value(value):
+    with pytest.raises(TypeError, match="key 'bad'"):
+        neon.Dictionary({"good": 1, "bad": value})
+
+
+def test_dictionary_keys_must_be_strings():
+    with pytest.raises(TypeError, match="must be str, not 1"):
+        neon.Dictionary({1: "a"})

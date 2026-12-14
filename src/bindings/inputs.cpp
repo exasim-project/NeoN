@@ -138,6 +138,56 @@ bool parseSwitch(const std::string& word, bool& out)
     return false;
 }
 
+NeoN::Dictionary toDictionary(const nb::dict& values);
+
+/* @brief A Python value as the C++ type insert_* stores; key names it in the error message */
+std::any toAny(nb::handle value, const std::string& key)
+{
+    // bool before int: True is also an int in Python
+    if (nb::isinstance<nb::bool_>(value)) return nb::cast<bool>(value);
+    if (nb::isinstance<nb::int_>(value))
+    {
+        int i = 0;
+        if (nb::try_cast(value, i)) return i;
+        throw nb::type_error(("Value for key '" + key + "' does not fit into an int").c_str());
+    }
+    if (nb::isinstance<nb::float_>(value)) return nb::cast<double>(value);
+    if (nb::isinstance<nb::str>(value)) return nb::cast<std::string>(value);
+    if (nb::isinstance<NeoN::Vec3>(value)) return nb::cast<NeoN::Vec3>(value);
+    if (nb::isinstance<NeoN::TokenList>(value)) return nb::cast<NeoN::TokenList>(value);
+    if (nb::isinstance<NeoN::Dictionary>(value)) return nb::cast<NeoN::Dictionary>(value);
+    if (nb::isinstance<nb::dict>(value)) return toDictionary(nb::borrow<nb::dict>(value));
+    if (nb::isinstance<nb::list>(value))
+    {
+        NeoN::TokenList tokens;
+        for (nb::handle token : nb::borrow<nb::list>(value))
+        {
+            tokens.insert(toAny(token, key));
+        }
+        return tokens;
+    }
+    throw nb::type_error(("Value for key '" + key + "' has the unsupported type "
+                          + nb::cast<std::string>(nb::str(value.type())))
+                             .c_str());
+}
+
+NeoN::Dictionary toDictionary(const nb::dict& values)
+{
+    NeoN::Dictionary dict;
+    for (auto [key, value] : values)
+    {
+        if (!nb::isinstance<nb::str>(key))
+        {
+            throw nb::type_error(
+                ("Dictionary keys must be str, not " + nb::cast<std::string>(nb::repr(key))).c_str()
+            );
+        }
+        const auto name = nb::cast<std::string>(key);
+        dict.insert(name, toAny(value, name));
+    }
+    return dict;
+}
+
 bool isBuiltin(nb::handle type, PyTypeObject* builtin)
 {
     return type.ptr() == reinterpret_cast<PyObject*>(builtin);
@@ -371,6 +421,14 @@ void registerInputs(nb::module_& m)
     nb::class_<NeoN::Dictionary>(m, "Dictionary", "A dictionary storing key-value pairs")
         .def(nb::init<>(), "Create an empty Dictionary")
         .def(nb::init<const NeoN::Dictionary&>(), "Copy constructor")
+        .def(
+            "__init__",
+            [](NeoN::Dictionary& self, const nb::dict& values)
+            { new (&self) NeoN::Dictionary(toDictionary(values)); },
+            "values"_a,
+            "Create a Dictionary from a Python dict, also a nested one. A value is a bool, int, "
+            "float, str, Vec3, TokenList, Dictionary, dict or list (which becomes a TokenList)"
+        )
         .def("empty", &NeoN::Dictionary::empty, "Check if the dictionary is empty")
         .def(
             "size",
