@@ -688,6 +688,7 @@ void registerVolumeField(nb::module_& m)
         .def("__pow__", &powFieldScalar, nb::is_operator())
         .def("__neg__", &negField, nb::is_operator());
     bindUniformConstructor<ScalarVol, fvcc::VolumeBoundary<NeoN::scalar>, NeoN::scalar>();
+    bindRepr<ScalarVol>("cells");
     bindInPlaceOperators<ScalarVol, ScalarVol, NeoN::scalar>();
 
     // Elementwise lower bound: max(field, low) — used to keep k / epsilon positive.
@@ -855,6 +856,7 @@ void registerVolumeField(nb::module_& m)
         )
         .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>());
     bindUniformConstructor<VectorVol, fvcc::VolumeBoundary<NeoN::Vec3>, NeoN::Vec3>();
+    bindRepr<VectorVol>("cells");
     bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
 
     m.def(

@@ -105,6 +105,24 @@ void bindUniformConstructor()
         );
 }
 
+// repr, e.g. ScalarVolumeField("p", 4 cells, SerialExecutor); `elements` names what size() counts.
+template<typename Field>
+void bindRepr(const std::string& elements)
+{
+    namespace nb = nanobind;
+
+    auto cls = nb::borrow<nb::class_<Field>>(nb::type<Field>());
+    const auto className = nb::cast<std::string>(cls.attr("__name__"));
+    cls.def(
+        "__repr__",
+        [className, elements](const Field& self)
+        {
+            return className + "(\"" + self.name + "\", " + std::to_string(self.size()) + " "
+                 + elements + ", " + executorName(self.exec()) + ")";
+        }
+    );
+}
+
 // In-place arithmetic and `[:]` assignment, shared by the volume and surface field classes.
 // Every operation updates internal AND boundary values (like `assign`), and returns the same
 // Python object (rv_policy::none), so `f += g` never rebinds `f` to a new field. Call it after

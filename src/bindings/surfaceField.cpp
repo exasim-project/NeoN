@@ -235,6 +235,7 @@ void registerSurfaceField(nb::module_& m)
             "Scale a Vec3 surface field face-by-face by this scalar surface field"
         );
     bindUniformConstructor<ScalarSurf, fvcc::SurfaceBoundary<NeoN::scalar>, NeoN::scalar>();
+    bindRepr<ScalarSurf>("internal faces");
     bindInPlaceOperators<ScalarSurf, ScalarSurf, NeoN::scalar>();
 
     nb::class_<fvcc::SurfaceField<NeoN::Vec3>>(
@@ -366,6 +367,7 @@ void registerSurfaceField(nb::module_& m)
             "Element-wise subtraction of two Vec3 surface fields"
         );
     bindUniformConstructor<VectorSurf, fvcc::SurfaceBoundary<NeoN::Vec3>, NeoN::Vec3>();
+    bindRepr<VectorSurf>("internal faces");
     bindInPlaceOperators<VectorSurf, ScalarSurf, NeoN::Vec3>();
 
     m.def(

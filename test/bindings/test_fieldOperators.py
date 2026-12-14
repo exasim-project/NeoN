@@ -232,3 +232,14 @@ def test_constructor_with_a_start_value_keeps_the_mesh_alive(executor, cls, scal
     f = cls(exec, "f", neon.create_2d_uniform_mesh(exec, 3, 2), _value(cls, 1.0))
     gc.collect()
     assert f.mesh().n_cells() == 6
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_repr_names_the_field_its_size_and_executor(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    f = cls(exec, "p", mesh)
+
+    size = "7 internal faces" if "Surface" in cls.__name__ else "6 cells"
+    assert repr(f) == f'{cls.__name__}("p", {size}, {exec.name()})'
+    assert str(f) == repr(f)
