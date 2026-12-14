@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+import gc
+
 import pytest
 import neon
 from neon import exp, imp
@@ -398,6 +400,44 @@ def test_exp_reconstruct_is_reconstruct():
     assert exp.reconstruct is neon.reconstruct
 
 
+@pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
+def test_exp_div_of_a_vector_field_solves_like_its_components(executor):
+    """Sp(2, U) + exp.div(phi, U) == 0 gives in each component what the scalar form gives."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    phi = neon.ScalarSurfaceField(exec, "phi", mesh)
+    phi.internal_vector()[:] = np.arange(1.0, 1.0 + phi.size())
+    phi.boundary_data_value()[:] = np.arange(3.0, 3.0 + phi.boundary_data_value().size())
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 2.0)
+
+    def solve(cls, expression, internal, boundary):
+        f = cls(exec, "f", mesh)
+        f.internal_vector()[:] = internal
+        f.boundary_data_value()[:] = boundary
+        schemes = _steady_schemes(["Gauss", "linear", "uncorrected"])
+        div_schemes = neon.Dictionary()
+        div_schemes.insert_token_list("div(phi,f)", neon.TokenList(["Gauss", "linear"]))
+        schemes.insert_dict("divSchemes", div_schemes)
+        eqn = expression(exec) + imp.sp(coeff, f) + exp.div(phi, f)
+        neon.solve(eqn, f, 0.0, 1.0, schemes, _cg_solver())
+        return np.asarray(f.internal_vector().copy_to_host())
+
+    internal = np.arange(18.0).reshape(6, 3) ** 1.5
+    boundary = np.arange(30.0).reshape(10, 3) ** 1.2
+    result = solve(neon.VectorVolumeField, neon.ExpressionVector, internal, boundary)
+
+    for i in range(3):
+        component = solve(
+            neon.ScalarVolumeField,
+            neon.ExpressionScalar,
+            internal[:, i].copy(),
+            boundary[:, i].copy(),
+        )
+        assert np.abs(component).max() > 1.0
+        np.testing.assert_allclose(result[:, i], component, rtol=1e-12)
+
+
 FIELD_SOURCE_CASES = {
     "scalar": (neon.ScalarVolumeField, 2.0),
     "vec3": (neon.VectorVolumeField, neon.Vec3(1.0, 2.0, 3.0)),
@@ -424,6 +464,54 @@ FIELD_SOURCE_FORMS = {
 }
 
 
+# 3*phi - 6 = 0 again, with a minus sign on an operator or on an expression.
+NEGATED_FORMS = {
+    "operator": (lambda eqn, f: eqn + -exp.source(f), 2.0),
+    "expression": (lambda eqn, f: -(-eqn + exp.source(f)), 2.0),
+    "twice": (lambda eqn, f: eqn - -exp.source(f), -2.0),
+}
+
+
+@pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
+@pytest.mark.parametrize("build, expected", NEGATED_FORMS.values(), ids=NEGATED_FORMS)
+def test_unary_minus_changes_the_sign_of_a_term(executor, build, expected):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 2, 2)
+
+    values = _solve_source_balance(exec, mesh, neon.ScalarVolumeField, 6.0, build)
+
+    np.testing.assert_allclose(values, expected, rtol=1e-10)
+
+
+@pytest.mark.parametrize("cls", [neon.ScalarVolumeField, neon.VectorVolumeField])
+def test_unary_minus_negates_the_assembled_matrix(executor, cls):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    phi = cls(exec, "phi", mesh)
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 3.0)
+    expr_cls = neon.ExpressionScalar if cls is neon.ScalarVolumeField else neon.ExpressionVector
+
+    def matrix(term):
+        values, _ = neon.assemble_spatial(expr_cls(exec) + term, mesh)
+        return np.array([v if isinstance(v, float) else [v[0], v[1], v[2]] for v in values])
+
+    term = imp.sp(coeff, phi)
+    assert np.abs(matrix(term)).max() > 0.0
+    np.testing.assert_allclose(matrix(-term), -matrix(term), rtol=1e-12)
+    np.testing.assert_allclose(matrix(-(term + term)), -2.0 * matrix(term), rtol=1e-12)
+
+
+def test_unary_minus_keeps_the_type(executor):
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    T = neon.ScalarVolumeField(exec, "T", mesh)
+    U = neon.VectorVolumeField(exec, "U", mesh)
+    for term in (imp.ddt(T), imp.ddt(U), exp.grad(T), exp.source(T), imp.ddt(T) + exp.source(T)):
+        assert type(-term) is type(term)
+
+
 @pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
 @pytest.mark.parametrize("build, expected", FIELD_SOURCE_FORMS.values(), ids=FIELD_SOURCE_FORMS)
 def test_volume_field_in_an_equation_is_an_explicit_source(executor, build, expected):
@@ -435,6 +523,129 @@ def test_volume_field_in_an_equation_is_an_explicit_source(executor, build, expe
     values = _solve_source_balance(exec, mesh, neon.ScalarVolumeField, 6.0, build)
 
     np.testing.assert_allclose(values, expected, rtol=1e-10)
+
+
+@pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
+@pytest.mark.parametrize("cls", [neon.ScalarVolumeField, neon.VectorVolumeField])
+def test_solve_takes_an_equation(executor, cls):
+    """Sp(coeff, phi) == source gives phi = source / coeff, the same as lhs - rhs."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    coeff = neon.ScalarVolumeField(exec, "coeff", mesh, 4.0)
+    source = cls(exec, "source", mesh)
+    shape = (6,) if cls is neon.ScalarVolumeField else (6, 3)
+    values = np.arange(1.0, 1.0 + np.prod(shape)).reshape(shape)
+    source.internal_vector()[:] = values
+
+    phi = cls(exec, "phi", mesh)
+    eqn = imp.sp(coeff, phi) == exp.source(source)
+    schemes = _steady_schemes(["Gauss", "linear", "uncorrected"])
+    stats = neon.solve(eqn, phi, t=0.0, dt=1.0, fv_schemes=schemes, fv_solution=_cg_solver())
+
+    assert isinstance(stats, neon.SolverStats)
+    result = np.asarray(phi.internal_vector().copy_to_host())
+    np.testing.assert_allclose(result, values / 4.0, rtol=1e-10)
+
+
+EQUATION_TYPES = {
+    "scalar": (neon.ScalarVolumeField, neon.EquationScalar, neon.ExpressionScalar),
+    "vec3": (neon.VectorVolumeField, neon.EquationVector, neon.ExpressionVector),
+}
+
+
+@pytest.mark.parametrize("cls, eqn_cls, expr_cls", EQUATION_TYPES.values(), ids=EQUATION_TYPES)
+def test_equal_makes_an_equation_of_any_two_terms(executor, cls, eqn_cls, expr_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    phi = cls(exec, "phi", mesh)
+    terms = {"spatial": exp.source(phi), "temporal": imp.ddt(phi)}
+    terms["expression"] = terms["temporal"] + terms["spatial"]
+    sizes = {"spatial": 1, "temporal": 1, "expression": 2}
+
+    for left, lhs in terms.items():
+        for right, rhs in terms.items():
+            eqn = lhs == rhs
+            assert isinstance(eqn, eqn_cls)
+            assert isinstance(eqn.lhs(), expr_cls)
+            assert eqn.lhs().size() == sizes[left]
+            assert eqn.rhs().size() == sizes[right]
+            assert eqn.expression().size() == sizes[left] + sizes[right]
+
+
+def test_equation_is_lhs_minus_rhs(executor):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    phi = neon.ScalarVolumeField(exec, "phi", mesh)
+    a = imp.sp(neon.ScalarVolumeField(exec, "a", mesh, 5.0), phi)
+    b = imp.sp(neon.ScalarVolumeField(exec, "b", mesh, 2.0), phi)
+
+    eqn = a == b
+
+    diagonal = np.sum(neon.assemble_spatial(eqn.expression(), mesh)[0])
+    volume = mesh.cell_volumes.sum()
+    assert diagonal == pytest.approx(3.0 * volume, rel=1e-12)
+    # the sides stay available on their own
+    assert np.sum(neon.assemble_spatial(eqn.lhs(), mesh)[0]) == pytest.approx(5.0 * volume, rel=1e-12)
+    assert np.sum(neon.assemble_spatial(eqn.rhs(), mesh)[0]) == pytest.approx(2.0 * volume, rel=1e-12)
+
+
+def test_equation_keeps_its_fields_alive(executor):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+
+    def make(part):
+        phi = neon.ScalarVolumeField(exec, "phi", mesh, 1.0)
+        coeff = neon.ScalarVolumeField(exec, "coeff", mesh, 2.0)
+        eqn = imp.sp(coeff, phi) == imp.sp(coeff, phi)
+        return getattr(eqn, part)()
+
+    parts = {part: make(part) for part in ("lhs", "rhs", "expression")}
+    gc.collect()
+
+    volume = mesh.cell_volumes.sum()
+    for part, expected in {"lhs": 2.0, "rhs": 2.0, "expression": 0.0}.items():
+        diagonal = np.sum(neon.assemble_spatial(parts[part], mesh)[0])
+        assert diagonal == pytest.approx(expected * volume, rel=1e-12, abs=1e-12)
+
+
+def test_equal_with_a_wrong_operand_raises(executor):
+    """Python would return False if the operator did not know the operand."""
+    name, exec = executor
+    other_exec = neon.CPUExecutor() if name == "serial" else neon.SerialExecutor()
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    term = exp.source(neon.ScalarVolumeField(exec, "T", mesh))
+    for wrong in (0.0, None, exp.source(neon.VectorVolumeField(exec, "U", mesh))):
+        with pytest.raises(TypeError):
+            term == wrong
+    other = neon.ScalarVolumeField(other_exec, "T", neon.create_1d_uniform_mesh(other_exec, 4))
+    with pytest.raises(ValueError, match="same executor"):
+        term == exp.source(other)
+
+
+def test_an_equation_has_no_truth_value(executor):
+    name, exec = executor
+    phi = neon.ScalarVolumeField(exec, "phi", neon.create_1d_uniform_mesh(exec, 4))
+    a, b = exp.source(phi), exp.source(phi)
+    with pytest.raises(TypeError, match="no truth value"):
+        bool(a == b)
+    with pytest.raises(TypeError, match="no truth value"):
+        a != b
+    with pytest.raises(TypeError, match="no truth value"):
+        b in [a]
+
+
+def test_terms_are_hashed_by_identity(executor):
+    name, exec = executor
+    phi = neon.ScalarVolumeField(exec, "phi", neon.create_1d_uniform_mesh(exec, 4))
+    a, b, t = exp.source(phi), exp.source(phi), imp.ddt(phi)
+    names = {a: "a", b: "b", t: "t", a + b: "sum"}
+    assert len(names) == 4
+    assert names[a] == "a"
+    assert names[b] == "b"
+    assert t in names
 
 
 @pytest.mark.parametrize("cls, value", FIELD_SOURCE_CASES.values(), ids=FIELD_SOURCE_CASES)

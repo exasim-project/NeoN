@@ -272,6 +272,23 @@ void magSqrVec(
     );
 }
 
+void dotVec(
+    const NeoN::Executor& exec,
+    const NeoN::Vector<NeoN::Vec3>& a,
+    const NeoN::Vector<NeoN::Vec3>& b,
+    ScalarVec& out,
+    std::string label
+)
+{
+    auto [aV, bV, outV] = NeoN::views(a, b, out);
+    NeoN::parallelFor(
+        exec,
+        {0, out.size()},
+        NEON_LAMBDA(const NeoN::localIdx i) { outV[i] = aV[i] & bV[i]; },
+        std::move(label)
+    );
+}
+
 ScalarVol mulFieldField(const ScalarVol& a, const ScalarVol& b)
 {
     requireCompatible(a, b, "field * field");
@@ -445,6 +462,24 @@ ScalarVol magSqrField(const VectorVol& a)
     return r;
 }
 
+// Elementwise dot product, e.g. grad(k) & grad(omega) in the kOmegaSST cross diffusion.
+ScalarVol dotFieldField(const VectorVol& a, const VectorVol& b)
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    requireCompatible(a, b, "dot(a, b)");
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::scalar>>(a.mesh());
+    ScalarVol r(a.exec(), "tmp", a.mesh(), bcs);
+    dotVec(r.exec(), a.internalVector(), b.internalVector(), r.internalVector(), "fieldDot");
+    dotVec(
+        r.exec(),
+        a.boundaryData().value(),
+        b.boundaryData().value(),
+        r.boundaryData().value(),
+        "fieldDot::b"
+    );
+    return r;
+}
+
 // Elementwise square, e.g. sqr(k) in nut = Cmu*sqr(k)/epsilon.
 ScalarVol sqrField(const ScalarVol& a)
 {
@@ -474,6 +509,16 @@ VectorVol seededLike(const VectorVol& proto)
     return result;
 }
 
+// Elementwise Vec3 field + Vec3 field.
+VectorVol addVectorFields(const VectorVol& a, const VectorVol& b)
+{
+    requireCompatible(a, b, "field + field");
+    VectorVol r = seededLike(a);
+    r.internalVector() += b.internalVector();
+    r.boundaryData().value() += b.boundaryData().value();
+    return r;
+}
+
 // Elementwise Vec3 field - Vec3 field, e.g. the velocity corrector U = HbyA - rAU*grad(p).
 VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
 {
@@ -481,6 +526,15 @@ VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
     VectorVol r = seededLike(a);
     r.internalVector() -= b.internalVector();
     r.boundaryData().value() -= b.boundaryData().value();
+    return r;
+}
+
+// Scale a Vec3 field by a constant.
+VectorVol mulVectorFieldScalar(const VectorVol& a, NeoN::scalar s)
+{
+    VectorVol r = seededLike(a);
+    r.internalVector() *= s;
+    r.boundaryData().value() *= s;
     return r;
 }
 
@@ -687,6 +741,9 @@ void registerVolumeField(nb::module_& m)
         .def("__rtruediv__", &rdivScalarField, nb::is_operator())
         .def("__pow__", &powFieldScalar, nb::is_operator())
         .def("__neg__", &negField, nb::is_operator());
+    bindUniformConstructor<ScalarVol, fvcc::VolumeBoundary<NeoN::scalar>, NeoN::scalar>();
+    bindRepr<ScalarVol>("cells");
+    bindCopy<ScalarVol>(m);
     bindInPlaceOperators<ScalarVol, ScalarVol, NeoN::scalar>();
 
     // Elementwise lower bound: max(field, low) — used to keep k / epsilon positive.
@@ -845,13 +902,32 @@ void registerVolumeField(nb::module_& m)
             "assign",
             [](fvcc::VolumeField<NeoN::Vec3>& self, const fvcc::VolumeField<NeoN::Vec3>& other)
             {
+                requireCompatible(self, other, "assign");
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
             },
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
         )
-        .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>());
+        .def("__add__", &addVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def("__mul__", &mulVectorFieldScalar, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def("__rmul__", &mulVectorFieldScalar, nb::is_operator(), nb::keep_alive<0, 1>())
+        .def(
+            "__truediv__",
+            [](const VectorVol& a, NeoN::scalar s) { return mulVectorFieldScalar(a, 1.0 / s); },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
+            "__neg__",
+            [](const VectorVol& a) { return mulVectorFieldScalar(a, -1.0); },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        );
+    bindUniformConstructor<VectorVol, fvcc::VolumeBoundary<NeoN::Vec3>, NeoN::Vec3>();
+    bindRepr<VectorVol>("cells");
+    bindCopy<VectorVol>(m);
     bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
 
     m.def(
@@ -912,6 +988,14 @@ void registerVolumeField(nb::module_& m)
         "field1"_a,
         "field2"_a,
         "Element-wise cross product of two Vec3 volume fields, internal and boundary alike"
+    );
+    m.def(
+        "dot",
+        &dotFieldField,
+        nb::keep_alive<0, 1>(),
+        "a"_a,
+        "b"_a,
+        "Elementwise dot product of two Vec3 volume fields, returning a scalar volume field"
     );
     m.def(
         "mag_sqr",

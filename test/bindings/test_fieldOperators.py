@@ -10,6 +10,8 @@ is then the scalar expectation times that direction. Internal and boundary value
 different so a kernel that skips the boundary is caught.
 """
 
+import gc
+
 import pytest
 
 import neon
@@ -188,3 +190,193 @@ def test_in_place_operators_reject_mismatched_meshes(executor, cls, scalar_cls):
     with pytest.raises(ValueError):
         f[:] = other
     _assert_values(f, 6.0, 60.0)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_constructor_with_a_start_value(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+
+    f = cls(exec, "nut", mesh, _value(cls, 5.0))
+
+    assert f.name == "nut"
+    _assert_values(f, 5.0, 5.0)
+    # the boundary conditions are calculated: they keep the values
+    f.correct_boundary_conditions()
+    _assert_values(f, 5.0, 5.0)
+    _assert_values(cls(exec, "nut", mesh, value=_value(cls, 0.0)), 0.0, 0.0)
+
+
+BOUNDARY_CONDITIONS = {
+    neon.ScalarVolumeField: neon.create_calculated_volume_bcs_scalar,
+    neon.VectorVolumeField: neon.create_calculated_volume_bcs_vec3,
+    neon.ScalarSurfaceField: neon.create_calculated_surface_bcs_scalar,
+    neon.VectorSurfaceField: neon.create_calculated_surface_bcs_vec3,
+}
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_constructor_tells_a_value_from_boundary_conditions(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+
+    _assert_values(cls(exec, "f", mesh, BOUNDARY_CONDITIONS[cls](mesh)), 0.0, 0.0)
+    for wrong in ("1.0", [1.0], None):
+        with pytest.raises(TypeError):
+            cls(exec, "f", mesh, wrong)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_constructor_with_a_start_value_keeps_the_mesh_alive(executor, cls, scalar_cls):
+    name, exec = executor
+    f = cls(exec, "f", neon.create_2d_uniform_mesh(exec, 3, 2), _value(cls, 1.0))
+    gc.collect()
+    assert f.mesh().n_cells() == 6
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_repr_names_the_field_its_size_and_executor(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    f = cls(exec, "p", mesh)
+
+    size = "7 internal faces" if "Surface" in cls.__name__ else "6 cells"
+    assert repr(f) == f'{cls.__name__}("p", {size}, {exec.name()})'
+    assert str(f) == repr(f)
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_unary_minus(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    result = -f
+
+    assert isinstance(result, cls)
+    _assert_values(result, -6.0, -60.0)
+    _assert_values(f, 6.0, 60.0)
+
+
+VEC3_FIELDS = [neon.VectorVolumeField, neon.VectorSurfaceField]
+
+
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_sum_and_scaling(executor, cls):
+    name, exec = executor
+    mesh = neon.create_3d_uniform_mesh(exec, 2, 3, 2)
+    u = _field(cls, exec, mesh, 6.0, 60.0)
+    v = _field(cls, exec, mesh, 2.0, 20.0)
+
+    for result, internal, boundary in (
+        (u + v, 8.0, 80.0),
+        (2.0 * u, 12.0, 120.0),
+        (u * 2.0, 12.0, 120.0),
+        (2 * u, 12.0, 120.0),
+        (u / 4.0, 1.5, 15.0),
+    ):
+        assert isinstance(result, cls)
+        _assert_values(result, internal, boundary)
+    # the operands keep their values
+    _assert_values(u, 6.0, 60.0)
+    _assert_values(v, 2.0, 20.0)
+
+
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_sum_rejects_another_mesh(executor, cls):
+    name, exec = executor
+    u = cls(exec, "u", neon.create_2d_uniform_mesh(exec, 2, 2))
+    v = cls(exec, "v", neon.create_2d_uniform_mesh(exec, 2, 2))
+    with pytest.raises(ValueError, match="same mesh"):
+        u + v
+
+
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_results_keep_the_mesh_alive(executor, cls):
+    name, exec = executor
+
+    def results():
+        mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+        u = _field(cls, exec, mesh, 6.0, 60.0)
+        return [-u, 2.0 * u, u * 2.0, u / 2.0]
+
+    fields = results()
+    gc.collect()
+    for f in fields:
+        assert f.mesh().n_cells() == 6
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_copy_is_independent(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    c = neon.copy(f)
+
+    assert type(c) is cls
+    assert c.name == f.name
+    _assert_values(c, 6.0, 60.0)
+    c[:] = _value(cls, 1.0)
+    c.name = "c"
+    _assert_values(f, 6.0, 60.0)
+    assert f.name == "f"
+    f[:] = _value(cls, 2.0)
+    _assert_values(c, 1.0, 1.0)
+
+
+BOUNDARY_TYPES = {
+    neon.ScalarVolumeField: neon.ScalarVolumeBoundary,
+    neon.VectorVolumeField: neon.VectorVolumeBoundary,
+    neon.ScalarSurfaceField: neon.ScalarSurfaceBoundary,
+    neon.VectorSurfaceField: neon.VectorSurfaceBoundary,
+}
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_copy_has_the_boundary_conditions(executor, cls, scalar_cls):
+    name, exec = executor
+
+    def copied_field():
+        mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+        d = neon.Dictionary({"type": "fixedValue", "fixedValue": _value(cls, 7.0)})
+        f = cls(exec, "f", mesh, [BOUNDARY_TYPES[cls](mesh, d, patch) for patch in range(4)])
+        return neon.copy(f)
+
+    c = copied_field()
+    gc.collect()
+    c[:] = _value(cls, 1.0)
+    c.correct_boundary_conditions()
+    _assert_values(c, 1.0, 7.0)
+    assert c.mesh().n_cells() == 6
+
+
+def test_copy_has_the_values_set_on_a_patch(executor):
+    """set_patch_fixed_values sets boundary data that only the assembly of an operator reads."""
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    gamma = neon.ScalarSurfaceField(exec, "gamma", mesh, 1.0)
+    T = neon.ScalarVolumeField(exec, "T", mesh, 1.0)
+    T.set_patch_fixed_values(1, np.array([3.0, 4.0]))
+
+    def assemble(field):
+        eqn = neon.imp.laplacian(gamma, field) + neon.imp.laplacian(gamma, field)
+        scheme = neon.TokenList(["Gauss", "linear", "uncorrected"])
+        eqn.read(neon.Dictionary({"laplacianSchemes": {"laplacian(gamma,T)": scheme}}))
+        return neon.assemble_spatial(eqn, mesh)
+
+    values, rhs = assemble(neon.copy(T))
+
+    expected_values, expected_rhs = assemble(T)
+    assert np.abs(expected_rhs).max() > 0.0
+    np.testing.assert_allclose(rhs, expected_rhs, rtol=1e-12)
+    np.testing.assert_allclose(values, expected_values, rtol=1e-12)
+
+
+def test_copy_belongs_to_no_database(executor):
+    name, exec = executor
+    T = neon.ScalarVolumeField(exec, "T", neon.create_1d_uniform_mesh(exec, 4), 1.0)
+    c = neon.copy(T)
+    assert not c.has_database()
+    with pytest.raises(RuntimeError, match="unregistered field"):
+        neon.old_time(c)

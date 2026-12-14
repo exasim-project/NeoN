@@ -431,3 +431,58 @@ def test_vec3_field_velocity_corrector(executor):
         np.asarray(result.boundary_data_value().copy_to_host()),
         np.tile([8.0, 18.0, 28.0], (2, 1)),
     )
+
+
+def test_vec3_field_assign_rejects_another_mesh(executor):
+    name, exec = executor
+    field = neon.VectorVolumeField(exec, "U", neon.create_1d_uniform_mesh(exec, 4))
+    other = neon.VectorVolumeField(exec, "V", neon.create_1d_uniform_mesh(exec, 6))
+
+    with pytest.raises(ValueError, match="same mesh"):
+        field.assign(other)
+    assert field.internal_vector().size() == 4
+
+
+def _vec3_field(exec, mesh, name, factor):
+    """A Vec3 field with another value in every component, and its (internal, boundary) arrays."""
+    np = pytest.importorskip("numpy")
+    field = neon.VectorVolumeField(exec, name, mesh)
+    values = []
+    for vector in (field.internal_vector(), field.boundary_data_value()):
+        array = factor * (1.0 + np.arange(3.0 * vector.size()).reshape(-1, 3)) ** 1.5
+        vector[:] = array
+        values.append(array)
+    return field, values
+
+
+def _internal_and_boundary(field):
+    np = pytest.importorskip("numpy")
+    return [
+        np.asarray(vector.copy_to_host())
+        for vector in (field.internal_vector(), field.boundary_data_value())
+    ]
+
+
+def test_vec3_field_dot(executor):
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_3d_uniform_mesh(exec, 3, 2, 2)
+    a, a_values = _vec3_field(exec, mesh, "a", 1.0)
+    b, b_values = _vec3_field(exec, mesh, "b", -0.3)
+    # not parallel to a
+    b += neon.Vec3(1.0, -2.0, 4.0)
+    b_values = [values + [1.0, -2.0, 4.0] for values in b_values]
+
+    result = neon.dot(a, b)
+
+    assert isinstance(result, neon.ScalarVolumeField)
+    for actual, x, y in zip(_internal_and_boundary(result), a_values, b_values):
+        np.testing.assert_allclose(actual, np.sum(x * y, axis=1), rtol=1e-12)
+
+
+def test_vec3_field_dot_rejects_another_mesh(executor):
+    name, exec = executor
+    a = neon.VectorVolumeField(exec, "a", neon.create_2d_uniform_mesh(exec, 2, 2))
+    b = neon.VectorVolumeField(exec, "b", neon.create_2d_uniform_mesh(exec, 2, 2))
+    with pytest.raises(ValueError, match="same mesh"):
+        neon.dot(a, b)

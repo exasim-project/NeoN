@@ -5,16 +5,22 @@
 #pragma once
 
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/variant.h>
 
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/vector/vectorFreeFunctions.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary.hpp"
+#include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
+#include "fullSlice.hpp"
 
 namespace NeoN::bindings
 {
@@ -67,15 +73,84 @@ NEON_BINDINGS_SCALE_KERNEL(divideByVector, Vec3, /)
 #undef NEON_BINDINGS_SCALE_KERNEL
 }
 
-// Only `field[:] = value` is supported: a partial slice would leave the boundary values
-// undefined relative to the internal ones.
-inline void requireFullSlice(nanobind::handle key)
+// Field(exec, name, mesh, value), shared by the volume and surface field classes.
+template<typename Field, typename Boundary, typename ValueType>
+void bindUniformConstructor()
 {
-    if (!nanobind::isinstance<nanobind::slice>(key) || !key.attr("start").is_none()
-        || !key.attr("stop").is_none() || !key.attr("step").is_none())
-    {
-        throw nanobind::index_error("fields only support full-slice assignment: field[:] = value");
-    }
+    namespace nb = nanobind;
+    using namespace nb::literals;
+
+    nb::borrow<nb::class_<Field>>(nb::type<Field>())
+        .def(
+            "__init__",
+            [](Field& field,
+               const Executor& exec,
+               std::string name,
+               const UnstructuredMesh& mesh,
+               ValueType value)
+            {
+                auto bcs = finiteVolume::cellCentred::createCalculatedBCs<Boundary>(mesh);
+                new (&field) Field(exec, std::move(name), mesh, bcs);
+                field.internalVector() = value;
+                field.boundaryData().value() = value;
+            },
+            // the field keeps a reference to the mesh
+            nb::keep_alive<1, 4>(),
+            "exec"_a,
+            "name"_a,
+            "mesh"_a,
+            "value"_a,
+            "Create a field with calculated boundary conditions; value sets the internal and the "
+            "boundary values"
+        );
+}
+
+// repr, e.g. ScalarVolumeField("p", 4 cells, SerialExecutor); `elements` names what size() counts.
+template<typename Field>
+void bindRepr(const std::string& elements)
+{
+    namespace nb = nanobind;
+
+    auto cls = nb::borrow<nb::class_<Field>>(nb::type<Field>());
+    const auto className = nb::cast<std::string>(cls.attr("__name__"));
+    cls.def(
+        "__repr__",
+        [className, elements](const Field& self)
+        {
+            return className + "(\"" + self.name + "\", " + std::to_string(self.size()) + " "
+                 + elements + ", " + executorName(self.exec()) + ")";
+        }
+    );
+}
+
+// copy(field). The C++ copy constructor also copies the database key: old_time(copy) would then
+// return the old-time field of the original, and rotate_old_times(copy) would overwrite it. So
+// build a new field, which belongs to no database, and fill it.
+template<typename Field>
+Field copyField(const Field& other)
+{
+    Field copy(other.exec(), other.name, other.mesh(), other.boundaryConditions());
+    copy.internalVector() = other.internalVector();
+    // all boundary data, also the reference values and gradients of mixed conditions
+    copy.boundaryData() = other.boundaryData();
+    return copy;
+}
+
+template<typename Field>
+void bindCopy(nanobind::module_& m)
+{
+    namespace nb = nanobind;
+    using namespace nb::literals;
+
+    m.def(
+        "copy",
+        &copyField<Field>,
+        // the copy keeps a reference to the mesh
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "An independent copy of a field: values, boundary conditions and name. The copy belongs to "
+        "no database, so it has no old-time field and cannot change that of the original"
+    );
 }
 
 // In-place arithmetic and `[:]` assignment, shared by the volume and surface field classes.

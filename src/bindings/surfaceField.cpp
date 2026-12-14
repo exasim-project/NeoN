@@ -9,6 +9,7 @@
 
 #include <stdexcept>
 
+#include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
@@ -28,6 +29,28 @@ namespace
 {
 using ScalarSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::scalar>;
 using VectorSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::Vec3>;
+
+// Scale a Vec3 field by a constant.
+VectorSurf mulVectorFieldScalar(const VectorSurf& a, NeoN::scalar s)
+{
+    VectorSurf r(a);
+    r.internalVector() *= s;
+    r.boundaryData().value() *= s;
+    return r;
+}
+
+// The face areas as a field. Two sources: mesh.faceAreas() starts with the internal faces, but what
+// follows depends on the mesh (an OpenFOAM mesh also lists the faces of empty patches there).
+// Only the boundary mesh has the order of the boundary values, processor faces last.
+ScalarSurf magSf(const NeoN::UnstructuredMesh& mesh)
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
+    ScalarSurf r(mesh.exec(), "magSf", mesh, bcs);
+    NeoN::setContainer(r.internalVector(), mesh.faceAreas().view());
+    r.boundaryData().value() = mesh.boundaryMesh().faceAreas();
+    return r;
+}
 }
 
 void registerSurfaceField(nb::module_& m)
@@ -233,7 +256,16 @@ void registerSurfaceField(nb::module_& m)
             },
             "other"_a,
             "Scale a Vec3 surface field face-by-face by this scalar surface field"
+        )
+        .def(
+            "__neg__",
+            [](const ScalarSurf& a) { return NeoN::scalar(-1.0) * a; },
+            nb::keep_alive<0, 1>(),
+            "Change the sign of a scalar surface field"
         );
+    bindUniformConstructor<ScalarSurf, fvcc::SurfaceBoundary<NeoN::scalar>, NeoN::scalar>();
+    bindRepr<ScalarSurf>("internal faces");
+    bindCopy<ScalarSurf>(m);
     bindInPlaceOperators<ScalarSurf, ScalarSurf, NeoN::scalar>();
 
     nb::class_<fvcc::SurfaceField<NeoN::Vec3>>(
@@ -363,8 +395,47 @@ void registerSurfaceField(nb::module_& m)
             },
             "other"_a,
             "Element-wise subtraction of two Vec3 surface fields"
+        )
+        .def(
+            "__mul__",
+            &mulVectorFieldScalar,
+            nb::keep_alive<0, 1>(),
+            "scalar"_a,
+            "Scale a Vec3 surface field by a constant"
+        )
+        .def(
+            "__rmul__",
+            &mulVectorFieldScalar,
+            nb::keep_alive<0, 1>(),
+            "scalar"_a,
+            "Scale a Vec3 surface field by a constant"
+        )
+        .def(
+            "__truediv__",
+            [](const VectorSurf& a, NeoN::scalar s) { return mulVectorFieldScalar(a, 1.0 / s); },
+            nb::keep_alive<0, 1>(),
+            "scalar"_a,
+            "Divide a Vec3 surface field by a constant"
+        )
+        .def(
+            "__neg__",
+            [](const VectorSurf& a) { return mulVectorFieldScalar(a, -1.0); },
+            nb::keep_alive<0, 1>(),
+            "Change the sign of a Vec3 surface field"
         );
+    bindUniformConstructor<VectorSurf, fvcc::SurfaceBoundary<NeoN::Vec3>, NeoN::Vec3>();
+    bindRepr<VectorSurf>("internal faces");
+    bindCopy<VectorSurf>(m);
     bindInPlaceOperators<VectorSurf, ScalarSurf, NeoN::Vec3>();
+
+    m.def(
+        "mag_sf",
+        &magSf,
+        // the field keeps a reference to the mesh
+        nb::keep_alive<0, 1>(),
+        "mesh"_a,
+        "The face areas as a scalar surface field magSf, with the internal and the boundary faces"
+    );
 
     m.def(
         "create_calculated_surface_bcs_scalar",
