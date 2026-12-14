@@ -167,8 +167,16 @@ jobs:
 
       - name: Build NeoN with Ginkgo
         run: |
-          # use the Ginkgo of the image unless cmake/Versions.cmake requests a commit it lacks
-          GINKGO_ARGS="$(./ci/ginkgo-cmake-args.sh)"
+          # The nightly image follows Ginkgo develop, whose 2.0 API this release branch does not
+          # build against, so always build the Ginkgo pinned in cmake/Versions.cmake with CPM.
+          GINKGO_ARGS="-DCMAKE_DISABLE_FIND_PACKAGE_Ginkgo=ON"
+          # The image puts its Ginkgo on LD_LIBRARY_PATH, which the loader searches before the
+          # RUNPATH of the build tree; the CPM-built Ginkgo has the same soname, so drop the
+          # image's, here and for the test step, or the tests load it instead.
+          LD_LIBRARY_PATH="$(printf '%s' "${LD_LIBRARY_PATH:-}" | tr ':' '\n' |
+            { grep -vx "/opt/ginkgo/lib\(64\)\?/\?" || true; } | paste -sd: -)"
+          export LD_LIBRARY_PATH
+          echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
           cmake --preset ${{matrix.preset}} ${GINKGO_ARGS} \
             -DNeoN_BUILD_TESTS=ON \
             -DNeoN_BUILD_EXAMPLES=ON \
@@ -177,10 +185,6 @@ jobs:
             -DMPIEXEC_MAX_NUMPROCS=3 \
             -DNeoN_ENABLE_MPI_WITH_THREAD_SUPPORT=OFF
           cmake --build --preset ${{matrix.preset}}
-          # fail if CPM fetched Ginkgo although the image provides the requested commit
-          if [ -z "${GINKGO_ARGS}" ]; then
-            grep "^Ginkgo_DIR:PATH=/opt/ginkgo" build/${{matrix.preset}}/CMakeCache.txt
-          fi
 
       - name: Execute unit tests NeoN
         run: ctest --preset ${{matrix.preset}} -E bench
