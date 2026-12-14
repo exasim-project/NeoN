@@ -265,6 +265,7 @@ void registerSurfaceField(nb::module_& m)
         );
     bindUniformConstructor<ScalarSurf, fvcc::SurfaceBoundary<NeoN::scalar>, NeoN::scalar>();
     bindRepr<ScalarSurf>("internal faces");
+    bindCopy<ScalarSurf>(m);
     bindInPlaceOperators<ScalarSurf, ScalarSurf, NeoN::scalar>();
 
     nb::class_<fvcc::SurfaceField<NeoN::Vec3>>(
@@ -424,6 +425,7 @@ void registerSurfaceField(nb::module_& m)
         );
     bindUniformConstructor<VectorSurf, fvcc::SurfaceBoundary<NeoN::Vec3>, NeoN::Vec3>();
     bindRepr<VectorSurf>("internal faces");
+    bindCopy<VectorSurf>(m);
     bindInPlaceOperators<VectorSurf, ScalarSurf, NeoN::Vec3>();
 
     m.def(

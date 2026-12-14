@@ -304,3 +304,79 @@ def test_vec3_field_results_keep_the_mesh_alive(executor, cls):
     gc.collect()
     for f in fields:
         assert f.mesh().n_cells() == 6
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_copy_is_independent(executor, cls, scalar_cls):
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    f = _field(cls, exec, mesh, 6.0, 60.0)
+
+    c = neon.copy(f)
+
+    assert type(c) is cls
+    assert c.name == f.name
+    _assert_values(c, 6.0, 60.0)
+    c[:] = _value(cls, 1.0)
+    c.name = "c"
+    _assert_values(f, 6.0, 60.0)
+    assert f.name == "f"
+    f[:] = _value(cls, 2.0)
+    _assert_values(c, 1.0, 1.0)
+
+
+BOUNDARY_TYPES = {
+    neon.ScalarVolumeField: neon.ScalarVolumeBoundary,
+    neon.VectorVolumeField: neon.VectorVolumeBoundary,
+    neon.ScalarSurfaceField: neon.ScalarSurfaceBoundary,
+    neon.VectorSurfaceField: neon.VectorSurfaceBoundary,
+}
+
+
+@pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
+def test_copy_has_the_boundary_conditions(executor, cls, scalar_cls):
+    name, exec = executor
+
+    def copied_field():
+        mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+        d = neon.Dictionary({"type": "fixedValue", "fixedValue": _value(cls, 7.0)})
+        f = cls(exec, "f", mesh, [BOUNDARY_TYPES[cls](mesh, d, patch) for patch in range(4)])
+        return neon.copy(f)
+
+    c = copied_field()
+    gc.collect()
+    c[:] = _value(cls, 1.0)
+    c.correct_boundary_conditions()
+    _assert_values(c, 1.0, 7.0)
+    assert c.mesh().n_cells() == 6
+
+
+def test_copy_has_the_values_set_on_a_patch(executor):
+    """set_patch_fixed_values sets boundary data that only the assembly of an operator reads."""
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    gamma = neon.ScalarSurfaceField(exec, "gamma", mesh, 1.0)
+    T = neon.ScalarVolumeField(exec, "T", mesh, 1.0)
+    T.set_patch_fixed_values(1, np.array([3.0, 4.0]))
+
+    def assemble(field):
+        eqn = neon.imp.laplacian(gamma, field) + neon.imp.laplacian(gamma, field)
+        scheme = neon.TokenList(["Gauss", "linear", "uncorrected"])
+        eqn.read(neon.Dictionary({"laplacianSchemes": {"laplacian(gamma,T)": scheme}}))
+        return neon.assemble_spatial(eqn, mesh)
+
+    values, rhs = assemble(neon.copy(T))
+
+    expected_values, expected_rhs = assemble(T)
+    assert np.abs(expected_rhs).max() > 0.0
+    np.testing.assert_allclose(rhs, expected_rhs, rtol=1e-12)
+    np.testing.assert_allclose(values, expected_values, rtol=1e-12)
+
+
+def test_copy_belongs_to_no_database(executor):
+    name, exec = executor
+    T = neon.ScalarVolumeField(exec, "T", neon.create_1d_uniform_mesh(exec, 4), 1.0)
+    c = neon.copy(T)
+    assert not c.has_database()
+    with pytest.raises(RuntimeError, match="unregistered field"):
+        neon.old_time(c)

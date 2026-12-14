@@ -123,6 +123,36 @@ void bindRepr(const std::string& elements)
     );
 }
 
+// copy(field). The C++ copy constructor also copies the database key: old_time(copy) would then
+// return the old-time field of the original, and rotate_old_times(copy) would overwrite it. So
+// build a new field, which belongs to no database, and fill it.
+template<typename Field>
+Field copyField(const Field& other)
+{
+    Field copy(other.exec(), other.name, other.mesh(), other.boundaryConditions());
+    copy.internalVector() = other.internalVector();
+    // all boundary data, also the reference values and gradients of mixed conditions
+    copy.boundaryData() = other.boundaryData();
+    return copy;
+}
+
+template<typename Field>
+void bindCopy(nanobind::module_& m)
+{
+    namespace nb = nanobind;
+    using namespace nb::literals;
+
+    m.def(
+        "copy",
+        &copyField<Field>,
+        // the copy keeps a reference to the mesh
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "An independent copy of a field: values, boundary conditions and name. The copy belongs to "
+        "no database, so it has no old-time field and cannot change that of the original"
+    );
+}
+
 // In-place arithmetic and `[:]` assignment, shared by the volume and surface field classes.
 // Every operation updates internal AND boundary values (like `assign`), and returns the same
 // Python object (rv_policy::none), so `f += g` never rebinds `f` to a new field. Call it after
