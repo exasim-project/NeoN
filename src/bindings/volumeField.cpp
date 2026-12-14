@@ -845,6 +845,7 @@ void registerVolumeField(nb::module_& m)
             "assign",
             [](fvcc::VolumeField<NeoN::Vec3>& self, const fvcc::VolumeField<NeoN::Vec3>& other)
             {
+                requireCompatible(self, other, "assign");
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
             },

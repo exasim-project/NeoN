@@ -500,6 +500,13 @@ void registerDSL(nb::module_& m)
     );
     exp_m.def(
         "div",
+        [](const ScalarSurfField& flux, const VectorVolField& phi)
+        { return dsl::exp::div(flux, phi); },
+        nb::keep_alive<0, 1>(),
+        nb::keep_alive<0, 2>()
+    );
+    exp_m.def(
+        "div",
         [](const ScalarSurfField& flux) { return dsl::exp::div(flux); },
         nb::keep_alive<0, 1>()
     );

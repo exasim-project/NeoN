@@ -398,6 +398,44 @@ def test_exp_reconstruct_is_reconstruct():
     assert exp.reconstruct is neon.reconstruct
 
 
+@pytest.mark.skipif(not neon.__has_ginkgo__, reason="requires Ginkgo")
+def test_exp_div_of_a_vector_field_solves_like_its_components(executor):
+    """Sp(2, U) + exp.div(phi, U) == 0 gives in each component what the scalar form gives."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_2d_uniform_mesh(exec, 3, 2)
+    phi = neon.ScalarSurfaceField(exec, "phi", mesh)
+    phi.internal_vector()[:] = np.arange(1.0, 1.0 + phi.size())
+    phi.boundary_data_value()[:] = np.arange(3.0, 3.0 + phi.boundary_data_value().size())
+    coeff = _uniform(neon.ScalarVolumeField, exec, mesh, 2.0)
+
+    def solve(cls, expression, internal, boundary):
+        f = cls(exec, "f", mesh)
+        f.internal_vector()[:] = internal
+        f.boundary_data_value()[:] = boundary
+        schemes = _steady_schemes(["Gauss", "linear", "uncorrected"])
+        div_schemes = neon.Dictionary()
+        div_schemes.insert_token_list("div(phi,f)", neon.TokenList(["Gauss", "linear"]))
+        schemes.insert_dict("divSchemes", div_schemes)
+        eqn = expression(exec) + imp.sp(coeff, f) + exp.div(phi, f)
+        neon.solve(eqn, f, 0.0, 1.0, schemes, _cg_solver())
+        return np.asarray(f.internal_vector().copy_to_host())
+
+    internal = np.arange(18.0).reshape(6, 3) ** 1.5
+    boundary = np.arange(30.0).reshape(10, 3) ** 1.2
+    result = solve(neon.VectorVolumeField, neon.ExpressionVector, internal, boundary)
+
+    for i in range(3):
+        component = solve(
+            neon.ScalarVolumeField,
+            neon.ExpressionScalar,
+            internal[:, i].copy(),
+            boundary[:, i].copy(),
+        )
+        assert np.abs(component).max() > 1.0
+        np.testing.assert_allclose(result[:, i], component, rtol=1e-12)
+
+
 FIELD_SOURCE_CASES = {
     "scalar": (neon.ScalarVolumeField, 2.0),
     "vec3": (neon.VectorVolumeField, neon.Vec3(1.0, 2.0, 3.0)),

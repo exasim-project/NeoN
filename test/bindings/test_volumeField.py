@@ -431,3 +431,13 @@ def test_vec3_field_velocity_corrector(executor):
         np.asarray(result.boundary_data_value().copy_to_host()),
         np.tile([8.0, 18.0, 28.0], (2, 1)),
     )
+
+
+def test_vec3_field_assign_rejects_another_mesh(executor):
+    name, exec = executor
+    field = neon.VectorVolumeField(exec, "U", neon.create_1d_uniform_mesh(exec, 4))
+    other = neon.VectorVolumeField(exec, "V", neon.create_1d_uniform_mesh(exec, 6))
+
+    with pytest.raises(ValueError, match="same mesh"):
+        field.assign(other)
+    assert field.internal_vector().size() == 4
