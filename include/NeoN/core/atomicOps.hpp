@@ -9,6 +9,7 @@
 
 #include "NeoN/core/atomics.hpp"
 #include "NeoN/core/executor/executor.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
@@ -18,29 +19,29 @@ namespace NeoN
 
 /** @brief The larger of two values, per component for Vec3 and Tensor. */
 template<typename T>
-KOKKOS_INLINE_FUNCTION T maxOf(const T& a, const T& b)
+NEON_INLINE_FUNCTION T maxOf(const T& a, const T& b)
 {
     return Kokkos::max(a, b);
 }
 
 /** @brief The smaller of two values, per component for Vec3 and Tensor. */
 template<typename T>
-KOKKOS_INLINE_FUNCTION T minOf(const T& a, const T& b)
+NEON_INLINE_FUNCTION T minOf(const T& a, const T& b)
 {
     return Kokkos::min(a, b);
 }
 
-KOKKOS_INLINE_FUNCTION Vec3 maxOf(const Vec3& a, const Vec3& b)
+NEON_INLINE_FUNCTION Vec3 maxOf(const Vec3& a, const Vec3& b)
 {
     return Vec3(Kokkos::max(a[0], b[0]), Kokkos::max(a[1], b[1]), Kokkos::max(a[2], b[2]));
 }
 
-KOKKOS_INLINE_FUNCTION Vec3 minOf(const Vec3& a, const Vec3& b)
+NEON_INLINE_FUNCTION Vec3 minOf(const Vec3& a, const Vec3& b)
 {
     return Vec3(Kokkos::min(a[0], b[0]), Kokkos::min(a[1], b[1]), Kokkos::min(a[2], b[2]));
 }
 
-KOKKOS_INLINE_FUNCTION Tensor maxOf(const Tensor& a, const Tensor& b)
+NEON_INLINE_FUNCTION Tensor maxOf(const Tensor& a, const Tensor& b)
 {
     Tensor result;
     for (int k = 0; k < 9; ++k)
@@ -50,7 +51,7 @@ KOKKOS_INLINE_FUNCTION Tensor maxOf(const Tensor& a, const Tensor& b)
     return result;
 }
 
-KOKKOS_INLINE_FUNCTION Tensor minOf(const Tensor& a, const Tensor& b)
+NEON_INLINE_FUNCTION Tensor minOf(const Tensor& a, const Tensor& b)
 {
     Tensor result;
     for (int k = 0; k < 9; ++k)
@@ -70,10 +71,10 @@ class AtomicRef
 {
 public:
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     AtomicRef(T& target, bool isAtomic) : target_(&target), isAtomic_(isAtomic) {}
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void operator+=(const T& value) const
     {
         if (isAtomic_)
@@ -86,7 +87,7 @@ public:
         }
     }
 
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void operator-=(const T& value) const
     {
         if (isAtomic_)
@@ -100,7 +101,7 @@ public:
     }
 
     /** @brief Keep the larger of the element and value, per component for Vec3 and Tensor. */
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void max(const T& value) const
     {
         if (isAtomic_)
@@ -114,7 +115,7 @@ public:
     }
 
     /** @brief Keep the smaller of the element and value, per component for Vec3 and Tensor. */
-    KOKKOS_INLINE_FUNCTION
+    NEON_INLINE_FUNCTION
     void min(const T& value) const
     {
         if (isAtomic_)
@@ -149,7 +150,7 @@ public:
     explicit AtomicOps(bool isAtomic) : isAtomic_(isAtomic) {}
 
     template<typename T>
-    KOKKOS_INLINE_FUNCTION AtomicRef<T> operator()(T& target) const
+    NEON_INLINE_FUNCTION AtomicRef<T> operator()(T& target) const
     {
         return {target, isAtomic_};
     }
