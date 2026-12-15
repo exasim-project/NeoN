@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
-#include "NeoN/core/atomicView.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp"
@@ -54,14 +54,14 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
     scalar maxCoNum = std::numeric_limits<scalar>::lowest();
     scalar meanCoNum = 0.0;
-    const auto sum = atomicView(exec, volPhi);
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             scalar flux = Kokkos::sqrt(faceFluxes[i] * faceFluxes[i]);
-            sum[faceOwners[i]] += flux;
-            sum[faceNeighbors[i]] += flux;
+            atomic(volPhi[faceOwners[i]]) += flux;
+            atomic(volPhi[faceNeighbors[i]]) += flux;
         },
         "computeCoNum::fluxInternal"
     );
@@ -72,7 +72,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             scalar flux = Kokkos::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);
-            sum[own] += flux;
+            atomic(volPhi[own]) += flux;
         },
         "computeCoNum::fluxBoundary"
     );
