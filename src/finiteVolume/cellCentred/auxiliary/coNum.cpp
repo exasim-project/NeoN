@@ -22,6 +22,7 @@
 #include "NeoN/core/view.hpp"
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #ifdef NF_WITH_MPI_SUPPORT
 #include "NeoN/core/mpi/environment.hpp"
@@ -38,35 +39,31 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     VolumeField<scalar> phi(exec, "phi", mesh, createCalculatedBCs<VolumeBoundary<scalar>>(mesh));
     fill(phi.internalVector(), 0.0);
 
-    const auto [boundaryFaceOwners, volPhi, faceOwners, faceNeighbors, cellVolumes] = views(
-        mesh.boundaryMesh().faceOwners(),
-        phi.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.cellVolumes()
-    );
+    const auto [boundaryFaceOwners, volPhi, cellVolumes] =
+        views(mesh.boundaryMesh().faceOwners(), phi.internalVector(), mesh.cellVolumes());
     const auto faceFluxes = faceFlux.internalVector().view();
     const auto bFaceFlux = faceFlux.boundaryData().value().view();
-    auto nInternalFaces = mesh.nInternalFaces();
-    auto nBoundaryFaces = mesh.nBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
     scalar maxCoNum = std::numeric_limits<scalar>::lowest();
     scalar meanCoNum = 0.0;
+    // internal and processor faces, the ghost neighbour is not part of the result
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            scalar flux = Kokkos::sqrt(faceFluxes[i] * faceFluxes[i]);
-            Kokkos::atomic_add(&volPhi[faceOwners[i]], flux);
-            Kokkos::atomic_add(&volPhi[faceNeighbors[i]], flux);
+            const scalar faceFluxValue = faces.face(faceFluxes, bFaceFlux, i);
+            const scalar flux = Kokkos::sqrt(faceFluxValue * faceFluxValue);
+            Kokkos::atomic_add(&volPhi[faces.owner(i)], flux);
+            const auto nei = faces.neighbour(i);
+            if (!faces.isGhost(nei)) Kokkos::atomic_add(&volPhi[nei], flux);
         },
         "computeCoNum::fluxInternal"
     );
 
     parallelFor(
         exec,
-        {0, nBoundaryFaces + nProcBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             scalar flux = Kokkos::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);

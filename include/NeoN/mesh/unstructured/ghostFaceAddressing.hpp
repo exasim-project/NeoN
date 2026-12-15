@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <type_traits>
+
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -87,8 +89,8 @@ struct GhostFaceAddressing
 
     /** @brief cell value, ghost cells take the halo value of their processor face */
     template<typename ValueType>
-    NEON_INLINE_FUNCTION ValueType
-    cell(View<const ValueType> internal, View<const ValueType> boundary, const localIdx celli) const
+    NEON_INLINE_FUNCTION std::remove_const_t<ValueType>
+    cell(View<ValueType> internal, View<ValueType> boundary, const localIdx celli) const
     {
         return isGhost(celli) ? boundary[nBoundaryFaces + celli - nCells] : internal[celli];
     }

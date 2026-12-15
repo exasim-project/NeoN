@@ -19,6 +19,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -29,14 +30,11 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
     const auto& mesh = ssf.mesh();
     const auto exec = ssf.exec();
     const auto nCells = mesh.nCells();
-    const auto nInt = mesh.nInternalFaces();
     const auto nBnd = mesh.nBoundaryFaces();
-    const auto nProc = mesh.nProcBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
     const auto sf = mesh.faceNormals().view();  // Vec3 area vectors
     const auto magSf = mesh.faceAreas().view(); // |Sf|
-    const auto own = mesh.faceOwners().view();
-    const auto nei = mesh.faceNeighbors().view();
     const auto ssfI = ssf.internalVector().view();
     const auto bOwn = mesh.boundaryMesh().faceOwners().view();
     const auto bSf = mesh.boundaryMesh().faceNormals().view();
@@ -67,12 +65,18 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
         Kokkos::atomic_add(&bv[c][2], sf[2] * im * val);
     };
 
+    // Internal and processor faces. On a processor face the area vector points out of the local
+    // owner and faces.flux orients the stored flux the same way; the ghost neighbour is skipped.
     NeoN::parallelFor(
         exec,
-        {0, nInt},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const NeoN::localIdx f) {
-            scatter(own[f], sf[f], magSf[f], ssfI[f]); // surfaceSum: +owner
-            scatter(nei[f], sf[f], magSf[f], ssfI[f]); // surfaceSum: +neighbour
+            const auto faceSf = faces.face(sf, bSf, f);
+            const auto faceMagSf = faces.face(magSf, bMag, f);
+            const auto value = faces.flux(ssfI, ssfB, f);
+            scatter(faces.owner(f), faceSf, faceMagSf, value); // surfaceSum: +owner
+            const auto nei = faces.neighbour(f);
+            if (!faces.isGhost(nei)) scatter(nei, faceSf, faceMagSf, value); // +neighbour
         },
         "reconstruct::scatterInternal"
     );
@@ -84,25 +88,6 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
         NEON_LAMBDA(const NeoN::localIdx bf) { scatter(bOwn[bf], bSf[bf], bMag[bf], ssfB[bf]); },
         "reconstruct::scatterBoundary"
     );
-    if (nProc > 0)
-    {
-        // Processor (coupled) faces occupy the trailing boundary slots. Skipping them would
-        // make the reconstruction decomposition-dependent for cells on a partition interface.
-        // bSf points out of the LOCAL cell, but the stored flux keeps the global owner->neighbour
-        // sense, so flip it where the local cell is the neighbour of the cross-rank face.
-        // boundaryMesh().weights() carries that sign (same convention as BoundedDiv).
-        const auto isOwnerV = mesh.boundaryMesh().weights().view();
-        NeoN::parallelFor(
-            exec,
-            {0, nProc},
-            NEON_LAMBDA(const NeoN::localIdx procFacei) {
-                const auto bf = nBnd + procFacei;
-                const auto val = (isOwnerV[bf] > 0.0) ? ssfB[bf] : -ssfB[bf];
-                scatter(bOwn[bf], bSf[bf], bMag[bf], val);
-            },
-            "reconstruct::scatterProcBoundary"
-        );
-    }
 
     // 'extrapolated' on physical patches + 'processor' on coupled patches: the trailing
     // correctBoundaryConditions() then fills physical boundary values from the owner cell and

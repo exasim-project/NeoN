@@ -14,6 +14,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -160,24 +161,23 @@ void applyBoundedExplicit(
     Vector<scalar> sumPhi(exec, result.size(), scalar(0));
     auto sumPhiV = sumPhi.view();
 
-    {
-        const auto [fluxV, ownV, neiV] =
-            views(faceFlux.internalVector(), mesh.faceOwners(), mesh.faceNeighbors());
-        parallelFor(
-            exec,
-            {0, mesh.nInternalFaces()},
-            NEON_LAMBDA(const localIdx facei) {
-                const auto phiF = fluxV[facei];
-                Kokkos::atomic_add(&sumPhiV[ownV[facei]], phiF);
-                Kokkos::atomic_sub(&sumPhiV[neiV[facei]], phiF);
-            },
-            "BoundedDiv::accumulateSumPhiInternal"
-        );
-    }
+    const auto faces = ghostFaceAddressing(mesh);
+    const auto [fluxV, bFluxV] = views(faceFlux.internalVector(), faceFlux.boundaryData().value());
+    // internal and processor faces, the ghost neighbour is not part of the result
+    parallelFor(
+        exec,
+        {0, faces.nFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            const auto phiF = faces.flux(fluxV, bFluxV, facei);
+            Kokkos::atomic_add(&sumPhiV[faces.owner(facei)], phiF);
+            const auto nei = faces.neighbour(facei);
+            if (!faces.isGhost(nei)) Kokkos::atomic_sub(&sumPhiV[nei], phiF);
+        },
+        "BoundedDiv::accumulateSumPhiInternal"
+    );
 
     {
         const auto ownV = mesh.boundaryMesh().faceOwners().view();
-        const auto bFluxV = faceFlux.boundaryData().value().view();
         parallelFor(
             exec,
             {0, mesh.nBoundaryFaces()},
@@ -185,27 +185,6 @@ void applyBoundedExplicit(
                 Kokkos::atomic_add(&sumPhiV[ownV[bfi]], bFluxV[bfi]);
             },
             "BoundedDiv::accumulateSumPhiBoundary"
-        );
-    }
-
-    const auto nProc = mesh.nProcBoundaryFaces();
-    if (nProc > 0)
-    {
-        const auto nBnd = mesh.nBoundaryFaces();
-        const auto ownV = mesh.boundaryMesh().faceOwners().view();
-        const auto isOwnerV = mesh.boundaryMesh().weights().view();
-        const auto bFluxV = faceFlux.boundaryData().value().view();
-        parallelFor(
-            exec,
-            {0, nProc},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBnd + procFacei;
-                const auto cell = ownV[bcfacei];
-                const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
-                const auto phiF = bFluxV[bcfacei];
-                Kokkos::atomic_add(&sumPhiV[cell], isOwnerFace ? phiF : -phiF);
-            },
-            "BoundedDiv::accumulateSumPhiProc"
         );
     }
 

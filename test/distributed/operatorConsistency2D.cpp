@@ -570,6 +570,44 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
         checkCells(part, serial, parallel);
     }
 
+    if constexpr (std::is_same_v<TestType, scalar>)
+    {
+        SECTION("explicit grad " + execName)
+        {
+            const bool cellLimited = GENERATE(false, true);
+            INFO("cellLimited " << cellLimited);
+            auto grad = [&](const fvcc::VolumeField<scalar>& field)
+            {
+                if (cellLimited)
+                {
+                    const Input scheme =
+                        TokenList({std::string("Gauss"), std::string("linear"), scalar(1)});
+                    return fvcc::CellLimitedGrad(exec, field.mesh(), scheme)
+                        .grad(field, dsl::Coeff {});
+                }
+                return fvcc::GaussGreenGrad(exec, field.mesh()).grad(field);
+            };
+            checkCells(part, grad(u).internalVector(), grad(uPart).internalVector());
+        }
+
+        SECTION("reconstruct " + execName)
+        {
+            checkCells(
+                part,
+                fvcc::reconstruct(phi).internalVector(),
+                fvcc::reconstruct(phiPart).internalVector()
+            );
+        }
+
+        SECTION("Courant number " + execName)
+        {
+            const auto [maxSerial, meanSerial] = fvcc::computeCoNum(phi, 0.1);
+            const auto [maxParallel, meanParallel] = fvcc::computeCoNum(phiPart, 0.1);
+            CHECK(maxParallel == Catch::Approx(maxSerial).epsilon(1e-12));
+            CHECK(meanParallel == Catch::Approx(meanSerial).epsilon(1e-12));
+        }
+    }
+
     SECTION("implicit div and laplacian " + execName)
     {
         const auto divScheme = GENERATE(

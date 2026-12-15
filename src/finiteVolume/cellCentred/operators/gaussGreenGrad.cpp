@@ -28,13 +28,14 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
 
-/* @brief returns the internal cell-to-face stencil of the mesh, built once and cached in
-** mesh.stencilDB()
+/* @brief returns the cell-to-face stencil of the internal and processor faces of the mesh, see
+** CellToFaceStencil::computeGhostFaceStencil, built once and cached in mesh.stencilDB()
 */
 std::shared_ptr<const SegmentedVector<localIdx, localIdx>>
 readOrCreateCellFaces(const UnstructuredMesh& mesh)
@@ -46,7 +47,7 @@ readOrCreateCellFaces(const UnstructuredMesh& mesh)
         db.insert(
             std::string("GaussGreenGradCellFaces"),
             std::shared_ptr<const CellFaces>(
-                std::make_shared<CellFaces>(CellToFaceStencil(mesh).computeInternalStencil())
+                std::make_shared<CellFaces>(CellToFaceStencil(mesh).computeGhostFaceStencil())
             )
         );
     }
@@ -75,20 +76,23 @@ void computeGrad(
 
     auto surfGradPhi = out.view();
 
-    const auto [boundaryFaceOwners, faceOwners, faceNormals, surfV] = views(
-        mesh.boundaryMesh().faceOwners(), mesh.faceOwners(), mesh.faceNormals(), mesh.cellVolumes()
+    const auto [boundaryFaceOwners, faceNormals, bFaceNormals, surfV] = views(
+        mesh.boundaryMesh().faceOwners(),
+        mesh.faceNormals(),
+        mesh.boundaryMesh().faceNormals(),
+        mesh.cellVolumes()
     );
     const auto surfPhif = phif.internalVector().view();
     const auto surfPhifB = phif.boundaryData().value().view();
-
-    auto nBoundaryFaces = mesh.nBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
     // Green-Gauss gradient theorem: ∇φ_C = (1/V_C) * sum_f S_f * φ_f
     //
-    // S_f points from owner to neighbour by construction (valid for all internal faces).
+    // S_f points from owner to neighbour by construction, on processor faces out of the local
+    // owner into the ghost cell.
     //   owner cell:     S_f is the outward area vector  →  +S_f * φ_f  (add)
     //   neighbour cell: S_f points inward to neighbour  → −S_f * φ_f  (subtract)
-    // Each cell sums its own internal faces, so no atomics are needed.
+    // Each cell sums its own internal and processor faces, so no atomics are needed.
     const auto cellFaces = readOrCreateCellFaces(mesh);
     const auto [cellFacesValues, cellFacesSegments] =
         views(cellFaces->values(), cellFaces->segments());
@@ -100,8 +104,9 @@ void computeGrad(
             for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
             {
                 const auto fi = cellFacesValues[i];
-                const Vec3 flux = faceNormals[fi] * surfPhif[fi];
-                if (faceOwners[fi] == celli)
+                const Vec3 flux =
+                    faces.face(faceNormals, bFaceNormals, fi) * faces.face(surfPhif, surfPhifB, fi);
+                if (faces.owner(fi) == celli)
                 {
                     grad += flux; // +S_f * φ_f
                 }
@@ -116,10 +121,9 @@ void computeGrad(
     );
 
     // Boundary faces: only the owner cell is on this rank.
-    const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
     parallelFor(
         exec,
-        {0, nBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
@@ -127,23 +131,6 @@ void computeGrad(
         },
         "computeGradBoundary"
     );
-
-    auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto bSf = mesh.boundaryMesh().faceNormals().view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                auto bcfacei = nBoundaryFaces + procFacei;
-                auto own = boundaryFaceOwners[bcfacei];
-                Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                Kokkos::atomic_add(&surfGradPhi[own], flux);
-            },
-            "computeProcGradBoundary"
-        );
-    }
 
     parallelFor(
         exec,
@@ -287,27 +274,27 @@ void computeGradTensor(
 
     auto gT = gradU.view();
 
-    const auto [owner, nei, SfAll, V, bFaceCells] = views(
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
+    const auto [SfAll, V, bFaceCells, bFaceNormals] = views(
         mesh.faceNormals(),
         mesh.cellVolumes(),
-        mesh.boundaryMesh().faceOwners()
+        mesh.boundaryMesh().faceOwners(),
+        mesh.boundaryMesh().faceNormals()
     );
     const auto ufInt = uf.internalVector().view();
     const auto ufBound = uf.boundaryData().value().view();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    const localIdx nInt = mesh.nInternalFaces();
-    const localIdx nBnd = mesh.nBoundaryFaces();
-
+    // internal and processor faces, the ghost neighbour is not part of the result. Processor
+    // faces are compressed, faces.face takes their area vector from the boundary mesh.
     parallelFor(
         exec,
-        {0, nInt},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx f) {
-            const Vec3 sf = SfAll[f];
-            const Vec3 faceU = ufInt[f];
-            const auto o = owner[f];
-            const auto n = nei[f];
+            const Vec3 sf = faces.face(SfAll, bFaceNormals, f);
+            const Vec3 faceU = faces.face(ufInt, ufBound, f);
+            const auto o = faces.owner(f);
+            const auto n = faces.neighbour(f);
+            const bool hasNeighbour = !faces.isGhost(n);
             // gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
             for (sizeType row = 0; row < 3; ++row)
             {
@@ -315,17 +302,16 @@ void computeGradTensor(
                 {
                     const scalar c = sf[col] * faceU[row];
                     atomicAddTensor(&gT[o], row, col, c);
-                    atomicSubTensor(&gT[n], row, col, c);
+                    if (hasNeighbour) atomicSubTensor(&gT[n], row, col, c);
                 }
             }
         },
         "computeGradTensorInternal"
     );
 
-    const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
     parallelFor(
         exec,
-        {0, nBnd},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bi) {
             const auto o = bFaceCells[bi];
             const Vec3 sf = bFaceNormals[bi];
@@ -340,36 +326,6 @@ void computeGradTensor(
         },
         "computeGradTensorBoundary"
     );
-
-    // Processor faces: add the proc-face flux to the owner cell's gradient, exactly as the scalar
-    // computeGradScalar does. This block was MISSING from the tensor path, so the cell gradient at
-    // every processor-adjacent cell omitted its proc-face contribution — corrupting the Vec3
-    // corrected/limited snGrad at proc-adjacent internal faces (the uncorrected scheme, which does
-    // not use the cell gradient, was unaffected). Proc faces are compressed: use the boundary
-    // mesh's own faceNormals indexed by nBoundaryFaces+procFacei, NOT the OF-full SfAll.
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto bSf = mesh.boundaryMesh().faceNormals().view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBnd + procFacei;
-                const auto o = bFaceCells[bcfacei];
-                const Vec3 sf = bSf[bcfacei];
-                const Vec3 faceU = ufBound[bcfacei];
-                for (sizeType row = 0; row < 3; ++row)
-                {
-                    for (sizeType col = 0; col < 3; ++col)
-                    {
-                        atomicAddTensor(&gT[o], row, col, sf[col] * faceU[row]);
-                    }
-                }
-            },
-            "computeGradTensorProcBoundary"
-        );
-    }
 
     parallelFor(
         exec,
