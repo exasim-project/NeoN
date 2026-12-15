@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/core/atomics.hpp"
+#include "NeoN/core/atomicView.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -152,6 +153,7 @@ void applyBoundedExplicit(
     // first keeps the (Σ φ) × ψ scaling correct under any face order.
     Vector<scalar> sumPhi(exec, result.size(), scalar(0));
     auto sumPhiV = sumPhi.view();
+    const auto sum = atomicView(exec, sumPhiV);
 
     {
         const auto [fluxV, ownV, neiV] =
@@ -161,8 +163,8 @@ void applyBoundedExplicit(
             {0, mesh.nInternalFaces()},
             NEON_LAMBDA(const localIdx facei) {
                 const auto phiF = fluxV[facei];
-                atomicAdd(&sumPhiV[ownV[facei]], phiF);
-                atomicSub(&sumPhiV[neiV[facei]], phiF);
+                sum[ownV[facei]] += phiF;
+                sum[neiV[facei]] -= phiF;
             },
             "BoundedDiv::accumulateSumPhiInternal"
         );
@@ -174,7 +176,7 @@ void applyBoundedExplicit(
         parallelFor(
             exec,
             {0, mesh.nBoundaryFaces()},
-            NEON_LAMBDA(const localIdx bfi) { atomicAdd(&sumPhiV[ownV[bfi]], bFluxV[bfi]); },
+            NEON_LAMBDA(const localIdx bfi) { sum[ownV[bfi]] += bFluxV[bfi]; },
             "BoundedDiv::accumulateSumPhiBoundary"
         );
     }
@@ -194,7 +196,7 @@ void applyBoundedExplicit(
                 const auto cell = ownV[bcfacei];
                 const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
                 const auto phiF = bFluxV[bcfacei];
-                atomicAdd(&sumPhiV[cell], isOwnerFace ? phiF : -phiF);
+                sum[cell] += isOwnerFace ? phiF : -phiF;
             },
             "BoundedDiv::accumulateSumPhiProc"
         );

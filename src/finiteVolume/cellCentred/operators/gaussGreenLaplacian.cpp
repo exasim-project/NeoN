@@ -11,6 +11,7 @@
 
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/atomics.hpp"
+#include "NeoN/core/atomicView.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
@@ -91,15 +92,14 @@ void computeLaplacianExp(
     //
     // This computes +∇·(γ∇φ) (positive Laplacian form).
     // TODO use NeoN::add and sub
+    const auto sum = atomicView(exec, result);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            atomicAdd(&result[owners[i]], flux); // +γ_f|S_f| * fnGrad (outward gradient from owner)
-            atomicSub(
-                &result[neighbors[i]], flux
-            ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
+            sum[owners[i]] += flux;    // +γ_f|S_f| * fnGrad (outward gradient from owner)
+            sum[neighbors[i]] -= flux; // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
         },
         "computeLaplacianExplicitInternal"
     );
@@ -115,7 +115,7 @@ void computeLaplacianExp(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
-            atomicAdd(&result[own], valueOwn);
+            sum[own] += valueOwn;
         },
         "computeLaplacianExplicitBoundary"
     );
@@ -130,7 +130,7 @@ void computeLaplacianExp(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
-                atomicAdd(&result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]);
+                sum[own] += gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei];
             },
             "computeLaplacianExplicitProc"
         );
