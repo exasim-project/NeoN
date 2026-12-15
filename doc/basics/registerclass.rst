@@ -18,7 +18,7 @@ Additionally, it simplifies the runtime selection of a specific class. The deriv
 The ``RuntimeSelectionFactory`` class is a template class that manages the registration of the derived classes and stores the map of the registered classes.
 The map associates a function with a string that is used to create the derived class.
 
-Further details `RuntimeSelectionFactory  <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1RuntimeSelectionFactory.html>`_.
+Further details :doxy:`RuntimeSelectionFactory <classNeoN_1_1RuntimeSelectionFactory.html>`.
 
 
 Usage

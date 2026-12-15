@@ -41,6 +41,7 @@ NeoN is intended for
 * Python users who want to prototype finite-volume discretisations.
 
 To get a first impression of the library, have a look at the :doc:`examples`.
+The full C++ API, generated with Doxygen, is documented in the :doc:`api`.
 
 NeoN is not a standalone CFD application.
 Time loops, solver control and I/O are handled by the application that uses NeoN; complete solvers built on NeoN are available in `NeoFOAM <https://github.com/exasim-project/NeoFOAM>`_.
@@ -72,13 +73,9 @@ Table of Contents
    linearAlgebra/index
    mpi_architecture
    ci
-
-.. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+   api
 
 Indices and tables
 ==================
 * :ref:`genindex`
-* :ref:`modindex`
 * :ref:`search`
