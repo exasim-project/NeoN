@@ -8,7 +8,6 @@
 #include <string>
 #include <unordered_map>
 
-#include "NeoN/core/atomics.hpp"
 #include "NeoN/core/atomicView.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
@@ -213,7 +212,7 @@ void computeDivProcBoundImpl(
     // it (proc slots live at [nBoundaryFaces, nBoundaryFaces + nProcBoundaryFaces)).
     auto bndDiagValues = ls.boundaryMatrix().values().view();
 
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
@@ -238,7 +237,7 @@ void computeDivProcBoundImpl(
             auto weight = isOwnerFace ? bWeightsV[bcfacei] : (scalar(1) - bWeightsV[bcfacei]);
             auto fluxContrib = sign * weight * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
 
-            atomicSub(&values[ma.diagIdx(cell)], fluxContrib);
+            values[ma.diagIdx(cell)] -= fluxContrib;
             bndDiagValues[bcfacei] += fluxContrib;
             auto valueOff =
                 -sign * (scalar(1) - weight) * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
@@ -266,7 +265,7 @@ void computeDivBoundImpl(
     const auto [ownV, deltaCoeffs] =
         views(mesh.boundaryMesh().faceOwners(), mesh.boundaryMesh().deltaCoeffs());
 
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
 
     auto [bFaceFluxV, bweights, refGradient, valueFraction, refValue] = views(
         faceFlux.boundaryData().value(),
@@ -276,7 +275,7 @@ void computeDivBoundImpl(
         phi.boundaryData().refValue()
     );
 
-    auto rhs = ls.rhs().view();
+    const auto rhs = atomicView(exec, ls.rhs().view());
     auto bRhs = ls.boundaryRhs().view();
     auto bValues = ls.boundaryMatrix().values().view();
 
@@ -299,7 +298,7 @@ void computeDivBoundImpl(
             // it is stored separately in bMatrix
             bValues[bfi] += flux;
             // diagonal contribution
-            atomicSub(&values[ma.diagIdx(ownRow)], flux);
+            values[ma.diagIdx(ownRow)] -= flux;
 
             // Explicit RHS contribution from the mixed BC:
             //   φ_f = refValFrac * refValue               (Dirichlet part)
@@ -310,7 +309,7 @@ void computeDivBoundImpl(
             auto valueRhs = bweights[bfi] * bFaceFluxV[bfi] * ownCoeff
                           * (refValFrac * refValue[bfi]
                              + refGradFrac * refGradient[bfi] * (1 / deltaCoeffs[bfi]));
-            atomicSub(&rhs[ownRow], valueRhs);
+            rhs[ownRow] -= valueRhs;
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceGaussGreenDivCoefficients"
@@ -341,6 +340,7 @@ void computeDivIntImp(
         mesh.boundaryMesh().faceOwners()
     );
     auto values = ls.matrix().values().view();
+    const auto diag = atomicView(exec, values);
 
     parallelFor(
         exec,
@@ -369,8 +369,8 @@ void computeDivIntImp(
             values[ma.upperIdx(ownRow, facei)] += neiFluxContrib * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            atomicSub(&values[ma.diagIdx(ownRow)], ownFluxContrib * ownCoeff);
-            atomicSub(&values[ma.diagIdx(neiRow)], neiFluxContrib * neiCoeff);
+            diag[ma.diagIdx(ownRow)] -= ownFluxContrib * ownCoeff;
+            diag[ma.diagIdx(neiRow)] -= neiFluxContrib * neiCoeff;
         },
         "computeLocalGaussGreenDivCoefficients"
     );
@@ -514,7 +514,7 @@ void addDivCorrectionToRhs(
         mesh.faceOwners(),
         mesh.faceNeighbors()
     );
-    auto rhs = ls.rhs().view();
+    const auto rhs = atomicView(exec, ls.rhs().view());
 
     parallelFor(
         exec,
@@ -525,8 +525,8 @@ void addDivCorrectionToRhs(
             // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
             // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
             const FieldValueType contrib = fluxV[facei] * corrV[facei];
-            atomicSub(&rhs[own], operatorScaling[own] * contrib);
-            atomicAdd(&rhs[nei], operatorScaling[nei] * contrib);
+            rhs[own] -= operatorScaling[own] * contrib;
+            rhs[nei] += operatorScaling[nei] * contrib;
         },
         "addDivCorrectionToRhs"
     );
@@ -556,7 +556,7 @@ void addDivCorrectionToRhs(
                 const scalar outwardFlux =
                     bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const FieldValueType contrib = outwardFlux * bCorrV[bcfacei];
-                atomicSub(&rhs[own], operatorScaling[own] * contrib);
+                rhs[own] -= operatorScaling[own] * contrib;
             },
             "addDivCorrectionToRhsProc"
         );
