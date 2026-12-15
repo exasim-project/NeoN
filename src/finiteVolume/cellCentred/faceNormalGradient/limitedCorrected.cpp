@@ -5,6 +5,7 @@
 #include <memory>
 #include <algorithm>
 #include <cstdlib>
+#include <type_traits>
 
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
@@ -22,10 +23,46 @@
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
+
+namespace
+{
+
+/* @brief cell gradient of the field, a Vec3 for scalars and a Tensor for vectors
+**
+** GaussGreenGrad gives it processor BCs, so correctBoundaryConditions() halo-exchanges the
+** neighbour cell gradient into the processor slots, where GhostFaceAddressing::cell reads it.
+*/
+VolumeField<Vec3> cellGradient(const VolumeField<scalar>& field)
+{
+    return GaussGreenGrad(field.exec(), field.mesh()).grad(field);
+}
+
+VolumeField<Tensor> cellGradient(const VolumeField<Vec3>& field)
+{
+    return GaussGreenGrad(field.exec(), field.mesh()).gradTensor(field);
+}
+
+template<typename ValueType>
+using CellGradientType = std::conditional_t<std::is_same_v<ValueType, scalar>, Vec3, Tensor>;
+
+/* @brief limiter that bounds the correction relative to the orthogonal part, on magnitudes */
+template<typename ValueType>
+NEON_INLINE_FUNCTION scalar correctionLimiter(
+    const ValueType& ortho, const ValueType& corr, const scalar lc, const scalar oneMinusLc
+)
+{
+    const scalar absCorr = mag(corr);
+    return (absCorr > scalar(0))
+             ? std::min(lc * mag(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1))
+             : scalar(1);
+}
+
+} // namespace
 
 template<typename ValueType>
 void computeLimitedCorrectedFaceNormalGrad(
@@ -35,224 +72,64 @@ void computeLimitedCorrectedFaceNormalGrad(
     SurfaceField<ValueType>& surfaceField
 )
 {
-    if constexpr (std::is_same_v<ValueType, scalar>)
-    {
-        const UnstructuredMesh& mesh = surfaceField.mesh();
-        const auto& exec = surfaceField.exec();
+    using GradType = CellGradientType<ValueType>;
+    const UnstructuredMesh& mesh = surfaceField.mesh();
+    const auto& exec = surfaceField.exec();
+    const auto faces = ghostFaceAddressing(mesh);
 
-        // Compute cell-centred gradient via Gauss-Green
-        GaussGreenGrad gradScheme(exec, mesh);
-        VolumeField<Vec3> gradPhi = gradScheme.grad(volField);
+    VolumeField<GradType> gradPhi = cellGradient(volField);
+    if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
 
-        const auto [owners, neighbors, boundaryFaceOwners] =
-            views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
+    const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
+    const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
+        surfaceField.internalVector(),
+        surfaceField.boundaryData().value(),
+        volField.internalVector(),
+        volField.boundaryData().value(),
+        geometryScheme->nonOrthDeltaCoeffs().internalVector(),
+        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
+    );
+    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV, gradPhiB] = views(
+        geometryScheme->weights().internalVector(),
+        geometryScheme->weights().boundaryData().value(),
+        geometryScheme->nonOrthCorrectionVec3s().internalVector(),
+        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
+        gradPhi.internalVector(),
+        gradPhi.boundaryData().value()
+    );
+    const scalar lc = limitCoeff;
+    const scalar oneMinusLc = scalar(1) - lc;
 
-        const auto
-            [phif,
-             phifB,
-             phi,
-             phiBCValue,
-             nonOrthDeltaCoeffs,
-             nonOrthDeltaCoeffsB,
-             weights,
-             corrVec] =
-                views(
-                    surfaceField.internalVector(),
-                    surfaceField.boundaryData().value(),
-                    volField.internalVector(),
-                    volField.boundaryData().value(),
-                    geometryScheme->nonOrthDeltaCoeffs().internalVector(),
-                    geometryScheme->nonOrthDeltaCoeffs().boundaryData().value(),
-                    geometryScheme->weights().internalVector(),
-                    geometryScheme->nonOrthCorrectionVec3s().internalVector()
-                );
+    // Internal and processor faces, a ghost cell takes the halo value and cell gradient of its
+    // processor face.
+    NeoN::parallelFor(
+        exec,
+        {0, faces.nFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            const scalar w = faces.face(weights, weightsB, facei);
+            const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
+                                  * (faces.cell(phi, phiBCValue, nei) - phi[own]);
+            const GradType interpGrad =
+                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradPhiB, nei);
+            const ValueType corr = interpGrad & faces.face(corrVec, corrVecB, facei);
+            faces.face(phif, phifB, facei) =
+                ortho + correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
+        },
+        "computeLimitedCorrectedFaceNormalGradInternal"
+    );
 
-        const auto gradPhiV = gradPhi.internalVector().view();
-
-        auto nInternalFaces = mesh.nInternalFaces();
-        auto nBoundaryFaces = mesh.nBoundaryFaces();
-        const scalar lc = limitCoeff;
-        const scalar oneMinusLc = scalar(1) - lc;
-
-        NeoN::parallelFor(
-            exec,
-            {0, nInternalFaces},
-            NEON_LAMBDA(const localIdx facei) {
-                scalar ortho =
-                    nonOrthDeltaCoeffs[facei] * (phi[neighbors[facei]] - phi[owners[facei]]);
-                Vec3 interpGrad = weights[facei] * gradPhiV[owners[facei]]
-                                + (scalar(1) - weights[facei]) * gradPhiV[neighbors[facei]];
-                scalar corr = corrVec[facei] & interpGrad;
-
-                // Limiter: bounds the correction relative to the orthogonal part
-                scalar absCorr = std::abs(corr);
-                scalar limiter =
-                    (absCorr > scalar(0)) ? std::min(
-                        lc * std::abs(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
-                    )
-                                          : scalar(1);
-
-                phif[facei] = ortho + limiter * corr;
-            },
-            "computeLimitedCorrectedFaceNormalGradInternal"
-        );
-
-        // corrVec is zero at boundaries — boundary snGrad reduces to the uncorrected form.
-        NeoN::parallelFor(
-            exec,
-            {0, nBoundaryFaces},
-            NEON_LAMBDA(const localIdx bfi) {
-                auto own = boundaryFaceOwners[bfi];
-                phifB[bfi] = nonOrthDeltaCoeffsB[bfi] * (phiBCValue[bfi] - phi[own]);
-            },
-            "computeLimitedCorrectedFaceNormalGradBoundary"
-        );
-
-#ifdef NF_WITH_MPI_SUPPORT
-        // Processor faces: full limited non-orthogonal correction.
-        // Same form as the internal loop, with the neighbour cell gradient halo-exchanged.
-        auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-        if (nProcBoundaryFaces > 0)
-        {
-            // Halo-exchange the neighbour cell gradient into gradPhi's processor tail via the
-            // standard field BC path (gradPhi carries processor BCs, see GaussGreenGrad::grad);
-            // gradPhi.boundaryData().value() is indexed by boundary-face index.
-            gradPhi.correctBoundaryConditions();
-            const auto [weightsB, corrVecB, gradNeiV] = views(
-                geometryScheme->weights().boundaryData().value(),
-                geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
-                gradPhi.boundaryData().value()
-            );
-            NeoN::parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    auto bcfacei = nBoundaryFaces + procFacei;
-                    auto own = boundaryFaceOwners[bcfacei];
-                    scalar ortho = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
-                    Vec3 interpGrad = weightsB[bcfacei] * gradPhiV[own]
-                                    + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
-                    scalar corr = corrVecB[bcfacei] & interpGrad;
-                    scalar absCorr = std::abs(corr);
-                    scalar limiter =
-                        (absCorr > scalar(0)) ? std::min(
-                            lc * std::abs(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
-                        )
-                                              : scalar(1);
-                    phifB[bcfacei] = ortho + limiter * corr;
-                },
-                "computeLimitedCorrectedFaceNormalGradProcBoundary"
-            );
-        }
-#endif
-    }
-    else if constexpr (std::is_same_v<ValueType, Vec3>)
-    {
-        const UnstructuredMesh& mesh = surfaceField.mesh();
-        const auto& exec = surfaceField.exec();
-
-        GaussGreenGrad gradScheme(exec, mesh);
-        VolumeField<Tensor> gradPhi = gradScheme.gradTensor(volField);
-
-        const auto [owners, neighbors, boundaryFaceOwners] =
-            views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
-
-        const auto
-            [phif,
-             phifB,
-             phi,
-             phiBCValue,
-             nonOrthDeltaCoeffs,
-             nonOrthDeltaCoeffsB,
-             weights,
-             corrVec] =
-                views(
-                    surfaceField.internalVector(),
-                    surfaceField.boundaryData().value(),
-                    volField.internalVector(),
-                    volField.boundaryData().value(),
-                    geometryScheme->nonOrthDeltaCoeffs().internalVector(),
-                    geometryScheme->nonOrthDeltaCoeffs().boundaryData().value(),
-                    geometryScheme->weights().internalVector(),
-                    geometryScheme->nonOrthCorrectionVec3s().internalVector()
-                );
-
-        const auto gradPhiV = gradPhi.internalVector().view();
-
-        auto nInternalFaces = mesh.nInternalFaces();
-        auto nBoundaryFaces = mesh.nBoundaryFaces();
-        const scalar lc = limitCoeff;
-        const scalar oneMinusLc = scalar(1) - lc;
-
-        NeoN::parallelFor(
-            exec,
-            {0, nInternalFaces},
-            NEON_LAMBDA(const localIdx facei) {
-                Vec3 ortho =
-                    nonOrthDeltaCoeffs[facei] * (phi[neighbors[facei]] - phi[owners[facei]]);
-                Tensor interpGrad = weights[facei] * gradPhiV[owners[facei]]
-                                  + (scalar(1) - weights[facei]) * gradPhiV[neighbors[facei]];
-                Vec3 corr = interpGrad & corrVec[facei];
-
-                // Limiter on the magnitudes — bounds the correction relative to the orthogonal part
-                scalar absCorr = mag(corr);
-                scalar limiter =
-                    (absCorr > scalar(0))
-                        ? std::min(lc * mag(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1))
-                        : scalar(1);
-
-                phif[facei] = ortho + limiter * corr;
-            },
-            "computeLimitedCorrectedFaceNormalGradInternalVec3"
-        );
-
-        NeoN::parallelFor(
-            exec,
-            {0, nBoundaryFaces},
-            NEON_LAMBDA(const localIdx bfi) {
-                auto own = boundaryFaceOwners[bfi];
-                phifB[bfi] = nonOrthDeltaCoeffsB[bfi] * (phiBCValue[bfi] - phi[own]);
-            },
-            "computeLimitedCorrectedFaceNormalGradBoundaryVec3"
-        );
-
-#ifdef NF_WITH_MPI_SUPPORT
-        // Processor faces: full limited non-orthogonal correction, the component-wise
-        // corrected snGrad. Neighbour gradient tensor halo-exchanged.
-        auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-        if (nProcBoundaryFaces > 0)
-        {
-            // See the scalar branch: gradPhi (Tensor) carries processor BCs, so
-            // correctBoundaryConditions() halo-exchanges the neighbour cell gradient into its tail.
-            gradPhi.correctBoundaryConditions();
-            const auto [weightsB, corrVecB, gradNeiV] = views(
-                geometryScheme->weights().boundaryData().value(),
-                geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
-                gradPhi.boundaryData().value()
-            );
-            NeoN::parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    auto bcfacei = nBoundaryFaces + procFacei;
-                    auto own = boundaryFaceOwners[bcfacei];
-                    Vec3 ortho = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
-                    Tensor interpGrad = weightsB[bcfacei] * gradPhiV[own]
-                                      + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
-                    Vec3 corr = interpGrad & corrVecB[bcfacei];
-                    scalar absCorr = mag(corr);
-                    scalar limiter =
-                        (absCorr > scalar(0)) ? std::min(
-                            lc * mag(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
-                        )
-                                              : scalar(1);
-                    phifB[bcfacei] = ortho + limiter * corr;
-                },
-                "computeLimitedCorrectedFaceNormalGradProcBoundaryVec3"
-            );
-        }
-#endif
-    }
+    // corrVec is zero at boundaries — boundary snGrad reduces to the uncorrected form.
+    NeoN::parallelFor(
+        exec,
+        {0, faces.nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi) {
+            auto own = boundaryFaceOwners[bfi];
+            phifB[bfi] = nonOrthDeltaCoeffsB[bfi] * (phiBCValue[bfi] - phi[own]);
+        },
+        "computeLimitedCorrectedFaceNormalGradBoundary"
+    );
 }
 
 #define NF_DECLARE_COMPUTE_LIMITED_CORRECTED_FNG(TYPENAME)                                         \
@@ -270,173 +147,54 @@ void computeLimitedCorrectionTerm(
     SurfaceField<ValueType>& corrField
 )
 {
-    if constexpr (std::is_same_v<ValueType, scalar>)
-    {
-        const UnstructuredMesh& mesh = corrField.mesh();
-        const auto& exec = corrField.exec();
+    using GradType = CellGradientType<ValueType>;
+    const UnstructuredMesh& mesh = corrField.mesh();
+    const auto& exec = corrField.exec();
+    const auto faces = ghostFaceAddressing(mesh);
 
-        GaussGreenGrad gradScheme(exec, mesh);
-        VolumeField<Vec3> gradPhi = gradScheme.grad(volField);
+    VolumeField<GradType> gradPhi = cellGradient(volField);
+    if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
 
-        const auto [owners, neighbors] = views(mesh.faceOwners(), mesh.faceNeighbors());
+    // no correction on physical boundaries, processor faces are treated like internal faces
+    NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
 
-        const auto [corrf, phi, nonOrthDeltaCoeffs, weights, corrVec] = views(
-            corrField.internalVector(),
-            volField.internalVector(),
-            geometryScheme->nonOrthDeltaCoeffs().internalVector(),
-            geometryScheme->weights().internalVector(),
-            geometryScheme->nonOrthCorrectionVec3s().internalVector()
-        );
+    const auto [corrf, corrfB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
+        corrField.internalVector(),
+        corrField.boundaryData().value(),
+        volField.internalVector(),
+        volField.boundaryData().value(),
+        geometryScheme->nonOrthDeltaCoeffs().internalVector(),
+        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
+    );
+    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV, gradPhiB] = views(
+        geometryScheme->weights().internalVector(),
+        geometryScheme->weights().boundaryData().value(),
+        geometryScheme->nonOrthCorrectionVec3s().internalVector(),
+        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
+        gradPhi.internalVector(),
+        gradPhi.boundaryData().value()
+    );
+    const scalar lc = limitCoeff;
+    const scalar oneMinusLc = scalar(1) - lc;
 
-        const auto gradPhiV = gradPhi.internalVector().view();
-        auto nInternalFaces = mesh.nInternalFaces();
-        const scalar lc = limitCoeff;
-        const scalar oneMinusLc = scalar(1) - lc;
-
-        NeoN::parallelFor(
-            exec,
-            {0, nInternalFaces},
-            NEON_LAMBDA(const localIdx facei) {
-                scalar ortho =
-                    nonOrthDeltaCoeffs[facei] * (phi[neighbors[facei]] - phi[owners[facei]]);
-                Vec3 interpGrad = weights[facei] * gradPhiV[owners[facei]]
-                                + (scalar(1) - weights[facei]) * gradPhiV[neighbors[facei]];
-                scalar corr = corrVec[facei] & interpGrad;
-
-                scalar absCorr = std::abs(corr);
-                scalar limiter =
-                    (absCorr > scalar(0)) ? std::min(
-                        lc * std::abs(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
-                    )
-                                          : scalar(1);
-
-                corrf[facei] = limiter * corr;
-            },
-            "computeLimitedCorrectionTermInternal"
-        );
-        // no correction on physical boundaries, processor faces are treated like internal faces
-        NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
-        const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-        if (nProcBoundaryFaces > 0)
-        {
-            const auto nBoundaryFaces = mesh.nBoundaryFaces();
-            gradPhi.correctBoundaryConditions();
-            const auto
-                [corrfB, phiBCValue, nonOrthDeltaCoeffsB, weightsB, corrVecB, gradNeiV, bOwn] =
-                    views(
-                        corrField.boundaryData().value(),
-                        volField.boundaryData().value(),
-                        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value(),
-                        geometryScheme->weights().boundaryData().value(),
-                        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
-                        gradPhi.boundaryData().value(),
-                        mesh.boundaryMesh().faceOwners()
-                    );
-            NeoN::parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    auto bcfacei = nBoundaryFaces + procFacei;
-                    auto own = bOwn[bcfacei];
-                    scalar ortho = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
-                    Vec3 interpGrad = weightsB[bcfacei] * gradPhiV[own]
-                                    + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
-                    scalar corr = corrVecB[bcfacei] & interpGrad;
-                    scalar absCorr = std::abs(corr);
-                    scalar limiter =
-                        (absCorr > scalar(0)) ? std::min(
-                            lc * std::abs(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
-                        )
-                                              : scalar(1);
-                    corrfB[bcfacei] = limiter * corr;
-                },
-                "computeLimitedCorrectionTermProc"
-            );
-        }
-    }
-    else if constexpr (std::is_same_v<ValueType, Vec3>)
-    {
-        const UnstructuredMesh& mesh = corrField.mesh();
-        const auto& exec = corrField.exec();
-
-        GaussGreenGrad gradScheme(exec, mesh);
-        VolumeField<Tensor> gradPhi = gradScheme.gradTensor(volField);
-
-        const auto [owners, neighbors] = views(mesh.faceOwners(), mesh.faceNeighbors());
-
-        const auto [corrf, phi, nonOrthDeltaCoeffs, weights, corrVec] = views(
-            corrField.internalVector(),
-            volField.internalVector(),
-            geometryScheme->nonOrthDeltaCoeffs().internalVector(),
-            geometryScheme->weights().internalVector(),
-            geometryScheme->nonOrthCorrectionVec3s().internalVector()
-        );
-
-        const auto gradPhiV = gradPhi.internalVector().view();
-        auto nInternalFaces = mesh.nInternalFaces();
-        const scalar lc = limitCoeff;
-        const scalar oneMinusLc = scalar(1) - lc;
-
-        NeoN::parallelFor(
-            exec,
-            {0, nInternalFaces},
-            NEON_LAMBDA(const localIdx facei) {
-                Vec3 ortho =
-                    nonOrthDeltaCoeffs[facei] * (phi[neighbors[facei]] - phi[owners[facei]]);
-                Tensor interpGrad = weights[facei] * gradPhiV[owners[facei]]
-                                  + (scalar(1) - weights[facei]) * gradPhiV[neighbors[facei]];
-                Vec3 corr = interpGrad & corrVec[facei];
-
-                scalar absCorr = mag(corr);
-                scalar limiter =
-                    (absCorr > scalar(0))
-                        ? std::min(lc * mag(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1))
-                        : scalar(1);
-
-                corrf[facei] = limiter * corr;
-            },
-            "computeLimitedCorrectionTermInternalVec3"
-        );
-        // same as for scalars
-        NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
-        const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-        if (nProcBoundaryFaces > 0)
-        {
-            const auto nBoundaryFaces = mesh.nBoundaryFaces();
-            gradPhi.correctBoundaryConditions();
-            const auto
-                [corrfB, phiBCValue, nonOrthDeltaCoeffsB, weightsB, corrVecB, gradNeiV, bOwn] =
-                    views(
-                        corrField.boundaryData().value(),
-                        volField.boundaryData().value(),
-                        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value(),
-                        geometryScheme->weights().boundaryData().value(),
-                        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
-                        gradPhi.boundaryData().value(),
-                        mesh.boundaryMesh().faceOwners()
-                    );
-            NeoN::parallelFor(
-                exec,
-                {0, nProcBoundaryFaces},
-                NEON_LAMBDA(const localIdx procFacei) {
-                    auto bcfacei = nBoundaryFaces + procFacei;
-                    auto own = bOwn[bcfacei];
-                    Vec3 ortho = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
-                    Tensor interpGrad = weightsB[bcfacei] * gradPhiV[own]
-                                      + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
-                    Vec3 corr = interpGrad & corrVecB[bcfacei];
-                    scalar absCorr = mag(corr);
-                    scalar limiter =
-                        (absCorr > scalar(0)) ? std::min(
-                            lc * mag(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
-                        )
-                                              : scalar(1);
-                    corrfB[bcfacei] = limiter * corr;
-                },
-                "computeLimitedCorrectionTermProcVec3"
-            );
-        }
-    }
+    // internal and processor faces, as in computeLimitedCorrectedFaceNormalGrad
+    NeoN::parallelFor(
+        exec,
+        {0, faces.nFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            const scalar w = faces.face(weights, weightsB, facei);
+            const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
+                                  * (faces.cell(phi, phiBCValue, nei) - phi[own]);
+            const GradType interpGrad =
+                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradPhiB, nei);
+            const ValueType corr = interpGrad & faces.face(corrVec, corrVecB, facei);
+            faces.face(corrf, corrfB, facei) =
+                correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
+        },
+        "computeLimitedCorrectionTermInternal"
+    );
 }
 
 #define NF_DECLARE_COMPUTE_LIMITED_CORRECTION_TERM(TYPENAME)                                       \

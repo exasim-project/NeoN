@@ -27,6 +27,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -119,85 +120,38 @@ void applyLinearUpwind(
 
     auto dstS = dst.internalVector().view();
     auto dstB = dst.boundaryData().value().view();
-    const auto [srcS, gradS, dOwnS, dNeiS, fluxS, ownerS, neighS, boundS] = views(
+    const auto [srcS, gradS, dOwnS, dNeiS, fluxS, fluxB, boundS] = views(
         src.internalVector(),
         gradPhi.internalVector(),
         faceDeltaOwner.internalVector(),
         faceDeltaNeighbour.internalVector(),
         flux.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
+        flux.boundaryData().value(),
         src.boundaryData().value()
     );
+    const auto& bMesh = mesh.boundaryMesh();
+    const auto [bFaceCentersV, bOwnerCentersV] =
+        views(bMesh.faceCenters(), bMesh.ownerCellCenters());
+    const auto faces = ghostFaceAddressing(mesh);
 
-    const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-
-    parallelFor(
-        exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            // Upwind cell follows the flux direction; S_f points owner -> neighbour.
-            const bool ownerUpwind = fluxS[facei] >= 0;
-            const auto cell = ownerUpwind ? ownerS[facei] : neighS[facei];
-            const Vec3 d = ownerUpwind ? dOwnS[facei] : dNeiS[facei];
-            ValueType corr = gradS[cell] & d;
-            if (directional)
-            {
-                const auto own = ownerS[facei];
-                const auto nei = neighS[facei];
-                const ValueType maxCorr = ownerUpwind ? (1.0 - wS[facei]) * (srcS[nei] - srcS[own])
-                                                      : wS[facei] * (srcS[own] - srcS[nei]);
-                corr = limitLinearUpwindV(corr, maxCorr);
-            }
-            dstS[facei] = withSrcValue ? (srcS[cell] + corr) : corr;
-        },
-        "computeLinearUpwindInternal"
-    );
-
-    // Physical (non-coupled) boundary faces take the patch value with no correction, matching
-    // OpenFOAM's linearUpwind which only corrects coupled patches; the correction-only path is
-    // zero.
-    parallelFor(
-        exec,
-        {0, nBoundaryFaces},
-        NEON_LAMBDA(const localIdx bfi) {
-            dstB[bfi] = withSrcValue ? boundS[bfi] : zero<ValueType>();
-        },
-        "computeLinearUpwindBoundary"
-    );
-
-    // Processor (coupled) boundary faces.
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
+    // Processor faces: the correction of a ghost cell, grad[ghost] & (Cf - C[ghost]), is computed
+    // by the neighbour rank. Each rank writes the correction of its own cell into the processor
+    // slots of dst and swaps them, afterwards a slot holds the correction of its ghost cell.
+    if (faces.nProcFaces > 0)
     {
-        const auto& bMesh = mesh.boundaryMesh();
-        const auto bfOwners = bMesh.faceOwners().view();
-        const auto bFluxV = flux.boundaryData().value().view();
-
-        // Each rank computes the correction of its own cell, grad[own] & (Cf - C[own]), swaps it
-        // with the neighbour rank and picks the upwind one by the flux sign.
-        const auto [bFaceCentersV, bOwnerCentersV] =
-            views(bMesh.faceCenters(), bMesh.ownerCellCenters());
-        // > 0 if the stored proc-face flux points out of the local owner
-        const auto bNormalSignV = bMesh.weights().view();
-        Vector<ValueType> corrOwn(exec, nProcBoundaryFaces, zero<ValueType>());
-        auto corrOwnV = corrOwn.view();
         parallelFor(
             exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBoundaryFaces + procFacei;
-                const auto own = bfOwners[bcfacei];
-                const ValueType c = gradS[own] & (bFaceCentersV[bcfacei] - bOwnerCentersV[bcfacei]);
-                corrOwnV[procFacei] = c;
-                dstB[bcfacei] = c;
+            {faces.nInternalFaces, faces.nFaces()},
+            NEON_LAMBDA(const localIdx facei) {
+                const auto bfi = faces.bFace(facei);
+                dstB[bfi] = gradS[faces.owner(facei)] & (bFaceCentersV[bfi] - bOwnerCentersV[bfi]);
             },
             "computeLinearUpwindProcCorrectionOwner"
         );
 
 #ifdef NF_WITH_MPI_SUPPORT
-        // exchange owner-side corrections: each proc slot receives the neighbour rank's value.
+        // communicate() is asynchronous; waitAll() completes the isend/irecv and writes the
+        // received neighbour values into the proc slots, replacing the local owner-side values.
         fence(exec);
         const auto nBounds = bMesh.nBoundaries();
         const auto nProcPatches = bMesh.nProcBoundaryPatches();
@@ -207,39 +161,59 @@ void applyLinearUpwind(
             const auto neighborRank = static_cast<int>(bMesh.neighbourRankForRange(range));
             dst.boundaryData().communicate(range, neighborRank);
         }
-        // communicate() is asynchronous; waitAll() completes the isend/irecv and writes the
-        // received neighbour values into the proc slots, replacing the local owner-side values.
         dst.boundaryData().waitAll();
 #endif
-
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBoundaryFaces + procFacei;
-                // owner is upwind when the flux leaves it. dstB now holds the neighbour's
-                // owner-side correction from the exchange.
-                const scalar outwardFlux =
-                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
-                ValueType corr = outwardFlux >= 0 ? corrOwnV[procFacei] : dstB[bcfacei];
-                if (directional)
-                {
-                    // As on internal faces, with the local cell as owner and the neighbour
-                    // rank's cell value in the patch value; wB is the local cell's weight.
-                    const auto own = bfOwners[bcfacei];
-                    const ValueType maxCorr =
-                        outwardFlux >= 0 ? (1.0 - wB[bcfacei]) * (boundS[bcfacei] - srcS[own])
-                                         : wB[bcfacei] * (srcS[own] - boundS[bcfacei]);
-                    corr = limitLinearUpwindV(corr, maxCorr);
-                }
-                // interpolate() returns the face value, correction() only the correction
-                const ValueType upwindValue =
-                    outwardFlux >= 0 ? srcS[bfOwners[bcfacei]] : boundS[bcfacei];
-                dstB[bcfacei] = withSrcValue ? (upwindValue + corr) : corr;
-            },
-            "computeLinearUpwindProcCorrectionSelect"
-        );
     }
+
+    // internal and processor faces
+    parallelFor(
+        exec,
+        {0, faces.nFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            // Upwind cell follows the flux direction; S_f points owner -> neighbour.
+            const bool ownerUpwind = faces.flux(fluxS, fluxB, facei) >= 0;
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            const bool proc = faces.isProc(facei);
+            ValueType corr;
+            if (ownerUpwind)
+            {
+                const Vec3 d =
+                    proc ? bFaceCentersV[faces.bFace(facei)] - bOwnerCentersV[faces.bFace(facei)]
+                         : dOwnS[facei];
+                corr = gradS[own] & d;
+            }
+            else
+            {
+                corr = proc ? dstB[faces.bFace(facei)] : (gradS[nei] & dNeiS[facei]);
+            }
+            const ValueType srcNei = faces.cell(srcS, boundS, nei);
+            if (directional)
+            {
+                // on processor faces wB is the weight of the local cell
+                const scalar w = faces.face(wS, wB, facei);
+                const ValueType maxCorr =
+                    ownerUpwind ? (1.0 - w) * (srcNei - srcS[own]) : w * (srcS[own] - srcNei);
+                corr = limitLinearUpwindV(corr, maxCorr);
+            }
+            // interpolate() returns the face value, correction() only the correction
+            const ValueType upwindValue = ownerUpwind ? srcS[own] : srcNei;
+            faces.face(dstS, dstB, facei) = withSrcValue ? (upwindValue + corr) : corr;
+        },
+        "computeLinearUpwindInternal"
+    );
+
+    // Physical (non-coupled) boundary faces take the patch value with no correction, matching
+    // OpenFOAM's linearUpwind which only corrects coupled patches; the correction-only path is
+    // zero.
+    parallelFor(
+        exec,
+        {0, faces.nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi) {
+            dstB[bfi] = withSrcValue ? boundS[bfi] : zero<ValueType>();
+        },
+        "computeLinearUpwindBoundary"
+    );
 }
 
 namespace

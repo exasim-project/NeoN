@@ -26,6 +26,7 @@
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -76,9 +77,8 @@ void computeCellLimitedGrad(
     const UnstructuredMesh& mesh = phi.mesh();
     const auto exec = gradPhi.exec();
     const auto nCells = mesh.nCells();
-    const auto nInternalFaces = mesh.nInternalFaces();
     const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
     // 1. Unlimited base gradient. The limiter is a geometric property of the
     //    field, so the base gradient is computed without operator scaling and the
@@ -116,27 +116,28 @@ void computeCellLimitedGrad(
         "cellLimitedInitRange"
     );
 
-    const auto [owner, neighbour, bOwner] =
-        views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
+    const auto bOwner = mesh.boundaryMesh().faceOwners().view();
+    const auto phiBValue = phi.boundaryData().value().view();
 
-    const auto atomic = atomicOps(exec);
+    // Internal and processor faces, a ghost cell takes the halo value of its processor face. Only
+    // local cells get a range.
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const auto own = owner[facei];
-            const auto nei = neighbour[facei];
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
             const scalar vOwn = phiV[own];
-            const scalar vNei = phiV[nei];
-            atomic(maxV[own]).max(vNei);
-            atomic(minV[own]).min(vNei);
-            atomic(maxV[nei]).max(vOwn);
-            atomic(minV[nei]).min(vOwn);
+            const scalar vNei = faces.cell(phiV, phiBValue, nei);
+            Kokkos::atomic_max(&maxV[own], vNei);
+            Kokkos::atomic_min(&minV[own], vNei);
+            if (faces.isGhost(nei)) return;
+            Kokkos::atomic_max(&maxV[nei], vOwn);
+            Kokkos::atomic_min(&minV[nei], vOwn);
         },
         "cellLimitedRangeInternal"
     );
 
-    const auto phiBValue = phi.boundaryData().value().view();
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -148,25 +149,6 @@ void computeCellLimitedGrad(
         },
         "cellLimitedRangeBoundary"
     );
-
-    // Processor-boundary faces: fold the communicated neighbour value into the
-    // owner range. Mirrors the physical-boundary loop so the limiter extends to
-    // distributed runs; the slot nBoundaryFaces+procFacei carries the halo value.
-    if (nProcBoundaryFaces > 0)
-    {
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bfi = nBoundaryFaces + procFacei;
-                const auto own = bOwner[bfi];
-                const scalar vb = phiBValue[bfi];
-                atomic(maxV[own]).max(vb);
-                atomic(minV[own]).min(vb);
-            },
-            "cellLimitedRangeProcBoundary"
-        );
-    }
 
     // 3. Convert the absolute range to deltas about the cell value and widen the
     //    bounds by the coefficient (k < 1 relaxes the limiter).
@@ -197,25 +179,31 @@ void computeCellLimitedGrad(
     // Internal-face cell-to-face displacement vectors come from the geometry scheme:
     // the raw mesh cell/face centres are freed once the geometry scheme is built, so
     // they cannot be read here directly.
+    // Processor faces are not part of the geometry scheme, their owner-to-face vector comes from
+    // the boundary mesh.
     const auto ownerToFace = geometryScheme.faceDeltaOwner().internalVector().view();
     const auto neighbourToFace = geometryScheme.faceDeltaNeighbour().internalVector().view();
+    const auto [bFaceC, bOwnerC] =
+        views(mesh.boundaryMesh().faceCenters(), mesh.boundaryMesh().ownerCellCenters());
 
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const auto own = owner[facei];
-            const auto nei = neighbour[facei];
-            const scalar extrapOwn = ownerToFace[facei] & g[own];
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            const Vec3 dOwn = faces.isProc(facei)
+                                ? bFaceC[faces.bFace(facei)] - bOwnerC[faces.bFace(facei)]
+                                : ownerToFace[facei];
+            const scalar extrapOwn = dOwn & g[own];
+            Kokkos::atomic_min(&lim[own], cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
+            if (faces.isGhost(nei)) return;
             const scalar extrapNei = neighbourToFace[facei] & g[nei];
-            atomic(lim[own]).min(cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
-            atomic(lim[nei]).min(cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
+            Kokkos::atomic_min(&lim[nei], cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
         },
         "cellLimitedLimiterInternal"
     );
 
-    const auto [bFaceC, bOwnerC] =
-        views(mesh.boundaryMesh().faceCenters(), mesh.boundaryMesh().ownerCellCenters());
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -226,21 +214,6 @@ void computeCellLimitedGrad(
         },
         "cellLimitedLimiterBoundary"
     );
-
-    if (nProcBoundaryFaces > 0)
-    {
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bfi = nBoundaryFaces + procFacei;
-                const auto own = bOwner[bfi];
-                const scalar extrap = (bFaceC[bfi] - bOwnerC[bfi]) & g[own];
-                atomic(lim[own]).min(cellLimiterRatio(extrap, maxV[own], minV[own]));
-            },
-            "cellLimitedLimiterProcBoundary"
-        );
-    }
 
     // 5. Apply the per-cell limiter and the operator scaling to the gradient.
     parallelFor(
@@ -256,7 +229,7 @@ CellLimitedGrad::CellLimitedGrad(
 )
     : Base(exec, mesh), baseGradScheme_(readBaseGradScheme(exec, mesh, inputs)),
       coeff_(readCoeff(inputs)), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
-      cellInternalFaces_(CellToFaceStencil(mesh).computeInternalStencil())
+      cellInternalFaces_(CellToFaceStencil(mesh).computeGhostFaceStencil())
 {
     if (!(coeff_ >= scalar(0) && coeff_ <= scalar(1)))
     {
@@ -374,7 +347,7 @@ void computeCellLimitedGradTensor(
     const auto exec = gradU.exec();
     const auto nCells = mesh.nCells();
     const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
     // 1. Unlimited base tensor gradient (internal + boundary), without operator scaling.
     baseScheme.gradTensor(u, gradU, dsl::Coeff(scalar(1)));
@@ -402,12 +375,13 @@ void computeCellLimitedGradTensor(
     auto minD = minDelta.view();
     auto lim = limiter.view();
 
-    const auto [owner, neighbour, bOwner] =
-        views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
+    const auto bOwner = mesh.boundaryMesh().faceOwners().view();
     const auto cellFaces = cellInternalFaces.values().view();
     const auto cellFaceOffs = cellInternalFaces.segments().view();
+    const auto uBoundary = u.boundaryData().value().view();
 
-    // 2a. Cell-based gather (atomic-free): component-wise neighbour deltas over internal faces.
+    // 2a. Cell-based gather (atomic-free): component-wise neighbour deltas over internal and
+    //     processor faces, a ghost cell takes the halo value of its processor face.
     parallelFor(
         exec,
         {0, nCells},
@@ -418,8 +392,9 @@ void computeCellLimitedGradTensor(
             for (auto sIdx = cellFaceOffs[celli]; sIdx < cellFaceOffs[celli + 1]; ++sIdx)
             {
                 const auto facei = cellFaces[sIdx];
-                const auto other = (owner[facei] == celli) ? neighbour[facei] : owner[facei];
-                const Vec3 dU = uV[other] - uOwn;
+                const auto other =
+                    (faces.owner(facei) == celli) ? faces.neighbour(facei) : faces.owner(facei);
+                const Vec3 dU = faces.cell(uV, uBoundary, other) - uOwn;
                 for (sizeType c = 0; c < 3; ++c)
                 {
                     mx[c] = NeoN::max(mx[c], dU[c]);
@@ -433,8 +408,6 @@ void computeCellLimitedGradTensor(
     );
 
     // 2b. Boundary scatter (atomics, small): fold boundary-face values into the owner range.
-    const auto uBoundary = u.boundaryData().value().view();
-    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -446,22 +419,6 @@ void computeCellLimitedGradTensor(
         },
         "cellLimitedTensorRangeBoundary"
     );
-
-    if (nProcBoundaryFaces > 0)
-    {
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bfi = nBoundaryFaces + procFacei;
-                const auto own = bOwner[bfi];
-                const Vec3 dU = uBoundary[bfi] - uV[own];
-                atomic(maxD[own]).max(dU);
-                atomic(minD[own]).min(dU);
-            },
-            "cellLimitedTensorRangeProcBoundary"
-        );
-    }
 
     // 3. Widen the per-component bounds by the coefficient (k < 1 relaxes the limiter).
     const scalar k = coeff;
@@ -486,10 +443,14 @@ void computeCellLimitedGradTensor(
         "cellLimitedTensorDeltas"
     );
 
-    // 4a. Cell-based gather (atomic-free): per-component limiter over internal faces. The
-    //     base (unlimited) gradient extrapolated to each face must stay within the deltas.
+    // 4a. Cell-based gather (atomic-free): per-component limiter over internal and processor
+    //     faces. The base (unlimited) gradient extrapolated to each face must stay within the
+    //     deltas. A processor face is only in its owner's stencil, its owner-to-face vector comes
+    //     from the boundary mesh.
     const auto ownerToFace = geometryScheme.faceDeltaOwner().internalVector().view();
     const auto neighbourToFace = geometryScheme.faceDeltaNeighbour().internalVector().view();
+    const auto [bFaceC, bOwnerC] =
+        views(mesh.boundaryMesh().faceCenters(), mesh.boundaryMesh().ownerCellCenters());
     parallelFor(
         exec,
         {0, nCells},
@@ -501,8 +462,10 @@ void computeCellLimitedGradTensor(
             for (auto sIdx = cellFaceOffs[celli]; sIdx < cellFaceOffs[celli + 1]; ++sIdx)
             {
                 const auto facei = cellFaces[sIdx];
-                const Vec3 d =
-                    (owner[facei] == celli) ? ownerToFace[facei] : neighbourToFace[facei];
+                const Vec3 d = faces.isProc(facei)
+                                 ? bFaceC[faces.bFace(facei)] - bOwnerC[faces.bFace(facei)]
+                             : (faces.owner(facei) == celli) ? ownerToFace[facei]
+                                                             : neighbourToFace[facei];
                 const Vec3 extrap = gc & d; // predicted delta of each U component at the face
                 for (sizeType c = 0; c < 3; ++c)
                 {
@@ -515,8 +478,6 @@ void computeCellLimitedGradTensor(
     );
 
     // 4b. Boundary scatter (atomics, small): per-component limiter over boundary faces.
-    const auto [bFaceC, bOwnerC] =
-        views(mesh.boundaryMesh().faceCenters(), mesh.boundaryMesh().ownerCellCenters());
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -530,25 +491,6 @@ void computeCellLimitedGradTensor(
         },
         "cellLimitedTensorLimiterBoundary"
     );
-
-    if (nProcBoundaryFaces > 0)
-    {
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bfi = nBoundaryFaces + procFacei;
-                const auto own = bOwner[bfi];
-                const Vec3 extrap = g[own] & (bFaceC[bfi] - bOwnerC[bfi]);
-                for (sizeType c = 0; c < 3; ++c)
-                {
-                    atomic(lim[own][c])
-                        .min(cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c]));
-                }
-            },
-            "cellLimitedTensorLimiterProcBoundary"
-        );
-    }
 
     // 5. Apply: scale row i of gradU (grad of U_i) by limiter[i], then the operator scaling.
     parallelFor(
