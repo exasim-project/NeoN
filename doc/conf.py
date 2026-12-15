@@ -35,6 +35,7 @@ extensions = [
     'sphinx.ext.viewcode',
     'sphinx_sitemap',
     'sphinx.ext.inheritance_diagram',
+    'sphinx.ext.extlinks',
     'breathe'
 ]
 
@@ -71,4 +72,9 @@ breathe_projects = {
 }
 html_baseurl = "https://exasim-project.com/NeoN/"
 breathe_default_project = "NeoN"
+
+# The doxygen pages are deployed next to the sphinx pages of the same version (latest, vX.Y.Z,
+# Build_PR_N), :doxy:`Name <page.html>` links into them
+doc_version = os.environ.get("NEON_DOC_VERSION", "latest")
+extlinks = {"doxy": (f"{html_baseurl}{doc_version}/doxygen/html/%s", None)}
 breathe_default_members = ('members', 'undoc-members')
