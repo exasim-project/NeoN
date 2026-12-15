@@ -4,6 +4,7 @@
 
 #include "NeoN/finiteVolume/cellCentred/operators/ddtFluxCorr.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 
 // Kernels of ddtFluxCorr.
 // They live in a source file rather than the header because NEON_LAMBDA must not be used in
@@ -30,52 +31,46 @@ void ddtFluxCorrBDF1Kernel(
 )
 {
     const scalar a1 = scalar(1) / dt;
-    const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    // Internal faces. mesh.faceNormals() is OF-full but its leading nInternalFaces
-    // entries coincide with the compressed internal-face Sf, so indexing by i is fine.
+    // mesh.faceNormals() is OF-full but its leading nInternalFaces entries coincide with the
+    // compressed internal-face Sf. Boundary and processor faces use the compressed
+    // boundary-mesh Sf instead: the OF-full one reads the wrong face when empty/wedge patches
+    // are present. The processor value has to be set here, the processor-patch BC is
+    // 'calculated' and keeps it through fluxCorr.correctBoundaryConditions(); without it
+    // phiHbyA (and the Courant number) is wrong on distributed runs.
     auto [outV, flux0V, uf0V, SfV] = views(
         fluxCorr.internalVector(), flux0.internalVector(), uf0.internalVector(), mesh.faceNormals()
     );
-    parallelFor(
-        exec,
-        {sizeType(0), nInternalFaces},
-        NEON_LAMBDA(const localIdx i) {
-            const auto d = (SfV[i] & uf0V[i]);
-            const auto corr = flux0V[i] - d;
-            const scalar limiter = ddtFluxCorrLimiter(mag(flux0V[i]), mag(corr));
-            outV[i] = limiter * a1 * corr;
-        },
-        "ddtFluxCorr::BDF1::internal"
-    );
-
-    // Boundary + processor faces.
-    // boundaryData().value() stores [physical boundary | processor] faces; the
-    // boundary-mesh Sf (mesh.boundaryMesh().faceNormals()) is the matching COMPRESSED
-    // face-area-normal field spanning the same range, so it is indexed directly by bfi.
-    // The previous code used the OF-full mesh.faceNormals()[nInternalFaces + bfi] and
-    // only looped over nBoundaryFaces: that reads the wrong face when empty/wedge
-    // patches are present, and never touched the processor tail at all -- leaving the
-    // ddt flux correction unset on processor faces and corrupting phiHbyA (hence the
-    // inflated Courant number) on distributed runs. The processor-patch BC is
-    // 'calculated' (no-op correctBoundaryCondition), so this locally computed proc-tail
-    // value survives the fluxCorr.correctBoundaryConditions() call below. See
-    // project_neon_compressed_face_indexing and the matching proc-face loop in
-    // pressureVelocityCoupling::flux.
     auto [outBV, flux0BV, uf0BV] = views(
         fluxCorr.boundaryData().value(), flux0.boundaryData().value(), uf0.boundaryData().value()
     );
     const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
+    const auto correction = NEON_LAMBDA(const scalar flux0, const Vec3& Sf, const Vec3& uf0)
+    {
+        const auto corr = flux0 - (Sf & uf0);
+        return ddtFluxCorrLimiter(mag(flux0), mag(corr)) * a1 * corr;
+    };
+
+    // internal and processor faces
     parallelFor(
         exec,
-        {sizeType(0), nBoundaryFaces + nProcBoundaryFaces},
+        {0, faces.nFaces()},
+        NEON_LAMBDA(const localIdx i) {
+            faces.face(outV, outBV, i) = correction(
+                faces.face(flux0V, flux0BV, i),
+                faces.face(SfV, bFaceNormals, i),
+                faces.face(uf0V, uf0BV, i)
+            );
+        },
+        "ddtFluxCorr::BDF1::internal"
+    );
+
+    parallelFor(
+        exec,
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
-            const auto d = (bFaceNormals[bfi] & uf0BV[bfi]);
-            const auto corr = flux0BV[bfi] - d;
-            const scalar limiter = ddtFluxCorrLimiter(mag(flux0BV[bfi]), mag(corr));
-            outBV[bfi] = limiter * a1 * corr;
+            outBV[bfi] = correction(flux0BV[bfi], bFaceNormals[bfi], uf0BV[bfi]);
         },
         "ddtFluxCorr::BDF1::boundary"
     );
@@ -94,68 +89,60 @@ void ddtFluxCorrBDF2Kernel(
 {
     const scalar a1 = 2.0 / dt;
     const scalar a2 = -0.5 / dt;
-    const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    // Internal faces
+    // Sf and the processor faces as in the BDF1 kernel
+    auto [outV, flux0V, flux00V, uf0V, uf00V, SfV] = views(
+        fluxCorr.internalVector(),
+        flux0.internalVector(),
+        flux00.internalVector(),
+        uf0.internalVector(),
+        uf00.internalVector(),
+        mesh.faceNormals()
+    );
+    auto [outBV, flux0BV, flux00BV, uf0BV, uf00BV] = views(
+        fluxCorr.boundaryData().value(),
+        flux0.boundaryData().value(),
+        flux00.boundaryData().value(),
+        uf0.boundaryData().value(),
+        uf00.boundaryData().value()
+    );
+    const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
+    const auto correction = NEON_LAMBDA(
+        const scalar flux0, const scalar flux00, const Vec3& Sf, const Vec3& uf0, const Vec3& uf00
+    )
     {
-        auto [outV, flux0V, flux00V, uf0V, uf00V, SfV] = views(
-            fluxCorr.internalVector(),
-            flux0.internalVector(),
-            flux00.internalVector(),
-            uf0.internalVector(),
-            uf00.internalVector(),
-            mesh.faceNormals()
-        );
-        parallelFor(
-            exec,
-            {sizeType(0), nInternalFaces},
-            NEON_LAMBDA(const localIdx i) {
-                const auto d1 = (SfV[i] & uf0V[i]);
-                const auto corr1 = flux0V[i] - d1;
+        const auto corr1 = flux0 - (Sf & uf0);
+        const auto corr2 = flux00 - (Sf & uf00);
+        return ddtFluxCorrLimiter(mag(flux0), mag(corr1)) * a1 * corr1
+             + ddtFluxCorrLimiter(mag(flux00), mag(corr2)) * a2 * corr2;
+    };
 
-                const auto d2 = (SfV[i] & uf00V[i]);
-                const auto corr2 = flux00V[i] - d2;
+    // internal and processor faces
+    parallelFor(
+        exec,
+        {0, faces.nFaces()},
+        NEON_LAMBDA(const localIdx i) {
+            faces.face(outV, outBV, i) = correction(
+                faces.face(flux0V, flux0BV, i),
+                faces.face(flux00V, flux00BV, i),
+                faces.face(SfV, bFaceNormals, i),
+                faces.face(uf0V, uf0BV, i),
+                faces.face(uf00V, uf00BV, i)
+            );
+        },
+        "ddtFluxCorr::BDF2::internal"
+    );
 
-                const scalar limiter1 = ddtFluxCorrLimiter(mag(flux0V[i]), mag(corr1));
-                const scalar limiter2 = ddtFluxCorrLimiter(mag(flux00V[i]), mag(corr2));
-
-                outV[i] = limiter1 * a1 * corr1 + limiter2 * a2 * corr2;
-            },
-            "ddtFluxCorr::BDF2::internal"
-        );
-    }
-
-    // Boundary + processor faces. Compressed boundary-mesh Sf indexed by bfi over the
-    // [physical | processor] range; mirrors the BDF1 kernel (see its comment for why the
-    // OF-full mesh.faceNormals() must not be used here and why the processor tail must be
-    // included for correct distributed phiHbyA / Courant number).
-    {
-        auto outBV = fluxCorr.boundaryData().value().view();
-        auto flux0BV = flux0.boundaryData().value().view();
-        auto flux00BV = flux00.boundaryData().value().view();
-        auto uf0BV = uf0.boundaryData().value().view();
-        auto uf00BV = uf00.boundaryData().value().view();
-        const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
-        parallelFor(
-            exec,
-            {sizeType(0), nBoundaryFaces + nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx bfi) {
-                const auto d1 = (bFaceNormals[bfi] & uf0BV[bfi]);
-                const auto corr1 = flux0BV[bfi] - d1;
-
-                const auto d2 = (bFaceNormals[bfi] & uf00BV[bfi]);
-                const auto corr2 = flux00BV[bfi] - d2;
-
-                const scalar limiter1 = ddtFluxCorrLimiter(mag(flux0BV[bfi]), mag(corr1));
-                const scalar limiter2 = ddtFluxCorrLimiter(mag(flux00BV[bfi]), mag(corr2));
-
-                outBV[bfi] = limiter1 * a1 * corr1 + limiter2 * a2 * corr2;
-            },
-            "ddtFluxCorr::BDF2::boundary"
-        );
-    }
+    parallelFor(
+        exec,
+        {0, faces.nBoundaryFaces},
+        NEON_LAMBDA(const localIdx bfi) {
+            outBV[bfi] =
+                correction(flux0BV[bfi], flux00BV[bfi], bFaceNormals[bfi], uf0BV[bfi], uf00BV[bfi]);
+        },
+        "ddtFluxCorr::BDF2::boundary"
+    );
 }
 
 } // namespace NeoN::finiteVolume::cellCentred::detail

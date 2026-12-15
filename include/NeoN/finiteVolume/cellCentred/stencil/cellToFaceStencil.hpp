@@ -25,12 +25,12 @@ public:
      */
     SegmentedVector<localIdx, localIdx> computeInternalStencil() const;
 
-    /** @brief computes the mesh stencil with boundary faces
+    /** @brief computes the internal stencil plus the processor faces of each cell
      *
-     * Ie for each cell its internal faceIdxs in order, then its boundary faces (processor faces
-     * included) in order, stored as nInternalFaces + index into the boundaryMesh
+     * Processor faces are numbered as in GhostFaceAddressing, processor face i is face
+     * nInternalFaces + i, and follow the internal faces of their owner cell.
      */
-    SegmentedVector<localIdx, localIdx> computeStencil() const;
+    SegmentedVector<localIdx, localIdx> computeGhostFaceStencil() const;
 
 private:
 

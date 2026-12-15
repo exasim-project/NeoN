@@ -31,6 +31,7 @@
 #include "NeoN/linearAlgebra/matrix.hpp"
 #include "NeoN/linearAlgebra/meshIterationStrategies.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -64,8 +65,7 @@ void computeLaplacianExp(
 
     SurfaceField<ValueType> faceNormalGrad = faceNormalGradient.faceNormalGrad(phi);
 
-    const auto [owners, neighbors, boundaryFaceOwners] =
-        views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
+    const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
 
     const auto [result, faceAreas, fnGrad, vol, gammaV] = views(
         lapPhi,
@@ -74,45 +74,41 @@ void computeLaplacianExp(
         mesh.cellVolumes(),
         gamma.internalVector()
     );
-    const auto [fnGradB, gammaB] =
-        views(faceNormalGrad.boundaryData().value(), gamma.boundaryData().value());
-
-    auto nInternalFaces = mesh.nInternalFaces();
-    auto nBoundaryFaces = mesh.nBoundaryFaces();
+    const auto [fnGradB, gammaB, bFaceAreas] = views(
+        faceNormalGrad.boundaryData().value(),
+        gamma.boundaryData().value(),
+        mesh.boundaryMesh().faceAreas()
+    );
+    const auto faces = ghostFaceAddressing(mesh);
 
     // Green-Gauss Laplacian: ∇·(γ∇φ)_C = (1/V_C) * sum_f γ_f * |S_f| * (∂φ/∂n)_f
     //
     // fnGrad[f] = nonOrthDeltaCoeffs[f] * (phi[nei] − phi[own])  (computed by FaceNormalGradient)
     //   S_f points from owner to neighbour by construction, so fnGrad is the gradient
-    //   component in the outward direction from the owner cell.
+    //   component in the outward direction from the owner cell. On a processor face the
+    //   neighbour is the ghost cell, which is not part of the result.
     //   fnGrad > 0  when phi_N > phi_P (gradient points outward from owner)
     //             → diffusion brings φ into owner → positive Laplacian at owner (owner gains φ)
     //             → diffusion takes φ from neighbour → negative Laplacian at neighbour
     //
     // This computes +∇·(γ∇φ) (positive Laplacian form).
-    // TODO use NeoN::add and sub
-    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            // +γ_f|S_f| * fnGrad (outward gradient from owner)
-            atomic(result[owners[i]]) += flux;
-            // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
-            atomic(result[neighbors[i]]) -= flux;
+            ValueType flux = faces.face(gammaV, gammaB, i) * faces.face(faceAreas, bFaceAreas, i)
+                           * faces.face(fnGrad, fnGradB, i);
+            Kokkos::atomic_add(&result[faces.owner(i)], flux);
+            const auto nei = faces.neighbour(i);
+            if (!faces.isGhost(nei)) Kokkos::atomic_sub(&result[nei], flux);
         },
         "computeLaplacianExplicitInternal"
     );
 
     // Physical (non-proc) boundary faces: only the owner cell is on this rank.
-    // For non-proc patches the mesh's full face index and NeoN's compressed
-    // boundary index agree (empty patches contribute zero faces),
-    // so bFaceAreas[bfi] = mesh.magFaceAreas()[bfi] is correct here.
-    const auto bFaceAreas = mesh.boundaryMesh().faceAreas().view();
     parallelFor(
         exec,
-        {0, nBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
@@ -120,22 +116,6 @@ void computeLaplacianExp(
         },
         "computeLaplacianExplicitBoundary"
     );
-
-    // processor faces: add the outward flux to the local owner
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                auto bcfacei = nBoundaryFaces + procFacei;
-                auto own = boundaryFaceOwners[bcfacei];
-                atomic(result[own]) += gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei];
-            },
-            "computeLaplacianExplicitProc"
-        );
-    }
 
     parallelFor(
         exec,

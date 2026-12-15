@@ -23,13 +23,16 @@ namespace NeoN::finiteVolume::cellCentred
 namespace
 {
 
-/* @brief the cell-to-face stencil of all internal and the first nBoundaryFaces boundary faces */
 SegmentedVector<localIdx, localIdx>
-computeCellFaces(const UnstructuredMesh& mesh, const localIdx nBoundaryFaces)
+computeStencil(const UnstructuredMesh& mesh, const bool withProcFaces)
 {
     const auto exec = mesh.exec();
     const auto nCells = mesh.nCells();
     const auto nInternalFaces = mesh.nInternalFaces();
+    const auto nBoundaryFaces = mesh.nBoundaryFaces();
+    const auto nProcFaces = withProcFaces ? mesh.nProcBoundaryFaces() : localIdx(0);
+    auto hostBoundaryOwners = mesh.boundaryMesh().faceOwners().copyToHost();
+    const auto hostBoundaryOwnersView = hostBoundaryOwners.view();
 
     const SerialExecutor serialExec;
     Vector<localIdx> nFacesPerCell(serialExec, nCells, 0);
@@ -37,18 +40,21 @@ computeCellFaces(const UnstructuredMesh& mesh, const localIdx nBoundaryFaces)
 
     auto hostFaceOwners = mesh.faceOwners().copyToHost();
     auto hostFaceNeighbors = mesh.faceNeighbors().copyToHost();
-    auto hostBoundaryOwners = mesh.boundaryMesh().faceOwners().copyToHost();
-    const auto [hostFaceOwnersView, hostFaceNeighborsView, hostBoundaryOwnersView] =
-        views(hostFaceOwners, hostFaceNeighbors, hostBoundaryOwners);
+    const auto [hostFaceOwnersView, hostFaceNeighborsView] =
+        views(hostFaceOwners, hostFaceNeighbors);
 
-    for (localIdx i = 0; i < nInternalFaces; ++i)
+    parallelFor(
+        serialExec,
+        {0, nInternalFaces},
+        NEON_LAMBDA(const localIdx i) {
+            Kokkos::atomic_inc(&nFacesPerCellView[hostFaceOwnersView[i]]);
+            Kokkos::atomic_inc(&nFacesPerCellView[hostFaceNeighborsView[i]]);
+        },
+        "countFacesPerCellInternal"
+    );
+    for (localIdx i = 0; i < nProcFaces; ++i)
     {
-        ++nFacesPerCellView[hostFaceOwnersView[i]];
-        ++nFacesPerCellView[hostFaceNeighborsView[i]];
-    }
-    for (localIdx bfi = 0; bfi < nBoundaryFaces; ++bfi)
-    {
-        ++nFacesPerCellView[hostBoundaryOwnersView[bfi]];
+        ++nFacesPerCellView[hostBoundaryOwnersView[nBoundaryFaces + i]];
     }
 
     SegmentedVector<localIdx, localIdx> stencil(nFacesPerCell);
@@ -68,14 +74,15 @@ computeCellFaces(const UnstructuredMesh& mesh, const localIdx nBoundaryFaces)
         auto segOwn = segment[owner] + segIdxOwn;
         auto segNei = segment[neigh] + segIdxNei;
 
-        stencilValues[segOwn] = facei;
-        stencilValues[segNei] = facei;
-    }
-    for (localIdx bfi = 0; bfi < nBoundaryFaces; ++bfi)
+            stencilValues[segOwn] = facei;
+            stencilValues[segNei] = facei;
+        },
+        "computeStencilInternal"
+    );
+    for (localIdx i = 0; i < nProcFaces; ++i)
     {
-        const localIdx owner = hostBoundaryOwnersView[bfi];
-        const auto segIdx = nFacesPerCellView[owner]++;
-        stencilValues[segment[owner] + segIdx] = nInternalFaces + bfi;
+        const localIdx owner = hostBoundaryOwnersView[nBoundaryFaces + i];
+        stencilValues[segment[owner] + nFacesPerCellView[owner]++] = nInternalFaces + i;
     }
 
     return stencil.copyToExecutor(exec);
@@ -87,29 +94,12 @@ CellToFaceStencil::CellToFaceStencil(const UnstructuredMesh& mesh) : mesh_(mesh)
 
 SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeInternalStencil() const
 {
-    return computeCellFaces(mesh_, 0);
+    return computeStencil(mesh_, false);
 }
 
-SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeStencil() const
+SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeGhostFaceStencil() const
 {
-    return computeCellFaces(mesh_, mesh_.boundaryMesh().faceOwners().size());
-}
-
-std::shared_ptr<const SegmentedVector<localIdx, localIdx>>
-readOrCreateCellFaces(const UnstructuredMesh& mesh)
-{
-    using CellFaces = SegmentedVector<localIdx, localIdx>;
-    auto& db = mesh.stencilDB();
-    if (!db.contains("CellFaces"))
-    {
-        db.insert(
-            std::string("CellFaces"),
-            std::shared_ptr<const CellFaces>(
-                std::make_shared<CellFaces>(CellToFaceStencil(mesh).computeStencil())
-            )
-        );
-    }
-    return db.get<std::shared_ptr<const CellFaces>>("CellFaces");
+    return computeStencil(mesh_, true);
 }
 
 } // namespace NeoN::finiteVolume::cellCentred
