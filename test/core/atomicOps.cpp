@@ -83,7 +83,7 @@ TEMPLATE_TEST_CASE("atomicOps", "[template]", NeoN::scalar, NeoN::Vec3, NeoN::Te
     const auto resultHost = result.copyToHost();
     const auto resultView = resultHost.view();
     REQUIRE(resultView[0] == pattern<TestType>(NeoN::scalar(n)));
-    REQUIRE(resultView[1] == pattern<TestType>(NeoN::scalar(-n)));
+    REQUIRE(resultView[1] == pattern<TestType>(-NeoN::scalar(n)));
 }
 
 TEMPLATE_TEST_CASE("atomicOps max and min", "[template]", NeoN::scalar, NeoN::Vec3, NeoN::Tensor)
