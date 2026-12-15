@@ -1,0 +1,38 @@
+\doxysection{/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/core/atomic\+Ops.hpp File Reference}
+\hypertarget{atomicOps_8hpp}{}\label{atomicOps_8hpp}\index{/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp}}
+{\ttfamily \#include $<$Kokkos\+\_\+\+Core.\+hpp$>$}\newline
+{\ttfamily \#include $<$variant$>$}\newline
+{\ttfamily \#include "{}Neo\+N/core/atomics.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/executor/executor.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/scalar.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/tensor.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/vec3.\+hpp"{}}\newline
+\doxysubsubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+class \mbox{\hyperlink{classNeoN_1_1AtomicRef}{Neo\+N\+::\+Atomic\+Ref$<$ T $>$}}
+\begin{DoxyCompactList}\small\item\em Write-\/only reference returned by Atomic\+Ops\+::operator(). \end{DoxyCompactList}\item 
+class \mbox{\hyperlink{classNeoN_1_1AtomicOps}{Neo\+N\+::\+Atomic\+Ops}}
+\begin{DoxyCompactList}\small\item\em Marks the updates that several iterations of a kernel may make to the same element. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Namespaces}
+\begin{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN}{NeoN}}
+\begin{DoxyCompactList}\small\item\em Integer types used throughout \doxylink{namespaceNeoN}{NeoN}. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename T$>$ }\\KOKKOS\+\_\+\+INLINE\+\_\+\+FUNCTION T \mbox{\hyperlink{namespaceNeoN_a7669367cad38d7e28b659db884a34d7b}{Neo\+N\+::max\+Of}} (const T \&a, const T \&b)
+\begin{DoxyCompactList}\small\item\em The larger of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename T$>$ }\\KOKKOS\+\_\+\+INLINE\+\_\+\+FUNCTION T \mbox{\hyperlink{namespaceNeoN_ac1508d6bc4628e3aaa65dce51ca97420}{Neo\+N\+::min\+Of}} (const T \&a, const T \&b)
+\begin{DoxyCompactList}\small\item\em The smaller of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. \end{DoxyCompactList}\item 
+KOKKOS\+\_\+\+INLINE\+\_\+\+FUNCTION \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \mbox{\hyperlink{namespaceNeoN_a2d494d818b4667532742e3c37a326b44}{Neo\+N\+::max\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&a, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&b)
+\item 
+KOKKOS\+\_\+\+INLINE\+\_\+\+FUNCTION \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \mbox{\hyperlink{namespaceNeoN_aae90c96e75e5224648ff976c6059197c}{Neo\+N\+::min\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&a, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&b)
+\item 
+KOKKOS\+\_\+\+INLINE\+\_\+\+FUNCTION \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \mbox{\hyperlink{namespaceNeoN_a0e838d57eec5ea1983f4a746a2a52502}{Neo\+N\+::max\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&a, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&b)
+\item 
+KOKKOS\+\_\+\+INLINE\+\_\+\+FUNCTION \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \mbox{\hyperlink{namespaceNeoN_a31dd25f9bd154adf27d906aef380a521}{Neo\+N\+::min\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&a, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&b)
+\item 
+\mbox{\hyperlink{classNeoN_1_1AtomicOps}{Atomic\+Ops}} \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{Neo\+N\+::atomic\+Ops}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec)
+\begin{DoxyCompactList}\small\item\em The atomic marker for a kernel that runs on exec. \end{DoxyCompactList}\end{DoxyCompactItemize}

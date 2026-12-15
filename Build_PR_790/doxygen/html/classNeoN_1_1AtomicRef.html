@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NeoN: NeoN::AtomicRef&lt; ValueType &gt; Class Template Reference</title>
+<title>NeoN: NeoN::AtomicRef&lt; T &gt; Class Template Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -79,43 +79,47 @@ $(function() {
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="classNeoN_1_1AtomicRef-members.html">List of all members</a>  </div>
-  <div class="headertitle"><div class="title">NeoN::AtomicRef&lt; ValueType &gt; Class Template Reference</div></div>
+  <div class="headertitle"><div class="title">NeoN::AtomicRef&lt; T &gt; Class Template Reference</div></div>
 </div><!--header-->
 <div class="contents">
 
-<p>Write-only reference to one element of an <a class="el" href="classNeoN_1_1AtomicView.html" title="View for kernels in which several iterations add to the same element.">AtomicView</a>.  
+<p>Write-only reference returned by AtomicOps::operator().  
  <a href="#details">More...</a></p>
 
-<p><code>#include &lt;<a class="el" href="atomicView_8hpp_source.html">atomicView.hpp</a>&gt;</code></p>
+<p><code>#include &lt;<a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a7417650bb583dcf6b8d51edb9b1132c3" id="r_a7417650bb583dcf6b8d51edb9b1132c3"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7417650bb583dcf6b8d51edb9b1132c3">AtomicRef</a> (ValueType &amp;target, bool isAtomic)</td></tr>
-<tr class="memitem:aa24450f3f64c89be15e77bb0b16468fe" id="r_aa24450f3f64c89be15e77bb0b16468fe"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa24450f3f64c89be15e77bb0b16468fe">operator+=</a> (const ValueType &amp;value) const</td></tr>
-<tr class="memitem:a6d2ccb00bfa0f71f46ca6fb0866f419e" id="r_a6d2ccb00bfa0f71f46ca6fb0866f419e"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d2ccb00bfa0f71f46ca6fb0866f419e">operator-=</a> (const ValueType &amp;value) const</td></tr>
+<tr class="memitem:a7ed6e88e6fcddc3eb460acec8d068a97" id="r_a7ed6e88e6fcddc3eb460acec8d068a97"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7ed6e88e6fcddc3eb460acec8d068a97">AtomicRef</a> (T &amp;target, bool isAtomic)</td></tr>
+<tr class="memitem:aad9ab5537f1d1a7e4a86bc5e0b55120a" id="r_aad9ab5537f1d1a7e4a86bc5e0b55120a"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aad9ab5537f1d1a7e4a86bc5e0b55120a">operator+=</a> (const T &amp;value) const</td></tr>
+<tr class="memitem:a276293cd859fe0dcde730f69996f0130" id="r_a276293cd859fe0dcde730f69996f0130"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a276293cd859fe0dcde730f69996f0130">operator-=</a> (const T &amp;value) const</td></tr>
+<tr class="memitem:aeade40eb14a728d51867a12888a80f7a" id="r_aeade40eb14a728d51867a12888a80f7a"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeade40eb14a728d51867a12888a80f7a">max</a> (const T &amp;value) const</td></tr>
+<tr class="memdesc:aeade40eb14a728d51867a12888a80f7a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keep the larger of the element and value, per component for <a class="el" href="classNeoN_1_1Vec3.html" title="A class for the representation of a 3D Vec3.">Vec3</a> and <a class="el" href="classNeoN_1_1Tensor.html" title="A class for the representation of a 3x3 tensor.">Tensor</a>.  <br /></td></tr>
+<tr class="memitem:ab6db2bc4036f9a043db015f18827f20a" id="r_ab6db2bc4036f9a043db015f18827f20a"><td class="memItemLeft" align="right" valign="top">KOKKOS_INLINE_FUNCTION void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab6db2bc4036f9a043db015f18827f20a">min</a> (const T &amp;value) const</td></tr>
+<tr class="memdesc:ab6db2bc4036f9a043db015f18827f20a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keep the smaller of the element and value, per component for <a class="el" href="classNeoN_1_1Vec3.html" title="A class for the representation of a 3D Vec3.">Vec3</a> and <a class="el" href="classNeoN_1_1Tensor.html" title="A class for the representation of a 3x3 tensor.">Tensor</a>.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><div class="compoundTemplParams">template&lt;typename ValueType&gt;<br />
-class NeoN::AtomicRef&lt; ValueType &gt;</div><p>Write-only reference to one element of an <a class="el" href="classNeoN_1_1AtomicView.html" title="View for kernels in which several iterations add to the same element.">AtomicView</a>. </p>
+<div class="textblock"><div class="compoundTemplParams">template&lt;typename T&gt;<br />
+class NeoN::AtomicRef&lt; T &gt;</div><p>Write-only reference returned by AtomicOps::operator(). </p>
 <p>It has no read access, because reading an element while other threads update it is a race. </p>
 
-<p class="definition">Definition at line <a class="el" href="atomicView_8hpp_source.html#l00024">24</a> of file <a class="el" href="atomicView_8hpp_source.html">atomicView.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="atomicOps_8hpp_source.html#l00069">69</a> of file <a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="a7417650bb583dcf6b8d51edb9b1132c3" name="a7417650bb583dcf6b8d51edb9b1132c3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7417650bb583dcf6b8d51edb9b1132c3">&#9670;&#160;</a></span>AtomicRef()</h2>
+<a id="a7ed6e88e6fcddc3eb460acec8d068a97" name="a7ed6e88e6fcddc3eb460acec8d068a97"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7ed6e88e6fcddc3eb460acec8d068a97">&#9670;&#160;</a></span>AtomicRef()</h2>
 
 <div class="memitem">
 <div class="memproto">
 <div class="memtemplate">
-template&lt;typename ValueType&gt; </div>
+template&lt;typename T&gt; </div>
 <table class="mlabels">
   <tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">KOKKOS_INLINE_FUNCTION <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; ValueType &gt;::AtomicRef </td>
+          <td class="memname">KOKKOS_INLINE_FUNCTION <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; T &gt;::AtomicRef </td>
           <td>(</td>
-          <td class="paramtype">ValueType &amp;</td>          <td class="paramname"><span class="paramname"><em>target</em></span>, </td>
+          <td class="paramtype">T &amp;</td>          <td class="paramname"><span class="paramname"><em>target</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -130,26 +134,26 @@ template&lt;typename ValueType&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="atomicView_8hpp_source.html#l00029">29</a> of file <a class="el" href="atomicView_8hpp_source.html">atomicView.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="atomicOps_8hpp_source.html#l00074">74</a> of file <a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="aa24450f3f64c89be15e77bb0b16468fe" name="aa24450f3f64c89be15e77bb0b16468fe"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa24450f3f64c89be15e77bb0b16468fe">&#9670;&#160;</a></span>operator+=()</h2>
+<a id="aeade40eb14a728d51867a12888a80f7a" name="aeade40eb14a728d51867a12888a80f7a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeade40eb14a728d51867a12888a80f7a">&#9670;&#160;</a></span>max()</h2>
 
 <div class="memitem">
 <div class="memproto">
 <div class="memtemplate">
-template&lt;typename ValueType&gt; </div>
+template&lt;typename T&gt; </div>
 <table class="mlabels">
   <tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">KOKKOS_INLINE_FUNCTION void <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; ValueType &gt;::operator+= </td>
+          <td class="memname">KOKKOS_INLINE_FUNCTION void <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; T &gt;::max </td>
           <td>(</td>
-          <td class="paramtype">const ValueType &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span></td><td>)</td>
+          <td class="paramtype">const T &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span></td><td>)</td>
           <td> const</td>
         </tr>
       </table>
@@ -160,25 +164,27 @@ template&lt;typename ValueType&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="atomicView_8hpp_source.html#l00032">32</a> of file <a class="el" href="atomicView_8hpp_source.html">atomicView.hpp</a>.</p>
+<p>Keep the larger of the element and value, per component for <a class="el" href="classNeoN_1_1Vec3.html" title="A class for the representation of a 3D Vec3.">Vec3</a> and <a class="el" href="classNeoN_1_1Tensor.html" title="A class for the representation of a 3x3 tensor.">Tensor</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="atomicOps_8hpp_source.html#l00104">104</a> of file <a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>.</p>
 
 </div>
 </div>
-<a id="a6d2ccb00bfa0f71f46ca6fb0866f419e" name="a6d2ccb00bfa0f71f46ca6fb0866f419e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6d2ccb00bfa0f71f46ca6fb0866f419e">&#9670;&#160;</a></span>operator-=()</h2>
+<a id="ab6db2bc4036f9a043db015f18827f20a" name="ab6db2bc4036f9a043db015f18827f20a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab6db2bc4036f9a043db015f18827f20a">&#9670;&#160;</a></span>min()</h2>
 
 <div class="memitem">
 <div class="memproto">
 <div class="memtemplate">
-template&lt;typename ValueType&gt; </div>
+template&lt;typename T&gt; </div>
 <table class="mlabels">
   <tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">KOKKOS_INLINE_FUNCTION void <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; ValueType &gt;::operator-= </td>
+          <td class="memname">KOKKOS_INLINE_FUNCTION void <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; T &gt;::min </td>
           <td>(</td>
-          <td class="paramtype">const ValueType &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span></td><td>)</td>
+          <td class="paramtype">const T &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span></td><td>)</td>
           <td> const</td>
         </tr>
       </table>
@@ -189,12 +195,72 @@ template&lt;typename ValueType&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="atomicView_8hpp_source.html#l00045">45</a> of file <a class="el" href="atomicView_8hpp_source.html">atomicView.hpp</a>.</p>
+<p>Keep the smaller of the element and value, per component for <a class="el" href="classNeoN_1_1Vec3.html" title="A class for the representation of a 3D Vec3.">Vec3</a> and <a class="el" href="classNeoN_1_1Tensor.html" title="A class for the representation of a 3x3 tensor.">Tensor</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="atomicOps_8hpp_source.html#l00118">118</a> of file <a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>.</p>
+
+</div>
+</div>
+<a id="aad9ab5537f1d1a7e4a86bc5e0b55120a" name="aad9ab5537f1d1a7e4a86bc5e0b55120a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad9ab5537f1d1a7e4a86bc5e0b55120a">&#9670;&#160;</a></span>operator+=()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">KOKKOS_INLINE_FUNCTION void <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; T &gt;::operator+= </td>
+          <td>(</td>
+          <td class="paramtype">const T &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="atomicOps_8hpp_source.html#l00077">77</a> of file <a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>.</p>
+
+</div>
+</div>
+<a id="a276293cd859fe0dcde730f69996f0130" name="a276293cd859fe0dcde730f69996f0130"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a276293cd859fe0dcde730f69996f0130">&#9670;&#160;</a></span>operator-=()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">KOKKOS_INLINE_FUNCTION void <a class="el" href="classNeoN_1_1AtomicRef.html">NeoN::AtomicRef</a>&lt; T &gt;::operator-= </td>
+          <td>(</td>
+          <td class="paramtype">const T &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="atomicOps_8hpp_source.html#l00090">90</a> of file <a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this class was generated from the following file:<ul>
-<li>/home/runner/work/NeoN/NeoN/include/NeoN/core/<a class="el" href="atomicView_8hpp_source.html">atomicView.hpp</a></li>
+<li>/home/runner/work/NeoN/NeoN/include/NeoN/core/<a class="el" href="atomicOps_8hpp_source.html">atomicOps.hpp</a></li>
 </ul>
 </div><!-- contents -->
 <!-- start footer part -->

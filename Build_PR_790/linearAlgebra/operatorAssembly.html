@@ -442,8 +442,8 @@ identical in sign to <code class="docutils literal notranslate"><span class="pre
 <p>In the code the variables <code class="docutils literal notranslate"><span class="pre">ownFluxContrib</span></code> and <code class="docutils literal notranslate"><span class="pre">neiFluxContrib</span></code> carry a
 <strong>pre-applied minus sign</strong> so that uniform <code class="docutils literal notranslate"><span class="pre">+=</span></code>/<code class="docutils literal notranslate"><span class="pre">-=</span></code> patterns in the assembly
 loops still produce the correct positive divergence:</p>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">ownFluxContrib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="n">w</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">F_f</span><span class="w">           </span><span class="c1">// note: NEGATIVE; code uses this in += and atomic_sub</span>
-<span class="n">neiFluxContrib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">F_f</span><span class="w">       </span><span class="c1">// note: NEGATIVE; code uses this in -= and atomic_add</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">ownFluxContrib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="n">w</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">F_f</span><span class="w">           </span><span class="c1">// note: NEGATIVE; code uses this in += and atomic(...) -=</span>
+<span class="n">neiFluxContrib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">F_f</span><span class="w">       </span><span class="c1">// note: NEGATIVE; code uses this in -= and atomic(...) +=</span>
 </pre></div>
 </div>
 <div class="table-wrapper colwidths-given docutils container" id="id6">
@@ -471,7 +471,7 @@ loops still produce the correct positive divergence:</p>
 <tr class="row-odd"><td><p>diag[own]</p></td>
 <td><p><span class="math notranslate nohighlight">\(+w \cdot F_f \cdot \text{scalingOwn}\)</span></p></td>
 <td><p>own value → positive contribution to P’s divergence (outward face for P)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_sub(&amp;values[diagOwn],</span> <span class="pre">ownFluxContrib</span> <span class="pre">*</span> <span class="pre">scalingOwn)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(values[diagOwn])</span> <span class="pre">-=</span> <span class="pre">ownFluxContrib</span> <span class="pre">*</span> <span class="pre">scalingOwn</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>A[own, nei]  (upper tri.)</p></td>
 <td><p><span class="math notranslate nohighlight">\(+(1-w) \cdot F_f \cdot \text{scalingOwn}\)</span></p></td>
@@ -481,7 +481,7 @@ loops still produce the correct positive divergence:</p>
 <tr class="row-odd"><td><p>diag[nei]</p></td>
 <td><p><span class="math notranslate nohighlight">\(-(1-w) \cdot F_f \cdot \text{scalingNei}\)</span></p></td>
 <td><p>nei value → negative contribution to N’s divergence (inward face for N)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_add(&amp;values[diagNei],</span> <span class="pre">neiFluxContrib</span> <span class="pre">*</span> <span class="pre">scalingNei)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(values[diagNei])</span> <span class="pre">+=</span> <span class="pre">neiFluxContrib</span> <span class="pre">*</span> <span class="pre">scalingNei</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -530,11 +530,11 @@ coupling.</p></li>
 <tbody>
 <tr class="row-even"><td><p>diag[own]</p></td>
 <td><p><span class="math notranslate nohighlight">\(+\text{flux} \cdot \text{scalingOwn} \cdot (1-f_D)\)</span></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_add(&amp;values[diagOffs[own]],</span> <span class="pre">valueMat)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(values[diagOffs[own]])</span> <span class="pre">+=</span> <span class="pre">valueMat</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>rhs[own]</p></td>
 <td><p><span class="math notranslate nohighlight">\(-\text{flux} \cdot \text{scalingOwn} \cdot (f_D \cdot \text{refValue} + (1-f_D) \cdot \text{refGrad} / \delta)\)</span></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_sub(&amp;rhs[own],</span> <span class="pre">valueRhs)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(rhs[own])</span> <span class="pre">-=</span> <span class="pre">valueRhs</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -616,7 +616,7 @@ diffusion out of one cell equals diffusion into the other.</p>
 <tr class="row-odd"><td><p>diag[own]</p></td>
 <td><p><span class="math notranslate nohighlight">\(-\text{flux} \cdot \text{scalingOwn}\)</span></p></td>
 <td><p>leaves owner → negative</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_sub(&amp;values[diagOffs[own]],</span> <span class="pre">flux)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(values[diagOffs[own]])</span> <span class="pre">-=</span> <span class="pre">flux</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>A[own, nei]  (upper tri.)</p></td>
 <td><p><span class="math notranslate nohighlight">\(+\text{flux} \cdot \text{scalingOwn}\)</span></p></td>
@@ -626,7 +626,7 @@ diffusion out of one cell equals diffusion into the other.</p>
 <tr class="row-odd"><td><p>diag[nei]</p></td>
 <td><p><span class="math notranslate nohighlight">\(-\text{flux} \cdot \text{scalingNei}\)</span></p></td>
 <td><p>leaves neighbour → negative</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_sub(&amp;values[diagOffs[nei]],</span> <span class="pre">flux)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(values[diagOffs[nei]])</span> <span class="pre">-=</span> <span class="pre">flux</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -667,11 +667,11 @@ same structure.</p>
 <tbody>
 <tr class="row-even"><td><p>diag[own]</p></td>
 <td><p><span class="math notranslate nohighlight">\(-\text{flux} \cdot \text{scalingOwn} \cdot f_D \cdot \delta_f\)</span></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_sub(&amp;values[diagOffs[own]],</span> <span class="pre">valueMat)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(values[diagOffs[own]])</span> <span class="pre">-=</span> <span class="pre">valueMat</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>rhs[own]</p></td>
 <td><p><span class="math notranslate nohighlight">\(-\text{flux} \cdot \text{scalingOwn} \cdot (f_D \cdot \delta_f \cdot \text{refValue} + (1-f_D) \cdot \text{refGradient})\)</span></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">atomic_sub(&amp;rhs[own],</span> <span class="pre">valueRhs)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">atomic(rhs[own])</span> <span class="pre">-=</span> <span class="pre">valueRhs</span></code></p></td>
 </tr>
 </tbody>
 </table>

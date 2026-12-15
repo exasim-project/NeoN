@@ -2,16 +2,16 @@
 <doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classNeoN_1_1AtomicRef" kind="class" language="C++" prot="public">
     <compoundname>NeoN::AtomicRef</compoundname>
-    <includes refid="atomicView_8hpp" local="no">atomicView.hpp</includes>
+    <includes refid="atomicOps_8hpp" local="no">atomicOps.hpp</includes>
     <templateparamlist>
       <param>
-        <type>typename ValueType</type>
+        <type>typename T</type>
       </param>
     </templateparamlist>
     <sectiondef kind="private-attrib">
-      <memberdef kind="variable" id="classNeoN_1_1AtomicRef_1a0c4d7aee2eb8bba995d93ad222074377" prot="private" static="no" mutable="no">
-        <type>ValueType *</type>
-        <definition>ValueType* NeoN::AtomicRef&lt; ValueType &gt;::target_</definition>
+      <memberdef kind="variable" id="classNeoN_1_1AtomicRef_1aa0acf7e63ade30aa24e6b7dda0676c15" prot="private" static="no" mutable="no">
+        <type>T *</type>
+        <definition>T* NeoN::AtomicRef&lt; T &gt;::target_</definition>
         <argsstring></argsstring>
         <name>target_</name>
         <qualifiedname>NeoN::AtomicRef::target_</qualifiedname>
@@ -21,11 +21,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="59" column="15" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="59" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="132" column="7" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="132" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="classNeoN_1_1AtomicRef_1af81e7667a00b5adf2f4b9d7c818c3051" prot="private" static="no" mutable="no">
+      <memberdef kind="variable" id="classNeoN_1_1AtomicRef_1a2af00442214a219622b053273253677d" prot="private" static="no" mutable="no">
         <type>bool</type>
-        <definition>bool NeoN::AtomicRef&lt; ValueType &gt;::isAtomic_</definition>
+        <definition>bool NeoN::AtomicRef&lt; T &gt;::isAtomic_</definition>
         <argsstring></argsstring>
         <name>isAtomic_</name>
         <qualifiedname>NeoN::AtomicRef::isAtomic_</qualifiedname>
@@ -35,18 +35,18 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="61" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="61" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="134" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="134" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1a7417650bb583dcf6b8d51edb9b1132c3" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1a7ed6e88e6fcddc3eb460acec8d068a97" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>KOKKOS_INLINE_FUNCTION</type>
-        <definition>KOKKOS_INLINE_FUNCTION NeoN::AtomicRef&lt; ValueType &gt;::AtomicRef</definition>
-        <argsstring>(ValueType &amp;target, bool isAtomic)</argsstring>
+        <definition>KOKKOS_INLINE_FUNCTION NeoN::AtomicRef&lt; T &gt;::AtomicRef</definition>
+        <argsstring>(T &amp;target, bool isAtomic)</argsstring>
         <name>AtomicRef</name>
         <qualifiedname>NeoN::AtomicRef::AtomicRef</qualifiedname>
         <param>
-          <type>ValueType &amp;</type>
+          <type>T &amp;</type>
           <declname>target</declname>
         </param>
         <param>
@@ -59,16 +59,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="29" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="29" bodyend="29"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="74" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="74" bodyend="74"/>
       </memberdef>
-      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1aa24450f3f64c89be15e77bb0b16468fe" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1aad9ab5537f1d1a7e4a86bc5e0b55120a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>KOKKOS_INLINE_FUNCTION void</type>
-        <definition>KOKKOS_INLINE_FUNCTION void NeoN::AtomicRef&lt; ValueType &gt;::operator+=</definition>
-        <argsstring>(const ValueType &amp;value) const</argsstring>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::AtomicRef&lt; T &gt;::operator+=</definition>
+        <argsstring>(const T &amp;value) const</argsstring>
         <name>operator+=</name>
         <qualifiedname>NeoN::AtomicRef::operator+=</qualifiedname>
         <param>
-          <type>const ValueType &amp;</type>
+          <type>const T &amp;</type>
           <declname>value</declname>
         </param>
         <briefdescription>
@@ -77,16 +77,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="32" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="32" bodyend="42"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="77" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="77" bodyend="87"/>
       </memberdef>
-      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1a6d2ccb00bfa0f71f46ca6fb0866f419e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1a276293cd859fe0dcde730f69996f0130" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>KOKKOS_INLINE_FUNCTION void</type>
-        <definition>KOKKOS_INLINE_FUNCTION void NeoN::AtomicRef&lt; ValueType &gt;::operator-=</definition>
-        <argsstring>(const ValueType &amp;value) const</argsstring>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::AtomicRef&lt; T &gt;::operator-=</definition>
+        <argsstring>(const T &amp;value) const</argsstring>
         <name>operator-=</name>
         <qualifiedname>NeoN::AtomicRef::operator-=</qualifiedname>
         <param>
-          <type>const ValueType &amp;</type>
+          <type>const T &amp;</type>
           <declname>value</declname>
         </param>
         <briefdescription>
@@ -95,22 +95,62 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="45" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="45" bodyend="55"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="90" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="90" bodyend="100"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1aeade40eb14a728d51867a12888a80f7a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::AtomicRef&lt; T &gt;::max</definition>
+        <argsstring>(const T &amp;value) const</argsstring>
+        <name>max</name>
+        <qualifiedname>NeoN::AtomicRef::max</qualifiedname>
+        <param>
+          <type>const T &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+<para>Keep the larger of the element and value, per component for <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> and <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref>. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="104" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="104" bodyend="114"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1AtomicRef_1ab6db2bc4036f9a043db015f18827f20a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::AtomicRef&lt; T &gt;::min</definition>
+        <argsstring>(const T &amp;value) const</argsstring>
+        <name>min</name>
+        <qualifiedname>NeoN::AtomicRef::min</qualifiedname>
+        <param>
+          <type>const T &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+<para>Keep the smaller of the element and value, per component for <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> and <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref>. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="118" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="118" bodyend="128"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
-<para>Write-only reference to one element of an <ref refid="classNeoN_1_1AtomicView" kindref="compound">AtomicView</ref>. </para>
+<para>Write-only reference returned by AtomicOps::operator(). </para>
     </briefdescription>
     <detaileddescription>
 <para>It has no read access, because reading an element while other threads update it is a race. </para>
     </detaileddescription>
-    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="24" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="25" bodyend="62"/>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="69" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="70" bodyend="135"/>
     <listofallmembers>
-      <member refid="classNeoN_1_1AtomicRef_1a7417650bb583dcf6b8d51edb9b1132c3" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>AtomicRef</name></member>
-      <member refid="classNeoN_1_1AtomicRef_1af81e7667a00b5adf2f4b9d7c818c3051" prot="private" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>isAtomic_</name></member>
-      <member refid="classNeoN_1_1AtomicRef_1aa24450f3f64c89be15e77bb0b16468fe" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>operator+=</name></member>
-      <member refid="classNeoN_1_1AtomicRef_1a6d2ccb00bfa0f71f46ca6fb0866f419e" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>operator-=</name></member>
-      <member refid="classNeoN_1_1AtomicRef_1a0c4d7aee2eb8bba995d93ad222074377" prot="private" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>target_</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1a7ed6e88e6fcddc3eb460acec8d068a97" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>AtomicRef</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1a2af00442214a219622b053273253677d" prot="private" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>isAtomic_</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1aeade40eb14a728d51867a12888a80f7a" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>max</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1ab6db2bc4036f9a043db015f18827f20a" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>min</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1aad9ab5537f1d1a7e4a86bc5e0b55120a" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>operator+=</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1a276293cd859fe0dcde730f69996f0130" prot="public" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>operator-=</name></member>
+      <member refid="classNeoN_1_1AtomicRef_1aa0acf7e63ade30aa24e6b7dda0676c15" prot="private" virt="non-virtual"><scope>NeoN::AtomicRef</scope><name>target_</name></member>
     </listofallmembers>
   </compounddef>
 </doxygen>

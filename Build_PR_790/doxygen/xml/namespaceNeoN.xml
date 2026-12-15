@@ -4,7 +4,7 @@
     <compoundname>NeoN</compoundname>
     <innerclass refid="classNeoN_1_1Array" prot="public">NeoN::Array</innerclass>
     <innerclass refid="classNeoN_1_1AtomicRef" prot="public">NeoN::AtomicRef</innerclass>
-    <innerclass refid="classNeoN_1_1AtomicView" prot="public">NeoN::AtomicView</innerclass>
+    <innerclass refid="classNeoN_1_1AtomicOps" prot="public">NeoN::AtomicOps</innerclass>
     <innerclass refid="classNeoN_1_1SupportsCopyTo" prot="public">NeoN::SupportsCopyTo</innerclass>
     <innerclass refid="classNeoN_1_1Collection" prot="public">NeoN::Collection</innerclass>
     <innerclass refid="classNeoN_1_1CollectionMixin" prot="public">NeoN::CollectionMixin</innerclass>
@@ -402,6 +402,170 @@
       </memberdef>
     </sectiondef>
     <sectiondef kind="func">
+      <memberdef kind="function" id="namespaceNeoN_1a7669367cad38d7e28b659db884a34d7b" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename T</type>
+          </param>
+        </templateparamlist>
+        <type>KOKKOS_INLINE_FUNCTION T</type>
+        <definition>KOKKOS_INLINE_FUNCTION T NeoN::maxOf</definition>
+        <argsstring>(const T &amp;a, const T &amp;b)</argsstring>
+        <name>maxOf</name>
+        <qualifiedname>NeoN::maxOf</qualifiedname>
+        <param>
+          <type>const T &amp;</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const T &amp;</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+<para>The larger of two values, per component for <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> and <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref>. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="21" column="26" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="21" bodyend="24"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1ac1508d6bc4628e3aaa65dce51ca97420" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename T</type>
+          </param>
+        </templateparamlist>
+        <type>KOKKOS_INLINE_FUNCTION T</type>
+        <definition>KOKKOS_INLINE_FUNCTION T NeoN::minOf</definition>
+        <argsstring>(const T &amp;a, const T &amp;b)</argsstring>
+        <name>minOf</name>
+        <qualifiedname>NeoN::minOf</qualifiedname>
+        <param>
+          <type>const T &amp;</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const T &amp;</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+<para>The smaller of two values, per component for <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> and <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref>. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="28" column="26" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="28" bodyend="31"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a2d494d818b4667532742e3c37a326b44" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref></type>
+        <definition>KOKKOS_INLINE_FUNCTION Vec3 NeoN::maxOf</definition>
+        <argsstring>(const Vec3 &amp;a, const Vec3 &amp;b)</argsstring>
+        <name>maxOf</name>
+        <qualifiedname>NeoN::maxOf</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &amp;</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &amp;</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="33" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="33" bodyend="36"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1aae90c96e75e5224648ff976c6059197c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref></type>
+        <definition>KOKKOS_INLINE_FUNCTION Vec3 NeoN::minOf</definition>
+        <argsstring>(const Vec3 &amp;a, const Vec3 &amp;b)</argsstring>
+        <name>minOf</name>
+        <qualifiedname>NeoN::minOf</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &amp;</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &amp;</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="38" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="38" bodyend="41"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a0e838d57eec5ea1983f4a746a2a52502" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref></type>
+        <definition>KOKKOS_INLINE_FUNCTION Tensor NeoN::maxOf</definition>
+        <argsstring>(const Tensor &amp;a, const Tensor &amp;b)</argsstring>
+        <name>maxOf</name>
+        <qualifiedname>NeoN::maxOf</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="43" column="31" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="43" bodyend="51"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a31dd25f9bd154adf27d906aef380a521" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref></type>
+        <definition>KOKKOS_INLINE_FUNCTION Tensor NeoN::minOf</definition>
+        <argsstring>(const Tensor &amp;a, const Tensor &amp;b)</argsstring>
+        <name>minOf</name>
+        <qualifiedname>NeoN::minOf</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="53" column="31" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="53" bodyend="61"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1aefe1021a946f69b0eaf1d350299e863c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type><ref refid="classNeoN_1_1AtomicOps" kindref="compound">AtomicOps</ref></type>
+        <definition>AtomicOps NeoN::atomicOps</definition>
+        <argsstring>(const Executor &amp;exec)</argsstring>
+        <name>atomicOps</name>
+        <qualifiedname>NeoN::atomicOps</qualifiedname>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1a1100afa054a40cdbc07e3f94b712f389" kindref="member">Executor</ref> &amp;</type>
+          <declname>exec</declname>
+        </param>
+        <briefdescription>
+<para>The atomic marker for a kernel that runs on exec. </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Updates are plain on the <ref refid="classNeoN_1_1SerialExecutor" kindref="compound">SerialExecutor</ref> and on a <ref refid="classNeoN_1_1CPUExecutor" kindref="compound">CPUExecutor</ref> with one thread. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="166" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="166" bodyend="172"/>
+      </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1ab542227a58a23e3f6eca2eeaa6d2e721" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
@@ -425,11 +589,11 @@
 <para>Atomic accumulation into a value of a templated kernel. </para>
         </briefdescription>
         <detaileddescription>
-<para>Kokkos::atomic_add on a <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> (24 bytes) has no lock-free form: on a GPU it takes a lock per update, which makes a face loop that scatters <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> values to cells many times slower than the same loop on scalars. The <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> overloads update the three components separately, each lock-free. The sum per component is the same; a reader that runs concurrently could see a partly updated vector, which no accumulation loop does. </para>
+<para>Kokkos::atomic_add on a <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> (24 bytes) has no lock-free form: on a GPU it takes a lock per update, which makes a face loop that scatters <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> values to cells many times slower than the same loop on scalars. The <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> and <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> overloads update the components separately, each lock-free; atomicMax and atomicMin also act per component. The sum per component is the same; a reader that runs concurrently could see a partly updated vector, which no accumulation loop does. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="23" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="23" bodyend="26"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="25" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="25" bodyend="28"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a7d6174b413ff52d6836fa7ed84788e57" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -456,7 +620,61 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="29" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="29" bodyend="32"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="31" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="31" bodyend="34"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a27e3238b3875c3f85e24b8020a6b50b9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename T</type>
+          </param>
+        </templateparamlist>
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicMax</definition>
+        <argsstring>(T *dest, const T &amp;value)</argsstring>
+        <name>atomicMax</name>
+        <qualifiedname>NeoN::atomicMax</qualifiedname>
+        <param>
+          <type>T *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const T &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="37" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="37" bodyend="40"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1aee06ca84dc6ace835c2e51c5c5db546a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename T</type>
+          </param>
+        </templateparamlist>
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicMin</definition>
+        <argsstring>(T *dest, const T &amp;value)</argsstring>
+        <name>atomicMin</name>
+        <qualifiedname>NeoN::atomicMin</qualifiedname>
+        <param>
+          <type>T *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const T &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="43" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="43" bodyend="46"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a73f606fa4f1582ae05b9fedcbd2a0852" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>KOKKOS_INLINE_FUNCTION void</type>
@@ -478,7 +696,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="34" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="34" bodyend="39"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="48" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="48" bodyend="53"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1aee3c9767eb294f11d3c271522e4feee8" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>KOKKOS_INLINE_FUNCTION void</type>
@@ -500,36 +718,139 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="41" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="41" bodyend="46"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="55" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="55" bodyend="60"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1a4ff91504210d66243f999c6c643237e4" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <templateparamlist>
-          <param>
-            <type>typename ValueType</type>
-          </param>
-        </templateparamlist>
-        <type><ref refid="classNeoN_1_1AtomicView" kindref="compound">AtomicView</ref>&lt; ValueType &gt;</type>
-        <definition>AtomicView&lt; ValueType &gt; NeoN::atomicView</definition>
-        <argsstring>(const Executor &amp;exec, View&lt; ValueType &gt; view)</argsstring>
-        <name>atomicView</name>
-        <qualifiedname>NeoN::atomicView</qualifiedname>
+      <memberdef kind="function" id="namespaceNeoN_1a7ed56c4ece5cc164a8bf2028e0b3875a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicMax</definition>
+        <argsstring>(Vec3 *dest, const Vec3 &amp;value)</argsstring>
+        <name>atomicMax</name>
+        <qualifiedname>NeoN::atomicMax</qualifiedname>
         <param>
-          <type>const <ref refid="namespaceNeoN_1a1100afa054a40cdbc07e3f94b712f389" kindref="member">Executor</ref> &amp;</type>
-          <declname>exec</declname>
+          <type><ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> *</type>
+          <declname>dest</declname>
         </param>
         <param>
-          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; ValueType &gt;</type>
-          <declname>view</declname>
+          <type>const <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &amp;</type>
+          <declname>value</declname>
         </param>
         <briefdescription>
-<para>Wrap a view for accumulation in a kernel that runs on exec. </para>
         </briefdescription>
         <detaileddescription>
-<para>Updates are plain on the <ref refid="classNeoN_1_1SerialExecutor" kindref="compound">SerialExecutor</ref> and on a <ref refid="classNeoN_1_1CPUExecutor" kindref="compound">CPUExecutor</ref> with one thread. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" line="94" column="12" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicView.hpp" bodystart="94" bodyend="100"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="62" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="62" bodyend="67"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a632137d7c3b99bc7d896475fbb2f51a2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicMin</definition>
+        <argsstring>(Vec3 *dest, const Vec3 &amp;value)</argsstring>
+        <name>atomicMin</name>
+        <qualifiedname>NeoN::atomicMin</qualifiedname>
+        <param>
+          <type><ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="69" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="69" bodyend="74"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a16c232b634f835d82d045b8b18a42ad8" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicAdd</definition>
+        <argsstring>(Tensor *dest, const Tensor &amp;value)</argsstring>
+        <name>atomicAdd</name>
+        <qualifiedname>NeoN::atomicAdd</qualifiedname>
+        <param>
+          <type><ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="76" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="76" bodyend="82"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a6acf7f6db46725be79077c53ad72ba7d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicSub</definition>
+        <argsstring>(Tensor *dest, const Tensor &amp;value)</argsstring>
+        <name>atomicSub</name>
+        <qualifiedname>NeoN::atomicSub</qualifiedname>
+        <param>
+          <type><ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="84" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="84" bodyend="90"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a14adb5d999e528f5ca71907a4d30aed2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicMax</definition>
+        <argsstring>(Tensor *dest, const Tensor &amp;value)</argsstring>
+        <name>atomicMax</name>
+        <qualifiedname>NeoN::atomicMax</qualifiedname>
+        <param>
+          <type><ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="92" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="92" bodyend="98"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1a60381ec8f2f70a1482bbe5595f657382" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>KOKKOS_INLINE_FUNCTION void</type>
+        <definition>KOKKOS_INLINE_FUNCTION void NeoN::atomicMin</definition>
+        <argsstring>(Tensor *dest, const Tensor &amp;value)</argsstring>
+        <name>atomicMin</name>
+        <qualifiedname>NeoN::atomicMin</qualifiedname>
+        <param>
+          <type><ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> *</type>
+          <declname>dest</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Tensor" kindref="compound">Tensor</ref> &amp;</type>
+          <declname>value</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" line="100" column="29" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp" bodystart="100" bodyend="106"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a7b5d79e36fa511f5ebd02b7e79b89779" prot="public" static="no" nodiscard="yes" const="no" explicit="no" inline="no" noexcept="yes" virt="non-virtual">
         <type>bool</type>
@@ -1432,7 +1753,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="102" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="102" bodyend="109"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="91" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="91" bodyend="98"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1aa1fcf079c91daa08b6f3295b97788441" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1471,7 +1792,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="113" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="113" bodyend="139"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="102" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="102" bodyend="128"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1ac7e76507c601efd317fa489b439c93b6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1509,7 +1830,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="144" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="144" bodyend="152"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="133" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="133" bodyend="141"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a9614bc3d7163bb284d4a08dd13f76955" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1557,7 +1878,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="168" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="168" bodyend="193"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="157" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="157" bodyend="182"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1ab7ef3fc284f9b842000901118eb445c3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1599,7 +1920,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="200" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="200" bodyend="203"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="189" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="189" bodyend="192"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1afa4a0f1d250cd97a39351a5b4910bd54" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1640,7 +1961,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="206" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="206" bodyend="235"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="195" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="195" bodyend="224"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1aa4eed5f6413813ad09bbee5861c1aa4a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1678,7 +1999,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="238" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="238" bodyend="243"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="227" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="227" bodyend="232"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a1b708daddda357ab5c100c4046469d67" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1722,7 +2043,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="247" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="247" bodyend="273"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="236" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="236" bodyend="262"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a0deca45ae3b960498808552b7748489a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1759,7 +2080,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="276" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="276" bodyend="281"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="265" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="265" bodyend="270"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a78818f3ce0265ece3b65a24421ba50a5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1793,7 +2114,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="284" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="284" bodyend="291"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="273" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="273" bodyend="280"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1af62d86530b6207166514c6670aa3dca3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1824,7 +2145,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="294" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="294" bodyend="299"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="283" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="283" bodyend="288"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1aa42b68031c74cf1c93d2239830375158" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1865,7 +2186,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="302" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="302" bodyend="314"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="291" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="291" bodyend="303"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a836c44d1716fced145932bf7e8f898d2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1903,7 +2224,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="317" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="317" bodyend="327"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" line="306" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/parallelAlgorithms.hpp" bodystart="306" bodyend="316"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1a699a3202658d2a9175e5d3e30e1837b0" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>

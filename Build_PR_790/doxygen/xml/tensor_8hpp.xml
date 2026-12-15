@@ -8,6 +8,8 @@
     <includes refid="scalar_8hpp" local="yes">NeoN/core/primitives/scalar.hpp</includes>
     <includes refid="vec3_8hpp" local="yes">NeoN/core/primitives/vec3.hpp</includes>
     <includes refid="label_8hpp" local="yes">NeoN/core/primitives/label.hpp</includes>
+    <includedby refid="atomicOps_8hpp" local="yes">/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp</includedby>
+    <includedby refid="atomics_8hpp" local="yes">/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp</includedby>
     <includedby refid="macros_8hpp" local="yes">/home/runner/work/NeoN/NeoN/include/NeoN/core/macros.hpp</includedby>
     <includedby refid="symmTensor_8hpp" local="yes">/home/runner/work/NeoN/NeoN/include/NeoN/core/primitives/symmTensor.hpp</includedby>
     <includedby refid="volume_2processor_8hpp" local="yes">/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/processor.hpp</includedby>
@@ -82,13 +84,23 @@
     </incdepgraph>
     <invincdepgraph>
       <node id="2">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp</label>
+        <link refid="atomicOps_8hpp"/>
+      </node>
+      <node id="3">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/core/atomics.hpp</label>
+        <link refid="atomics_8hpp"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+      </node>
+      <node id="4">
         <label>/home/runner/work/NeoN/NeoN/include/NeoN/core/macros.hpp</label>
         <link refid="macros_8hpp"/>
       </node>
-      <node id="3">
+      <node id="5">
         <label>/home/runner/work/NeoN/NeoN/include/NeoN/core/primitives/symmTensor.hpp</label>
         <link refid="symmTensor_8hpp"/>
-        <childnode refid="2" relation="include">
+        <childnode refid="4" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -104,43 +116,47 @@
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
-        <childnode refid="9" relation="include">
-        </childnode>
-      </node>
-      <node id="4">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/processor.hpp</label>
-        <link refid="volume_2processor_8hpp"/>
-      </node>
-      <node id="7">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp</label>
-        <link refid="corrected_8hpp"/>
-      </node>
-      <node id="8">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.hpp</label>
-        <link refid="limitedCorrected_8hpp"/>
-      </node>
-      <node id="5">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/linearUpwind.hpp</label>
-        <link refid="linearUpwind_8hpp"/>
-      </node>
-      <node id="10">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/cellLimitedGrad.hpp</label>
-        <link refid="cellLimitedGrad_8hpp"/>
-      </node>
-      <node id="6">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp</label>
-        <link refid="gaussGreenGrad_8hpp"/>
         <childnode refid="7" relation="include">
         </childnode>
         <childnode refid="8" relation="include">
         </childnode>
+        <childnode refid="11" relation="include">
+        </childnode>
+      </node>
+      <node id="6">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/processor.hpp</label>
+        <link refid="volume_2processor_8hpp"/>
       </node>
       <node id="9">
-        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gradOperator.hpp</label>
-        <link refid="gradOperator_8hpp"/>
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp</label>
+        <link refid="corrected_8hpp"/>
+      </node>
+      <node id="10">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.hpp</label>
+        <link refid="limitedCorrected_8hpp"/>
+      </node>
+      <node id="7">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/linearUpwind.hpp</label>
+        <link refid="linearUpwind_8hpp"/>
+      </node>
+      <node id="12">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/cellLimitedGrad.hpp</label>
+        <link refid="cellLimitedGrad_8hpp"/>
+      </node>
+      <node id="8">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp</label>
+        <link refid="gaussGreenGrad_8hpp"/>
+        <childnode refid="9" relation="include">
+        </childnode>
         <childnode refid="10" relation="include">
         </childnode>
-        <childnode refid="6" relation="include">
+      </node>
+      <node id="11">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gradOperator.hpp</label>
+        <link refid="gradOperator_8hpp"/>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
         </childnode>
       </node>
     </invincdepgraph>
