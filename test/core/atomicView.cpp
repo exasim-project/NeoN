@@ -59,3 +59,33 @@ TEMPLATE_TEST_CASE("atomicView", "[template]", NeoN::scalar, NeoN::Vec3)
     REQUIRE(resultView[0] == NeoN::scalar(n) * one);
     REQUIRE(resultView[1] == NeoN::scalar(-n) * one);
 }
+
+TEST_CASE("atomicView Tensor")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    const NeoN::localIdx n = 100000;
+    // nine different components, so a swapped or skipped component shows
+    const NeoN::Tensor value(1, 2, 3, 4, 5, 6, 7, 8, 9);
+
+    NeoN::Vector<NeoN::Tensor> result(exec, 2, NeoN::zero<NeoN::Tensor>());
+    const auto sum = NeoN::atomicView(exec, result.view());
+
+    SECTION("lambda_" + execName)
+    {
+        NeoN::parallelFor(
+            exec,
+            {0, n},
+            NEON_LAMBDA(const NeoN::localIdx) {
+                sum[0] += value;
+                sum[1] -= value;
+            }
+        );
+    }
+
+    // sums of integers are exact
+    const auto resultHost = result.copyToHost();
+    const auto resultView = resultHost.view();
+    REQUIRE(resultView[0] == NeoN::scalar(n) * value);
+    REQUIRE(resultView[1] == NeoN::scalar(-n) * value);
+}
