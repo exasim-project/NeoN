@@ -384,7 +384,7 @@ void computeLaplacianNonOrthCorrImpl(
 
     // Non-orthogonal correction (deferred correction) for corrected / limitedCorrected snGrad.
     // Sign convention: NeoN's Laplacian matrix is the *negative-definite* form (diag<0,
-    // off-diag>0; see the atomic_sub on the diagonal in computeLaplacianIntImpl). The deferred
+    // off-diag>0; see the subtraction from the diagonal in computeLaplacianIntImpl). The deferred
     // correction must enter the RHS with the matching (negative-of-OpenFOAM) sign so the whole
     // assembly stays internally consistent; otherwise the correction is applied with reversed
     // sign relative to the rest of the system, which on snappy/non-orthogonal meshes (motorBike,
