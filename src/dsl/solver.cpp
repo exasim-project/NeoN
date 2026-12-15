@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/dsl/solver.hpp"
-#include "NeoN/core/atomicView.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 
 // Kernels of the equation and field relaxation.
@@ -54,11 +54,13 @@ void sumOffProcMagnitudes(
     localIdx nOffDiag
 )
 {
-    const auto sum = atomicView(exec, sumOffProc);
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nOffDiag},
-        NEON_LAMBDA(const localIdx i) { sum[offRowIdxs[i]] += componentMag(offValues[i]); },
+        NEON_LAMBDA(const localIdx i) {
+            atomic(sumOffProc[offRowIdxs[i]]) += componentMag(offValues[i]);
+        },
         "applyMatrixRelaxation::sumOffProc"
     );
 }

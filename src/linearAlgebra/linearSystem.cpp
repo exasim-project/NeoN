@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/linearAlgebra/linearSystem.hpp"
-#include "NeoN/core/atomicView.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 
 // Kernels of the linear-system free functions.
@@ -24,15 +24,14 @@ void addBoundaryContributions(
     View<const RHSValueType> boundaryRhs
 )
 {
-    const auto diag = atomicView(exec, matrixValues);
-    const auto sum = atomicView(exec, rhs);
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, boundaryValues.size()},
         NEON_LAMBDA(const localIdx facei) {
             const auto celli = boundaryCells[facei];
-            diag[ma.diagIdx(celli)] += boundaryValues[facei];
-            sum[celli] += boundaryRhs[facei];
+            atomic(matrixValues[ma.diagIdx(celli)]) += boundaryValues[facei];
+            atomic(rhs[celli]) += boundaryRhs[facei];
         },
         "removeBoundaryContributions"
     );
