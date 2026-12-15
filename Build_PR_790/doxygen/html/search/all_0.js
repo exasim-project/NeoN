@@ -39,7 +39,7 @@ var searchData=
   ['atomicops_36',['AtomicOps',['../classNeoN_1_1AtomicOps.html',1,'NeoN::AtomicOps'],['../classNeoN_1_1AtomicOps.html#a122cb6599ab64805bd4258fb6264a62f',1,'NeoN::AtomicOps::AtomicOps()']]],
   ['atomicops_37',['atomicOps',['../namespaceNeoN.html#aefe1021a946f69b0eaf1d350299e863c',1,'NeoN']]],
   ['atomicops_2ehpp_38',['atomicOps.hpp',['../atomicOps_8hpp.html',1,'']]],
-  ['atomicref_39',['AtomicRef',['../classNeoN_1_1AtomicRef.html',1,'NeoN::AtomicRef&lt; T &gt;'],['../classNeoN_1_1AtomicRef.html#a7ed6e88e6fcddc3eb460acec8d068a97',1,'NeoN::AtomicRef::AtomicRef()']]],
+  ['atomicref_39',['AtomicRef',['../classNeoN_1_1AtomicRef.html',1,'NeoN::AtomicRef&lt; T &gt;'],['../classNeoN_1_1AtomicRef.html#a6a53974c0a812aaa38281a63175b2197',1,'NeoN::AtomicRef::AtomicRef()']]],
   ['atomics_2ehpp_40',['atomics.hpp',['../atomics_8hpp.html',1,'']]],
   ['atomicsub_41',['atomicSub',['../namespaceNeoN.html#a273ab8d8ec37933b65fc416afec7abb4',1,'NeoN::atomicSub(T *dest, const T &amp;value)'],['../namespaceNeoN.html#a190aab963c8e11cc43bc19a8c5e31d53',1,'NeoN::atomicSub(Vec3 *dest, const Vec3 &amp;value)'],['../namespaceNeoN.html#a17563b56da929c0d6895d6fac1c0e159',1,'NeoN::atomicSub(Tensor *dest, const Tensor &amp;value)']]],
   ['attributes_42',['attributes',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeBoundaryFactory.html#a5c503a1e25c6fa991727e7e246130109',1,'NeoN::finiteVolume::cellCentred::VolumeBoundaryFactory::attributes()'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeBoundary.html#af498d4bb125a0ebc3c5e986481358194',1,'NeoN::finiteVolume::cellCentred::VolumeBoundary::attributes()']]],

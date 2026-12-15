@@ -13,147 +13,148 @@
 \DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00009}00009\ }
 \DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{atomics_8hpp}{NeoN/core/atomics.hpp}}"{}}}
 \DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{executor_8hpp}{NeoN/core/executor/executor.hpp}}"{}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{scalar_8hpp}{NeoN/core/primitives/scalar.hpp}}"{}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{tensor_8hpp}{NeoN/core/primitives/tensor.hpp}}"{}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00014}00014\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vec3_8hpp}{NeoN/core/primitives/vec3.hpp}}"{}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00015}00015\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00016}00016\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00017}00017\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00018}00018\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00020}00020\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00021}\mbox{\hyperlink{namespaceNeoN_a7669367cad38d7e28b659db884a34d7b}{00021}}\ KOKKOS\_INLINE\_FUNCTION\ T\ \mbox{\hyperlink{namespaceNeoN_a7669367cad38d7e28b659db884a34d7b}{maxOf}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00022}00022\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00023}00023\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::max(a,\ b);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00024}00024\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00025}00025\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00027}00027\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00028}\mbox{\hyperlink{namespaceNeoN_ac1508d6bc4628e3aaa65dce51ca97420}{00028}}\ KOKKOS\_INLINE\_FUNCTION\ T\ \mbox{\hyperlink{namespaceNeoN_ac1508d6bc4628e3aaa65dce51ca97420}{minOf}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00029}00029\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00030}00030\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::min(a,\ b);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00031}00031\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00032}00032\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00033}\mbox{\hyperlink{namespaceNeoN_a2d494d818b4667532742e3c37a326b44}{00033}}\ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\ \mbox{\hyperlink{namespaceNeoN_a7669367cad38d7e28b659db884a34d7b}{maxOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ b)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00034}00034\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00035}00035\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}(Kokkos::max(a[0],\ b[0]),\ Kokkos::max(a[1],\ b[1]),\ Kokkos::max(a[2],\ b[2]));}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00036}00036\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00037}00037\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00038}\mbox{\hyperlink{namespaceNeoN_aae90c96e75e5224648ff976c6059197c}{00038}}\ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\ \mbox{\hyperlink{namespaceNeoN_ac1508d6bc4628e3aaa65dce51ca97420}{minOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ b)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00039}00039\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00040}00040\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}(Kokkos::min(a[0],\ b[0]),\ Kokkos::min(a[1],\ b[1]),\ Kokkos::min(a[2],\ b[2]));}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00041}00041\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00042}00042\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00043}\mbox{\hyperlink{namespaceNeoN_a0e838d57eec5ea1983f4a746a2a52502}{00043}}\ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ \mbox{\hyperlink{namespaceNeoN_a7669367cad38d7e28b659db884a34d7b}{maxOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ b)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00044}00044\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00045}00045\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ result;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00046}00046\ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keywordtype}{int}\ k\ =\ 0;\ k\ <\ 9;\ ++k)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00047}00047\ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00048}00048\ \ \ \ \ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]\ =\ Kokkos::max(a.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k],\ b.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00049}00049\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00050}00050\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00051}00051\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00052}00052\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00053}\mbox{\hyperlink{namespaceNeoN_a31dd25f9bd154adf27d906aef380a521}{00053}}\ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ \mbox{\hyperlink{namespaceNeoN_ac1508d6bc4628e3aaa65dce51ca97420}{minOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ b)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00054}00054\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00055}00055\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ result;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00056}00056\ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keywordtype}{int}\ k\ =\ 0;\ k\ <\ 9;\ ++k)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00057}00057\ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]\ =\ Kokkos::min(a.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k],\ b.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00059}00059\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00060}00060\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00061}00061\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00062}00062\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00068}00068\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00069}\mbox{\hyperlink{classNeoN_1_1AtomicRef}{00069}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1AtomicRef_a7ed6e88e6fcddc3eb460acec8d068a97}{AtomicRef}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00070}00070\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00071}00071\ \textcolor{keyword}{public}:}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00072}00072\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00073}00073\ \ \ \ \ KOKKOS\_INLINE\_FUNCTION}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00074}\mbox{\hyperlink{classNeoN_1_1AtomicRef_a7ed6e88e6fcddc3eb460acec8d068a97}{00074}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1AtomicRef_a7ed6e88e6fcddc3eb460acec8d068a97}{AtomicRef}}(T\&\ target,\ \textcolor{keywordtype}{bool}\ isAtomic)\ :\ target\_(\&target),\ isAtomic\_(isAtomic)\ \{\}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00075}00075\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00076}00076\ \ \ \ \ KOKKOS\_INLINE\_FUNCTION}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00077}\mbox{\hyperlink{classNeoN_1_1AtomicRef_aad9ab5537f1d1a7e4a86bc5e0b55120a}{00077}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_aad9ab5537f1d1a7e4a86bc5e0b55120a}{operator+=}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00078}00078\ \textcolor{keyword}{\ \ \ \ }\{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00079}00079\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00080}00080\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00081}00081\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a740610cc7e0c5e8414abb3efe702af4b}{atomicAdd}}(target\_,\ value);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00082}00082\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00083}00083\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00084}00084\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00085}00085\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ +=\ value;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00086}00086\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00087}00087\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00088}00088\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00089}00089\ \ \ \ \ KOKKOS\_INLINE\_FUNCTION}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00090}\mbox{\hyperlink{classNeoN_1_1AtomicRef_a276293cd859fe0dcde730f69996f0130}{00090}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_a276293cd859fe0dcde730f69996f0130}{operator-\/=}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00091}00091\ \textcolor{keyword}{\ \ \ \ }\{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00092}00092\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00093}00093\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00094}00094\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a273ab8d8ec37933b65fc416afec7abb4}{atomicSub}}(target\_,\ value);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00095}00095\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00096}00096\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00097}00097\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00098}00098\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ -\/=\ value;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00099}00099\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00100}00100\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00101}00101\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00103}00103\ \ \ \ \ KOKKOS\_INLINE\_FUNCTION}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00104}\mbox{\hyperlink{classNeoN_1_1AtomicRef_aeade40eb14a728d51867a12888a80f7a}{00104}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_aeade40eb14a728d51867a12888a80f7a}{max}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00105}00105\ \textcolor{keyword}{\ \ \ \ }\{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00106}00106\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00107}00107\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00108}00108\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a00db359ef64e2497f6bbb2c4b30a58f5}{atomicMax}}(target\_,\ value);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00109}00109\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00110}00110\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00111}00111\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00112}00112\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ =\ \mbox{\hyperlink{namespaceNeoN_a7669367cad38d7e28b659db884a34d7b}{maxOf}}(*target\_,\ value);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00113}00113\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00114}00114\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00115}00115\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00117}00117\ \ \ \ \ KOKKOS\_INLINE\_FUNCTION}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00118}\mbox{\hyperlink{classNeoN_1_1AtomicRef_ab6db2bc4036f9a043db015f18827f20a}{00118}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_ab6db2bc4036f9a043db015f18827f20a}{min}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00119}00119\ \textcolor{keyword}{\ \ \ \ }\{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00120}00120\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00121}00121\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00122}00122\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_ae13035beb3e496bcdef9ad53e1fd3c03}{atomicMin}}(target\_,\ value);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00123}00123\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00124}00124\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00125}00125\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00126}00126\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ =\ \mbox{\hyperlink{namespaceNeoN_ac1508d6bc4628e3aaa65dce51ca97420}{minOf}}(*target\_,\ value);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00127}00127\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00128}00128\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00129}00129\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00130}00130\ \textcolor{keyword}{private}:}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00131}00131\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00132}00132\ \ \ \ \ T*\ target\_;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00133}00133\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00134}00134\ \ \ \ \ \textcolor{keywordtype}{bool}\ isAtomic\_;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00135}00135\ \};}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00136}00136\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00145}\mbox{\hyperlink{classNeoN_1_1AtomicOps}{00145}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1AtomicOps_a122cb6599ab64805bd4258fb6264a62f}{AtomicOps}}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00146}00146\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00147}00147\ \textcolor{keyword}{public}:}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00148}00148\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00149}\mbox{\hyperlink{classNeoN_1_1AtomicOps_a122cb6599ab64805bd4258fb6264a62f}{00149}}\ \ \ \ \ \textcolor{keyword}{explicit}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps_a122cb6599ab64805bd4258fb6264a62f}{AtomicOps}}(\textcolor{keywordtype}{bool}\ isAtomic)\ :\ isAtomic\_(isAtomic)\ \{\}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00150}00150\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00151}00151\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00152}\mbox{\hyperlink{classNeoN_1_1AtomicOps_a4464c0e28d4ad3015a47d3e0c12d0741}{00152}}\ \ \ \ \ KOKKOS\_INLINE\_FUNCTION\ \mbox{\hyperlink{classNeoN_1_1AtomicRef}{AtomicRef<T>}}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps_a4464c0e28d4ad3015a47d3e0c12d0741}{operator()}}(T\&\ target)\textcolor{keyword}{\ const}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00153}00153\ \textcolor{keyword}{\ \ \ \ }\{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00154}00154\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \{target,\ isAtomic\_\};}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00155}00155\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00156}00156\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00157}00157\ \textcolor{keyword}{private}:}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00158}00158\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00159}00159\ \ \ \ \ \textcolor{keywordtype}{bool}\ isAtomic\_;}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00160}00160\ \};}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00161}00161\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00166}\mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{00166}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\ \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{atomicOps}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00167}00167\ \{}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00168}00168\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keywordtype}{bool}\ oneThread\ =}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00169}00169\ \ \ \ \ \ \ \ \ std::holds\_alternative<SerialExecutor>(exec)}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00170}00170\ \ \ \ \ \ \ \ \ ||\ (std::holds\_alternative<CPUExecutor>(exec)\ \&\&\ \mbox{\hyperlink{classNeoN_1_1CPUExecutor_ad27d6bca464690d7239bbac64c8eda85}{CPUExecutor::exec}}().concurrency()\ ==\ 1);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00171}00171\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}(!oneThread);}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00172}00172\ \}}
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00173}00173\ }
-\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00174}00174\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{parallelAlgorithms_8hpp}{NeoN/core/parallelAlgorithms.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{scalar_8hpp}{NeoN/core/primitives/scalar.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00014}00014\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{tensor_8hpp}{NeoN/core/primitives/tensor.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00015}00015\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vec3_8hpp}{NeoN/core/primitives/vec3.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00016}00016\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00017}00017\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00018}00018\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00019}00019\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00021}00021\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00022}\mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{00022}}\ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ T\ \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{maxOf}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00023}00023\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00024}00024\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::max(a,\ b);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00025}00025\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00026}00026\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00028}00028\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00029}\mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{00029}}\ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ T\ \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{minOf}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00030}00030\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00031}00031\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::min(a,\ b);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00032}00032\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00033}00033\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00034}\mbox{\hyperlink{namespaceNeoN_a046ca2040a2a2a9d0c0f1c71fa237381}{00034}}\ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\ \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{maxOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ b)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00035}00035\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00036}00036\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}(Kokkos::max(a[0],\ b[0]),\ Kokkos::max(a[1],\ b[1]),\ Kokkos::max(a[2],\ b[2]));}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00037}00037\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00038}00038\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00039}\mbox{\hyperlink{namespaceNeoN_aa74ab9acd9c1d00ae3883b4ada62443e}{00039}}\ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\ \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{minOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}\&\ b)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00040}00040\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00041}00041\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}}(Kokkos::min(a[0],\ b[0]),\ Kokkos::min(a[1],\ b[1]),\ Kokkos::min(a[2],\ b[2]));}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00042}00042\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00043}00043\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00044}\mbox{\hyperlink{namespaceNeoN_aa691c4e4346f30366f8cc1d8d0d6f536}{00044}}\ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{maxOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ b)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00045}00045\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00046}00046\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ result;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00047}00047\ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keywordtype}{int}\ k\ =\ 0;\ k\ <\ 9;\ ++k)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00048}00048\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00049}00049\ \ \ \ \ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]\ =\ Kokkos::max(a.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k],\ b.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00050}00050\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00051}00051\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00052}00052\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00053}00053\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00054}\mbox{\hyperlink{namespaceNeoN_a4c699511349f8b515c3b84cef70638bb}{00054}}\ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{minOf}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ a,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\&\ b)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00055}00055\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00056}00056\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}}\ result;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00057}00057\ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keywordtype}{int}\ k\ =\ 0;\ k\ <\ 9;\ ++k)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00058}00058\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00059}00059\ \ \ \ \ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]\ =\ Kokkos::min(a.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k],\ b.\mbox{\hyperlink{classNeoN_1_1Tensor_a42bfd6a6c1e23ac1c098b3e6fcff821d}{data}}()[k]);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00060}00060\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00061}00061\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00062}00062\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00063}00063\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00069}00069\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00070}\mbox{\hyperlink{classNeoN_1_1AtomicRef}{00070}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1AtomicRef_a6a53974c0a812aaa38281a63175b2197}{AtomicRef}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00071}00071\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00072}00072\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00073}00073\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00074}00074\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00075}\mbox{\hyperlink{classNeoN_1_1AtomicRef_a6a53974c0a812aaa38281a63175b2197}{00075}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1AtomicRef_a6a53974c0a812aaa38281a63175b2197}{AtomicRef}}(T\&\ target,\ \textcolor{keywordtype}{bool}\ isAtomic)\ :\ target\_(\&target),\ isAtomic\_(isAtomic)\ \{\}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00076}00076\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00077}00077\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00078}\mbox{\hyperlink{classNeoN_1_1AtomicRef_a3f4f3f16a58c64e82ab5b027c9b1acaa}{00078}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_a3f4f3f16a58c64e82ab5b027c9b1acaa}{operator+=}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00079}00079\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00080}00080\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00081}00081\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00082}00082\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a740610cc7e0c5e8414abb3efe702af4b}{atomicAdd}}(target\_,\ value);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00083}00083\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00084}00084\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00085}00085\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00086}00086\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ +=\ value;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00087}00087\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00088}00088\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00089}00089\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00090}00090\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00091}\mbox{\hyperlink{classNeoN_1_1AtomicRef_a5ca1675ef59eb5fb08ea7f7e7b078e0d}{00091}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_a5ca1675ef59eb5fb08ea7f7e7b078e0d}{operator-\/=}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00092}00092\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00093}00093\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00094}00094\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00095}00095\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a273ab8d8ec37933b65fc416afec7abb4}{atomicSub}}(target\_,\ value);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00096}00096\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00097}00097\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00098}00098\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00099}00099\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ -\/=\ value;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00100}00100\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00101}00101\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00102}00102\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00104}00104\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00105}\mbox{\hyperlink{classNeoN_1_1AtomicRef_adac23afbdc2eff335bf552e8c5467186}{00105}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_adac23afbdc2eff335bf552e8c5467186}{max}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00106}00106\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00107}00107\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00108}00108\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00109}00109\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a00db359ef64e2497f6bbb2c4b30a58f5}{atomicMax}}(target\_,\ value);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00110}00110\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00111}00111\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00112}00112\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00113}00113\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ =\ \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{maxOf}}(*target\_,\ value);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00114}00114\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00115}00115\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00116}00116\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00118}00118\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00119}\mbox{\hyperlink{classNeoN_1_1AtomicRef_a1bfb0102a5d637e5d8983112dccc59e7}{00119}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef_a1bfb0102a5d637e5d8983112dccc59e7}{min}}(\textcolor{keyword}{const}\ T\&\ value)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00120}00120\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00121}00121\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (isAtomic\_)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00122}00122\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00123}00123\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_ae13035beb3e496bcdef9ad53e1fd3c03}{atomicMin}}(target\_,\ value);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00124}00124\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00125}00125\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00126}00126\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00127}00127\ \ \ \ \ \ \ \ \ \ \ \ \ *target\_\ =\ \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{minOf}}(*target\_,\ value);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00128}00128\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00129}00129\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00130}00130\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00131}00131\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00132}00132\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00133}00133\ \ \ \ \ T*\ target\_;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00134}00134\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00135}00135\ \ \ \ \ \textcolor{keywordtype}{bool}\ isAtomic\_;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00136}00136\ \};}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00137}00137\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00146}\mbox{\hyperlink{classNeoN_1_1AtomicOps}{00146}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1AtomicOps_a122cb6599ab64805bd4258fb6264a62f}{AtomicOps}}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00147}00147\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00148}00148\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00149}00149\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00150}\mbox{\hyperlink{classNeoN_1_1AtomicOps_a122cb6599ab64805bd4258fb6264a62f}{00150}}\ \ \ \ \ \textcolor{keyword}{explicit}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps_a122cb6599ab64805bd4258fb6264a62f}{AtomicOps}}(\textcolor{keywordtype}{bool}\ isAtomic)\ :\ isAtomic\_(isAtomic)\ \{\}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00151}00151\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00152}00152\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00153}\mbox{\hyperlink{classNeoN_1_1AtomicOps_ac63e5908ffbf9f991387216f3eeb9f65}{00153}}\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{classNeoN_1_1AtomicRef}{AtomicRef<T>}}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps_ac63e5908ffbf9f991387216f3eeb9f65}{operator()}}(T\&\ target)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00154}00154\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00155}00155\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \{target,\ isAtomic\_\};}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00156}00156\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00157}00157\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00158}00158\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00159}00159\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00160}00160\ \ \ \ \ \textcolor{keywordtype}{bool}\ isAtomic\_;}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00161}00161\ \};}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00162}00162\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00167}\mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{00167}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\ \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{atomicOps}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00168}00168\ \{}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00169}00169\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keywordtype}{bool}\ oneThread\ =}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00170}00170\ \ \ \ \ \ \ \ \ std::holds\_alternative<SerialExecutor>(exec)}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00171}00171\ \ \ \ \ \ \ \ \ ||\ (std::holds\_alternative<CPUExecutor>(exec)\ \&\&\ \mbox{\hyperlink{classNeoN_1_1CPUExecutor_ad27d6bca464690d7239bbac64c8eda85}{CPUExecutor::exec}}().concurrency()\ ==\ 1);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00172}00172\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}(!oneThread);}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00173}00173\ \}}
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00174}00174\ }
+\DoxyCodeLine{\Hypertarget{atomicOps_8hpp_source_l00175}00175\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
 
 \end{DoxyCode}

@@ -16,8 +16,8 @@ var searchData=
   ['matrixsparsitytype_13',['MatrixSparsityType',['../classNeoN_1_1la_1_1Matrix.html#a5ae20ec54af7a7443cbb96b0e147df39',1,'NeoN::la::Matrix']]],
   ['matrixvaluetype_14',['MatrixValueType',['../classNeoN_1_1la_1_1Matrix.html#a8bb539d7a92872c5fd57a7d62a23b52c',1,'NeoN::la::Matrix']]],
   ['matrixview_15',['MatrixView',['../structNeoN_1_1la_1_1MatrixView.html',1,'NeoN::la::MatrixView&lt; ValueType, SparsityViewType &gt;'],['../structNeoN_1_1la_1_1MatrixView.html#a5d598fc43270d8609efcdde2019ef0cb',1,'NeoN::la::MatrixView::MatrixView()']]],
-  ['max_16',['max',['../classNeoN_1_1AtomicRef.html#aeade40eb14a728d51867a12888a80f7a',1,'NeoN::AtomicRef']]],
-  ['maxof_17',['maxOf',['../namespaceNeoN.html#a7669367cad38d7e28b659db884a34d7b',1,'NeoN::maxOf(const T &amp;a, const T &amp;b)'],['../namespaceNeoN.html#a2d494d818b4667532742e3c37a326b44',1,'NeoN::maxOf(const Vec3 &amp;a, const Vec3 &amp;b)'],['../namespaceNeoN.html#a0e838d57eec5ea1983f4a746a2a52502',1,'NeoN::maxOf(const Tensor &amp;a, const Tensor &amp;b)']]],
+  ['max_16',['max',['../classNeoN_1_1AtomicRef.html#adac23afbdc2eff335bf552e8c5467186',1,'NeoN::AtomicRef']]],
+  ['maxof_17',['maxOf',['../namespaceNeoN.html#a5e6198417a0a657afd38789be4fb0a7a',1,'NeoN::maxOf(const T &amp;a, const T &amp;b)'],['../namespaceNeoN.html#a046ca2040a2a2a9d0c0f1c71fa237381',1,'NeoN::maxOf(const Vec3 &amp;a, const Vec3 &amp;b)'],['../namespaceNeoN.html#aa691c4e4346f30366f8cc1d8d0d6f536',1,'NeoN::maxOf(const Tensor &amp;a, const Tensor &amp;b)']]],
   ['memoryspace_18',['MemorySpace',['../namespaceNeoN.html#aaf720d2edacc93afc0a2b5a5ae6e8db5',1,'NeoN']]],
   ['memoryspace_19',['memorySpace',['../classNeoN_1_1CPUExecutor.html#adfabb48ec4fe6768ae952dfed3b8fc33',1,'NeoN::CPUExecutor::memorySpace()'],['../classNeoN_1_1GPUExecutor.html#a96fc9e687c8ce3a43536cfeedd0feaec',1,'NeoN::GPUExecutor::memorySpace()'],['../classNeoN_1_1SerialExecutor.html#a539b9c5a363c51e8252347df76db7f11',1,'NeoN::SerialExecutor::memorySpace()'],['../namespaceNeoN.html#a0603524240432a339081d64d485ad587',1,'NeoN::memorySpace()']]],
   ['memspace_5f_20',['memSpace_',['../classNeoN_1_1AllocatorStrategy.html#a3905c8c5f49fca35e0dcce51ba78e634',1,'NeoN::AllocatorStrategy']]],
@@ -29,8 +29,8 @@ var searchData=
   ['meshiteratorcontext_26',['MeshIteratorContext',['../classNeoN_1_1la_1_1MeshIteratorContext.html',1,'NeoN::la']]],
   ['meshparams_27',['MeshParams',['../structNeoN_1_1detail_1_1MeshParams.html',1,'NeoN::detail']]],
   ['message_28',['message',['../classNeoN_1_1Logging_1_1LogEvent.html#a7bd5e6f0b9b944ed00c1c29723124185',1,'NeoN::Logging::LogEvent']]],
-  ['min_29',['min',['../classNeoN_1_1AtomicRef.html#ab6db2bc4036f9a043db015f18827f20a',1,'NeoN::AtomicRef']]],
-  ['minof_30',['minOf',['../namespaceNeoN.html#ac1508d6bc4628e3aaa65dce51ca97420',1,'NeoN::minOf(const T &amp;a, const T &amp;b)'],['../namespaceNeoN.html#aae90c96e75e5224648ff976c6059197c',1,'NeoN::minOf(const Vec3 &amp;a, const Vec3 &amp;b)'],['../namespaceNeoN.html#a31dd25f9bd154adf27d906aef380a521',1,'NeoN::minOf(const Tensor &amp;a, const Tensor &amp;b)']]],
+  ['min_29',['min',['../classNeoN_1_1AtomicRef.html#a1bfb0102a5d637e5d8983112dccc59e7',1,'NeoN::AtomicRef']]],
+  ['minof_30',['minOf',['../namespaceNeoN.html#a7fc5af74d5a4c5b47e55fed23256675c',1,'NeoN::minOf(const T &amp;a, const T &amp;b)'],['../namespaceNeoN.html#aa74ab9acd9c1d00ae3883b4ada62443e',1,'NeoN::minOf(const Vec3 &amp;a, const Vec3 &amp;b)'],['../namespaceNeoN.html#a4c699511349f8b515c3b84cef70638bb',1,'NeoN::minOf(const Tensor &amp;a, const Tensor &amp;b)']]],
   ['mpi_5flabel_5ft_31',['mpi_label_t',['../namespaceNeoN.html#a86425c0427292b258d939177d01a92a0',1,'NeoN']]],
   ['mul_32',['mul',['../namespaceNeoN.html#a4c2ec1eca1c5dc5f7756d47e9baad38c',1,'NeoN::mul(Vector&lt; ValueType &gt; &amp;vect, const std::type_identity_t&lt; ValueType &gt; &amp;value)'],['../namespaceNeoN.html#a6ab1b2ea6d003b9225b4975421295b70',1,'NeoN::mul(Vector&lt; ValueType &gt; &amp;vect1, const Vector&lt; std::type_identity_t&lt; ValueType &gt; &gt; &amp;vect2)']]]
 ];
