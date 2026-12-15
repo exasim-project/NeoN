@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include "NeoN/core/atomics.hpp"
+#include "NeoN/core/atomicView.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -118,13 +118,14 @@ void computeGrad(
 
     // Boundary faces: only the owner cell is on this rank.
     const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
+    const auto sum = atomicView(exec, surfGradPhi);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
-            atomicAdd(&surfGradPhi[own], valueOwn);
+            sum[own] += valueOwn;
         },
         "computeGradBoundary"
     );
@@ -140,7 +141,7 @@ void computeGrad(
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
                 Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                atomicAdd(&surfGradPhi[own], flux);
+                sum[own] += flux;
             },
             "computeProcGradBoundary"
         );
