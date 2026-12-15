@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
-#include "NeoN/core/atomics.hpp"
 #include "NeoN/core/atomicView.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp"
 #include "NeoN/helpers/exceptions.hpp"
@@ -173,7 +172,7 @@ void computeLaplacianProcBoundImpl(
     // it (proc slots live at [nBoundaryFaces, nBoundaryFaces + nProcBoundaryFaces)).
     auto bndDiagValues = ls.boundaryMatrix().values().view();
 
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
     const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
     parallelFor(
@@ -187,7 +186,7 @@ void computeLaplacianProcBoundImpl(
             auto flux = bGammaV[bcfacei] * bcMagSf[bcfacei] * bDeltaCoeffs[bcfacei];
             auto value = flux * ownCoeff * one<AssemblyType>();
 
-            atomicSub(&values[ma.diagIdx(cell)], value);
+            values[ma.diagIdx(cell)] -= value;
             bValues[rowOrderV[procFacei]] += value;
             bndDiagValues[bcfacei] += value;
         },
@@ -234,7 +233,7 @@ void computeLaplacianImplicitTransformDiagImpl(
             const auto bDeltaCoeffs =
                 faceNormalGradient.deltaCoeffs().boundaryData().value().view();
             const auto bFaceAreas = mesh.boundaryMesh().faceAreas().view();
-            auto diagCmptV = ls.ensureDiagCmpt().view();
+            const auto diagCmptV = atomicView(exec, ls.ensureDiagCmpt().view());
             const auto bUnitNormals = mesh.boundaryMesh().faceUnitNormals().view();
             const auto nBoundaries = toLocalIdx(mesh.nBoundaries());
 
@@ -256,9 +255,8 @@ void computeLaplacianImplicitTransformDiagImpl(
                                        * bDeltaCoeffs[bfi];
                         // per-component contribution scaled by |n_c| (a corner cell may own several
                         // boundary faces, hence the atomics)
-                        Kokkos::atomic_add(&diagCmptV[own][0], w * Kokkos::abs(n[0]));
-                        Kokkos::atomic_add(&diagCmptV[own][1], w * Kokkos::abs(n[1]));
-                        Kokkos::atomic_add(&diagCmptV[own][2], w * Kokkos::abs(n[2]));
+                        diagCmptV[own] +=
+                            w * Vec3(Kokkos::abs(n[0]), Kokkos::abs(n[1]), Kokkos::abs(n[2]));
                     },
                     "computeImplicitTransformDiag"
                 );
@@ -287,7 +285,7 @@ void computeLaplacianBoundImpl(
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
 
     auto [refGradient, valueFraction, refValue] = views(
         phi.boundaryData().refGrad(),
@@ -295,7 +293,7 @@ void computeLaplacianBoundImpl(
         phi.boundaryData().refValue()
     );
 
-    auto rhs = ls.rhs().view();
+    const auto rhs = atomicView(exec, ls.rhs().view());
     auto bRhs = ls.boundaryRhs().view();
     auto bValues = ls.boundaryMatrix().values().view();
 
@@ -317,12 +315,12 @@ void computeLaplacianBoundImpl(
                 flux * ownRowCoeff * refValFrac * bDeltaCoeffs[bfi] * one<AssemblyType>();
 
             bValues[bfi] += fluxContrib;
-            atomicSub(&values[ma.diagIdx(ownRow)], fluxContrib);
+            values[ma.diagIdx(ownRow)] -= fluxContrib;
 
             auto valueRhs =
                 flux * ownRowCoeff
                 * (refValFrac * bDeltaCoeffs[bfi] * refValue[bfi] + refGradFrac * refGradient[bfi]);
-            atomicSub(&rhs[ownRow], valueRhs);
+            rhs[ownRow] -= valueRhs;
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceLaplacianCoefficients"
@@ -354,7 +352,7 @@ void computeLaplacianNonOrthCorrImpl(
     faceNormalGradient.implicitCorrection(phi, corrField);
 
     const auto corrV = corrField.internalVector().view();
-    auto rhs = ls.rhs().view();
+    const auto rhs = atomicView(exec, ls.rhs().view());
 
     // Persist the per-internal-face correction flux (OpenFOAM faceFluxCorrectionPtr_ analogue)
     // so the flux reconstruction can add back the SAME deferred correction this assembly used,
@@ -395,8 +393,8 @@ void computeLaplacianNonOrthCorrImpl(
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
             auto own = ownV[facei];
             auto nei = neiV[facei];
-            atomicSub(&rhs[own], FieldValueType(corrFlux * coeff[own]));
-            atomicAdd(&rhs[nei], FieldValueType(corrFlux * coeff[nei]));
+            rhs[own] -= FieldValueType(corrFlux * coeff[own]);
+            rhs[nei] += FieldValueType(corrFlux * coeff[nei]);
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
@@ -426,7 +424,7 @@ void computeLaplacianNonOrthCorrImpl(
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwn[bcfacei];
                 auto corrFlux = corrB[bcfacei] * gammaB[bcfacei] * magFaceAreaB[bcfacei];
-                atomicSub(&rhs[own], FieldValueType(corrFlux * coeff[own]));
+                rhs[own] -= FieldValueType(corrFlux * coeff[own]);
                 if (storeFfc)
                 {
                     ffc[nInternalFaces + procFacei] = corrFlux * coeff[own];
@@ -457,6 +455,7 @@ void computeLaplacianIntImpl(
     );
 
     auto values = ls.matrix().values().view();
+    const auto diag = atomicView(exec, values);
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
@@ -485,8 +484,8 @@ void computeLaplacianIntImpl(
             values[ma.upperIdx(ownRow, facei)] += flux * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            atomicSub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
-            atomicSub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
+            diag[ma.diagIdx(ownRow)] -= flux * ownCoeff;
+            diag[ma.diagIdx(neiRow)] -= flux * neiCoeff;
         },
         "computeLocalLaplacianCoefficients"
     );

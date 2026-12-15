@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include "NeoN/core/atomics.hpp"
 #include "NeoN/core/atomicView.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp"
 
@@ -42,7 +41,7 @@ void applyBoundedDiagInternal(
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto [fluxV, ownV, neiV] =
         views(faceFlux.internalVector(), mesh.faceOwners(), mesh.faceNeighbors());
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
     const auto nInternalFaces = mesh.nInternalFaces();
 
     parallelFor(
@@ -54,9 +53,9 @@ void applyBoundedDiagInternal(
             const auto phiF = fluxV[facei];
 
             // diag[O] -= φ_f * scaling[O]
-            atomicSub(&values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>());
+            values[ma.diagIdx(ownRow)] -= phiF * scaling[ownRow] * one<AssemblyType>();
             // diag[N] += φ_f * scaling[N]  (φ_f is -outflow for N)
-            atomicAdd(&values[ma.diagIdx(neiRow)], phiF * scaling[neiRow] * one<AssemblyType>());
+            values[ma.diagIdx(neiRow)] += phiF * scaling[neiRow] * one<AssemblyType>();
         },
         "BoundedDiv::applyBoundedDiagInternal"
     );
@@ -77,7 +76,7 @@ void applyBoundedDiagBoundary(
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto ownV = mesh.boundaryMesh().faceOwners().view();
     const auto bFluxV = faceFlux.boundaryData().value().view();
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
     const auto nBoundaryFaces = mesh.nBoundaryFaces();
 
     parallelFor(
@@ -86,7 +85,7 @@ void applyBoundedDiagBoundary(
         NEON_LAMBDA(const localIdx bfi) {
             const auto ownRow = ownV[bfi];
             const auto phiF = bFluxV[bfi];
-            atomicSub(&values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>());
+            values[ma.diagIdx(ownRow)] -= phiF * scaling[ownRow] * one<AssemblyType>();
         },
         "BoundedDiv::applyBoundedDiagBoundary"
     );
@@ -113,7 +112,7 @@ void applyBoundedDiagProcBoundary(
     const auto ownV = mesh.boundaryMesh().faceOwners().view();
     const auto isOwnerV = mesh.boundaryMesh().weights().view();
     const auto bFluxV = faceFlux.boundaryData().value().view();
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
 
     parallelFor(
         exec,
@@ -124,7 +123,7 @@ void applyBoundedDiagProcBoundary(
             const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
             const auto phiF = bFluxV[bcfacei];
             const auto outflow = isOwnerFace ? phiF : -phiF;
-            atomicSub(&values[ma.diagIdx(cell)], outflow * scaling[cell] * one<AssemblyType>());
+            values[ma.diagIdx(cell)] -= outflow * scaling[cell] * one<AssemblyType>();
         },
         "BoundedDiv::applyBoundedDiagProcBoundary"
     );

@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <variant>
 
-#include "NeoN/core/atomics.hpp"
+#include "NeoN/core/atomicView.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/faceNormalGradient.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDivLaplacian.hpp"
@@ -68,6 +68,7 @@ static void computeDivLaplacianIntImpl(
         views(phi.internalVector(), mesh.faceOwners(), mesh.faceNeighbors(), mesh.faceAreas());
 
     auto values = ls.matrix().values().view();
+    const auto diag = atomicView(exec, values);
 
     parallelFor(
         exec,
@@ -89,13 +90,13 @@ static void computeDivLaplacianIntImpl(
             auto valueA =
                 (-weight * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
             values[ma.lowerIdx(nei, facei)] += valueA;
-            atomicSub(&values[ma.diagIdx(own)], valueA);
+            diag[ma.diagIdx(own)] -= valueA;
 
             // upper triangular (own row, nei col)
             auto valueB =
                 ((1.0 - weight) * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
             values[ma.upperIdx(own, facei)] += valueB;
-            atomicSub(&values[ma.diagIdx(nei)], valueB);
+            diag[ma.diagIdx(nei)] -= valueB;
         },
         "computeLocalGaussGreenDivLaplacianCoefficients"
     );
@@ -220,8 +221,8 @@ static void computeDivLaplacianBoundImpl(
         mesh.boundaryMesh().deltaCoeffs()
     );
 
-    auto values = ls.matrix().values().view();
-    auto rhs = ls.rhs().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
+    const auto rhs = atomicView(exec, ls.rhs().view());
     auto bRhs = ls.boundaryRhs().view();
     auto bValues = ls.boundaryMatrix().values().view();
 
@@ -247,7 +248,7 @@ static void computeDivLaplacianBoundImpl(
             auto valueLap = bDeltaV[bfi] * coeffBOwn * fluxLap * valFrac1;
             auto valueA = (valueDiv + valueLap) * one<AssemblyType>();
 
-            atomicSub(&values[ma.diagIdx(own)], valueA);
+            values[ma.diagIdx(own)] -= valueA;
             bValues[bfi] += valueA;
 
             // div rhs
@@ -260,8 +261,8 @@ static void computeDivLaplacianBoundImpl(
                 fluxLap * coeffBOwn
                 * (valFrac1 * refValue[bfi] * bDeltaV[bfi] + valFrac2 * refGradient[bfi]);
 
-            atomicSub(&rhs[own], valueRhsA);
-            atomicSub(&rhs[own], valueRhsB);
+            rhs[own] -= valueRhsA;
+            rhs[own] -= valueRhsB;
             bRhs[bfi] += valueRhsA + valueRhsB;
         },
         "computeInterfaceGaussGreenDivLaplacianCoefficients"
@@ -300,7 +301,7 @@ static void computeDivLaplacianProcBoundImpl(
 
     auto bOffValues = ls.offDiagonalMatrix().values().view();
     auto bndDiagValues = ls.boundaryMatrix().values().view();
-    auto values = ls.matrix().values().view();
+    const auto values = atomicView(exec, ls.matrix().values().view());
     const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
     parallelFor(
@@ -327,7 +328,7 @@ static void computeDivLaplacianProcBoundImpl(
                 -sign * (scalar(1) - weight) * bFlux * ownCoeffA * one<AssemblyType>();
 
             auto diagValue = divDiag + lapValue;
-            atomicSub(&values[ma.diagIdx(cell)], diagValue);
+            values[ma.diagIdx(cell)] -= diagValue;
             bndDiagValues[bcfacei] += diagValue;
             bOffValues[rowOrderV[procFacei]] += divOffDiag + lapValue;
         },
