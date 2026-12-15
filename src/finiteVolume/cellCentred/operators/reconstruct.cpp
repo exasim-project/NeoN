@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "NeoN/core/atomicView.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -51,20 +52,22 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
     auto gxx = gxxVec.view(), gxy = gxyVec.view(), gxz = gxzVec.view(), gyy = gyyVec.view(),
          gyz = gyzVec.view(), gzz = gzzVec.view();
     auto bv = b.view();
+    const auto sxx = atomicView(exec, gxx), sxy = atomicView(exec, gxy),
+               sxz = atomicView(exec, gxz), syy = atomicView(exec, gyy),
+               syz = atomicView(exec, gyz), szz = atomicView(exec, gzz);
+    const auto sb = atomicView(exec, bv);
 
     auto scatter =
         NEON_LAMBDA(const NeoN::localIdx c, const NeoN::Vec3& sf, NeoN::scalar mg, NeoN::scalar val)
     {
         const NeoN::scalar im = 1.0 / mg;
-        Kokkos::atomic_add(&gxx[c], sf[0] * sf[0] * im);
-        Kokkos::atomic_add(&gxy[c], sf[0] * sf[1] * im);
-        Kokkos::atomic_add(&gxz[c], sf[0] * sf[2] * im);
-        Kokkos::atomic_add(&gyy[c], sf[1] * sf[1] * im);
-        Kokkos::atomic_add(&gyz[c], sf[1] * sf[2] * im);
-        Kokkos::atomic_add(&gzz[c], sf[2] * sf[2] * im);
-        Kokkos::atomic_add(&bv[c][0], sf[0] * im * val);
-        Kokkos::atomic_add(&bv[c][1], sf[1] * im * val);
-        Kokkos::atomic_add(&bv[c][2], sf[2] * im * val);
+        sxx[c] += sf[0] * sf[0] * im;
+        sxy[c] += sf[0] * sf[1] * im;
+        sxz[c] += sf[0] * sf[2] * im;
+        syy[c] += sf[1] * sf[1] * im;
+        syz[c] += sf[1] * sf[2] * im;
+        szz[c] += sf[2] * sf[2] * im;
+        sb[c] += sf * im * val;
     };
 
     NeoN::parallelFor(
