@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <utility>
 
-#include "NeoN/core/atomicView.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -52,22 +52,19 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
     auto gxx = gxxVec.view(), gxy = gxyVec.view(), gxz = gxzVec.view(), gyy = gyyVec.view(),
          gyz = gyzVec.view(), gzz = gzzVec.view();
     auto bv = b.view();
-    const auto sxx = atomicView(exec, gxx), sxy = atomicView(exec, gxy),
-               sxz = atomicView(exec, gxz), syy = atomicView(exec, gyy),
-               syz = atomicView(exec, gyz), szz = atomicView(exec, gzz);
-    const auto sb = atomicView(exec, bv);
+    const auto atomic = atomicOps(exec);
 
     auto scatter =
         NEON_LAMBDA(const NeoN::localIdx c, const NeoN::Vec3& sf, NeoN::scalar mg, NeoN::scalar val)
     {
         const NeoN::scalar im = 1.0 / mg;
-        sxx[c] += sf[0] * sf[0] * im;
-        sxy[c] += sf[0] * sf[1] * im;
-        sxz[c] += sf[0] * sf[2] * im;
-        syy[c] += sf[1] * sf[1] * im;
-        syz[c] += sf[1] * sf[2] * im;
-        szz[c] += sf[2] * sf[2] * im;
-        sb[c] += sf * im * val;
+        atomic(gxx[c]) += sf[0] * sf[0] * im;
+        atomic(gxy[c]) += sf[0] * sf[1] * im;
+        atomic(gxz[c]) += sf[0] * sf[2] * im;
+        atomic(gyy[c]) += sf[1] * sf[1] * im;
+        atomic(gyz[c]) += sf[1] * sf[2] * im;
+        atomic(gzz[c]) += sf[2] * sf[2] * im;
+        atomic(bv[c]) += sf * im * val;
     };
 
     NeoN::parallelFor(
