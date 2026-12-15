@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include "NeoN/core/atomicView.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -118,14 +118,14 @@ void computeGrad(
 
     // Boundary faces: only the owner cell is on this rank.
     const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
-    const auto sum = atomicView(exec, surfGradPhi);
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
-            sum[own] += valueOwn;
+            atomic(surfGradPhi[own]) += valueOwn;
         },
         "computeGradBoundary"
     );
@@ -141,7 +141,7 @@ void computeGrad(
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
                 Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                sum[own] += flux;
+                atomic(surfGradPhi[own]) += flux;
             },
             "computeProcGradBoundary"
         );
@@ -291,7 +291,7 @@ void computeGradTensor(
     surfInterpVec.interpolate(u, uf);
 
     auto gT = gradU.view();
-    const auto sum = atomicView(exec, gT);
+    const auto atomic = atomicOps(exec);
 
     const auto [owner, nei, SfAll, V, bFaceCells] = views(
         mesh.faceOwners(),
@@ -311,8 +311,8 @@ void computeGradTensor(
         {0, nInt},
         NEON_LAMBDA(const localIdx f) {
             const Tensor flux = faceGradTensor(SfAll[f], ufInt[f]);
-            sum[owner[f]] += flux;
-            sum[nei[f]] -= flux;
+            atomic(gT[owner[f]]) += flux;
+            atomic(gT[nei[f]]) -= flux;
         },
         "computeGradTensorInternal"
     );
@@ -322,7 +322,7 @@ void computeGradTensor(
         exec,
         {0, nBnd},
         NEON_LAMBDA(const localIdx bi) {
-            sum[bFaceCells[bi]] += faceGradTensor(bFaceNormals[bi], ufBound[bi]);
+            atomic(gT[bFaceCells[bi]]) += faceGradTensor(bFaceNormals[bi], ufBound[bi]);
         },
         "computeGradTensorBoundary"
     );
@@ -342,7 +342,7 @@ void computeGradTensor(
             {0, nProcBoundaryFaces},
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBnd + procFacei;
-                sum[bFaceCells[bcfacei]] += faceGradTensor(bSf[bcfacei], ufBound[bcfacei]);
+                atomic(gT[bFaceCells[bcfacei]]) += faceGradTensor(bSf[bcfacei], ufBound[bcfacei]);
             },
             "computeGradTensorProcBoundary"
         );
