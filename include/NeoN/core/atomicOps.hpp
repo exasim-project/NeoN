@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include <Kokkos_Core.hpp>
 #include <variant>
 
 #include "NeoN/core/atomics.hpp"
@@ -21,24 +20,24 @@ namespace NeoN
 template<typename T>
 NEON_INLINE_FUNCTION T maxOf(const T& a, const T& b)
 {
-    return Kokkos::max(a, b);
+    return a < b ? b : a;
 }
 
 /** @brief The smaller of two values, per component for Vec3 and Tensor. */
 template<typename T>
 NEON_INLINE_FUNCTION T minOf(const T& a, const T& b)
 {
-    return Kokkos::min(a, b);
+    return b < a ? b : a;
 }
 
 NEON_INLINE_FUNCTION Vec3 maxOf(const Vec3& a, const Vec3& b)
 {
-    return Vec3(Kokkos::max(a[0], b[0]), Kokkos::max(a[1], b[1]), Kokkos::max(a[2], b[2]));
+    return Vec3(maxOf(a[0], b[0]), maxOf(a[1], b[1]), maxOf(a[2], b[2]));
 }
 
 NEON_INLINE_FUNCTION Vec3 minOf(const Vec3& a, const Vec3& b)
 {
-    return Vec3(Kokkos::min(a[0], b[0]), Kokkos::min(a[1], b[1]), Kokkos::min(a[2], b[2]));
+    return Vec3(minOf(a[0], b[0]), minOf(a[1], b[1]), minOf(a[2], b[2]));
 }
 
 NEON_INLINE_FUNCTION Tensor maxOf(const Tensor& a, const Tensor& b)
@@ -46,7 +45,7 @@ NEON_INLINE_FUNCTION Tensor maxOf(const Tensor& a, const Tensor& b)
     Tensor result;
     for (int k = 0; k < 9; ++k)
     {
-        result.data()[k] = Kokkos::max(a.data()[k], b.data()[k]);
+        result.data()[k] = maxOf(a.data()[k], b.data()[k]);
     }
     return result;
 }
@@ -56,7 +55,7 @@ NEON_INLINE_FUNCTION Tensor minOf(const Tensor& a, const Tensor& b)
     Tensor result;
     for (int k = 0; k < 9; ++k)
     {
-        result.data()[k] = Kokkos::min(a.data()[k], b.data()[k]);
+        result.data()[k] = minOf(a.data()[k], b.data()[k]);
     }
     return result;
 }
