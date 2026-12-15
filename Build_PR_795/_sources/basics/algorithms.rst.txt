@@ -52,7 +52,7 @@ Several overloads of the ``parallelFor`` functions exists to simplify running pa
 
 To learn more on how to use the algorithms it is recommended to check the corresponding `unit test <https://github.com/exasim-project/NeoN/blob/main/test/core/parallelAlgorithms.cpp>`_.
 
-Further details `parallelFor <https://exasim-project.com/NeoN/latest/doxygen/html/parallelAlgorithms_8hpp_source.html>`_.
+Further details :doxy:`parallelFor <parallelAlgorithms_8hpp_source.html>`.
 
 Currently, the following free functions are implemented:
 
