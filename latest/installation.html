@@ -293,13 +293,99 @@ see <a class="reference internal" href="python_bindings.html"><span class="doc">
 <li><p>CMake &gt;= 3.22</p></li>
 <li><p><a class="reference external" href="https://ninja-build.org/">Ninja</a> (required by the provided CMake presets)</p></li>
 <li><p>gcc &gt;= 13 or clang &gt;= 19</p></li>
-<li><p>Kokkos 5.0 - 5.2 (fetched automatically, see below)</p></li>
 </ul>
-<p>Optional dependencies:</p>
-<ul class="simple">
-<li><p>MPI, enabled by default; disable it with <code class="docutils literal notranslate"><span class="pre">-DNeoN_WITH_MPI=OFF</span></code> if no MPI implementation is installed</p></li>
-<li><p>PETSc, SUNDIALS and ADIOS2, enabled via <code class="docutils literal notranslate"><span class="pre">NeoN_WITH_PETSC</span></code>, <code class="docutils literal notranslate"><span class="pre">NeoN_WITH_SUNDIALS</span></code> and <code class="docutils literal notranslate"><span class="pre">NeoN_WITH_ADIOS2</span></code></p></li>
-</ul>
+</section>
+<section id="third-party-libraries">
+<h2>Third-party libraries<a class="headerlink" href="#third-party-libraries" title="Link to this heading">¶</a></h2>
+<p>The table below lists the third-party libraries NeoN uses, what each is used for, and the CMake
+switch that controls it. If enabled, MPI and PETSc must already be installed on the system; all
+other libraries are fetched automatically if no system install is found (see below).</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Library</p></th>
+<th class="head"><p>Purpose</p></th>
+<th class="head"><p>CMake switch</p></th>
+<th class="head"><p>Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Kokkos
+(5.0 - 5.2)</p></td>
+<td><p>Performance portability layer: runs NeoN’s
+kernels on CPUs and GPUs</p></td>
+<td><p>required</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>Ginkgo</p></td>
+<td><p>Sparse linear solvers and preconditioners</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_GINKGO</span></code></p></td>
+<td><p>ON</p></td>
+</tr>
+<tr class="row-even"><td><p>Umpire</p></td>
+<td><p>Memory management: pooled allocation on host and
+device, shared with Ginkgo [experimental]</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_UMPIRE</span></code></p></td>
+<td><p>ON</p></td>
+</tr>
+<tr class="row-odd"><td><p>MPI</p></td>
+<td><p>Distributed-memory parallelism</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_MPI</span></code></p></td>
+<td><p>ON</p></td>
+</tr>
+<tr class="row-even"><td><p>spdlog</p></td>
+<td><p>Logging backend</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_SPDLOG</span></code></p></td>
+<td><p>OFF</p></td>
+</tr>
+<tr class="row-odd"><td><p>PETSc</p></td>
+<td><p>Alternative linear solver backend</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_PETSC</span></code></p></td>
+<td><p>OFF</p></td>
+</tr>
+<tr class="row-even"><td><p>SUNDIALS</p></td>
+<td><p>Time integration (explicit Runge-Kutta schemes)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_SUNDIALS</span></code></p></td>
+<td><p>OFF</p></td>
+</tr>
+<tr class="row-odd"><td><p>ADIOS2</p></td>
+<td><p>Parallel I/O</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NeoN_WITH_ADIOS2</span></code></p></td>
+<td><p>OFF</p></td>
+</tr>
+<tr class="row-even"><td><p>cpptrace</p></td>
+<td><p>Stack traces on errors</p></td>
+<td><p>always used</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>fmt</p></td>
+<td><p>String formatting</p></td>
+<td><p>always used</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>nlohmann_json</p></td>
+<td><p>JSON parsing, required by Ginkgo</p></td>
+<td><p>with <code class="docutils literal notranslate"><span class="pre">NeoN_WITH_GINKGO</span></code></p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>Catch2</p></td>
+<td><p>Unit test and benchmark framework</p></td>
+<td><p>with <code class="docutils literal notranslate"><span class="pre">NeoN_BUILD_TESTS</span></code> or
+<code class="docutils literal notranslate"><span class="pre">NeoN_BUILD_BENCHMARKS</span></code></p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>nanobind</p></td>
+<td><p>C++/Python bindings</p></td>
+<td><p>with
+<code class="docutils literal notranslate"><span class="pre">NeoN_BUILD_PYTHON_BINDINGS</span></code></p></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If no MPI implementation is installed, disable it with <code class="docutils literal notranslate"><span class="pre">-DNeoN_WITH_MPI=OFF</span></code>.
+Enabling Umpire also sets <code class="docutils literal notranslate"><span class="pre">BUILD_SHARED_LIBS=ON</span></code>, so that NeoN and Ginkgo share one Umpire
+memory pool.</p>
 <p>For GPU support:</p>
 <ul class="simple">
 <li><p>NVIDIA: CUDA 12+</p></li>
@@ -366,25 +452,39 @@ Most relevant build flags are:</p>
 <tbody>
 <tr class="row-even"><td><p>CMAKE_BUILD_TYPE</p></td>
 <td><p>Build in debug or release mode</p></td>
-<td><p>Debug</p></td>
+<td><p>Release</p></td>
 </tr>
 <tr class="row-odd"><td><p>NeoN_BUILD_DOC</p></td>
-<td><p>Build NeoN with documentation</p></td>
-<td><p>ON</p></td>
+<td><p>Build the documentation</p></td>
+<td><p>OFF</p></td>
 </tr>
 <tr class="row-even"><td><p>NeoN_BUILD_TESTS</p></td>
-<td><p>Build NeoN with tests</p></td>
+<td><p>Build the unit tests</p></td>
 <td><p>OFF</p></td>
 </tr>
-<tr class="row-odd"><td><p>NeoN_BUILD_EXAMPLES</p></td>
+<tr class="row-odd"><td><p>NeoN_BUILD_BENCHMARKS</p></td>
+<td><p>Build the benchmarks in <code class="docutils literal notranslate"><span class="pre">benchmarks/</span></code></p></td>
+<td><p>OFF</p></td>
+</tr>
+<tr class="row-even"><td><p>NeoN_BUILD_EXAMPLES</p></td>
 <td><p>Build the examples</p></td>
 <td><p>OFF</p></td>
+</tr>
+<tr class="row-odd"><td><p>NeoN_BUILD_PYTHON_BINDINGS</p></td>
+<td><p>Build the Python bindings (<code class="docutils literal notranslate"><span class="pre">neon_pde</span></code>),
+see <a class="reference internal" href="python_bindings.html"><span class="doc">Python bindings (neon_pde)</span></a></p></td>
+<td><p>OFF</p></td>
+</tr>
+<tr class="row-even"><td><p>NeoN_WITH_&lt;LIBRARY&gt;</p></td>
+<td><p>Enable or disable an optional third-party
+library, see <a class="reference internal" href="#third-party-libraries">Third-party libraries</a></p></td>
+<td></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>To browse the full list of build options it is recommended to use a build tool like <code class="docutils literal notranslate"><span class="pre">ccmake</span></code>.
-By opening the the project with cmake-gui you can easily set these flags and configure the build.
+By opening the project with cmake-gui you can easily set these flags and configure the build.
 NeoN specific build flags are prefixed by <code class="docutils literal notranslate"><span class="pre">NeoN_</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -472,13 +572,13 @@ First clone spack from  <a class="reference external" href="https://github.com/e
 spack<span class="w"> </span>env<span class="w"> </span>create<span class="w">  </span>-d<span class="w"> </span>NeoN-env
 spack<span class="w"> </span>env<span class="w"> </span>activate<span class="w"> </span>NeoN-env
 <span class="nb">cd</span><span class="w"> </span>NeoN-env
-spack<span class="w"> </span>develop<span class="w"> </span>--path<span class="w"> </span>/home/greole/data/code/NeoN<span class="w"> </span>neon
+spack<span class="w"> </span>develop<span class="w"> </span>--path<span class="w"> </span>/path/to/NeoN<span class="w"> </span>neon
 </pre></div>
 </div>
 </div></blockquote>
-<p>Next we install clang 17 as a compiler into our environment</p>
+<p>Next we install clang 19 as a compiler into our environment</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spack<span class="w"> </span>add<span class="w"> </span>llvm@17
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spack<span class="w"> </span>add<span class="w"> </span>llvm@19
 spack<span class="w"> </span>install
 spack<span class="w"> </span>compiler<span class="w"> </span>add<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>spack<span class="w"> </span>location<span class="w"> </span>-i<span class="w"> </span>llvm<span class="k">)</span><span class="s2">&quot;</span>
 </pre></div>
@@ -486,7 +586,7 @@ spack<span class="w"> </span>compiler<span class="w"> </span>add<span class="w">
 </div></blockquote>
 <p>Next, we add NeoN with the required dependencies.</p>
 <blockquote>
-<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spack<span class="w"> </span>add<span class="w"> </span>neon+test++cuda<span class="w"> </span>^kokkos<span class="w"> </span><span class="nv">cuda_arch</span><span class="o">=</span><span class="m">80</span><span class="w"> </span><span class="nv">cxxstd</span><span class="o">=</span><span class="m">20</span><span class="w">  </span>^ginkgo<span class="w"> </span><span class="nv">cuda_arch</span><span class="o">=</span><span class="m">80</span><span class="w">   </span>%llvm@17
+<div><div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spack<span class="w"> </span>add<span class="w"> </span>neon+test++cuda<span class="w"> </span>^kokkos<span class="w"> </span><span class="nv">cuda_arch</span><span class="o">=</span><span class="m">80</span><span class="w"> </span><span class="nv">cxxstd</span><span class="o">=</span><span class="m">20</span><span class="w">  </span>^ginkgo<span class="w"> </span><span class="nv">cuda_arch</span><span class="o">=</span><span class="m">80</span><span class="w">   </span>%llvm@19
 spack<span class="w"> </span>install
 </pre></div>
 </div>
@@ -496,6 +596,11 @@ spack<span class="w"> </span>install
 <h2>Executing Tests<a class="headerlink" href="#executing-tests" title="Link to this heading">¶</a></h2>
 <p>Configure with <code class="docutils literal notranslate"><span class="pre">-DNeoN_BUILD_TESTS=ON</span></code> (enabled in the <code class="docutils literal notranslate"><span class="pre">develop</span></code> preset) and run the unit tests via</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ctest<span class="w"> </span>--preset<span class="w"> </span>develop
+</pre></div>
+</div>
+<p>Benchmarks are built with <code class="docutils literal notranslate"><span class="pre">-DNeoN_BUILD_BENCHMARKS=ON</span></code> (enabled in the <code class="docutils literal notranslate"><span class="pre">profiling</span></code> preset)
+and run via</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ctest<span class="w"> </span>--preset<span class="w"> </span>profiling
 </pre></div>
 </div>
 </section>
@@ -572,6 +677,7 @@ ms-vscode.cmake-tools
             <ul>
 <li><a class="reference internal" href="#">Installation</a><ul>
 <li><a class="reference internal" href="#requirements">Requirements</a></li>
+<li><a class="reference internal" href="#third-party-libraries">Third-party libraries</a></li>
 <li><a class="reference internal" href="#building-from-source">Building from source</a></li>
 <li><a class="reference internal" href="#building-for-gpus">Building for GPUs</a></li>
 <li><a class="reference internal" href="#building-with-cmake-presets">Building with CMake Presets</a></li>
