@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="classNeoN_1_1AtomicOps" kind="class" language="C++" prot="public">
+    <compoundname>NeoN::AtomicOps</compoundname>
+    <includes refid="atomicOps_8hpp" local="no">atomicOps.hpp</includes>
+    <sectiondef kind="private-attrib">
+      <memberdef kind="variable" id="classNeoN_1_1AtomicOps_1ad5b3071ba4b19dc49a84be9208dcfe00" prot="private" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool NeoN::AtomicOps::isAtomic_</definition>
+        <argsstring></argsstring>
+        <name>isAtomic_</name>
+        <qualifiedname>NeoN::AtomicOps::isAtomic_</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="159" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="159" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="classNeoN_1_1AtomicOps_1a122cb6599ab64805bd4258fb6264a62f" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>NeoN::AtomicOps::AtomicOps</definition>
+        <argsstring>(bool isAtomic)</argsstring>
+        <name>AtomicOps</name>
+        <qualifiedname>NeoN::AtomicOps::AtomicOps</qualifiedname>
+        <param>
+          <type>bool</type>
+          <declname>isAtomic</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="149" column="14" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="149" bodyend="149"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1AtomicOps_1a4464c0e28d4ad3015a47d3e0c12d0741" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename T</type>
+          </param>
+        </templateparamlist>
+        <type>KOKKOS_INLINE_FUNCTION <ref refid="classNeoN_1_1AtomicRef" kindref="compound">AtomicRef</ref>&lt; T &gt;</type>
+        <definition>KOKKOS_INLINE_FUNCTION AtomicRef&lt; T &gt; NeoN::AtomicOps::operator()</definition>
+        <argsstring>(T &amp;target) const</argsstring>
+        <name>operator()</name>
+        <qualifiedname>NeoN::AtomicOps::operator()</qualifiedname>
+        <param>
+          <type>T &amp;</type>
+          <declname>target</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="152" column="38" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="152" bodyend="155"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>Marks the updates that several iterations of a kernel may make to the same element. </para>
+    </briefdescription>
+    <detaileddescription>
+<para><computeroutput>atomic(res[i]) += value</computeroutput> is atomic if the executor runs the kernel on several threads, and a plain update otherwise. Create it with atomicOps(exec) before the kernel. </para>
+    </detaileddescription>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" line="145" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp" bodystart="146" bodyend="160"/>
+    <listofallmembers>
+      <member refid="classNeoN_1_1AtomicOps_1a122cb6599ab64805bd4258fb6264a62f" prot="public" virt="non-virtual"><scope>NeoN::AtomicOps</scope><name>AtomicOps</name></member>
+      <member refid="classNeoN_1_1AtomicOps_1ad5b3071ba4b19dc49a84be9208dcfe00" prot="private" virt="non-virtual"><scope>NeoN::AtomicOps</scope><name>isAtomic_</name></member>
+      <member refid="classNeoN_1_1AtomicOps_1a4464c0e28d4ad3015a47d3e0c12d0741" prot="public" virt="non-virtual"><scope>NeoN::AtomicOps</scope><name>operator()</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>
