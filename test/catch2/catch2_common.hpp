@@ -16,6 +16,20 @@
 
 using NeoN::toLocalIdx;
 
+/**
+ * @brief True for NeoN containers that may hold device memory (NeoN::Vector, NeoN::Array).
+ *
+ * Selects the NeoN-specific @c Catch::StringMaker, which copies to host before printing.
+ */
+template<typename T>
+inline constexpr bool isNeoNContainer = false;
+
+template<typename T>
+inline constexpr bool isNeoNContainer<NeoN::Vector<T>> = true;
+
+template<typename T>
+inline constexpr bool isNeoNContainer<NeoN::Array<T>> = true;
+
 /** @brief a shortcut for  std::initializer_list */
 template<typename T>
 using I = std::initializer_list<T>;
@@ -251,16 +265,16 @@ auto Equals(Expected expected, Predicate pred = Predicate {1e-32})
 namespace Catch
 {
 /**
- * @brief Catch2 string conversion for NeoN::Vector.
+ * @brief Catch2 string conversion for NeoN containers (NeoN::Vector and NeoN::Array).
  *
  * This specialization of @c Catch::StringMaker enables Catch2 to print
- * @c NeoN::Vector objects in assertion messages. Without this, Catch2
- * falls back to a placeholder ("{?}") because it does not know how to
- * convert the type to a string.
+ * any type for which @ref isNeoNContainer is true in assertion messages.
+ * Without this, Catch2 falls back to a placeholder ("{?}") because it does
+ * not know how to convert the type to a string.
  *
- * The vector is first copied from device to host memory (if applicable)
+ * The container is first copied from device to host memory (if applicable)
  * using @c copyToHost(), and then converted to a string using
- * @c Catch::rangeToString.
+ * @c Catch::rangeToString on its host view.
  *
  * This allows assertions such as:
  * @code
@@ -271,20 +285,21 @@ namespace Catch
  * { 1.0, 5.0, 6.999999, 8.0 } is equal to { 1.0, 5.0, 7.0, 8.0 }
  * @endcode
  *
- * @tparam T Value type stored in the NeoN::Vector.
+ * @tparam T Container type, e.g. NeoN::Vector<scalar> or NeoN::Array<localIdx>.
  */
 template<typename T>
-struct StringMaker<NeoN::Vector<T>>
+    requires isNeoNContainer<T>
+struct StringMaker<T>
 {
     /**
-     * @brief Converts a NeoN::Vector into a human-readable string.
+     * @brief Converts a NeoN container into a human-readable string.
      *
-     * @param v The vector to convert (possibly device-resident).
-     * @return A string representation of the vector contents.
+     * @param c The container to convert (possibly device-resident).
+     * @return A string representation of the container contents.
      */
-    static std::string convert(const NeoN::Vector<T>& v)
+    static std::string convert(const T& c)
     {
-        auto host = v.copyToHost();
+        auto host = c.copyToHost();
         return rangeToString(host.view());
     }
 };
