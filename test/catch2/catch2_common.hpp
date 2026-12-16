@@ -261,10 +261,10 @@ namespace Catch
  * the NeoN-specific specialization win unambiguously and ensures
  * device-resident vectors are copied to host before stringification.
  */
-template<typename T>
-struct is_range<NeoN::Vector<T>> : std::false_type
-{
-};
+// template<typename T>
+// struct is_range<NeoN::Vector<T>> : std::false_type
+// {
+// };
 
 /**
  * @brief Catch2 string conversion for NeoN::Vector.
