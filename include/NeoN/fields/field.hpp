@@ -11,6 +11,7 @@
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/vector/vector.hpp"
+#include "NeoN/core/containerFreeFunctions.hpp"
 
 #include "NeoN/fields/boundaryData.hpp"
 
@@ -127,6 +128,9 @@ public:
         if (internalVector_.size() != static_cast<sizeType>(nOwned + nGhost))
         {
             internalVector_.resize(static_cast<sizeType>(nOwned + nGhost));
+            // zero (the value-initialised ValueType) until the first halo exchange, so
+            // whole-vector operations stay finite
+            fill(internalVector_, ValueType {}, {nOwned, nOwned + nGhost});
         }
         nGhost_ = nGhost;
     }

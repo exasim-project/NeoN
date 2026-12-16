@@ -5,6 +5,7 @@
 #include <memory>
 #include <utility>
 
+#include "NeoN/core/error.hpp"
 #include "NeoN/core/macros.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/linearAlgebra/utilities.hpp"
@@ -165,12 +166,14 @@ void computeResidual(
     Vector<ValueType>& resV
 )
 {
+    // x and res may be field vectors with ghost cells behind the rows
+    NF_ASSERT(mtx.nRows() <= resV.size() && mtx.nRows() <= xV.size(), "Dimension mismatch");
     auto [res, b, x] = views(resV, bV, xV);
     const auto [coeffs, sparsity] = mtx.view();
 
     NeoN::parallelFor(
         resV.exec(),
-        {0, resV.size()},
+        {0, mtx.nRows()},
         NEON_LAMBDA(const localIdx rowi) {
             auto rowStart = sparsity.rowOffs[rowi];
             auto rowEnd = sparsity.rowOffs[rowi + 1];

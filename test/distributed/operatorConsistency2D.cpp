@@ -830,6 +830,19 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
         REQUIRE(uPart.nOwned() == nCells);
         REQUIRE(uPart.nGhost() == nGhost);
         REQUIRE(uPart.internalVector().size() == static_cast<sizeType>(nCells + nGhost));
+
+        // a new field's ghost cells are zero until the first exchange
+        fvcc::VolumeField<TestType> fresh(
+            exec,
+            "fresh",
+            part.mesh,
+            fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(part.mesh)
+        );
+        const auto freshH = fresh.internalVector().copyToHost();
+        for (localIdx g = 0; g < nGhost; ++g)
+        {
+            CHECK(freshH.view()[nCells + g] == zero<TestType>());
+        }
     }
 
     SECTION("ghost values by global cell id " + execName)
