@@ -59,10 +59,22 @@ template<typename FieldType>
 FieldType
 oneDPartitionField(FieldType field, UnstructuredMesh& mesh, NeoN::mpi::Environment mpiEnviron)
 {
-    auto internalVector = partitionInternalVector(field.internalVector(), mesh, mpiEnviron);
+    const auto internalVector = partitionInternalVector(field.internalVector(), mesh, mpiEnviron);
     auto bcsPart = setProcessorBoundaryHelper(mesh, field.boundaryConditions(), mpiEnviron);
     FieldType ret(field.exec(), field.name + "Part", mesh, bcsPart);
-    ret.internalVector() = internalVector;
+    if (ret.nGhost() == 0)
+    {
+        ret.internalVector() = internalVector;
+    }
+    else
+    {
+        // the owned cells; correctBoundaryConditions() fills the ghost cells behind them
+        setContainer(
+            ret.internalVector(),
+            internalVector.view(),
+            {0, static_cast<localIdx>(internalVector.size())}
+        );
+    }
 
     const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
     if (nProcBoundaryFaces > 0)

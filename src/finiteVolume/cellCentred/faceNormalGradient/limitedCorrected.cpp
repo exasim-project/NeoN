@@ -79,8 +79,8 @@ void computeLimitedCorrectedFaceNormalGrad(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
-    const auto phiHalo = ghostValues(volField.boundaryData(), faces);
+    requireGhostCells(gradPhi, faces);
+    requireGhostCells(volField, faces);
 
     const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
     const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
@@ -110,10 +110,9 @@ void computeLimitedCorrectedFaceNormalGrad(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = faces.face(weights, weightsB, facei);
-            const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                                  * (faces.cell(phi, phiHalo, nei) - phi[own]);
-            const GradType interpGrad =
-                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradHalo, nei);
+            const ValueType ortho =
+                faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei) * (phi[nei] - phi[own]);
+            const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
             const ValueType corr = interpGrad & faces.face(corrVec, corrVecB, facei);
             faces.face(phif, phifB, facei) =
                 ortho + correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
@@ -155,8 +154,8 @@ void computeLimitedCorrectionTerm(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
-    const auto phiHalo = ghostValues(volField.boundaryData(), faces);
+    requireGhostCells(gradPhi, faces);
+    requireGhostCells(volField, faces);
 
     // no correction on physical boundaries, processor faces are treated like internal faces
     NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
@@ -186,10 +185,9 @@ void computeLimitedCorrectionTerm(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = faces.face(weights, weightsB, facei);
-            const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                                  * (faces.cell(phi, phiHalo, nei) - phi[own]);
-            const GradType interpGrad =
-                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradHalo, nei);
+            const ValueType ortho =
+                faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei) * (phi[nei] - phi[own]);
+            const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
             const ValueType corr = interpGrad & faces.face(corrVec, corrVecB, facei);
             faces.face(corrf, corrfB, facei) =
                 correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;

@@ -105,16 +105,17 @@ struct SunNVectorToVectorKernel
  * @tparam ValueType The field data type
  * @param field Source NeoN field
  * @param vector Target SUNDIALS N_Vector
- * @warning Assumes matching initialization and size between field and vector
+ * @warning Assumes the field holds at least as many entries as the vector
  */
 template<typename SKVectorType, typename ValueType>
 void fieldToSunNVectorImpl(const NeoN::Vector<ValueType>& field, N_Vector& vector)
 {
     auto view = ::sundials::kokkos::GetVec<SKVectorType>(vector)->View();
     auto fieldView = field.view();
+    // the length of the N_Vector: a field with ghost cells converts its owned cells only
     NeoN::parallelFor(
         field.exec(),
-        field.range(),
+        {0, static_cast<localIdx>(view.extent(0))},
         FieldToSunNVectorKernel<decltype(view), decltype(fieldView)> {view, fieldView},
         "fieldToSunNVector"
     );
@@ -166,9 +167,10 @@ void sunNVectorToVectorImpl(const N_Vector& vector, NeoN::Vector<ValueType>& fie
 {
     auto view = ::sundials::kokkos::GetVec<SKVectorType>(vector)->View();
     ValueType* fieldData = field.data();
+    // the owned cells of a field with ghost cells, see fieldToSunNVectorImpl
     NeoN::parallelFor(
         field.exec(),
-        field.range(),
+        {0, static_cast<localIdx>(view.extent(0))},
         SunNVectorToVectorKernel<decltype(view), ValueType> {view, fieldData},
         "sunNVectorToVectorImpl"
     );

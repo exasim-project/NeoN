@@ -158,7 +158,7 @@ void applyLinearUpwind(
 #endif
     }
     const auto ghostCorrectionV = ghostCorrection.halo().view();
-    const auto srcHalo = ghostValues(src.boundaryData(), faces);
+    requireGhostCells(src, faces);
 
     // internal and processor faces
     parallelFor(
@@ -183,7 +183,7 @@ void applyLinearUpwind(
                 corr = proc ? ghostCorrectionV[facei - faces.nInternalFaces]
                             : (gradS[nei] & dNeiS[facei]);
             }
-            const ValueType srcNei = faces.cell(srcS, srcHalo, nei);
+            const ValueType srcNei = srcS[nei];
             if (directional)
             {
                 // on processor faces wB is the weight of the local cell

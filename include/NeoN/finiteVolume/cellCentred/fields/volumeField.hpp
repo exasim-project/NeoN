@@ -24,6 +24,10 @@ namespace NeoN::finiteVolume::cellCentred
  * volume method. It inherits from the DomainMixin class and provides methods for correcting
  * boundary conditions.
  *
+ * Its internal vector holds the mesh's owned cells followed by its ghost cells,
+ * nCells() + nGhostCells() entries; correctBoundaryConditions() fills the ghost cells. A
+ * constructor given an internal vector of nCells() entries appends the ghost cells.
+ *
  * @tparam ValueType The value type of the field.
  */
 template<typename ValueType>
@@ -137,6 +141,15 @@ public:
     }
 
 private:
+
+    /** @brief size the internal vector to the owned plus the ghost cells of the mesh */
+    void addGhosts()
+    {
+        this->field_.setGhosts(
+            static_cast<localIdx>(this->mesh_.nCells()),
+            static_cast<localIdx>(this->mesh_.nGhostCells())
+        );
+    }
 
     std::vector<VolumeBoundary<ValueType>> boundaryConditions_; // The vector of boundary conditions
     std::optional<Database*> db_; // The optional pointer to the database

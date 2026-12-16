@@ -53,9 +53,10 @@ SourceTerm<ValueType>::SourceTerm(
 template<typename ValueType>
 void SourceTerm<ValueType>::explicitOperation(Vector<ValueType>& source) const
 {
-    // a field of another mesh would be read out of bounds below
-    if (this->field_.internalVector().size() != source.size()
-        || (spCoeff_ && spCoeff_->internalVector().size() != source.size()))
+    // a field of another mesh would be read out of bounds below; the source holds the owned
+    // cells, the fields also their ghost cells
+    if (static_cast<sizeType>(this->field_.nOwned()) != source.size()
+        || (spCoeff_ && static_cast<sizeType>(spCoeff_->nOwned()) != source.size()))
     {
         throw std::invalid_argument(
             "sourceTerm: the source field must have one value per cell of the assembled system"
@@ -100,7 +101,8 @@ void SourceTerm<ValueType>::implicitOperation(la::LinearSystem<ValueType>& ls) c
     }
     const auto operatorScaling = this->getCoefficient();
     const auto vol = spCoeff_->mesh().cellVolumes().view();
-    const auto [coeff] = views(spCoeff_->internalVector());
+    // the owned cells, the rows of the matrix
+    const auto coeff = spCoeff_->ownedView();
     auto values = ls.matrix().values().view();
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 

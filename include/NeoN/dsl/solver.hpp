@@ -282,7 +282,8 @@ void applyMatrixRelaxation(
     auto& rhs = lsView.rhs;
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto [rowOffs, colIdxs] = views(ls.matrix().rowOffs(), ls.matrix().colIdxs());
-    const auto field = solution.internalVector().view();
+    // the matrix rows are the owned cells
+    const auto field = solution.ownedView();
 
     const localIdx nCells = field.size();
 

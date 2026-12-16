@@ -143,7 +143,9 @@ static void
 computeDdtImpl(la::LinearSystem<ValueType>& ls, scalar dt, const VolumeField<ValueType>& u)
 {
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    const auto [oldVector, vol] = views(oldTime(u).internalVector(), u.mesh().cellVolumes());
+    // the owned cells, the matrix rows
+    const auto oldVector = oldTime(u).ownedView();
+    const auto vol = u.mesh().cellVolumes().view();
     auto [rhs, values] = views(ls.rhs(), ls.matrix().values());
     const scalar a0a1 = 1.0 / dt;
 

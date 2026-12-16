@@ -131,13 +131,22 @@ TEST_CASE("Distributed")
 
     SECTION("Has correct partitioned VolumeField" + execName)
     {
-        REQUIRE(uPart.internalVector().size() == nCells / mpiEnviron.sizeRank());
+        // the owned cells, then one ghost cell per processor face
+        REQUIRE(uPart.nOwned() == nCells / mpiEnviron.sizeRank());
+        REQUIRE(
+            uPart.internalVector().size()
+            == static_cast<sizeType>(uPart.nOwned()) + meshPart.nProcBoundaryFaces()
+        );
         REQUIRE(uPart.boundaryData().nBoundaries() == 2);
         SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct " + execName)
         {
-            auto uPartExp = std::vector<scalar> {1.0, 2.0, 3.0, 4.0};
+            auto uPartExp = std::vector<scalar> {1.0, 2.0, 3.0, 4.0, 5.0};
             auto uVecPartExp = std::vector<Vec3> {
-                1.0 * one<Vec3>(), 2.0 * one<Vec3>(), 3.0 * one<Vec3>(), 4.0 * one<Vec3>()
+                1.0 * one<Vec3>(),
+                2.0 * one<Vec3>(),
+                3.0 * one<Vec3>(),
+                4.0 * one<Vec3>(),
+                5.0 * one<Vec3>()
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
@@ -148,9 +157,14 @@ TEST_CASE("Distributed")
         }
         SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct " + execName)
         {
-            auto uPartExp = std::vector<scalar> {5.0, 6.0, 7.0, 8.0};
+            auto uPartExp = std::vector<scalar> {5.0, 6.0, 7.0, 8.0, 4.0, 9.0};
             auto uVecPartExp = std::vector<Vec3> {
-                5.0 * one<Vec3>(), 6.0 * one<Vec3>(), 7.0 * one<Vec3>(), 8.0 * one<Vec3>()
+                5.0 * one<Vec3>(),
+                6.0 * one<Vec3>(),
+                7.0 * one<Vec3>(),
+                8.0 * one<Vec3>(),
+                4.0 * one<Vec3>(),
+                9.0 * one<Vec3>()
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
@@ -161,9 +175,13 @@ TEST_CASE("Distributed")
         }
         SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct " + execName)
         {
-            auto uPartExp = std::vector<scalar> {9.0, 10.0, 11.0, 12.0};
+            auto uPartExp = std::vector<scalar> {9.0, 10.0, 11.0, 12.0, 8.0};
             auto uVecPartExp = std::vector<Vec3> {
-                9.0 * one<Vec3>(), 10.0 * one<Vec3>(), 11.0 * one<Vec3>(), 12.0 * one<Vec3>()
+                9.0 * one<Vec3>(),
+                10.0 * one<Vec3>(),
+                11.0 * one<Vec3>(),
+                12.0 * one<Vec3>(),
+                8.0 * one<Vec3>()
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));

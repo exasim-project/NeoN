@@ -25,7 +25,7 @@ namespace NeoN
 #ifdef NF_WITH_MPI_SUPPORT
 namespace detail
 {
-/* @brief Kernel of BoundaryData::waitAll: copies the halo into the processor-face slots.
+/* @brief Kernel of BoundaryData::waitAll: copies the ghost cells into the processor-face slots.
  * A named functor rather than a lambda, see the note at NEON_LAMBDA's definition. Only the MPI
  * build uses it, and only that build includes parallelAlgorithms.hpp, which defines
  * NEON_INLINE_FUNCTION.
@@ -70,7 +70,8 @@ public:
         : exec_((rhs.waitAll(), rhs.exec_)), value_(rhs.value_), refValue_(rhs.refValue_),
           valueFraction_(rhs.valueFraction_), refGrad_(rhs.refGrad_),
           boundaryTypes_(rhs.boundaryTypes_), offset_(rhs.offset_), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(rhs.haloExchange_)
+          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(rhs.haloExchange_),
+          ghostsExchanged_(rhs.ghostsExchanged_)
     {}
 
     /**
@@ -86,7 +87,8 @@ public:
           refValue_(std::move(rhs.refValue_)), valueFraction_(std::move(rhs.valueFraction_)),
           refGrad_(std::move(rhs.refGrad_)), boundaryTypes_(std::move(rhs.boundaryTypes_)),
           offset_(std::move(rhs.offset_)), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(std::move(rhs.haloExchange_))
+          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(std::move(rhs.haloExchange_)),
+          ghostsExchanged_(rhs.ghostsExchanged_)
     {}
 
 
@@ -99,7 +101,8 @@ public:
           refValue_(exec, rhs.refValue_), valueFraction_(exec, rhs.valueFraction_),
           refGrad_(exec, rhs.refGrad_), boundaryTypes_(exec, rhs.boundaryTypes_),
           offset_(SerialExecutor {}, rhs.offset_), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(exec, rhs.haloExchange_)
+          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(exec, rhs.haloExchange_),
+          ghostsExchanged_(rhs.ghostsExchanged_)
     {}
 
 
@@ -230,6 +233,7 @@ public:
         boundaryTypes_ = rhs.boundaryTypes_;
         offset_ = rhs.offset_;
         haloExchange_ = rhs.haloExchange_;
+        ghostsExchanged_ = rhs.ghostsExchanged_;
         return *this;
     }
 
@@ -254,37 +258,40 @@ public:
         boundaryTypes_ = std::move(rhs.boundaryTypes_);
         offset_ = std::move(rhs.offset_);
         haloExchange_ = std::move(rhs.haloExchange_);
+        ghostsExchanged_ = rhs.ghostsExchanged_;
         return *this;
     }
 
 #ifdef NF_WITH_MPI_SUPPORT
     /**
-     * @brief Start the halo exchange of this field: send source[map.sendIdx] to the neighbour
-     * ranks.
-     * @param nProcSlots the number of processor-face slots at the end of value(): the completed
-     * halo entries [0, nProcSlots) are copied into them, as processor patches still read their
-     * values there. Any halo entries after them are not processor faces and stay in the halo.
+     * @brief Start the halo exchange of a field: send source[map.sendIdx] to the neighbour
+     * ranks and receive into its ghost cells.
+     * @param ghosts the ghost cells at the end of the field's internal vector, written until
+     * waitAll() returns
+     * @param nProcSlots the number of processor-face slots at the end of value(): the ghost cells
+     * [0, nProcSlots) are copied into them on completion, as processor patches still read their
+     * values there. Any ghost cells after them belong to no processor face.
      */
-    void startHaloExchange(const HaloMap& map, View<const ValueType> source, localIdx nProcSlots)
+    void startHaloExchange(
+        const HaloMap& map,
+        View<const ValueType> source,
+        View<ValueType> ghosts,
+        localIdx nProcSlots
+    )
     {
         waitAll();
         nProcSlots_ = nProcSlots;
-        haloExchange_.start(map, source);
+        ghosts_ = ghosts;
+        haloExchange_.start(map, source, ghosts);
+        ghostsExchanged_ = true;
     }
 #endif
 
     /** @brief whether a halo exchange is in flight */
     bool haloExchangePending() const { return haloExchange_.pending(); }
 
-    /**
-     * @brief The halo values received by the last exchange, one per ghost cell.
-     * @note completes an exchange in flight first
-     */
-    const Vector<ValueType>& halo() const
-    {
-        waitAll();
-        return haloExchange_.halo();
-    }
+    /** @brief whether a halo exchange filled the ghost cells of the field at least once */
+    bool ghostsExchanged() const { return ghostsExchanged_; }
 
     /** @brief Complete the halo exchange in flight, if any. */
     void waitAll() const
@@ -298,7 +305,7 @@ public:
             {0, nProcSlots_},
             detail::HaloToProcSlotsKernel<ValueType> {
                 value_.view(),
-                haloExchange_.halo().view(),
+                View<const ValueType>(ghosts_.data(), ghosts_.size()),
                 static_cast<localIdx>(nBoundaryFaces_) - nProcSlots_
             },
             "haloToProcSlots"
@@ -329,8 +336,10 @@ private:
     sizeType nBoundaries_;      ///< The number of boundaries.
     sizeType nBoundaryFaces_;   ///< The number of boundary faces.
 
-    HaloExchange<ValueType> haloExchange_; ///< The halo of the field and its messages.
-    localIdx nProcSlots_ = 0; ///< The number of processor-face slots the halo is copied into.
+    HaloExchange<ValueType> haloExchange_; ///< The messages of the field's halo exchange.
+    View<ValueType> ghosts_;               ///< The ghost cells the exchange in flight writes.
+    localIdx nProcSlots_ = 0; ///< The number of processor-face slots the ghosts are copied into.
+    bool ghostsExchanged_ = false; ///< Whether an exchange filled the ghost cells.
 };
 
 

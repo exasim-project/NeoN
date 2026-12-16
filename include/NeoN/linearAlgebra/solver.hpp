@@ -52,6 +52,8 @@ public:
 
     SolverFactory(const Executor& exec) : exec_(exec) {};
 
+    // The solution vector x may be longer than the system, e.g. the internal vector of a volume
+    // field with its ghost cells: the solvers read and write its first rhs().size() entries only.
     virtual SolverStats
     solve(const LinearSystem<scalar, scalar, CSRMatrix<scalar, localIdx>>&, Vector<scalar>&)
         const = 0;

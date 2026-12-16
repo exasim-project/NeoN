@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "NeoN/core/containerFreeFunctions.hpp"
+#include "NeoN/core/error.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -66,8 +67,10 @@ struct PackHaloKernel
 
 /**
  * @class HaloExchange
- * @brief Owns a halo buffer and fills it from the neighbour ranks with non-blocking MPI.
+ * @brief Fills a halo from the neighbour ranks with non-blocking MPI.
  *
+ * The halo is either a given view, e.g. the ghost cells at the end of a field's internal vector,
+ * or a buffer the exchange owns, see halo().
  * start() packs the entries to send on the executor and posts the messages, finish() waits for
  * them; halo() finishes first. On a GPU executor without GPU-aware MPI the messages go through
  * host buffers that hold only the packed entries and the halo, never a whole field. The send and
@@ -119,13 +122,27 @@ public:
     }
 
 #ifdef NF_WITH_MPI_SUPPORT
-    /** @brief pack source[map.sendIdx] and post the messages of all blocks of map */
+    /** @brief pack source[map.sendIdx] and post the messages of all blocks of map into halo() */
     void start(const HaloMap& map, View<const ValueType> source)
+    {
+        finish();
+        const auto nHalo = static_cast<sizeType>(map.nHalo());
+        if (halo_.size() != nHalo) halo_ = Vector<ValueType>(exec_, nHalo);
+        start(map, source, halo_.view());
+    }
+
+    /**
+     * @brief pack source[map.sendIdx] and post the messages of all blocks of map into dest
+     * @param dest map.nHalo() entries, written until finish() returns; may be the tail of the
+     * vector source points into
+     */
+    void start(const HaloMap& map, View<const ValueType> source, View<ValueType> dest)
     {
         finish();
         const auto nSend = static_cast<sizeType>(map.sendOffsets.back());
         const auto nHalo = static_cast<sizeType>(map.nHalo());
-        if (halo_.size() != nHalo) halo_ = Vector<ValueType>(exec_, nHalo);
+        NF_ASSERT(dest.size() == nHalo, "the halo does not match the halo map");
+        dest_ = dest;
         if (send_.size() != nSend) send_ = Vector<ValueType>(exec_, nSend);
         if (map.nBlocks() == 0) return;
         parallelFor(
@@ -141,7 +158,7 @@ public:
         mpi::Environment mpiEnv;
         staged_ = std::holds_alternative<GPUExecutor>(exec_) && !mpiEnv.gpuAwareMpi();
         const ValueType* sendPtr = send_.data();
-        ValueType* recvPtr = halo_.data();
+        ValueType* recvPtr = dest.data();
         if (staged_)
         {
             hostSend_.resize(nSend);
@@ -169,7 +186,7 @@ public:
         {
             // a blocking copy, so the halo is complete on the device when finish returns
             std::visit(
-                detail::deepCopyVisitor(hostRecv_.size(), hostRecv_.data(), halo_.data()),
+                detail::deepCopyVisitor(hostRecv_.size(), hostRecv_.data(), dest_.data()),
                 Executor(SerialExecutor {}),
                 exec_
             );
@@ -180,9 +197,8 @@ public:
 private:
 
 #ifdef NF_WITH_MPI_SUPPORT
-    void post(
-        const HaloMap& map, const mpi::Environment& mpiEnv, const ValueType* send, ValueType* recv
-    )
+    void
+    post(const HaloMap& map, const mpi::Environment& mpiEnv, const ValueType* send, ValueType* recv)
     {
         const auto nProcs = static_cast<mpi_label_t>(mpiEnv.sizeRank());
         const auto myRank = static_cast<mpi_label_t>(mpiEnv.rank());
@@ -223,7 +239,8 @@ private:
 #endif
 
     Executor exec_;
-    mutable Vector<ValueType> halo_;
+    mutable Vector<ValueType> halo_; ///< the halo of start(map, source)
+    View<ValueType> dest_;           ///< the halo the messages in flight write
     Vector<ValueType> send_;
     std::vector<ValueType> hostSend_;
     std::vector<ValueType> hostRecv_;

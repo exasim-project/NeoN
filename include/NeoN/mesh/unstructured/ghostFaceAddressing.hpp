@@ -4,8 +4,6 @@
 
 #pragma once
 
-#include <type_traits>
-
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -25,15 +23,15 @@ namespace NeoN
  * Faces [0, nInternalFaces) are the internal faces, faces [nInternalFaces, nFaces()) the
  * processor faces: face nInternalFaces + i is processor face i, i.e. boundary face
  * nBoundaryFaces + i. Its owner is the local cell and its neighbour the ghost cell nCells + i,
- * whose value is entry i of the field's halo, see ghostValues().
+ * whose value a volume field stores behind its owned cells, see requireGhostCells().
  * flux() returns processor-face fluxes oriented from the owner to the ghost cell, so a single
  * kernel over [0, nFaces()) handles both conventions of boundaryMesh.hpp like an internal face.
  *
  * Writes to the neighbour have to be skipped for ghost cells (neighbour >= nCells). The branches
  * are coherent, the processor faces form one contiguous block at the end of the range.
  *
- * This is the first step of the ghost cell layout, the fields still store the processor faces in
- * their boundary data, and a copy of the halo in its processor-face slots.
+ * The fields still store the processor faces in their boundary data, and a copy of the ghost
+ * cells in its processor-face slots.
  */
 struct GhostFaceAddressing
 {
@@ -90,34 +88,33 @@ struct GhostFaceAddressing
     }
 
     /** @brief interpolation weight of the owner value, matching the orientation of flux() */
-    NEON_INLINE_FUNCTION scalar
-    ownerWeight(View<const scalar> internal, View<const scalar> boundary, const localIdx facei) const
+    NEON_INLINE_FUNCTION scalar ownerWeight(
+        View<const scalar> internal, View<const scalar> boundary, const localIdx facei
+    ) const
     {
         if (!isProc(facei)) return internal[facei];
         const auto bfi = bFace(facei);
         return bWeights[bfi] > 0 ? boundary[bfi] : scalar(1) - boundary[bfi];
     }
-
-    /** @brief cell value, ghost cells take their halo value */
-    template<typename ValueType, typename HaloType>
-    NEON_INLINE_FUNCTION std::remove_const_t<ValueType>
-    cell(View<ValueType> internal, View<HaloType> halo, const localIdx celli) const
-    {
-        return isGhost(celli) ? halo[celli - nCells] : internal[celli];
-    }
 };
 
-/** @brief the halo of a field, the values of the ghost cells of cell() */
-template<typename ValueType>
-View<const ValueType>
-ghostValues(const BoundaryData<ValueType>& boundary, const GhostFaceAddressing& faces)
+/**
+ * @brief Check that the internal vector of a volume field holds valid ghost cells, so kernels can
+ * index it with owner() and neighbour().
+ * @note completes the field's halo exchange in flight first
+ */
+template<typename FieldType>
+void requireGhostCells(const FieldType& field, const GhostFaceAddressing& faces)
 {
-    const auto& halo = boundary.halo();
     NF_ASSERT(
-        halo.size() >= static_cast<sizeType>(faces.nProcFaces),
-        "the field has no halo: correct its boundary conditions before reading ghost cells"
+        faces.nProcFaces == 0 || field.boundaryData().ghostsExchanged(),
+        "the field has no ghost cells: correct its boundary conditions before reading them"
     );
-    return halo.view();
+    NF_ASSERT(
+        field.internalVector().size() == static_cast<sizeType>(faces.nCells + faces.nProcFaces),
+        "the field does not hold the owned and ghost cells of the mesh"
+    );
+    field.boundaryData().waitAll();
 }
 
 inline GhostFaceAddressing ghostFaceAddressing(const UnstructuredMesh& mesh)
