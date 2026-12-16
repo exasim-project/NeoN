@@ -39,50 +39,85 @@
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/linearAlgebra/matrix.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
 
+/* @brief the coefficients of the internal and processor faces, or of the processor faces only if
+ * the cell-based kernel has assembled the internal faces.
+ *
+ * A processor face couples its owner to a ghost cell, whose column lives in the non-local block:
+ * the face writes the owner diagonal and the non-local entry, and records the diagonal part in the
+ * boundary matrix so removeBoundaryContributions can take it out again.
+ */
 template<typename FieldValueType, typename AssemblyType>
-static void computeDivLaplacianIntImpl(
+static void computeDivLaplacianFacesImpl(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
-    const VolumeField<FieldValueType>& /*U*/,
     const SurfaceField<scalar>& phi,
     const SurfaceField<scalar>& gamma,
-    const SurfaceInterpolation<FieldValueType>& /*divSurfInterp*/,
     const FaceNormalGradient<FieldValueType>& faceNormalGradient,
     const dsl::Coeff coeffA,
     const dsl::Coeff coeffB
 )
 {
     const UnstructuredMesh& mesh = phi.mesh();
-    const auto nInternalFaces = mesh.nInternalFaces();
-    const auto exec = phi.exec();
+    const auto faces = ghostFaceAddressing(mesh);
+    const bool cellBased =
+        dynamic_cast<la::CellBasedIterator*>(ls.getMeshIterator()->get().get()) != nullptr;
+    const auto firstFace = cellBased ? faces.nInternalFaces : localIdx {0};
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
-    const auto [gammaV, deltaV] =
-        views(gamma.internalVector(), faceNormalGradient.deltaCoeffs().internalVector());
-    const auto [phiV, ownV, neiV, magFaceAreaV] =
-        views(phi.internalVector(), mesh.faceOwners(), mesh.faceNeighbors(), mesh.faceAreas());
-
-    auto values = ls.matrix().values().view();
+    const auto [gammaV, deltaV, phiV, magFaceAreaV] = views(
+        gamma.internalVector(),
+        faceNormalGradient.deltaCoeffs().internalVector(),
+        phi.internalVector(),
+        mesh.faceAreas()
+    );
+    const auto [bGammaV, bDeltaV, bPhiV, bMagFaceAreaV] = views(
+        gamma.boundaryData().value(),
+        faceNormalGradient.deltaCoeffs().boundaryData().value(),
+        phi.boundaryData().value(),
+        mesh.boundaryMesh().faceAreas()
+    );
+    auto [values, nonLocalValues, bndDiagValues] = views(
+        ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
+    );
+    const auto rowOrder = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
     parallelFor(
-        exec,
-        {0, nInternalFaces},
+        phi.exec(),
+        {firstFace, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            auto own = ownV[facei];
-            auto nei = neiV[facei];
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
 
-            auto fluxDiv = phiV[facei];
-            const auto weight = (phiV[facei] >= 0) ? 1.0 : 0.0;
-            auto fluxLap = deltaV[facei] * gammaV[facei] * magFaceAreaV[facei];
+            const auto fluxDiv = faces.flux(phiV, bPhiV, facei);
+            const auto weight = (fluxDiv >= 0) ? 1.0 : 0.0;
+            const auto fluxLap = faces.face(deltaV, bDeltaV, facei)
+                               * faces.face(gammaV, bGammaV, facei)
+                               * faces.face(magFaceAreaV, bMagFaceAreaV, facei);
+
+            auto coeffOwnA = coeffA[own];
+            auto coeffOwnB = coeffB[own];
+
+            // upper triangular (own row, nei col)
+            auto valueB =
+                ((1.0 - weight) * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
+
+            if (faces.isGhost(nei))
+            {
+                const auto diagValue =
+                    (-weight * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
+                Kokkos::atomic_sub(&values[ma.diagIdx(own)], diagValue);
+                bndDiagValues[faces.bFace(facei)] += diagValue;
+                nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += valueB;
+                return;
+            }
 
             auto coeffNeiA = coeffA[nei];
-            auto coeffOwnA = coeffA[own];
             auto coeffNeiB = coeffB[nei];
-            auto coeffOwnB = coeffB[own];
 
             // lower triangular (nei row, own col)
             auto valueA =
@@ -90,13 +125,10 @@ static void computeDivLaplacianIntImpl(
             values[ma.lowerIdx(nei, facei)] += valueA;
             Kokkos::atomic_sub(&values[ma.diagIdx(own)], valueA);
 
-            // upper triangular (own row, nei col)
-            auto valueB =
-                ((1.0 - weight) * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
             values[ma.upperIdx(own, facei)] += valueB;
             Kokkos::atomic_sub(&values[ma.diagIdx(nei)], valueB);
         },
-        "computeLocalGaussGreenDivLaplacianCoefficients"
+        "computeGaussGreenDivLaplacianFaceCoefficients"
     );
 }
 
@@ -267,73 +299,6 @@ static void computeDivLaplacianBoundImpl(
     );
 }
 
-template<typename FieldValueType, typename AssemblyType>
-static void computeDivLaplacianProcBoundImpl(
-    la::LinearSystem<AssemblyType, FieldValueType>& ls,
-    const VolumeField<FieldValueType>& /*U*/,
-    const SurfaceField<scalar>& phi,
-    const SurfaceField<scalar>& gamma,
-    const SurfaceInterpolation<FieldValueType>& /*divSurfInterp*/,
-    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
-    const dsl::Coeff coeffA,
-    const dsl::Coeff coeffB
-)
-{
-    const auto exec = phi.exec();
-    const auto& mesh = phi.mesh();
-
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces == 0) return;
-
-    const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-
-    const auto [bPhiV, bGammaV, bDeltaCoeffs, bMagSf, boundaryFaceOwner, isOwner] = views(
-        phi.boundaryData().value(),
-        gamma.boundaryData().value(),
-        faceNormalGradient.deltaCoeffs().boundaryData().value(),
-        mesh.boundaryMesh().faceAreas(),
-        mesh.boundaryMesh().faceOwners(),
-        mesh.boundaryMesh().weights()
-    );
-
-    auto bOffValues = ls.offDiagonalMatrix().values().view();
-    auto bndDiagValues = ls.boundaryMatrix().values().view();
-    auto values = ls.matrix().values().view();
-    const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
-
-    parallelFor(
-        exec,
-        {0, nProcBoundaryFaces},
-        NEON_LAMBDA(const localIdx procFacei) {
-            auto bcfacei = nBoundaryFaces + procFacei;
-            auto cell = boundaryFaceOwner[bcfacei];
-            auto ownCoeffA = coeffA[cell];
-            auto ownCoeffB = coeffB[cell];
-
-            // Laplacian contribution
-            auto lapFlux = bGammaV[bcfacei] * bMagSf[bcfacei] * bDeltaCoeffs[bcfacei];
-            auto lapValue = lapFlux * ownCoeffB * one<AssemblyType>();
-
-            // Div upwind contribution
-            auto isOwnerFace = isOwner[bcfacei] > 0.0;
-            auto sign = isOwnerFace ? scalar(-1) : scalar(1);
-            auto bFlux = bPhiV[bcfacei];
-            auto weight = isOwnerFace ? (bFlux >= 0 ? scalar(1) : scalar(0))
-                                      : (bFlux >= 0 ? scalar(0) : scalar(1));
-            auto divDiag = sign * weight * bFlux * ownCoeffA * one<AssemblyType>();
-            auto divOffDiag =
-                -sign * (scalar(1) - weight) * bFlux * ownCoeffA * one<AssemblyType>();
-
-            auto diagValue = divDiag + lapValue;
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], diagValue);
-            bndDiagValues[bcfacei] += diagValue;
-            bOffValues[rowOrderV[procFacei]] += divOffDiag + lapValue;
-        },
-        "computeProcInterfaceGaussGreenDivLaplacianCoefficients"
-    );
-}
-
 template<typename ValueType>
 GaussGreenDivLaplacian<ValueType>::GaussGreenDivLaplacian(
     const Executor& exec, Dictionary divConfig, Dictionary lapConfig
@@ -376,19 +341,7 @@ void GaussGreenDivLaplacian<ValueType>::implicitOperation(la::LinearSystem<Value
             coeffB_
         );
     }
-    else
-    {
-        computeDivLaplacianIntImpl(
-            ls,
-            this->getVector(),
-            flux_,
-            gamma_,
-            *divSurfaceInterpolation_,
-            *faceNormalGradient_,
-            coeffA_,
-            coeffB_
-        );
-    }
+    computeDivLaplacianFacesImpl(ls, flux_, gamma_, *faceNormalGradient_, coeffA_, coeffB_);
     computeLaplacianNonOrthCorrImpl(ls, gamma_, this->getVector(), coeffB_, *faceNormalGradient_);
     computeDivLaplacianBoundImpl(
         ls,
@@ -400,17 +353,6 @@ void GaussGreenDivLaplacian<ValueType>::implicitOperation(la::LinearSystem<Value
         coeffA_,
         coeffB_
     );
-    computeDivLaplacianProcBoundImpl(
-        ls,
-        this->getVector(),
-        flux_,
-        gamma_,
-        *divSurfaceInterpolation_,
-        *faceNormalGradient_,
-        coeffA_,
-        coeffB_
-    );
-
     // Deferred correction for a corrected div scheme (e.g. linearUpwind): the fused matrix uses
     // upwind div weights, the gradient correction is added explicitly to the rhs (internal + proc).
     if (divSurfaceInterpolation_->corrected())
@@ -457,19 +399,9 @@ void GaussGreenDivLaplacian<ValueType>::implicitOperation(la::LinearSystem<scala
             coeffB_
         );
     }
-    else
-    {
-        computeDivLaplacianIntImpl<ValueType, scalar>(
-            ls,
-            this->getVector(),
-            flux_,
-            gamma_,
-            *divSurfaceInterpolation_,
-            *faceNormalGradient_,
-            coeffA_,
-            coeffB_
-        );
-    }
+    computeDivLaplacianFacesImpl<ValueType, scalar>(
+        ls, flux_, gamma_, *faceNormalGradient_, coeffA_, coeffB_
+    );
     computeLaplacianNonOrthCorrImpl<ValueType, scalar>(
         ls, gamma_, this->getVector(), coeffB_, *faceNormalGradient_
     );
@@ -486,16 +418,6 @@ void GaussGreenDivLaplacian<ValueType>::implicitOperation(la::LinearSystem<scala
     // implicit slip/symmetry: per-component diagonal, as in the un-fused Laplacian
     computeLaplacianImplicitTransformDiagImpl<ValueType, scalar>(
         ls, gamma_, this->getVector(), coeffB_, *faceNormalGradient_
-    );
-    computeDivLaplacianProcBoundImpl<ValueType, scalar>(
-        ls,
-        this->getVector(),
-        flux_,
-        gamma_,
-        *divSurfaceInterpolation_,
-        *faceNormalGradient_,
-        coeffA_,
-        coeffB_
     );
 
     // Deferred correction for a corrected div scheme (e.g. linearUpwind), scalar-matrix / Vec3-rhs.
