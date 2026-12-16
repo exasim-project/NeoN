@@ -115,6 +115,6 @@ NeoN's architecture, core abstractions, and numerical foundations were developed
 # Acknowledgements
 The authors thank Prof. Hartwig Anzt (Chair of Computational Mathematics, Technical University of Munich) for his leadership in establishing NeoN as part of the EXASIM initiative and for his continued scientific guidance and supervision. The authors also thank Prof. Holger Marschall for his supervision.
 
-Parts of this work were supported by the German Federal Ministry of Education and Research (grant number 16ME0676K), and by the states of Hesse and North Rhine-Westphalia through the NHR4CES programme.
+Parts of this work were supported by the German Federal Ministry of Education and Research (grant number 16ME0676K), and by the states of Hesse and North Rhine-Westphalia through the NHR4CES programme. Experiments presented in this work were carried out using the CIT-TUM-HN cluster at TUM Campus Heilbronn.
 
 # References
