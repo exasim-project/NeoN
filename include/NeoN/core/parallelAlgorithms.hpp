@@ -22,9 +22,12 @@
 #ifdef NN_WITH_KOKKOS
 #define NEON_LAMBDA KOKKOS_LAMBDA
 #define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
+// NEON_IF_ON_DEVICE((code)) compiles code only into device (GPU) functions.
+#define NEON_IF_ON_DEVICE(CODE) KOKKOS_IF_ON_DEVICE(CODE)
 #else
 #define NEON_LAMBDA [&]
 #define NEON_INLINE_FUNCTION inline
+#define NEON_IF_ON_DEVICE(CODE)
 #endif
 
 namespace NeoN
