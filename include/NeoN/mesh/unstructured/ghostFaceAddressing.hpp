@@ -89,6 +89,15 @@ struct GhostFaceAddressing
         return bWeights[bfi] > 0 ? boundary[bfi] : -boundary[bfi];
     }
 
+    /** @brief interpolation weight of the owner value, matching the orientation of flux() */
+    NEON_INLINE_FUNCTION scalar
+    ownerWeight(View<const scalar> internal, View<const scalar> boundary, const localIdx facei) const
+    {
+        if (!isProc(facei)) return internal[facei];
+        const auto bfi = bFace(facei);
+        return bWeights[bfi] > 0 ? boundary[bfi] : scalar(1) - boundary[bfi];
+    }
+
     /** @brief cell value, ghost cells take their halo value */
     template<typename ValueType, typename HaloType>
     NEON_INLINE_FUNCTION std::remove_const_t<ValueType>
