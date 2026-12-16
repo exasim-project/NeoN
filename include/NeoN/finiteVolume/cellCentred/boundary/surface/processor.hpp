@@ -48,7 +48,7 @@ public:
     // Per iteration: NO-OP. The proc-tail already holds the LOCAL face value (written by the
     // operator that produced the field — flux() / updateFaceVelocity() / interpolation — or by
     // constructFrom() at construction), and that LOCAL value is exactly what every consumer needs
-    // (computeDivProcBoundImpl, surfaceIntegrate, upwind weights all use the owner-rank outward
+    // (the implicit div face kernel, surfaceIntegrate, upwind weights all use the owner-rank outward
     // flux). Crucially, a face flux is ANTISYMMETRIC across a processor interface — the neighbour
     // rank's value for the shared face is -F (opposite Sf orientation). A symmetric halo exchange
     // (BoundaryData::startHaloExchange into the proc slots, as needed for cell/volume data)

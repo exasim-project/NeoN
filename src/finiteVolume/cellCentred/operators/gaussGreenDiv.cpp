@@ -154,68 +154,6 @@ void computeDivExp(
 }
 
 template<typename FieldValueType, typename AssemblyType = FieldValueType>
-void computeDivProcBoundImpl(
-    la::LinearSystem<AssemblyType, FieldValueType>& ls,
-    const SurfaceField<scalar>& faceFlux,
-    const VolumeField<FieldValueType>& phi,
-    const SurfaceField<scalar>& weights,
-    const dsl::Coeff coeff
-)
-{
-    const auto exec = phi.exec();
-    const auto& mesh = phi.mesh();
-
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces == 0) return;
-
-    const auto [surfFaceCells, isOwner] =
-        views(mesh.boundaryMesh().faceOwners(), mesh.boundaryMesh().weights());
-
-    const auto bFluxV = faceFlux.boundaryData().value().view();
-    const auto bWeightsV = weights.boundaryData().value().view();
-    auto bValues = ls.offDiagonalMatrix().values().view();
-    // boundaryMatrix records the diagonal contribution so removeBoundaryContributions can reverse
-    // it (proc slots live at [nBoundaryFaces, nBoundaryFaces + nProcBoundaryFaces)).
-    auto bndDiagValues = ls.boundaryMatrix().values().view();
-
-    auto values = ls.matrix().values().view();
-    const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
-
-    parallelFor(
-        exec,
-        {0, nProcBoundaryFaces},
-        NEON_LAMBDA(const localIdx procFacei) {
-            auto bcfacei = nBoundaryFaces + procFacei;
-            auto cell = surfFaceCells[bcfacei];
-
-            auto ownCoeff = coeff[cell];
-
-            // S_f points from owner to neighbour by construction; F = faceFlux is signed.
-            //
-            // From the global computeDivImp for face f (own→nei, weight w = 0 or 1 for upwind):
-            //   A[own,own] -= w*F*c         (diagonal of owner)
-            //   A[nei,nei] += (1-w)*F*c     (diagonal of neighbour)
-            //
-            auto isOwnerFace = isOwner[bcfacei] > 0.0;
-            auto sign = isOwnerFace ? scalar(-1) : scalar(1);
-
-            auto weight = isOwnerFace ? bWeightsV[bcfacei] : (scalar(1) - bWeightsV[bcfacei]);
-            auto fluxContrib = sign * weight * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
-
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], fluxContrib);
-            bndDiagValues[bcfacei] += fluxContrib;
-            auto valueOff =
-                -sign * (scalar(1) - weight) * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
-            bValues[rowOrderV[procFacei]] += valueOff;
-        },
-        "computeProcInterfaceGaussGreenDivCoefficients"
-    );
-}
-
-
-template<typename FieldValueType, typename AssemblyType = FieldValueType>
 void computeDivBoundImpl(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
@@ -284,8 +222,15 @@ void computeDivBoundImpl(
 }
 
 
+/* @brief the coefficients of the internal and processor faces, or of the processor faces only if
+ * the cell-based kernel has assembled the internal faces.
+ *
+ * A processor face couples its owner to a ghost cell, whose column lives in the non-local block:
+ * the face writes the owner diagonal and the non-local entry, and records the diagonal part in the
+ * boundary matrix so removeBoundaryContributions can take it out again.
+ */
 template<typename FieldValueType, typename AssemblyType = FieldValueType>
-void computeDivIntImp(
+void computeDivFacesImp(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const VolumeField<FieldValueType>& phi,
@@ -294,31 +239,30 @@ void computeDivIntImp(
 )
 {
     const auto& mesh = phi.mesh();
-    const auto nInternalFaces = mesh.nInternalFaces();
-    const auto exec = phi.exec();
+    const auto faces = ghostFaceAddressing(mesh);
+    const bool cellBased =
+        dynamic_cast<la::CellBasedIterator*>(ls.getMeshIterator()->get().get()) != nullptr;
+    const auto firstFace = cellBased ? faces.nInternalFaces : localIdx {0};
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-
-    const auto [fluxV, weightsV, ownV, neiV, surfFaceCells] = views(
+    const auto [fluxV, weightsV, bFluxV, bWeightsV] = views(
         faceFlux.internalVector(),
         weights.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.boundaryMesh().faceOwners()
+        faceFlux.boundaryData().value(),
+        weights.boundaryData().value()
     );
-    auto values = ls.matrix().values().view();
+    auto [values, nonLocalValues, bndDiagValues] = views(
+        ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
+    );
+    const auto rowOrder = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
     parallelFor(
-        exec,
-        {0, nInternalFaces},
+        phi.exec(),
+        {firstFace, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            // row and column indices
-            auto ownRow = ownV[facei];
-            auto neiRow = neiV[facei];
-
-            // operator sign coefficient  handles: = +/- div
-            auto ownCoeff = coeff[ownRow];
-            auto neiCoeff = coeff[neiRow];
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            const auto ownCoeff = coeff[own];
 
             // Conservative Gauss-Green divergence assembly.
             // S_f points from owner to neighbor by construction, so F_f < 0 means
@@ -327,18 +271,27 @@ void computeDivIntImp(
             // Decompose face flux via linear interpolation:
             //   ownFluxContrib = w * F_f     — part attributed to the owner cell value
             //   neiFluxContrib = (1-w) * F_f — part attributed to the neighbor cell value
-            auto ownFluxContrib = -fluxV[facei] * weightsV[facei] * one<AssemblyType>();
-            auto neiFluxContrib = +fluxV[facei] * (1.0 - weightsV[facei]) * one<AssemblyType>();
-
-            // triangular coefficients - neighbor -> lower, owner -> upper
-            values[ma.lowerIdx(neiRow, facei)] += ownFluxContrib * neiCoeff;
-            values[ma.upperIdx(ownRow, facei)] += neiFluxContrib * ownCoeff;
+            const auto flux = faces.flux(fluxV, bFluxV, facei);
+            const auto weight = faces.ownerWeight(weightsV, bWeightsV, facei);
+            const auto ownFluxContrib = -flux * weight * one<AssemblyType>();
+            const auto neiFluxContrib = flux * (1.0 - weight) * one<AssemblyType>();
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], ownFluxContrib * ownCoeff);
-            Kokkos::atomic_sub(&values[ma.diagIdx(neiRow)], neiFluxContrib * neiCoeff);
+            Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownFluxContrib * ownCoeff);
+
+            if (faces.isGhost(nei))
+            {
+                nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += neiFluxContrib * ownCoeff;
+                bndDiagValues[faces.bFace(facei)] += ownFluxContrib * ownCoeff;
+                return;
+            }
+            // triangular coefficients - neighbor -> lower, owner -> upper
+            const auto neiCoeff = coeff[nei];
+            values[ma.lowerIdx(nei, facei)] += ownFluxContrib * neiCoeff;
+            values[ma.upperIdx(own, facei)] += neiFluxContrib * ownCoeff;
+            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], neiFluxContrib * neiCoeff);
         },
-        "computeLocalGaussGreenDivCoefficients"
+        "computeGaussGreenDivFaceCoefficients"
     );
 };
 
@@ -549,12 +502,8 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
         }
         computeDivIntCellBasedImp(ls, faceFlux, phi, weights, operatorScaling);
     }
-    else
-    {
-        computeDivIntImp(ls, faceFlux, phi, weights, operatorScaling);
-    }
+    computeDivFacesImp(ls, faceFlux, phi, weights, operatorScaling);
     computeDivBoundImpl(ls, faceFlux, phi, weights, operatorScaling);
-    computeDivProcBoundImpl(ls, faceFlux, phi, weights, operatorScaling);
 
     // Deferred correction for corrected schemes (e.g. linearUpwind): the implicit matrix uses the
     // upwind weights above, the gradient correction is added explicitly to the rhs.
