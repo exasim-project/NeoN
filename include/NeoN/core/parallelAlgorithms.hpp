@@ -22,20 +22,12 @@
 #ifdef NN_WITH_KOKKOS
 #define NEON_LAMBDA KOKKOS_LAMBDA
 #define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
-namespace NeoN
-{
-// just pull Kokkos::atomic_* functions into NeoN namespace
-using Kokkos::atomic_add;
-using Kokkos::atomic_sub;
-}
+// NEON_IF_ON_DEVICE((code)) compiles code only into device (GPU) functions.
+#define NEON_IF_ON_DEVICE(CODE) KOKKOS_IF_ON_DEVICE(CODE)
 #else
 #define NEON_LAMBDA [&]
 #define NEON_INLINE_FUNCTION inline
-namespace NeoN
-{
-// using atomic_add = [](auto& a, auto b){a+b;};
-// using atomic_sub = [](auto& a, auto b){a-b;};
-}
+#define NEON_IF_ON_DEVICE(CODE)
 #endif
 
 namespace NeoN

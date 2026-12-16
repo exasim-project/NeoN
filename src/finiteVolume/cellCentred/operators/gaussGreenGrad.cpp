@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -117,13 +118,14 @@ void computeGrad(
 
     // Boundary faces: only the owner cell is on this rank.
     const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
-            Kokkos::atomic_add(&surfGradPhi[own], valueOwn);
+            atomic(surfGradPhi[own]) += valueOwn;
         },
         "computeGradBoundary"
     );
@@ -139,7 +141,7 @@ void computeGrad(
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
                 Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                Kokkos::atomic_add(&surfGradPhi[own], flux);
+                atomic(surfGradPhi[own]) += flux;
             },
             "computeProcGradBoundary"
         );
@@ -260,16 +262,19 @@ GaussGreenGrad::grad(const VolumeField<scalar>& phi, const dsl::Coeff operatorSc
 
 // ---- Tensor gradient implementation ----------------------------------------
 
+// gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
 KOKKOS_INLINE_FUNCTION
-void atomicAddTensor(Tensor* target, sizeType row, sizeType col, scalar value)
+Tensor faceGradTensor(const Vec3& sf, const Vec3& faceU)
 {
-    Kokkos::atomic_add(&(*target)(row, col), value);
-}
-
-KOKKOS_INLINE_FUNCTION
-void atomicSubTensor(Tensor* target, sizeType row, sizeType col, scalar value)
-{
-    Kokkos::atomic_sub(&(*target)(row, col), value);
+    Tensor t;
+    for (sizeType row = 0; row < 3; ++row)
+    {
+        for (sizeType col = 0; col < 3; ++col)
+        {
+            t(row, col) = sf[col] * faceU[row];
+        }
+    }
+    return t;
 }
 
 void computeGradTensor(
@@ -286,6 +291,7 @@ void computeGradTensor(
     surfInterpVec.interpolate(u, uf);
 
     auto gT = gradU.view();
+    const auto atomic = atomicOps(exec);
 
     const auto [owner, nei, SfAll, V, bFaceCells] = views(
         mesh.faceOwners(),
@@ -304,20 +310,9 @@ void computeGradTensor(
         exec,
         {0, nInt},
         NEON_LAMBDA(const localIdx f) {
-            const Vec3 sf = SfAll[f];
-            const Vec3 faceU = ufInt[f];
-            const auto o = owner[f];
-            const auto n = nei[f];
-            // gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
-            for (sizeType row = 0; row < 3; ++row)
-            {
-                for (sizeType col = 0; col < 3; ++col)
-                {
-                    const scalar c = sf[col] * faceU[row];
-                    atomicAddTensor(&gT[o], row, col, c);
-                    atomicSubTensor(&gT[n], row, col, c);
-                }
-            }
+            const Tensor flux = faceGradTensor(SfAll[f], ufInt[f]);
+            atomic(gT[owner[f]]) += flux;
+            atomic(gT[nei[f]]) -= flux;
         },
         "computeGradTensorInternal"
     );
@@ -327,16 +322,7 @@ void computeGradTensor(
         exec,
         {0, nBnd},
         NEON_LAMBDA(const localIdx bi) {
-            const auto o = bFaceCells[bi];
-            const Vec3 sf = bFaceNormals[bi];
-            const Vec3 faceU = ufBound[bi];
-            for (sizeType row = 0; row < 3; ++row)
-            {
-                for (sizeType col = 0; col < 3; ++col)
-                {
-                    atomicAddTensor(&gT[o], row, col, sf[col] * faceU[row]);
-                }
-            }
+            atomic(gT[bFaceCells[bi]]) += faceGradTensor(bFaceNormals[bi], ufBound[bi]);
         },
         "computeGradTensorBoundary"
     );
@@ -356,16 +342,7 @@ void computeGradTensor(
             {0, nProcBoundaryFaces},
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBnd + procFacei;
-                const auto o = bFaceCells[bcfacei];
-                const Vec3 sf = bSf[bcfacei];
-                const Vec3 faceU = ufBound[bcfacei];
-                for (sizeType row = 0; row < 3; ++row)
-                {
-                    for (sizeType col = 0; col < 3; ++col)
-                    {
-                        atomicAddTensor(&gT[o], row, col, sf[col] * faceU[row]);
-                    }
-                }
+                atomic(gT[bFaceCells[bcfacei]]) += faceGradTensor(bSf[bcfacei], ufBound[bcfacei]);
             },
             "computeGradTensorProcBoundary"
         );

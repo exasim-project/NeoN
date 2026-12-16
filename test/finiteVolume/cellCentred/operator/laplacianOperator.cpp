@@ -306,8 +306,8 @@ TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "
 
             for (localIdx i = 0; i < bValuesFirstV.size(); i++)
             {
-                // fixedValue BC: boundary contribution to diagonal is positive (atomic_sub
-                // counterpart stored in bValues with matching sign)
+                // fixedValue BC: boundary contribution to diagonal is positive (the value
+                // subtracted from the diagonal, stored in bValues with matching sign)
                 REQUIRE(bValuesFirstV[i] > 0);
                 REQUIRE(bValuesSecondV[i] == Catch::Approx(2.0 * bValuesFirstV[i]).margin(1e-8));
             }

@@ -50,6 +50,22 @@ Here the view holds data pointers to the device data and defines the begin and e
 Several overloads of the ``parallelFor`` functions exists to simplify running parallelFor on fields and views with and without an explicitly defined data range.
 
 
+If several iterations of a kernel update the same element, for example faces that add to their cells, mark each such update with the ``atomicOps`` object from ``include/NeoN/core/atomicOps.hpp``:
+
+.. code-block:: cpp
+
+    const auto atomic = atomicOps(exec);
+    parallelFor(
+        exec,
+        {0, nInternalFaces},
+        NEON_LAMBDA(const localIdx i) {
+            atomic(res[owners[i]]) += flux[i];
+            atomic(res[neighbors[i]]) -= flux[i];
+        }
+    );
+
+``atomic(x)`` offers ``+=``, ``-=``, ``max`` and ``min`` (per component for ``Vec3`` and ``Tensor``). The updates are atomic on the GPU and on several CPU threads, and plain on the ``SerialExecutor``.
+
 To learn more on how to use the algorithms it is recommended to check the corresponding `unit test <https://github.com/exasim-project/NeoN/blob/main/test/core/parallelAlgorithms.cpp>`_.
 
 Further details :doxy:`parallelFor <parallelAlgorithms_8hpp_source.html>`.
