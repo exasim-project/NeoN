@@ -127,4 +127,43 @@ TEMPLATE_TEST_CASE("DdtDivLaplacian fused matches unfused ddt + div - laplacian"
     REQUIRE_THAT(lsF.boundaryRhs(), Equals(lsU.boundaryRhs(), Approx {1e-12}));
 }
 
+// The kernels assemble the upwind div only, so read() refuses every other div scheme instead of
+// assembling upwind under its name.
+TEST_CASE("DdtDivLaplacian refuses div schemes other than Gauss upwind")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const auto divScheme = GENERATE(
+        TokenList({std::string("Gauss"), std::string("linear")}),
+        TokenList({std::string("Gauss"), std::string("linearUpwind"), std::string("grad(u)")}),
+        TokenList({std::string("Gauss"), std::string("limitedLinear"), scalar(1)}),
+        TokenList({std::string("bounded"), std::string("Gauss"), std::string("upwind")})
+    );
+
+    auto mesh = create1DUniformMesh(exec, 10);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::VolumeField<scalar> u(
+        exec, "u", mesh, fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh)
+    );
+    fvcc::SurfaceField<scalar> faceFlux(exec, "phi", mesh, surfaceBCs);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    const TokenList lapScheme({std::string("Gauss"), std::string("linear"), std::string("corrected")}
+    );
+    const Dictionary upwind {
+        {"divSchemes",
+         Dictionary {{"div(phi,u)", TokenList({std::string("Gauss"), std::string("upwind")})}}},
+        {"laplacianSchemes", Dictionary {{"laplacian(gamma,u)", lapScheme}}}
+    };
+    const Dictionary other {
+        {"divSchemes", Dictionary {{"div(phi,u)", divScheme}}},
+        {"laplacianSchemes", Dictionary {{"laplacian(gamma,u)", lapScheme}}}
+    };
+    dsl::SpatialOperator<scalar> divOp = dsl::imp::div(faceFlux, u);
+    dsl::SpatialOperator<scalar> lapOp = dsl::imp::laplacian(gamma, u);
+    fvcc::GaussGreenDdtDivLaplacian<scalar> fusedOp(exec, divOp.getConfig(), lapOp.getConfig());
+
+    INFO("div scheme " << divScheme.get<std::string>(1) << " on " << execName);
+    REQUIRE_NOTHROW(fusedOp.read(upwind));
+    REQUIRE_THROWS_AS(fusedOp.read(other), NeoN::NeoNException);
+}
+
 } // namespace NeoN
