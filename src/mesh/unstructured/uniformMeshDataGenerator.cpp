@@ -291,9 +291,7 @@ BoundaryMesh generateBoundaryData(
         {exec, bndDelta},
         {exec, bndWeights},
         {exec, bndDeltaCoeffs},
-        offset,
-        0,
-        {}
+        offset
     );
 
     return boundaryMesh;

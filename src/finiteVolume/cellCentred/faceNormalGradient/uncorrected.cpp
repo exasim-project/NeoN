@@ -63,9 +63,8 @@ void computeFaceNormalGrad(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            faces.face(phif, phifB, facei) =
-                faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                * (phi[faces.neighbour(facei)] - phi[faces.owner(facei)]);
+            phif[facei] = nonOrthDeltaCoeffs[facei]
+                        * (phi[faces.neighbour(facei)] - phi[faces.owner(facei)]);
         },
         "computeFaceNormalGradInternal"
     );

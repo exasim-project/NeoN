@@ -66,7 +66,7 @@ namespace NeoN::finiteVolume::cellCentred
  *
  * GPU-first: the tensor limiter uses a cell-based gather over each cell's
  * internal-face stencil (atomic-free, coalesced writes) for the bulk of the work;
- * only the small physical/processor boundary-face set uses an atomic scatter.
+ * only the small physical boundary-face and processor-face set uses an atomic scatter.
  *
  * v1 assembles the explicit gradient on cell-centred fields; the implicit
  * (LinearSystem) path is not provided. CPU-serial is validated in v1.

@@ -29,10 +29,7 @@ computeStencil(const UnstructuredMesh& mesh, const bool withProcFaces)
     const auto exec = mesh.exec();
     const auto nCells = mesh.nCells();
     const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcFaces = withProcFaces ? mesh.nProcBoundaryFaces() : localIdx(0);
-    auto hostBoundaryOwners = mesh.boundaryMesh().faceOwners().copyToHost();
-    const auto hostBoundaryOwnersView = hostBoundaryOwners.view();
+    const auto nProcFaces = withProcFaces ? toLocalIdx(mesh.nProcFaces()) : localIdx(0);
 
     const SerialExecutor serialExec;
     Vector<localIdx> nFacesPerCell(serialExec, nCells, 0);
@@ -54,7 +51,7 @@ computeStencil(const UnstructuredMesh& mesh, const bool withProcFaces)
     );
     for (localIdx i = 0; i < nProcFaces; ++i)
     {
-        ++nFacesPerCellView[hostBoundaryOwnersView[nBoundaryFaces + i]];
+        ++nFacesPerCellView[hostFaceOwnersView[nInternalFaces + i]];
     }
 
     SegmentedVector<localIdx, localIdx> stencil(nFacesPerCell);
@@ -81,7 +78,7 @@ computeStencil(const UnstructuredMesh& mesh, const bool withProcFaces)
     );
     for (localIdx i = 0; i < nProcFaces; ++i)
     {
-        const localIdx owner = hostBoundaryOwnersView[nBoundaryFaces + i];
+        const localIdx owner = hostFaceOwnersView[nInternalFaces + i];
         stencilValues[segment[owner] + nFacesPerCellView[owner]++] = nInternalFaces + i;
     }
 

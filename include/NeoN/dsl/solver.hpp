@@ -294,7 +294,8 @@ void applyMatrixRelaxation(
     // is taken over all ranks, so the sign does not depend on the decomposition.
     auto globalSum = [&](scalar& sum)
     {
-        if (solution.mesh().boundaryMesh().isDistributed())
+#ifdef NF_WITH_MPI_SUPPORT
+        if (solution.mesh().isDistributed())
         {
             ls.allReduce(sum, mpi::ReduceOp::Sum);
         }

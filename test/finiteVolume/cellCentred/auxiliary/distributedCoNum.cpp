@@ -37,7 +37,7 @@ TEST_CASE("Distributed Courant Number")
 
         // Distributed: each rank owns nCells/sizeRank cells
         auto meshPart = NeoN::create1DUniformMeshPart(exec, nCells / mpiEnviron.sizeRank());
-        auto sfPart = NeoN::oneDPartitionField(sfGlobal, meshPart, mpiEnviron);
+        auto sfPart = NeoN::oneDPartitionField(sfGlobal, meshPart, mpiEnviron, true);
 
         const auto [maxCoNum, meanCoNum] = fvcc::computeCoNum(sfPart, 0.01);
 

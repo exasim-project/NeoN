@@ -84,8 +84,8 @@ void computeDiv(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = faces.flux(faceFlux, bFaceFlux, i) * faces.face(phiF, bPhiF, i);
-            atomic(res[faces.owner(i)]) += flux;
+            ValueType flux = faceFlux[i] * phiF[i];
+            Kokkos::atomic_add(&res[faces.owner(i)], flux);
             const auto nei = faces.neighbour(i);
             if (!faces.isGhost(nei)) atomic(res[nei]) -= flux;
         },
@@ -248,16 +248,11 @@ void computeDivFacesImp(
     const auto firstFace = cellBased ? faces.nInternalFaces : localIdx {0};
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    const auto [fluxV, weightsV, bFluxV, bWeightsV] = views(
-        faceFlux.internalVector(),
-        weights.internalVector(),
-        faceFlux.boundaryData().value(),
-        weights.boundaryData().value()
-    );
+    const auto [fluxV, weightsV] = views(faceFlux.internalVector(), weights.internalVector());
     auto [values, nonLocalValues, bndDiagValues] = views(
         ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
     );
-    const auto rowOrder = mesh.boundaryMesh().getRowOrderWriteIndex().view();
+    const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
 
     parallelFor(
         phi.exec(),
@@ -274,8 +269,8 @@ void computeDivFacesImp(
             // Decompose face flux via linear interpolation:
             //   ownFluxContrib = w * F_f     — part attributed to the owner cell value
             //   neiFluxContrib = (1-w) * F_f — part attributed to the neighbor cell value
-            const auto flux = faces.flux(fluxV, bFluxV, facei);
-            const auto weight = faces.ownerWeight(weightsV, bWeightsV, facei);
+            const auto flux = fluxV[facei];
+            const auto weight = weightsV[facei];
             const auto ownFluxContrib = -flux * weight * one<AssemblyType>();
             const auto neiFluxContrib = flux * (1.0 - weight) * one<AssemblyType>();
 
@@ -285,7 +280,9 @@ void computeDivFacesImp(
             if (faces.isGhost(nei))
             {
                 nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += neiFluxContrib * ownCoeff;
-                bndDiagValues[faces.bFace(facei)] += ownFluxContrib * ownCoeff;
+                bndDiagValues[la::boundaryMatrixIdx(
+                    faces.nInternalFaces, faces.nBoundaryFaces, facei
+                )] += ownFluxContrib * ownCoeff;
                 return;
             }
             // triangular coefficients - neighbor -> lower, owner -> upper
@@ -415,8 +412,8 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
 ** linear-system rhs, i.e. the discrete -operatorScaling * sum_f F_f corr_f per cell. This mirrors
 ** OpenFOAM's `fvm += fvc::surfaceIntegrate(faceFlux*correction)`: interpolate()=weighted value +
 ** correction(), the weighted part is assembled implicitly and the correction is an explicit source.
-** Physical boundary correction is zero (uncorrected patches); processor faces are cut internal
-** faces and DO contribute via the proc slots filled by correction().
+** Physical boundary correction is zero (uncorrected patches); processor faces are internal faces
+** with a ghost neighbour and contribute to their owner.
 */
 template<typename FieldValueType, typename AssemblyType>
 void addDivCorrectionToRhs(
@@ -428,62 +425,27 @@ void addDivCorrectionToRhs(
 {
     const auto& mesh = correction.mesh();
     const auto exec = correction.exec();
-    const auto nInternalFaces = mesh.nInternalFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    const auto [fluxV, corrV, ownV, neiV] = views(
-        faceFlux.internalVector(),
-        correction.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors()
-    );
-    const auto atomic = atomicOps(exec);
+    const auto [fluxV, corrV] = views(faceFlux.internalVector(), correction.internalVector());
     auto rhs = ls.rhs().view();
 
+    // internal and processor faces, the ghost neighbour is not part of the system: the neighbour
+    // rank adds the matching contribution of its owner cell
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const auto own = ownV[facei];
-            const auto nei = neiV[facei];
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
             // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
             // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
             const FieldValueType contrib = fluxV[facei] * corrV[facei];
-            atomic(rhs[own]) -= operatorScaling[own] * contrib;
-            atomic(rhs[nei]) += operatorScaling[nei] * contrib;
+            Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
+            if (!faces.isGhost(nei)) Kokkos::atomic_add(&rhs[nei], operatorScaling[nei] * contrib);
         },
         "addDivCorrectionToRhs"
     );
-
-    // Processor faces: each is a cut internal face whose owner is local. correction() fills the
-    // proc slots with the shared-face correction (same value on both ranks), so the owner-only
-    // contribution -operatorScaling * F_own * corr reproduces the global internal-face rhs:
-    // the neighbour rank adds the matching +F (its F is -F_own) for the same cell on its side.
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto nBoundaryFaces = mesh.nBoundaryFaces();
-        const auto [bFluxV, bCorrV, bOwnV, bNormalSignV] = views(
-            faceFlux.boundaryData().value(),
-            correction.boundaryData().value(),
-            mesh.boundaryMesh().faceOwners(),
-            mesh.boundaryMesh().weights()
-        );
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBoundaryFaces + procFacei;
-                const auto own = bOwnV[bcfacei];
-                // outward flux from the local owner is sign(normalSign) * F; the +F corr owner
-                // share of the global internal face is -operatorScaling * outwardFlux * corr.
-                const scalar outwardFlux =
-                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
-                const FieldValueType contrib = outwardFlux * bCorrV[bcfacei];
-                atomic(rhs[own]) -= operatorScaling[own] * contrib;
-            },
-            "addDivCorrectionToRhsProc"
-        );
-    }
 }
 
 template<typename FieldValueType, typename AssemblyType>

@@ -25,12 +25,11 @@ namespace NeoN::finiteVolume::cellCentred
  *   - nonOrthDeltaCoeffs is the over-relaxed inverse face-normal distance 1/(n.d), floored by
  *     nonOrthDeltaClamp; the snGrad schemes consume it as the consistent normal-gradient
  *     coefficient on non-orthogonal meshes (it equals the Euclidean 1/|d| on orthogonal meshes).
- *   - boundary weights are 1 (one-sided physical patches); processor weights are dN/(dO+dN).
- *   - processor nonOrthDeltaCoeffs are 1/(dO+dN) from the exchanged owner face-normal distances.
- *   - non-orthogonal correction vectors are zero on physical (one-sided) boundary faces, but
- *     non-zero on non-orthogonal processor faces: a processor face has a real neighbour cell, so
- *     the corrected/limited snGrad applies the full correction there (it vanishes on orthogonal
- *     processor faces). See FaceNormalGradient docs.
+ *   - boundary weights are 1 (one-sided physical patches).
+ *   - processor faces are internal faces whose neighbour is a ghost cell, their geometry comes
+ *     from the exchanged ghost cell centres like on the internal faces.
+ *   - non-orthogonal correction vectors are zero on physical (one-sided) boundary faces. See
+ *     FaceNormalGradient docs.
  *
  *  Marked final to enable devirtualisation of the kernel calls in GeometryScheme::update().
  */
@@ -57,14 +56,9 @@ private:
 
     const UnstructuredMesh& mesh_;
 
-#ifdef NF_WITH_MPI_SUPPORT
-    /// Neighbour-owner cell centre (global coords) per processor face, exchanged once per geometry
-    /// update and reused by all three update kernels, so a full update performs a single proc-face
-    /// halo exchange instead of one per kernel. Refreshed by updateWeights (the first kernel
-    /// GeometryScheme::update() runs); updateNonOrthDeltaCoeffs and updateNonOrthCorrectionVec3s
-    /// read it. nullopt until the first updateWeights; size 0 on serial / interior-only partitions.
-    std::optional<Vector<Vec3>> procNeiCellCentre_;
-#endif
+    /// The owned and ghost cell centres, exchanged once per geometry update by updateWeights (the
+    /// first kernel GeometryScheme::update() runs) and read by the other two update kernels.
+    std::optional<Vector<Vec3>> cellCentres_;
 };
 
 } // namespace NeoN

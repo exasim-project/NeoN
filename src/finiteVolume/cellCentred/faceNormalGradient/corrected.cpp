@@ -32,8 +32,7 @@ namespace
 
 /* @brief cell gradient of the field, a Vec3 for scalars and a Tensor for vectors
 **
-** GaussGreenGrad gives it processor BCs, so correctBoundaryConditions() halo-exchanges the
-** neighbour cell gradient into the processor slots, where GhostFaceAddressing::cell reads it.
+** correctBoundaryConditions() exchanges its ghost cells, the gradient of the neighbour cells.
 */
 VolumeField<Vec3> cellGradient(const VolumeField<scalar>& field)
 {
@@ -76,29 +75,27 @@ void computeCorrectedFaceNormalGrad(
         geometryScheme->nonOrthDeltaCoeffs().internalVector(),
         geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
     );
-    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV] = views(
+    const auto [weights, corrVec, gradPhiV] = views(
         geometryScheme->weights().internalVector(),
-        geometryScheme->weights().boundaryData().value(),
         geometryScheme->nonOrthCorrectionVec3s().internalVector(),
-        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
         gradPhi.internalVector()
     );
 
     // Internal and processor faces, full non-orthogonal correction:
     //   snGrad = nonOrthDeltaCoeffs*(phiNei - phiOwn) + corrVec . interpolate(grad)
-    // A ghost cell takes the halo value and cell gradient of its processor face.
+    // A ghost cell has its exchanged value and cell gradient.
     NeoN::parallelFor(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
-            const scalar w = faces.face(weights, weightsB, facei);
+            const scalar w = weights[facei];
             const ValueType ortho =
-                faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei) * (phi[nei] - phi[own]);
+                nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
             const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
-            faces.face(phif, phifB, facei) =
-                ortho + (interpGrad & faces.face(corrVec, corrVecB, facei));
+            phif[facei] =
+                ortho + (interpGrad & corrVec[facei]);
         },
         "computeCorrectedFaceNormalGradInternal"
     );
@@ -134,25 +131,22 @@ void computeCorrectionTerm(
     // no correction on physical boundaries, processor faces are treated like internal faces
     NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
 
-    const auto [corrf, corrfB, weights, weightsB, corrVec, corrVecB, gradPhiV] = views(
+    const auto [corrf, weights, corrVec, gradPhiV] = views(
         corrField.internalVector(),
-        corrField.boundaryData().value(),
         geometryScheme->weights().internalVector(),
-        geometryScheme->weights().boundaryData().value(),
         geometryScheme->nonOrthCorrectionVec3s().internalVector(),
-        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
         gradPhi.internalVector()
     );
 
-    // internal and processor faces, a ghost cell takes the cell gradient of its processor face
+    // internal and processor faces, a ghost cell has its exchanged cell gradient
     NeoN::parallelFor(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const scalar w = faces.face(weights, weightsB, facei);
+            const scalar w = weights[facei];
             const GradType interpGrad = w * gradPhiV[faces.owner(facei)]
                                       + (scalar(1) - w) * gradPhiV[faces.neighbour(facei)];
-            faces.face(corrf, corrfB, facei) = interpGrad & faces.face(corrVec, corrVecB, facei);
+            corrf[facei] = interpGrad & corrVec[facei];
         },
         "computeCorrectionTermInternal"
     );

@@ -76,15 +76,9 @@ void computeDivLaplacianFacesImpl(
         phi.internalVector(),
         mesh.faceAreas()
     );
-    const auto [bGammaV, bDeltaV, bPhiV, bMagFaceAreaV] = views(
-        gamma.boundaryData().value(),
-        faceNormalGradient.deltaCoeffs().boundaryData().value(),
-        phi.boundaryData().value(),
-        mesh.boundaryMesh().faceAreas()
-    );
     auto [values, nonLocalValues, bndDiagValues] =
         views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
-    const auto rowOrder = mesh.boundaryMesh().getRowOrderWriteIndex().view();
+    const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
 
     parallelFor(
         phi.exec(),
@@ -93,11 +87,11 @@ void computeDivLaplacianFacesImpl(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
 
-            const auto fluxDiv = faces.flux(phiV, bPhiV, facei);
+            const auto fluxDiv = phiV[facei];
             const auto weight = (fluxDiv >= 0) ? 1.0 : 0.0;
-            const auto fluxLap = faces.face(deltaV, bDeltaV, facei)
-                               * faces.face(gammaV, bGammaV, facei)
-                               * faces.face(magFaceAreaV, bMagFaceAreaV, facei);
+            const auto fluxLap = deltaV[facei]
+                               * gammaV[facei]
+                               * magFaceAreaV[facei];
 
             auto coeffOwnA = coeffA[own];
             auto coeffOwnB = coeffB[own];
@@ -111,7 +105,9 @@ void computeDivLaplacianFacesImpl(
                 const auto diagValue =
                     (-weight * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
                 Kokkos::atomic_sub(&values[ma.diagIdx(own)], diagValue);
-                bndDiagValues[faces.bFace(facei)] += diagValue;
+                bndDiagValues[la::boundaryMatrixIdx(
+                    faces.nInternalFaces, faces.nBoundaryFaces, facei
+                )] += diagValue;
                 nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += valueB;
                 return;
             }

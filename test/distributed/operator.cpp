@@ -77,7 +77,7 @@ TEST_CASE("Distributed Operator - scalar")
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
     auto pPart = detail::oneDPartitionField(p, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -241,7 +241,7 @@ TEST_CASE("Distributed Operator - vec3")
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -407,7 +407,7 @@ TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -504,7 +504,7 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
     NeoN::mpi::Environment mpiEnviron;
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -707,7 +707,7 @@ TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
     NeoN::mpi::Environment mpiEnviron;
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
     // fills the halo, which linearUpwind reads the neighbour-rank cells from
     uPart.correctBoundaryConditions();
@@ -771,7 +771,7 @@ TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
     NeoN::mpi::Environment mpiEnviron;
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
     // fills the halo, which linearUpwindV reads the neighbour-rank cells from
     uPart.correctBoundaryConditions();

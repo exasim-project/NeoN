@@ -108,7 +108,7 @@ private:
 
 /* @brief Applies the bounded-convection Sp diagonal correction,
  * A[i,i] -= (sum of faceFlux over cell i) * scaling[i], over internal,
- * physical-boundary and processor-boundary faces to an already-assembled
+ * processor and physical-boundary faces to an already-assembled
  * linear system.
  */
 template<typename FieldValueType, typename AssemblyType = FieldValueType>

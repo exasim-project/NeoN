@@ -13,30 +13,21 @@ namespace NeoN
 
 HaloMap procFaceHaloMap(const UnstructuredMesh& mesh, const bool sendCells)
 {
-    const auto& bMesh = mesh.boundaryMesh();
-    const auto& offset = bMesh.offset();
-    const auto nPatches = static_cast<localIdx>(bMesh.nBoundaries());
-    const auto nProcPatches = static_cast<localIdx>(bMesh.nProcBoundaryPatches());
-    const auto nBoundaryFaces = static_cast<localIdx>(mesh.nBoundaryFaces());
-    const auto nProcFaces = static_cast<localIdx>(mesh.nProcBoundaryFaces());
+    const auto& procPatches = mesh.procPatches();
+    const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
+    const auto nProcFaces = procPatches.nFaces();
+    const std::vector<int> ranks(procPatches.neighbourRank.begin(), procPatches.neighbourRank.end());
 
-    std::vector<int> ranks;
-    std::vector<localIdx> offsets {0};
-    for (localIdx patchi = nPatches - nProcPatches; patchi < nPatches; ++patchi)
-    {
-        const auto patch = static_cast<sizeType>(patchi);
-        ranks.push_back(static_cast<int>(bMesh.neighbourRank(patchi - (nPatches - nProcPatches))));
-        offsets.push_back(offset[patch + 1] - nBoundaryFaces);
-    }
-
-    const auto ownersH = bMesh.faceOwners().copyToHost();
+    const auto ownersH = mesh.faceOwners().copyToHost();
     std::vector<localIdx> sendIdx(static_cast<sizeType>(nProcFaces));
     for (localIdx i = 0; i < nProcFaces; ++i)
     {
         sendIdx[static_cast<sizeType>(i)] =
-            sendCells ? static_cast<localIdx>(ownersH.view()[nBoundaryFaces + i]) : i;
+            sendCells ? static_cast<localIdx>(ownersH.view()[nInternalFaces + i]) : i;
     }
-    return {ranks, offsets, Vector<localIdx>(mesh.exec(), sendIdx), offsets};
+    return {
+        ranks, procPatches.offset, Vector<localIdx>(mesh.exec(), sendIdx), procPatches.offset
+    };
 }
 
 namespace

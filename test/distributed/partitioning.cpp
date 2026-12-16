@@ -24,25 +24,25 @@ TEST_CASE("Distributed")
     {
         REQUIRE(meshPart.nCells() == nCells / mpiEnviron.sizeRank());
         REQUIRE(meshPart.nInternalFaces() == 3);
-        REQUIRE(meshPart.boundaryMesh().isDistributed());
+        REQUIRE(meshPart.isDistributed());
 
         SECTION_IF(mpiEnviron.rank() == 0, "Rank == 0 has correct proc boundary " + execName)
         {
             REQUIRE(meshPart.nBoundaryFaces() == 1);
-            REQUIRE(meshPart.nProcBoundaryFaces() == 1);
-            REQUIRE(meshPart.boundaryMesh().nProcBoundaryPatches() == 1);
+            REQUIRE(meshPart.nProcFaces() == 1);
+            REQUIRE(meshPart.procPatches().nPatches() == 1);
         }
         SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct proc boundary " + execName)
         {
             REQUIRE(meshPart.nBoundaryFaces() == 0);
-            REQUIRE(meshPart.nProcBoundaryFaces() == 2);
-            REQUIRE(meshPart.boundaryMesh().nProcBoundaryPatches() == 2);
+            REQUIRE(meshPart.nProcFaces() == 2);
+            REQUIRE(meshPart.procPatches().nPatches() == 2);
         }
         SECTION_IF(mpiEnviron.rank() == 2, "Rank == 2 has correct proc boundary " + execName)
         {
             REQUIRE(meshPart.nBoundaryFaces() == 1);
-            REQUIRE(meshPart.nProcBoundaryFaces() == 1);
-            REQUIRE(meshPart.boundaryMesh().nProcBoundaryPatches() == 1);
+            REQUIRE(meshPart.nProcFaces() == 1);
+            REQUIRE(meshPart.procPatches().nPatches() == 1);
         }
     }
 
@@ -58,14 +58,36 @@ TEST_CASE("Distributed")
         const auto deltaCoeffs = bMesh.deltaCoeffs().copyToHost();
         const auto cellCenters = meshPart.cellCenters().copyToHost();
 
-        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces() + meshPart.nProcBoundaryFaces();
-             ++bfi)
+        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces(); ++bfi)
         {
             const auto d = faceCenters.view()[bfi] - ownerCenters.view()[bfi];
             REQUIRE(mag(ownerCenters.view()[bfi] - cellCenters.view()[owners.view()[bfi]]) < tol);
             REQUIRE(mag(delta.view()[bfi] - d) < tol);
             REQUIRE((d & normals.view()[bfi]) > 0);
             REQUIRE(deltaCoeffs.view()[bfi] * mag(d) == Catch::Approx(1.0));
+        }
+    }
+
+    SECTION("Has consistent processor face geometry " + execName)
+    {
+        // a processor face points out of its owner, its neighbour is the ghost cell behind it
+        const scalar tol = 100 * std::numeric_limits<scalar>::epsilon();
+        const auto nInternal = meshPart.nInternalFaces();
+        const auto owners = meshPart.faceOwners().copyToHost();
+        const auto neighbours = meshPart.faceNeighbors().copyToHost();
+        const auto faceCenters = meshPart.faceCenters().copyToHost();
+        const auto normals = meshPart.faceNormals().copyToHost();
+        const auto cellCenters = meshPart.cellCenters().copyToHost();
+        REQUIRE(meshPart.faceOwners().size() == nInternal + meshPart.nProcFaces());
+        REQUIRE(neighbours.size() == nInternal + meshPart.nProcFaces());
+
+        for (localIdx g = 0; g < static_cast<localIdx>(meshPart.nProcFaces()); ++g)
+        {
+            const auto facei = static_cast<localIdx>(nInternal) + g;
+            REQUIRE(neighbours.view()[facei] == static_cast<label>(meshPart.nCells()) + g);
+            const auto d = faceCenters.view()[facei] - cellCenters.view()[owners.view()[facei]];
+            REQUIRE((d & normals.view()[facei]) > 0);
+            REQUIRE(mag(d) == Catch::Approx(0.5 / static_cast<scalar>(nCells)).margin(tol));
         }
     }
 
@@ -77,7 +99,7 @@ TEST_CASE("Distributed")
             auto sendCountsExp = std::vector<int> {0, 1, 0, 1};
             auto neighRanksExp = std::vector<localIdx> {1};
             auto recvIdxExp = std::vector<int> {4};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighRanksExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighRanksExp);
             REQUIRE(commPattern.sendCounts == sendCountsExp);
             REQUIRE(commPattern.recvIdx == recvIdxExp);
         }
@@ -86,7 +108,7 @@ TEST_CASE("Distributed")
             auto sendCountsExp = std::vector<int> {1, 0, 1, 2};
             auto neighRanksExp = std::vector<localIdx> {0, 2};
             auto recvIdxExp = std::vector<int> {3, 8};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighRanksExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighRanksExp);
             REQUIRE(commPattern.sendCounts == sendCountsExp);
             REQUIRE(commPattern.recvIdx == recvIdxExp);
         }
@@ -95,7 +117,7 @@ TEST_CASE("Distributed")
             auto sendCountsExp = std::vector<int> {0, 1, 0, 1};
             auto neighRanksExp = std::vector<localIdx> {1};
             auto recvIdxExp = std::vector<int> {7};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighRanksExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighRanksExp);
             REQUIRE(commPattern.sendCounts == sendCountsExp);
             REQUIRE(commPattern.recvIdx == recvIdxExp);
         }
@@ -125,7 +147,7 @@ TEST_CASE("Distributed")
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
     auto uVecPart = detail::oneDPartitionField(vecU, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     uPart.correctBoundaryConditions();
     uVecPart.correctBoundaryConditions();
 
@@ -135,11 +157,13 @@ TEST_CASE("Distributed")
         REQUIRE(uPart.nOwned() == nCells / mpiEnviron.sizeRank());
         REQUIRE(
             uPart.internalVector().size()
-            == static_cast<sizeType>(uPart.nOwned()) + meshPart.nProcBoundaryFaces()
+            == static_cast<sizeType>(uPart.nOwned()) + meshPart.nProcFaces()
         );
-        REQUIRE(uPart.boundaryData().nBoundaries() == 2);
+        // only the physical patches remain boundaries
+        REQUIRE(uPart.boundaryData().value().size() == meshPart.nBoundaryFaces());
         SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct " + execName)
         {
+            // the owned cells, then the ghost cell 5 behind the processor face
             auto uPartExp = std::vector<scalar> {1.0, 2.0, 3.0, 4.0, 5.0};
             auto uVecPartExp = std::vector<Vec3> {
                 1.0 * one<Vec3>(),
@@ -150,8 +174,8 @@ TEST_CASE("Distributed")
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-            auto uPartBoundExp = std::vector<scalar> {0.0, 5.0};
-            auto uVecPartBoundExp = std::vector<Vec3> {0.0 * one<Vec3>(), 5.0 * one<Vec3>()};
+            auto uPartBoundExp = std::vector<scalar> {0.0};
+            auto uVecPartBoundExp = std::vector<Vec3> {0.0 * one<Vec3>()};
             REQUIRE_THAT(uPart.boundaryData().value(), Equals(uPartBoundExp));
             REQUIRE_THAT(uVecPart.boundaryData().value(), Equals(uVecPartBoundExp, Approx {1e-32}));
         }
@@ -168,10 +192,7 @@ TEST_CASE("Distributed")
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-            auto uPartBoundExp = std::vector<scalar> {4.0, 9.0};
-            auto uVecPartBoundExp = std::vector<Vec3> {4.0 * one<Vec3>(), 9.0 * one<Vec3>()};
-            REQUIRE_THAT(uPart.boundaryData().value(), Equals(uPartBoundExp));
-            REQUIRE_THAT(uVecPart.boundaryData().value(), Equals(uVecPartBoundExp, Approx {1e-32}));
+
         }
         SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct " + execName)
         {
@@ -185,8 +206,8 @@ TEST_CASE("Distributed")
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-            auto uPartBoundExp = std::vector<scalar> {0.0, 8.0};
-            auto uVecPartBoundExp = std::vector<Vec3> {0.0 * one<Vec3>(), 8.0 * one<Vec3>()};
+            auto uPartBoundExp = std::vector<scalar> {0.0};
+            auto uVecPartBoundExp = std::vector<Vec3> {0.0 * one<Vec3>()};
             REQUIRE_THAT(uPart.boundaryData().value(), Equals(uPartBoundExp));
             REQUIRE_THAT(uVecPart.boundaryData().value(), Equals(uVecPartBoundExp, Approx {1e-32}));
         }
@@ -194,20 +215,22 @@ TEST_CASE("Distributed")
 
     SECTION("Has correct partitioned SurfaceField" + execName)
     {
-        REQUIRE(phiPart.boundaryData().nBoundaries() == 2);
+        // the internal faces, then the processor faces; a processor face points out of the rank, so
+        // the flux of the global face on the left of a rank changes its sign
+        REQUIRE(phiPart.boundaryData().value().size() == meshPart.nBoundaryFaces());
         SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct proc boundary " + execName)
         {
-            auto phiExp = std::vector<scalar> {1.0, 2.0, 3.0};
+            auto phiExp = std::vector<scalar> {1.0, 2.0, 3.0, 4.0};
             REQUIRE_THAT(phiPart.internalVector(), Equals(phiExp));
         }
         SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct proc boundary " + execName)
         {
-            auto phiExp = std::vector<scalar> {5.0, 6.0, 7.0};
+            auto phiExp = std::vector<scalar> {5.0, 6.0, 7.0, -4.0, 8.0};
             REQUIRE_THAT(phiPart.internalVector(), Equals(phiExp));
         }
         SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct proc boundary " + execName)
         {
-            auto phiExp = std::vector<scalar> {9.0, 10.0, 11.0};
+            auto phiExp = std::vector<scalar> {9.0, 10.0, 11.0, -8.0};
             REQUIRE_THAT(phiPart.internalVector(), Equals(phiExp));
         }
     }

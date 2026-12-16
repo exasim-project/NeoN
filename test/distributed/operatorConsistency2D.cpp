@@ -83,9 +83,7 @@ UnstructuredMesh createSkewedMesh(const Executor& exec)
         {exec, delta},
         bMesh.weights(),
         {exec, deltaCoeffs},
-        bMesh.offset(),
-        0,
-        {}
+        bMesh.offset()
     );
 
     return UnstructuredMesh(
@@ -233,10 +231,15 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
         offset.push_back(static_cast<localIdx>(bOwners.size()));
     }
 
-    std::vector<localIdx> neighbourRanks;
+    // the processor faces follow the internal faces, pointing out of the local cell; their
+    // geometry is given as processorFvPatch computes it
+    ProcessorPatches procPatches;
+    std::vector<scalar> procWeights, procDeltaCoeffs;
+    std::vector<Vec3> procCorrectionVectors;
+    const auto nLocalCells = static_cast<label>(part.cells.size());
     for (const auto& [neiRank, faces] : cutFaces)
     {
-        neighbourRanks.push_back(neiRank);
+        procPatches.neighbourRank.push_back(neiRank);
         for (auto f : faces)
         {
             const bool isOwner = rankOfCell(own[f]) == rank;
@@ -248,18 +251,17 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
             part.procFaces.push_back(f);
             part.procIsOwner.push_back(isOwner);
             part.procNeiCells.push_back(cNei);
-            bOwners.push_back(static_cast<label>(local(c)));
-            bCenters.push_back(cf[f]);
-            bOwnerCenters.push_back(cc[c]);
-            bNormals.push_back(sign * sf[f]);
-            bAreas.push_back(magSf[f]);
-            bUnitNormals.push_back(n);
-            bDelta.push_back(delta);
+            faceNeighbours.push_back(nLocalCells + static_cast<label>(procWeights.size()));
+            faceOwners.push_back(static_cast<label>(local(c)));
+            faceNormals.push_back(sign * sf[f]);
+            faceCenters.push_back(cf[f]);
+            faceAreas.push_back(magSf[f]);
             // interpolation weight of the local cell, as processorFvPatch::makeWeights
-            bWeights.push_back((n & (cc[cNei] - cf[f])) / (n & delta));
-            bDeltaCoeffs.push_back(scalar(1) / (n & delta));
+            procWeights.push_back((n & (cc[cNei] - cf[f])) / (n & delta));
+            procDeltaCoeffs.push_back(scalar(1) / (n & delta));
+            procCorrectionVectors.push_back(n - delta * procDeltaCoeffs.back());
         }
-        offset.push_back(static_cast<localIdx>(bOwners.size()));
+        procPatches.offset.push_back(static_cast<localIdx>(procWeights.size()));
     }
 
     BoundaryMesh boundaryMesh(
@@ -273,9 +275,7 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
         {exec, bDelta},
         {exec, bWeights},
         {exec, bDeltaCoeffs},
-        offset,
-        static_cast<localIdx>(neighbourRanks.size()),
-        neighbourRanks
+        offset
     );
 
     UnstructuredMesh meshPart(
@@ -288,7 +288,11 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
         {exec, faceAreas},
         {exec, faceOwners},
         {exec, faceNeighbours},
-        std::move(boundaryMesh)
+        std::move(boundaryMesh),
+        std::move(procPatches),
+        ProcessorFaceGeometry {
+            {exec, procWeights}, {exec, procDeltaCoeffs}, {exec, procCorrectionVectors}
+        }
     );
     return Part {std::move(part), std::move(meshPart)};
 }
@@ -335,7 +339,7 @@ fvcc::VolumeField<ValueType> partitionField(const fvcc::VolumeField<ValueType>& 
         u.name,
         part.mesh,
         Vector<ValueType>(exec, values),
-        fvcc::createCalculatedProcBCs<fvcc::VolumeBoundary<ValueType>>(part.mesh)
+        fvcc::createCalculatedBCs<fvcc::VolumeBoundary<ValueType>>(part.mesh)
     );
     auto bH = uPart.boundaryData().value().copyToHost();
     for (sizeType bf = 0; bf < part.boundaryFaces.size(); ++bf)
@@ -386,10 +390,16 @@ partitionSurfaceField(const fvcc::SurfaceField<scalar>& sf, const Part& part, bo
         part.mesh,
         fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(part.mesh)
     );
+    // the internal faces, then the processor faces
     std::vector<scalar> internal;
     for (auto f : part.internalFaces)
     {
         internal.push_back(sfH.view()[f]);
+    }
+    for (sizeType pf = 0; pf < part.procFaces.size(); ++pf)
+    {
+        const scalar sign = (isFlux && !part.procIsOwner[pf]) ? -1 : 1;
+        internal.push_back(sign * sfH.view()[part.procFaces[pf]]);
     }
     sfPart.internalVector() = Vector<scalar>(exec, internal);
     auto bH = sfPart.boundaryData().value().copyToHost();
@@ -397,12 +407,6 @@ partitionSurfaceField(const fvcc::SurfaceField<scalar>& sf, const Part& part, bo
     for (localIdx bf = 0; bf < nBoundaryFaces; ++bf)
     {
         bH.view()[bf] = sfBH.view()[part.boundaryFaces[static_cast<sizeType>(bf)]];
-    }
-    for (sizeType pf = 0; pf < part.procFaces.size(); ++pf)
-    {
-        const scalar sign = (isFlux && !part.procIsOwner[pf]) ? -1 : 1;
-        bH.view()[nBoundaryFaces + static_cast<localIdx>(pf)] =
-            sign * sfH.view()[part.procFaces[pf]];
     }
     sfPart.boundaryData().value() = bH.copyToExecutor(exec);
     return sfPart;
@@ -468,7 +472,7 @@ matrixTimesCellValues(const LinearSystem& ls, const std::vector<localIdx>& cells
         const auto& offDiag = ls.offDiagonalMatrix();
         const auto rowIdxsH = offDiag.sparsity()->rowIdxs().copyToHost();
         const auto offValuesH = offDiag.values().copyToHost();
-        const auto& sortPerm = part->mesh.boundaryMesh().getRowSortPerm();
+        const auto& sortPerm = la::procFaceRowOrder(part->mesh).sortPerm;
         for (sizeType k = 0; k < sortPerm.size(); ++k)
         {
             const auto procFacei = static_cast<sizeType>(sortPerm[k]);
@@ -514,7 +518,7 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
     NeoN::mpi::Environment mpiEnviron;
     auto mesh = createSkewedMesh(exec);
     auto part = partition(mesh, mpiEnviron);
-    REQUIRE(part.mesh.nProcBoundaryFaces() > 0);
+    REQUIRE(part.mesh.nProcFaces() > 0);
 
     // mixed flux directions on the processor faces in x and y
     const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
@@ -854,14 +858,13 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
             const auto uH = u.internalVector().copyToHost();
             const auto partH = uPart.internalVector().copyToHost();
             const auto bH = uPart.boundaryData().value().copyToHost();
-            const auto nBoundaryFaces = static_cast<localIdx>(part.mesh.nBoundaryFaces());
+            // the boundary holds the physical faces only, the ghost cells are the only copy
+            REQUIRE(bH.size() == part.mesh.nBoundaryFaces());
             for (localIdx g = 0; g < nGhost; ++g)
             {
                 const auto serialCell = part.procNeiCells[static_cast<sizeType>(g)];
                 INFO("ghost " << g << " serial cell " << serialCell);
                 CHECK(partH.view()[nCells + g] == uH.view()[serialCell]);
-                // the processor patches still read the copy in their face slots
-                CHECK(bH.view()[nBoundaryFaces + g] == partH.view()[nCells + g]);
             }
             u.internalVector() *= scalar(2);
             uPart.internalVector() *= scalar(2);

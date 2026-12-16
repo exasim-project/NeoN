@@ -49,7 +49,7 @@ TEST_CASE("Distributed operators match serial")
         phiB.view()[1] = direction;
         phi.boundaryData().value() = phiB.copyToExecutor(exec);
     }
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
 
     auto requireMatchesSerial = [&](const Vector<scalar>& serial, const Vector<scalar>& parallel)
     {

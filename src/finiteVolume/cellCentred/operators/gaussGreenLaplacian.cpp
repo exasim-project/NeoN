@@ -96,8 +96,8 @@ void computeLaplacianExp(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = faces.face(gammaV, gammaB, i) * faces.face(faceAreas, bFaceAreas, i)
-                           * faces.face(fnGrad, fnGradB, i);
+            ValueType flux = gammaV[i] * faceAreas[i]
+                           * fnGrad[i];
             Kokkos::atomic_add(&result[faces.owner(i)], flux);
             const auto nei = faces.neighbour(i);
             if (!faces.isGhost(nei)) Kokkos::atomic_sub(&result[nei], flux);
@@ -273,9 +273,8 @@ void computeLaplacianNonOrthCorrImpl(
 
     const UnstructuredMesh& mesh = phi.mesh();
     const auto exec = phi.exec();
-    const auto nInternalFaces = mesh.nInternalFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    const auto [ownV, neiV] = views(mesh.faceOwners(), mesh.faceNeighbors());
     const auto [gammaV, magFaceArea] = views(gamma.internalVector(), mesh.faceAreas());
 
     SurfaceField<FieldValueType> corrField(
@@ -301,8 +300,7 @@ void computeLaplacianNonOrthCorrImpl(
     // internal faces first, then the processor faces
     const bool storeFfc = ls.keepFaceFluxCorrection() && std::is_same_v<FieldValueType, scalar>;
     auto& ffcPtr = ls.faceFluxCorrection();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    const auto ffcSize = storeFfc ? nInternalFaces + nProcBoundaryFaces : localIdx {0};
+    const auto ffcSize = storeFfc ? faces.nFaces() : localIdx {0};
     if (!ffcPtr || ffcPtr->size() != ffcSize)
     {
         ffcPtr = std::make_shared<Vector<FieldValueType>>(exec, ffcSize, zero<FieldValueType>());
@@ -319,15 +317,16 @@ void computeLaplacianNonOrthCorrImpl(
     // diverges. With the consistent sign below NeoFOAM converges on par with OpenFOAM.
     //   rhs[own] -= corr[f] * γ_f * |S_f| * coeff[own]
     //   rhs[nei] += corr[f] * γ_f * |S_f| * coeff[nei]
+    // over the internal and processor faces, the ghost neighbour is not part of the system.
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
-            auto own = ownV[facei];
-            auto nei = neiV[facei];
-            atomic(rhs[own]) -= FieldValueType(corrFlux * coeff[own]);
-            atomic(rhs[nei]) += FieldValueType(corrFlux * coeff[nei]);
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
+            if (!faces.isGhost(nei)) Kokkos::atomic_add(&rhs[nei], corrFlux * coeff[nei]);
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
@@ -339,33 +338,6 @@ void computeLaplacianNonOrthCorrImpl(
         },
         "computeLaplacianImplicitCorrection"
     );
-
-    // processor faces: deferred correction for the local owner
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto nBoundaryFaces = mesh.nBoundaryFaces();
-        const auto [corrB, gammaB, magFaceAreaB, bOwn] = views(
-            corrField.boundaryData().value(),
-            gamma.boundaryData().value(),
-            mesh.boundaryMesh().faceAreas(),
-            mesh.boundaryMesh().faceOwners()
-        );
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBoundaryFaces + procFacei;
-                const auto own = bOwn[bcfacei];
-                auto corrFlux = corrB[bcfacei] * gammaB[bcfacei] * magFaceAreaB[bcfacei];
-                atomic(rhs[own]) -= FieldValueType(corrFlux * coeff[own]);
-                if (storeFfc)
-                {
-                    ffc[nInternalFaces + procFacei] = corrFlux * coeff[own];
-                }
-            },
-            "computeLaplacianImplicitCorrectionProc"
-        );
-    }
 }
 
 /* @brief the coefficients of the internal and processor faces, or of the processor faces only if
@@ -393,15 +365,10 @@ void computeLaplacianFacesImpl(
     const auto [gammaV, deltaCoeffs, magFaceArea] = views(
         gamma.internalVector(), faceNormalGradient.deltaCoeffs().internalVector(), mesh.faceAreas()
     );
-    const auto [bGammaV, bDeltaCoeffs, bMagFaceArea] = views(
-        gamma.boundaryData().value(),
-        faceNormalGradient.deltaCoeffs().boundaryData().value(),
-        mesh.boundaryMesh().faceAreas()
-    );
     auto [values, nonLocalValues, bndDiagValues] = views(
         ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
     );
-    const auto rowOrder = mesh.boundaryMesh().getRowOrderWriteIndex().view();
+    const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
     parallelFor(
@@ -414,16 +381,18 @@ void computeLaplacianFacesImpl(
             // Laplacian face coefficient: δ_f · γ_f · |S_f|
             // The Laplacian is symmetric — the same flux value enters both owner and neighbour rows
             // with opposite signs (diffusion out of one cell = diffusion into the other).
-            const auto flux = faces.face(deltaCoeffs, bDeltaCoeffs, facei)
-                            * faces.face(gammaV, bGammaV, facei)
-                            * faces.face(magFaceArea, bMagFaceArea, facei) * one<AssemblyType>();
+            const auto flux = deltaCoeffs[facei]
+                            * gammaV[facei]
+                            * magFaceArea[facei] * one<AssemblyType>();
             const auto ownValue = flux * coeff[own];
             Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownValue);
 
             if (faces.isGhost(nei))
             {
                 nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += ownValue;
-                bndDiagValues[faces.bFace(facei)] += ownValue;
+                bndDiagValues[la::boundaryMatrixIdx(
+                    faces.nInternalFaces, faces.nBoundaryFaces, facei
+                )] += ownValue;
                 return;
             }
             // triangular coefficients - neighbour -> lower, owner -> upper

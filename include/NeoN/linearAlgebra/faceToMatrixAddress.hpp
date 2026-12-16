@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include "NeoN/core/array.hpp"
 #include "NeoN/core/copyTo.hpp"
 #include "NeoN/linearAlgebra/cooSparsityPattern.hpp"
@@ -161,8 +163,25 @@ template<typename SparsityType>
 std::pair<std::shared_ptr<const SparsityType>, std::shared_ptr<const FaceToMatrixAddress>>
 createSparsityPatternFaceToMatrixAddress(const UnstructuredMesh& mesh);
 
+/* @brief The order of the off-diagonal entries, one per processor face, sorted by owner row as
+ * Ginkgo's CUDA COO apply needs.
+ */
+struct ProcFaceRowOrder
+{
+    /// sortPerm[j]: the processor face whose entry belongs at sorted position j
+    std::vector<localIdx> sortPerm;
+    /// writeIndex[g]: the sorted position of the entry of processor face g
+    Vector<localIdx> writeIndex;
+};
+
+/* @brief The ProcFaceRowOrder of the mesh, built once and cached in its stencil database. */
+const ProcFaceRowOrder& procFaceRowOrder(const UnstructuredMesh& mesh);
+
 /* @brief Creates the boundary sparsity pattern from a mesh and an existing
  * FaceToMatrixAddress (which provides the diagonal offsets needed to compute it).
+ *
+ * One entry per physical boundary face, followed by one per processor face, see
+ * boundaryMatrixIdx.
  *
  * @tparam SparsityType - The full sparsity pattern type to create, e.g.
  *         CooSparsityPattern<localIdx> or CsrSparsityPattern<localIdx>
@@ -171,6 +190,16 @@ template<typename SparsityType>
 std::shared_ptr<const SparsityType> createBoundarySparsityPattern(
     const UnstructuredMesh& mesh, const FaceToMatrixAddress& faceToMatrixAddress
 );
+
+/* @brief The boundary-matrix entry of the processor face facei, a face index in
+ * [nInternalFaces, nInternalFaces + nProcFaces): the entries of the processor faces follow the
+ * physical boundary faces.
+ */
+KOKKOS_INLINE_FUNCTION localIdx
+boundaryMatrixIdx(localIdx nInternalFaces, localIdx nBoundaryFaces, localIdx facei)
+{
+    return nBoundaryFaces + facei - nInternalFaces;
+}
 
 template<typename SparsityType>
 std::shared_ptr<const SparsityType> createOffDiagonalSparsityPattern(

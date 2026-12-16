@@ -105,8 +105,7 @@ void computeGrad(
             for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
             {
                 const auto fi = cellFacesValues[i];
-                const Vec3 flux =
-                    faces.face(faceNormals, bFaceNormals, fi) * faces.face(surfPhif, surfPhifB, fi);
+                const Vec3 flux = faceNormals[fi] * surfPhif[fi];
                 if (faces.owner(fi) == celli)
                 {
                     grad += flux; // +S_f * φ_f
@@ -235,10 +234,9 @@ void GaussGreenGrad::grad(
 VolumeField<Vec3>
 GaussGreenGrad::grad(const VolumeField<scalar>& phi, const dsl::Coeff operatorScaling) const
 {
-    // Proc-aware calculated BCs: processor patches carry the halo-exchange BC so the corrected /
-    // limitedCorrected face-normal gradient can pull the neighbour cell gradient across the rank
-    // boundary with a single correctBoundaryConditions(). Physical patches stay 'calculated'.
-    auto gradBCs = createCalculatedProcBCs<VolumeBoundary<Vec3>>(phi.mesh());
+    // correctBoundaryConditions() fills the ghost cells, e.g. for the corrected face-normal
+    // gradient, which interpolates the cell gradient to processor faces.
+    auto gradBCs = createCalculatedBCs<VolumeBoundary<Vec3>>(phi.mesh());
     VolumeField<Vec3> gradPhi = VolumeField<Vec3>(phi.exec(), "gradPhi", phi.mesh(), gradBCs);
     fill(gradPhi.internalVector(), zero<Vec3>());
     computeGrad(phi, surfaceInterpolation_, gradPhi.internalVector(), operatorScaling);
@@ -289,14 +287,13 @@ void computeGradTensor(
     const auto ufBound = uf.boundaryData().value().view();
     const auto faces = ghostFaceAddressing(mesh);
 
-    // internal and processor faces, the ghost neighbour is not part of the result. Processor
-    // faces are compressed, faces.face takes their area vector from the boundary mesh.
+    // internal and processor faces, the ghost neighbour is not part of the result
     parallelFor(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx f) {
-            const Vec3 sf = faces.face(SfAll, bFaceNormals, f);
-            const Vec3 faceU = faces.face(ufInt, ufBound, f);
+            const Vec3 sf = SfAll[f];
+            const Vec3 faceU = ufInt[f];
             const auto o = faces.owner(f);
             const auto n = faces.neighbour(f);
             const bool hasNeighbour = !faces.isGhost(n);
@@ -432,9 +429,8 @@ void GaussGreenGrad::gradTensor(
 VolumeField<Tensor>
 GaussGreenGrad::gradTensor(const VolumeField<Vec3>& u, const dsl::Coeff operatorScaling) const
 {
-    // Proc-aware calculated BCs (see grad()): processor patches carry the halo-exchange BC so the
-    // tensor gradient's neighbour value can be fetched via correctBoundaryConditions().
-    auto calcBC = createCalculatedProcBCs<VolumeBoundary<Tensor>>(u.mesh());
+    // correctBoundaryConditions() fills the ghost cells, see grad().
+    auto calcBC = createCalculatedBCs<VolumeBoundary<Tensor>>(u.mesh());
     VolumeField<Tensor> gradU(u.exec(), "gradU", u.mesh(), calcBC);
     fill(gradU.internalVector(), zero<Tensor>());
 

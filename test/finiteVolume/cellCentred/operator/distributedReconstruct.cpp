@@ -53,7 +53,7 @@ TEST_CASE("Distributed reconstruct")
         auto refView = refHost.view();
 
         auto meshPart = NeoN::create1DUniformMeshPart(exec, nCells / mpiEnviron.sizeRank());
-        auto sfPart = NeoN::oneDPartitionField(sfGlobal, meshPart, mpiEnviron);
+        auto sfPart = NeoN::oneDPartitionField(sfGlobal, meshPart, mpiEnviron, true);
 
         auto partField = fvcc::reconstruct(sfPart);
         auto partHost = partField.internalVector().copyToHost();
@@ -63,7 +63,7 @@ TEST_CASE("Distributed reconstruct")
         // the owned cells, then one ghost cell per processor face
         REQUIRE(partField.nOwned() == nLocal);
         REQUIRE(
-            partHost.size() == static_cast<NeoN::sizeType>(nLocal) + meshPart.nProcBoundaryFaces()
+            partHost.size() == static_cast<NeoN::sizeType>(nLocal) + meshPart.nProcFaces()
         );
 
         const auto offset = static_cast<NeoN::localIdx>(mpiEnviron.rank()) * nLocal;

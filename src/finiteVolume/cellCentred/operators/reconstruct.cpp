@@ -65,15 +65,15 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
         atomic(bv[c]) += sf * im * val;
     };
 
-    // Internal and processor faces. On a processor face the area vector points out of the local
-    // owner and faces.flux orients the stored flux the same way; the ghost neighbour is skipped.
+    // Internal and processor faces. On a processor face the area vector and the stored flux point
+    // out of the local owner; the ghost neighbour is skipped.
     NeoN::parallelFor(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const NeoN::localIdx f) {
-            const auto faceSf = faces.face(sf, bSf, f);
-            const auto faceMagSf = faces.face(magSf, bMag, f);
-            const auto value = faces.flux(ssfI, ssfB, f);
+            const auto faceSf = sf[f];
+            const auto faceMagSf = magSf[f];
+            const auto value = ssfI[f];
             scatter(faces.owner(f), faceSf, faceMagSf, value); // surfaceSum: +owner
             const auto nei = faces.neighbour(f);
             if (!faces.isGhost(nei)) scatter(nei, faceSf, faceMagSf, value); // +neighbour
@@ -89,10 +89,9 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
         "reconstruct::scatterBoundary"
     );
 
-    // 'extrapolated' on physical patches + 'processor' on coupled patches: the trailing
-    // correctBoundaryConditions() then fills physical boundary values from the owner cell and
-    // exchanges the neighbour value across rank boundaries. A plain 'calculated' BC is a no-op
-    // and would leave the whole boundary field at zero.
+    // 'extrapolated' on physical patches: the trailing correctBoundaryConditions() then fills
+    // physical boundary values from the owner cell and exchanges the ghost cells. A plain
+    // 'calculated' BC is a no-op and would leave the whole boundary field at zero.
     VolumeField<Vec3> res(
         exec,
         "reconstruct(" + ssf.name + ")",
