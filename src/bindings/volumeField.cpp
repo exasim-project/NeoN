@@ -17,6 +17,7 @@
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
+#include "NeoN/fields/ownedVector.hpp"
 #include "bindings.hpp"
 #include "fieldOperators.hpp"
 #include "patchField.hpp"
@@ -604,11 +605,9 @@ void registerVolumeField(nb::module_& m)
         )
         .def(
             "internal_vector",
-            static_cast<NeoN::Vector<NeoN::scalar>& (fvcc::VolumeField<NeoN::scalar>::*)()>(
-                &fvcc::VolumeField<NeoN::scalar>::internalVector
-            ),
-            nb::rv_policy::reference_internal,
-            "Get the internal vector"
+            [](fvcc::VolumeField<NeoN::scalar>& self) { return NeoN::ownedVector(self); },
+            nb::keep_alive<0, 1>(),
+            "The owned cells of the internal vector, without the ghost cells behind them"
         )
         .def(
             "boundary_data_value",
@@ -827,10 +826,9 @@ void registerVolumeField(nb::module_& m)
         )
         .def(
             "internal_vector",
-            static_cast<NeoN::Vector<NeoN::Vec3>& (fvcc::VolumeField<NeoN::Vec3>::*)()>(
-                &fvcc::VolumeField<NeoN::Vec3>::internalVector
-            ),
-            nb::rv_policy::reference_internal
+            [](fvcc::VolumeField<NeoN::Vec3>& self) { return NeoN::ownedVector(self); },
+            nb::keep_alive<0, 1>(),
+            "The owned cells of the internal vector, without the ghost cells behind them"
         )
         .def("mesh", &fvcc::VolumeField<NeoN::Vec3>::mesh, nb::rv_policy::reference_internal)
         .def("exec", &fvcc::VolumeField<NeoN::Vec3>::exec, nb::rv_policy::reference_internal)

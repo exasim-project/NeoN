@@ -15,6 +15,7 @@
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/vector/vectorTypeDefs.hpp"
+#include "NeoN/fields/ownedVector.hpp"
 #include "bindings.hpp"
 
 namespace nb = nanobind;
@@ -150,6 +151,58 @@ declare_vector(nb::module_& m, const std::string& name, const std::string& doc =
     return vector_class;
 }
 
+template<typename T>
+void declareOwnedVector(nb::module_& m, const std::string& name, const std::string& doc)
+{
+    using Owned = NeoN::OwnedVector<T>;
+    nb::class_<Owned>(m, name.c_str(), doc.c_str())
+        .def(
+            "size", [](const Owned& self) { return self.nOwned; }, "The number of owned cells"
+        )
+        .def(
+            "__len__", [](const Owned& self) { return self.nOwned; }, "The number of owned cells"
+        )
+        .def(
+            "exec", [](const Owned& self) { return self.vector->exec(); }, "The executor"
+        )
+        .def("copy", &Owned::copy, "A new vector with the owned values, on the field's executor")
+        .def(
+            "copy_to_host",
+            [](const Owned& self) { return self.copy().copyToHost(); },
+            "A new host vector with the owned values"
+        )
+        .def(
+            "__repr__",
+            [name](const Owned& self)
+            { return "<" + name + " size=" + std::to_string(self.nOwned) + ">"; }
+        )
+        .def(
+            "__array__",
+            [](Owned& self)
+            {
+                if (!onHost(self.vector->exec()))
+                {
+                    throw std::runtime_error("numpy_array() only works for CPU vectors. "
+                                             "For GPU vectors, use copy_to_host() first.");
+                }
+                using Traits = VectorTraits<T>;
+                using ComponentType = typename Traits::ComponentType;
+                std::vector<sizeType> shape {static_cast<sizeType>(self.nOwned)};
+                if constexpr (Traits::components > 1)
+                {
+                    shape.push_back(Traits::components);
+                }
+                return nb::ndarray<ComponentType, nb::numpy, nb::c_contig>(
+                    reinterpret_cast<ComponentType*>(self.vector->data()),
+                    shape.size(),
+                    shape.data()
+                );
+            },
+            nb::rv_policy::reference_internal,
+            "The owned values as a numpy array (CPU vectors only)"
+        );
+}
+
 void registerVectors(nb::module_& m)
 {
     // Vector T
@@ -179,6 +232,17 @@ void registerVectors(nb::module_& m)
     // Vector<Tensor> - for tensor fields, e.g. the velocity gradient grad(U)
     declare_vector<NeoN::Tensor>(
         m, "TensorVector", "A vector of Tensor values with executor support"
+    );
+
+    // The owned cells of a volume field's internal vector, without its ghost cells
+    declareOwnedVector<NeoN::scalar>(
+        m, "ScalarOwnedVector", "The owned cells of a scalar volume field's internal vector"
+    );
+    declareOwnedVector<NeoN::Vec3>(
+        m, "VectorOwnedVector", "The owned cells of a vector volume field's internal vector"
+    );
+    declareOwnedVector<NeoN::Tensor>(
+        m, "TensorOwnedVector", "The owned cells of a tensor volume field's internal vector"
     );
 }
 

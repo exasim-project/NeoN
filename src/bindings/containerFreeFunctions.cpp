@@ -11,6 +11,7 @@
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
+#include "NeoN/fields/ownedVector.hpp"
 #include "bindings.hpp"
 
 namespace nb = nanobind;
@@ -19,8 +20,37 @@ using namespace nb::literals;
 namespace NeoN::bindings
 {
 
+template<typename T>
+void registerOwnedVectorFunctions(nb::module_& m, const std::string& name)
+{
+    m.def(
+        "fill",
+        [](NeoN::OwnedVector<T>& cont, const T& value) { NeoN::fill(*cont.vector, value); },
+        "container"_a,
+        "value"_a,
+        ("Fill a " + name
+         + " with a uniform value; a uniform value is also the value of the "
+           "ghost cells behind it, so they are filled too")
+            .c_str()
+    );
+    m.def(
+        "equal",
+        [](const NeoN::OwnedVector<T>& cont, const T& value)
+        {
+            auto owned = cont.copy();
+            return NeoN::equal(owned, value);
+        },
+        "container"_a,
+        "value"_a,
+        ("Check if all owned values of a " + name + " are equal to a value").c_str()
+    );
+}
+
 void registerContainerFreeFunctions(nb::module_& m)
 {
+    registerOwnedVectorFunctions<NeoN::scalar>(m, "ScalarOwnedVector");
+    registerOwnedVectorFunctions<NeoN::Vec3>(m, "VectorOwnedVector");
+
     // fill for ScalarVector
     m.def(
         "fill",
