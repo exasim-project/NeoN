@@ -76,7 +76,7 @@ public:
     NEON_INLINE_FUNCTION
     void operator+=(const T& value) const
     {
-        if (isAtomic_)
+        if (isAtomic())
         {
             atomicAdd(target_, value);
         }
@@ -89,7 +89,7 @@ public:
     NEON_INLINE_FUNCTION
     void operator-=(const T& value) const
     {
-        if (isAtomic_)
+        if (isAtomic())
         {
             atomicSub(target_, value);
         }
@@ -103,7 +103,7 @@ public:
     NEON_INLINE_FUNCTION
     void max(const T& value) const
     {
-        if (isAtomic_)
+        if (isAtomic())
         {
             atomicMax(target_, value);
         }
@@ -117,7 +117,7 @@ public:
     NEON_INLINE_FUNCTION
     void min(const T& value) const
     {
-        if (isAtomic_)
+        if (isAtomic())
         {
             atomicMin(target_, value);
         }
@@ -128,6 +128,16 @@ public:
     }
 
 private:
+
+    /* A device kernel always runs on many threads, so on the device the update is always atomic.
+     * Folding the check to a constant keeps the plain path out of GPU kernels: as a runtime
+     * branch it changes how the compiler schedules the rest of the kernel, which made the
+     * implicit Vec3 laplacian 35% slower on an H200. */
+    NEON_INLINE_FUNCTION bool isAtomic() const
+    {
+        NEON_IF_ON_DEVICE((return true;))
+        return isAtomic_;
+    }
 
     T* target_;
 
