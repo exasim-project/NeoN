@@ -78,7 +78,7 @@ struct CommunicationPattern
  * cells it will receive during a halo exchange.
  *
  * @param mesh  The local mesh partition.  Must be a distributed mesh
- *              (i.e. `mesh.boundaryMesh().isDistributed()` returns `true`);
+ *              (i.e. `mesh.isDistributed()` returns `true`);
  *              an empty pattern is returned otherwise.
  * @return      A fully populated `CommunicationPattern` ready for use in
  *              field synchronisation.

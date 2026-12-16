@@ -22,6 +22,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/domain.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -136,10 +137,26 @@ VolumeField<ValueType>& VolumeField<ValueType>::operator-=(const ValueType rhs)
 }
 
 template<typename ValueType>
+void VolumeField<ValueType>::startHaloExchange()
+{
+#ifdef NF_WITH_MPI_SUPPORT
+    if (!this->mesh_.isDistributed()) return;
+    NF_ASSERT(
+        this->field_.nOwned() == static_cast<localIdx>(this->mesh_.nCells())
+            && this->field_.nGhost() == static_cast<localIdx>(this->mesh_.nGhostCells()),
+        "the field does not hold the owned and ghost cells of its mesh"
+    );
+    this->field_.boundaryData().startHaloExchange(
+        cellHaloMap(this->mesh_), this->field_.internalVector().view(), this->field_.ghostView()
+    );
+#endif
+}
+
+template<typename ValueType>
 void VolumeField<ValueType>::correctBoundaryConditions()
 {
-    // One-time set() pass: initialise patch data that is constant for the lifetime of the field
-    // (e.g. the processor BC's unused mixed-BC coefficients). Runs once per field instance.
+    // One-time set() pass: initialise patch data that is constant for the lifetime of the field.
+    // Runs once per field instance.
     if (!boundaryConditionsSet_)
     {
         for (auto& boundaryCondition : boundaryConditions_)
@@ -149,8 +166,9 @@ void VolumeField<ValueType>::correctBoundaryConditions()
         boundaryConditionsSet_ = true;
     }
 
-    // Per-iteration update(): the processor BCs post one halo exchange for all processor
-    // patches, the other BCs overlap with it.
+    // Per-iteration update(): the halo exchange of the ghost cells overlaps with the physical
+    // boundary conditions, which read the owned cells only.
+    startHaloExchange();
     for (auto& boundaryCondition : boundaryConditions_)
     {
         boundaryCondition.update(this->field_);
@@ -161,6 +179,7 @@ void VolumeField<ValueType>::correctBoundaryConditions()
 template<typename ValueType>
 void VolumeField<ValueType>::correctBoundaryConditions(const BoundaryContext& ctx)
 {
+    startHaloExchange();
     for (auto& boundaryCondition : boundaryConditions_)
     {
         boundaryCondition.correctBoundaryCondition(this->field_, ctx);

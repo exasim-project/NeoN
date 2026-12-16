@@ -52,7 +52,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            const scalar faceFluxValue = faces.face(faceFluxes, bFaceFlux, i);
+            const scalar faceFluxValue = faceFluxes[i];
             const scalar flux = Kokkos::sqrt(faceFluxValue * faceFluxValue);
             Kokkos::atomic_add(&volPhi[faces.owner(i)], flux);
             const auto nei = faces.neighbour(i);
@@ -105,7 +105,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     );
 
 #ifdef NF_WITH_MPI_SUPPORT
-    if (mesh.boundaryMesh().isDistributed())
+    if (mesh.isDistributed())
     {
         mpi::Environment env;
         mpi::allReduce(maxValue, mpi::ReduceOp::Max, env.comm());

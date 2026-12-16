@@ -20,7 +20,6 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -58,61 +57,6 @@ NEON_INLINE_FUNCTION
 scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scalar gradcf)
 {
     return Kokkos::max(Kokkos::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
-}
-
-/* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.
- *
- * The TVD ratio needs the full centre-to-centre vector, but each rank only knows its own half,
- * delta_x = Cf - C_x, taken from the face and cell centres. With the neighbouring rank's half,
- * C_nei - C_own = delta_own - delta_nei. This is pure geometry, so the halo exchange runs once per
- * mesh and every later weight evaluation reads the cached vector.
- */
-std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const UnstructuredMesh& mesh)
-{
-    auto& db = mesh.stencilDB();
-    const std::string key = "limitedLinear::procFaceDelta";
-    if (db.contains(key))
-    {
-        return db.get<std::shared_ptr<Vector<Vec3>>>(key);
-    }
-
-    const auto& bMesh = mesh.boundaryMesh();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-
-    const auto [bFaceCenters, bOwnerCenters] = views(bMesh.faceCenters(), bMesh.ownerCellCenters());
-
-    Vector<Vec3> ownDelta(exec, nProcBoundaryFaces);
-    auto ownDeltaV = ownDelta.view();
-    parallelFor(
-        exec,
-        {0, nProcBoundaryFaces},
-        NEON_LAMBDA(const localIdx procFacei) {
-            const auto bcfacei = nBoundaryFaces + procFacei;
-            ownDeltaV[procFacei] = bFaceCenters[bcfacei] - bOwnerCenters[bcfacei];
-        },
-        "limitedLinearProcDeltaFill"
-    );
-
-    HaloExchange<Vec3> remoteDelta(exec);
-#ifdef NF_WITH_MPI_SUPPORT
-    remoteDelta.start(faceHaloMap(mesh), ownDelta.view());
-#endif
-    const auto remoteV = remoteDelta.halo().view();
-
-    auto delta = std::make_shared<Vector<Vec3>>(exec, nProcBoundaryFaces, zero<Vec3>());
-    auto deltaV = delta->view();
-    parallelFor(
-        exec,
-        {0, nProcBoundaryFaces},
-        NEON_LAMBDA(const localIdx procFacei) {
-            deltaV[procFacei] = ownDeltaV[procFacei] - remoteV[procFacei];
-        },
-        "limitedLinearProcDeltaCombine"
-    );
-
-    db.insert(key, delta);
-    return delta;
 }
 
 /* @brief the cell-limited (minmod, k=1) gradient operator, cached per mesh.
@@ -157,10 +101,10 @@ void computeLimitedLinearWeights(
     const auto exec = weights.exec();
     const auto& mesh = weights.mesh();
 
-    // Processor-aware calculated BCs so correctBoundaryConditions() fills the proc-face tail with
-    // the NEIGHBOUR cell gradient, which the limiter needs when the neighbour is upwind.
+    // correctBoundaryConditions() fills the ghost cells with the neighbour cell gradient, which the
+    // limiter needs when the neighbour is upwind.
     VolumeField<Vec3> gradPhi(
-        exec, "limitedLinearGrad", mesh, createCalculatedProcBCs<VolumeBoundary<Vec3>>(mesh)
+        exec, "limitedLinearGrad", mesh, createCalculatedBCs<VolumeBoundary<Vec3>>(mesh)
     );
     fill(gradPhi.internalVector(), zero<Vec3>());
     fill(gradPhi.boundaryData().value(), zero<Vec3>());
@@ -187,21 +131,12 @@ void computeLimitedLinearWeights(
         faceDeltaNeighbour.internalVector(),
         flux.internalVector()
     );
-    const auto [bFluxV, bCdV] =
-        views(flux.boundaryData().value(), cdWeights.boundaryData().value());
     const auto faces = ghostFaceAddressing(mesh);
-    // Full C_nei - C_own for the proc faces, oriented from the rank-local cell outwards. Not
-    // needed without processor faces, so the halo exchange of procFaceDelta is skipped then.
-    const auto procDelta = faces.nProcFaces > 0
-                             ? procFaceDelta(exec, mesh)
-                             : std::make_shared<Vector<Vec3>>(exec, 0, zero<Vec3>());
-    const auto dProcV = procDelta->view();
     requireGhostCells(src, faces);
     requireGhostCells(gradPhi, faces);
 
     // Internal and processor faces. On a processor face the ghost cell takes the halo value and
-    // gradient of its processor face, and the upwind cell and the weight of the local cell follow
-    // the flux out of it.
+    // gradient, and the upwind cell and the weight of the local cell follow the flux out of it.
     parallelFor(
         exec,
         {0, faces.nFaces()},
@@ -209,15 +144,13 @@ void computeLimitedLinearWeights(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             // d points owner -> neighbour: (Cf - C_own) - (Cf - C_nei).
-            const Vec3 d = faces.isProc(facei) ? dProcV[facei - faces.nInternalFaces]
-                                               : dOwnS[facei] - dNeiS[facei];
-            const scalar faceFlux = faces.flux(fluxS, bFluxV, facei);
+            const Vec3 d = dOwnS[facei] - dNeiS[facei];
+            const scalar faceFlux = fluxS[facei];
             const scalar gradf = srcS[nei] - srcS[own];
             const scalar gradcf = d & (faceFlux > scalar(0) ? gradS[own] : gradS[nei]);
             const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
             const scalar upwindW = faceFlux >= scalar(0) ? scalar(1) : scalar(0);
-            faces.face(wS, wB, facei) =
-                limiter * faces.face(cdS, bCdV, facei) + (scalar(1) - limiter) * upwindW;
+            wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
         },
         "computeLimitedLinearWeightsInternal"
     );

@@ -28,29 +28,13 @@ std::pair<NeoN::localIdx, NeoN::localIdx> createStrongScalingSizeFromEnv();
 
 /**@brief Create boundary conditions for a distributed mesh part.
  *
- * Regular (physical) patches receive a "calculated" boundary condition, while
- * processor patches - which BoundaryMesh stores after the regular patches -
- * receive a "processor" boundary condition so that halo values are exchanged
- * with the neighbouring rank during correctBoundaryConditions.
- * TODO remove when PR528 is merged.
+ * The physical patches receive a "calculated" boundary condition; the processor faces are internal
+ * faces whose ghost cells correctBoundaryConditions exchanges with the neighbouring rank.
  */
 template<typename BoundaryType>
 std::vector<BoundaryType> createDistributedBCs(const NeoN::UnstructuredMesh& mesh)
 {
-    std::vector<BoundaryType> bcs;
-    bcs.reserve(mesh.nBoundaries());
-
-    const auto nBoundaries = toLocalIdx(mesh.nBoundaries());
-    const localIdx nProcPatches = mesh.boundaryMesh().nProcBoundaryPatches();
-    const localIdx nRegular = nBoundaries - nProcPatches;
-
-    for (NeoN::localIdx patchID = 0; patchID < nBoundaries; ++patchID)
-    {
-        const std::string type = (patchID >= nRegular) ? "processor" : "calculated";
-        NeoN::Dictionary patchDict({{"type", type}});
-        bcs.emplace_back(mesh, patchDict, patchID);
-    }
-    return bcs;
+    return fvcc::createCalculatedBCs<BoundaryType>(mesh);
 }
 
 /**@brief Benchmark Div and Laplacian operators on a distributed mesh.

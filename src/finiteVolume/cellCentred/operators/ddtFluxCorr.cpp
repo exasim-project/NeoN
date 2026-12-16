@@ -33,12 +33,9 @@ void ddtFluxCorrBDF1Kernel(
     const scalar a1 = scalar(1) / dt;
     const auto faces = ghostFaceAddressing(mesh);
 
-    // mesh.faceNormals() is OF-full but its leading nInternalFaces entries coincide with the
-    // compressed internal-face Sf. Boundary and processor faces use the compressed
-    // boundary-mesh Sf instead: the OF-full one reads the wrong face when empty/wedge patches
-    // are present. The processor value has to be set here, the processor-patch BC is
-    // 'calculated' and keeps it through fluxCorr.correctBoundaryConditions(); without it
-    // phiHbyA (and the Courant number) is wrong on distributed runs.
+    // mesh.faceNormals() starts with the internal and processor faces. Physical boundary faces
+    // use the boundary-mesh Sf, which holds only the faces of the boundary data: the tail of the
+    // mesh array reads the wrong face when empty/wedge patches are present.
     auto [outV, flux0V, uf0V, SfV] = views(
         fluxCorr.internalVector(), flux0.internalVector(), uf0.internalVector(), mesh.faceNormals()
     );
@@ -57,10 +54,10 @@ void ddtFluxCorrBDF1Kernel(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            faces.face(outV, outBV, i) = correction(
-                faces.face(flux0V, flux0BV, i),
-                faces.face(SfV, bFaceNormals, i),
-                faces.face(uf0V, uf0BV, i)
+            outV[i] = correction(
+                flux0V[i],
+                SfV[i],
+                uf0V[i]
             );
         },
         "ddtFluxCorr::BDF1::internal"
@@ -91,7 +88,7 @@ void ddtFluxCorrBDF2Kernel(
     const scalar a2 = -0.5 / dt;
     const auto faces = ghostFaceAddressing(mesh);
 
-    // Sf and the processor faces as in the BDF1 kernel
+    // Sf as in the BDF1 kernel
     auto [outV, flux0V, flux00V, uf0V, uf00V, SfV] = views(
         fluxCorr.internalVector(),
         flux0.internalVector(),
@@ -123,12 +120,12 @@ void ddtFluxCorrBDF2Kernel(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx i) {
-            faces.face(outV, outBV, i) = correction(
-                faces.face(flux0V, flux0BV, i),
-                faces.face(flux00V, flux00BV, i),
-                faces.face(SfV, bFaceNormals, i),
-                faces.face(uf0V, uf0BV, i),
-                faces.face(uf00V, uf00BV, i)
+            outV[i] = correction(
+                flux0V[i],
+                flux00V[i],
+                SfV[i],
+                uf0V[i],
+                uf00V[i]
             );
         },
         "ddtFluxCorr::BDF2::internal"

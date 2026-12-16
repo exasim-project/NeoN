@@ -39,12 +39,11 @@ void computeUpwindInterpolation(
     const auto exec = dst.exec();
     auto dstI = dst.internalVector().view();
     auto dstB = dst.boundaryData().value().view();
-    const auto [srcS, weightB, boundS, fluxS, fluxB] = views(
+    const auto [srcS, weightB, boundS, fluxS] = views(
         src.internalVector(),
         weights.boundaryData().value(),
         src.boundaryData().value(),
-        flux.internalVector(),
-        flux.boundaryData().value()
+        flux.internalVector()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
     requireGhostCells(src, faces);
@@ -54,9 +53,8 @@ void computeUpwindInterpolation(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            faces.face(dstI, dstB, facei) = faces.flux(fluxS, fluxB, facei) >= 0
-                                              ? srcS[faces.owner(facei)]
-                                              : srcS[faces.neighbour(facei)];
+            dstI[facei] =
+                fluxS[facei] >= 0 ? srcS[faces.owner(facei)] : srcS[faces.neighbour(facei)];
         },
         "computeUpwindInterpolationInternal"
     );
@@ -80,12 +78,13 @@ void computeUpwindInterpolationWeights(
     const auto exec = src.exec();
     const auto [weightS, weightB, fluxS] =
         views(weights.internalVector(), weights.boundaryData().value(), flux.internalVector());
-    auto nInternalFaces = src.mesh().nInternalFaces();
+    const auto nFaces = src.mesh().nInternalFaces() + src.mesh().nProcFaces();
     auto nBoundaryFaces = src.mesh().nBoundaryFaces();
 
+    // internal and processor faces
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, nFaces},
         NEON_LAMBDA(const localIdx facei) { weightS[facei] = fluxS[facei] >= 0 ? 1 : 0; },
         "computeUpwindWeightsInternal"
     );
@@ -96,21 +95,6 @@ void computeUpwindInterpolationWeights(
         NEON_LAMBDA(const localIdx bfi) { weightB[bfi] = 1.0; },
         "computeUpwindWeightsBoundary"
     );
-
-    auto nProcBoundaryFaces = src.mesh().nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto bFluxV = flux.boundaryData().value().view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                auto bcfacei = nBoundaryFaces + procFacei;
-                weightB[bcfacei] = bFluxV[bcfacei] >= 0 ? scalar(1) : scalar(0);
-            },
-            "computeUpwindWeightsProcBoundary"
-        );
-    }
 }
 
 #define NF_DECLARE_COMPUTE_IMP_UPW_INT(TYPENAME)                                                   \

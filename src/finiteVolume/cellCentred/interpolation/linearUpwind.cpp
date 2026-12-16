@@ -28,7 +28,6 @@
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -117,84 +116,42 @@ void applyLinearUpwind(
     // linearUpwindV limits the correction of internal faces; without weights the view is unused.
     const bool directional = limiterWeights != nullptr;
     const auto wS = (directional ? *limiterWeights : flux).internalVector().view();
-    const auto wB = (directional ? *limiterWeights : flux).boundaryData().value().view();
 
     auto dstS = dst.internalVector().view();
     auto dstB = dst.boundaryData().value().view();
-    const auto [srcS, gradS, dOwnS, dNeiS, fluxS, fluxB, boundS] = views(
+    const auto [srcS, gradS, dOwnS, dNeiS, fluxS, boundS] = views(
         src.internalVector(),
         gradPhi.internalVector(),
         faceDeltaOwner.internalVector(),
         faceDeltaNeighbour.internalVector(),
         flux.internalVector(),
-        flux.boundaryData().value(),
         src.boundaryData().value()
     );
-    const auto& bMesh = mesh.boundaryMesh();
-    const auto [bFaceCentersV, bOwnerCentersV] =
-        views(bMesh.faceCenters(), bMesh.ownerCellCenters());
     const auto faces = ghostFaceAddressing(mesh);
-
-    // Processor faces: the correction of a ghost cell, grad[ghost] & (Cf - C[ghost]), is computed
-    // by the neighbour rank. Each rank computes the correction of its own cell per processor face
-    // and swaps them, afterwards the halo holds the correction of the ghost cell.
-    Vector<ValueType> ownerCorrection(exec, faces.nProcFaces);
-    HaloExchange<ValueType> ghostCorrection(exec);
-    if (faces.nProcFaces > 0)
-    {
-        auto ownerCorrectionV = ownerCorrection.view();
-        parallelFor(
-            exec,
-            {faces.nInternalFaces, faces.nFaces()},
-            NEON_LAMBDA(const localIdx facei) {
-                const auto bfi = faces.bFace(facei);
-                ownerCorrectionV[facei - faces.nInternalFaces] =
-                    gradS[faces.owner(facei)] & (bFaceCentersV[bfi] - bOwnerCentersV[bfi]);
-            },
-            "computeLinearUpwindProcCorrectionOwner"
-        );
-#ifdef NF_WITH_MPI_SUPPORT
-        ghostCorrection.start(faceHaloMap(mesh), ownerCorrection.view());
-#endif
-    }
-    const auto ghostCorrectionV = ghostCorrection.halo().view();
     requireGhostCells(src, faces);
+    requireGhostCells(gradPhi, faces);
 
-    // internal and processor faces
+    // internal and processor faces, a ghost cell has its exchanged value and gradient
     parallelFor(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
             // Upwind cell follows the flux direction; S_f points owner -> neighbour.
-            const bool ownerUpwind = faces.flux(fluxS, fluxB, facei) >= 0;
+            const bool ownerUpwind = fluxS[facei] >= 0;
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
-            const bool proc = faces.isProc(facei);
-            ValueType corr;
-            if (ownerUpwind)
-            {
-                const Vec3 d =
-                    proc ? bFaceCentersV[faces.bFace(facei)] - bOwnerCentersV[faces.bFace(facei)]
-                         : dOwnS[facei];
-                corr = gradS[own] & d;
-            }
-            else
-            {
-                corr = proc ? ghostCorrectionV[facei - faces.nInternalFaces]
-                            : (gradS[nei] & dNeiS[facei]);
-            }
+            ValueType corr = ownerUpwind ? (gradS[own] & dOwnS[facei]) : (gradS[nei] & dNeiS[facei]);
             const ValueType srcNei = srcS[nei];
             if (directional)
             {
-                // on processor faces wB is the weight of the local cell
-                const scalar w = faces.face(wS, wB, facei);
+                const scalar w = wS[facei];
                 const ValueType maxCorr =
                     ownerUpwind ? (1.0 - w) * (srcNei - srcS[own]) : w * (srcS[own] - srcNei);
                 corr = limitLinearUpwindV(corr, maxCorr);
             }
             // interpolate() returns the face value, correction() only the correction
             const ValueType upwindValue = ownerUpwind ? srcS[own] : srcNei;
-            faces.face(dstS, dstB, facei) = withSrcValue ? (upwindValue + corr) : corr;
+            dstS[facei] = withSrcValue ? (upwindValue + corr) : corr;
         },
         "computeLinearUpwindInternal"
     );
@@ -267,7 +224,9 @@ void computeLinearUpwind(
         // grad(scalar) -> Vec3. Cell limiting is a vector-field concept (linearUpwindV); the scalar
         // path always uses the unlimited Gauss-Green gradient.
         GaussGreenGrad gradOp(exec, mesh);
-        const VolumeField<GradType> gradPhi = gradOp.grad(src);
+        VolumeField<GradType> gradPhi = gradOp.grad(src);
+        // the ghost cells, for the correction of the processor faces
+        gradPhi.correctBoundaryConditions();
         applyLinearUpwind<ValueType, GradType>(
             src,
             flux,
@@ -292,7 +251,7 @@ void computeLinearUpwind(
             // allocating + zeroing the Tensor gradient field, obtaining the operator, computing
             // the cell-limited gradient, and applying the face correction.
             Kokkos::Profiling::pushRegion("luw.gradAlloc");
-            auto calcBC = createCalculatedProcBCs<VolumeBoundary<Tensor>>(mesh);
+            auto calcBC = createCalculatedBCs<VolumeBoundary<Tensor>>(mesh);
             VolumeField<GradType> gradPhi(exec, "gradULimited", mesh, calcBC);
             fill(gradPhi.internalVector(), zero<GradType>());
             Kokkos::Profiling::popRegion();
@@ -306,6 +265,8 @@ void computeLinearUpwind(
             {
                 Kokkos::Profiling::ScopedRegion region("luw.gradCompute");
                 limitedGrad->gradTensor(src, gradPhi, dsl::Coeff {});
+                // the ghost cells, for the correction of the processor faces
+                gradPhi.correctBoundaryConditions();
             }
             {
                 Kokkos::Profiling::ScopedRegion region("luw.applyCorr");
@@ -324,7 +285,9 @@ void computeLinearUpwind(
         else
         {
             GaussGreenGrad gradOp(exec, mesh);
-            const VolumeField<GradType> gradPhi = gradOp.gradTensor(src);
+            VolumeField<GradType> gradPhi = gradOp.gradTensor(src);
+            // the ghost cells, for the correction of the processor faces
+            gradPhi.correctBoundaryConditions();
             applyLinearUpwind<ValueType, GradType>(
                 src,
                 flux,

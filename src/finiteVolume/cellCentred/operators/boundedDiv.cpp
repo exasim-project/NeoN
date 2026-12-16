@@ -48,7 +48,7 @@ void applyBoundedDiagFaces(
         NEON_LAMBDA(const localIdx facei) {
             const auto ownRow = faces.owner(facei);
             const auto neiRow = faces.neighbour(facei);
-            const auto phiF = faces.flux(fluxV, bFluxV, facei);
+            const auto phiF = fluxV[facei];
 
             // diag[O] -= φ_f * scaling[O]
             Kokkos::atomic_sub(
@@ -129,7 +129,7 @@ void applyBoundedExplicit(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const auto phiF = faces.flux(fluxV, bFluxV, facei);
+            const auto phiF = fluxV[facei];
             Kokkos::atomic_add(&sumPhiV[faces.owner(facei)], phiF);
             const auto nei = faces.neighbour(facei);
             if (!faces.isGhost(nei)) Kokkos::atomic_sub(&sumPhiV[nei], phiF);

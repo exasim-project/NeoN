@@ -8,6 +8,7 @@
 #include <string>
 #include <typeinfo>
 #include <algorithm>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -99,6 +100,39 @@ NeoN::Array<uint8_t>& FaceToMatrixAddress::diagOffset() { return diagOffset_; }
 // Internal helpers for building the sparsity data from a mesh
 // ---------------------------------------------------------------------------
 
+const ProcFaceRowOrder& procFaceRowOrder(const UnstructuredMesh& mesh)
+{
+    auto& db = mesh.stencilDB();
+    const std::string key = "ProcFaceRowOrder";
+    if (!db.contains(key))
+    {
+        const auto nInternalFaces = toLocalIdx(mesh.nInternalFaces());
+        const auto nProcFaces = toLocalIdx(mesh.nProcFaces());
+        const auto ownersH = mesh.faceOwners().copyToHost();
+        const auto owners = ownersH.view();
+        std::vector<localIdx> sortPerm(static_cast<sizeType>(nProcFaces));
+        std::iota(sortPerm.begin(), sortPerm.end(), localIdx(0));
+        std::stable_sort(
+            sortPerm.begin(),
+            sortPerm.end(),
+            [&](localIdx a, localIdx b)
+            { return owners[nInternalFaces + a] < owners[nInternalFaces + b]; }
+        );
+        std::vector<localIdx> writeIndex(static_cast<sizeType>(nProcFaces));
+        for (localIdx j = 0; j < nProcFaces; ++j)
+        {
+            writeIndex[static_cast<sizeType>(sortPerm[static_cast<sizeType>(j)])] = j;
+        }
+        db.insert(
+            key,
+            std::make_shared<const ProcFaceRowOrder>(ProcFaceRowOrder {
+                std::move(sortPerm), Vector<localIdx>(mesh.exec(), std::move(writeIndex))
+            })
+        );
+    }
+    return *db.get<std::shared_ptr<const ProcFaceRowOrder>>(key);
+}
+
 /** @brief */
 template<typename IndexType>
 void setBoundarySparsityPatternImpl(
@@ -109,26 +143,30 @@ void setBoundarySparsityPatternImpl(
 )
 {
     const auto exec = mesh.exec();
-    // Include processor boundary faces so each proc face's diagonal contribution can be recorded
-    // in boundaryMatrix and reversed by removeBoundaryContributions. boundaryMesh().faceOwners()
-    // is laid out [physical | processor]; in serial nProcBoundaryFaces() == 0 so the pattern is
-    // unchanged.
-    const auto nBoundaryFaces = mesh.nBoundaryFaces() + mesh.nProcBoundaryFaces();
+    // The physical boundary faces, then the processor faces, so each proc face's diagonal
+    // contribution can be recorded in boundaryMatrix and reversed by removeBoundaryContributions;
+    // in serial nProcFaces() == 0 so the pattern holds the physical faces only.
+    const auto nBoundaryFaces = toLocalIdx(mesh.nBoundaryFaces());
+    const auto nInternalFaces = toLocalIdx(mesh.nInternalFaces());
+    const auto nEntries = nBoundaryFaces + toLocalIdx(mesh.nProcFaces());
     const auto diagOffsV = diagOffs.view();
-    const auto faceCellsV = mesh.boundaryMesh().faceOwners().view();
-    NF_ASSERT(nBoundaryFaces == rowIdx.size(), "Inconsistent size");
-    NF_ASSERT(nBoundaryFaces == colIdx.size(), "Inconsistent size");
+    const auto [bFaceCellsV, faceOwnersV] =
+        views(mesh.boundaryMesh().faceOwners(), mesh.faceOwners());
+    NF_ASSERT(nEntries == rowIdx.size(), "Inconsistent size");
+    NF_ASSERT(nEntries == colIdx.size(), "Inconsistent size");
 
     auto rowIdxV = rowIdx.view();
     auto colIdxV = colIdx.view();
     parallelFor(
         exec,
-        {0, nBoundaryFaces},
-        NEON_LAMBDA(const localIdx bfacei) {
-            localIdx celli = faceCellsV[bfacei];
-            colIdxV[bfacei] = celli + diagOffsV[celli]; // TODO the meaning of colIdxV  is
-                                                        // currently unused and undefined
-            rowIdxV[bfacei] = celli;
+        {0, nEntries},
+        NEON_LAMBDA(const localIdx i) {
+            const localIdx celli = i < nBoundaryFaces
+                                     ? bFaceCellsV[i]
+                                     : faceOwnersV[nInternalFaces + i - nBoundaryFaces];
+            colIdxV[i] = celli + diagOffsV[celli]; // TODO the meaning of colIdxV  is
+                                                   // currently unused and undefined
+            rowIdxV[i] = celli;
         },
         "setSparsityPatternFaceToMatrixAddress::setBoundarySparsity"
     );
@@ -144,9 +182,9 @@ void setOffDiagonalSparsityPatternImpl(
 )
 {
     const auto exec = mesh.exec();
-    const auto nBoundaryFaces = toLocalIdx(mesh.nBoundaryFaces());
-    const auto nProcFaces = mesh.nProcBoundaryFaces();
-    const auto faceCellsV = mesh.boundaryMesh().faceOwners().view();
+    const auto nInternalFaces = toLocalIdx(mesh.nInternalFaces());
+    const auto nProcFaces = mesh.nProcFaces();
+    const auto faceCellsV = mesh.faceOwners().view();
     NF_ASSERT(nProcFaces == rowIdx.size(), "Inconsistent size");
     NF_ASSERT(nProcFaces == colIdx.size(), "Inconsistent size");
     NF_ASSERT(nProcFaces == recvIdx.size(), "Inconsistent size");
@@ -157,13 +195,13 @@ void setOffDiagonalSparsityPatternImpl(
 
     auto rowIdxV = rowIdx.view();
     auto colIdxV = colIdx.view();
-    const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
+    const auto rowOrderV = procFaceRowOrder(mesh).writeIndex.view();
     parallelFor(
         exec,
         {0, nProcFaces},
         NEON_LAMBDA(const localIdx pfacei) {
             const localIdx sortedIdx = rowOrderV[pfacei];
-            localIdx celli = faceCellsV[nBoundaryFaces + pfacei];
+            localIdx celli = faceCellsV[nInternalFaces + pfacei];
             // Store the local row index in sorted (ascending owner) order. The global offset is
             // intentionally not applied: Ginkgo distributed matrix assembly expects local rows.
             rowIdxV[sortedIdx] = celli;
@@ -287,39 +325,6 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     rowOffs = rowOffsH.copyToExecutor(exec);
 }
 
-template<typename IndexType>
-void setProcBoundarySparsityPattern(
-    const UnstructuredMesh& mesh,
-    const Array<uint8_t>&,
-    Vector<IndexType>& rowIdx,
-    Vector<IndexType>& colIdx
-)
-{
-    const auto exec = mesh.exec();
-    const auto faceCellsV = mesh.boundaryMesh().faceOwners().view();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    auto rowIdxV = rowIdx.view();
-    auto colIdxV = colIdx.view();
-    auto globalOffset = mesh.globalOffset();
-
-    NF_ASSERT(nBoundaryFaces + nProcBoundaryFaces == faceCellsV.size(), "Inconsistent size");
-    NF_ASSERT(nProcBoundaryFaces == rowIdx.size(), "Inconsistent size");
-    NF_ASSERT(nProcBoundaryFaces == colIdx.size(), "Inconsistent size");
-
-    parallelFor(
-        exec,
-        {0, nProcBoundaryFaces},
-        NEON_LAMBDA(const localIdx bfacei) {
-            // TODO compute colIdx
-            rowIdxV[bfacei] = faceCellsV[bfacei + nBoundaryFaces] + globalOffset;
-            colIdxV[bfacei] = faceCellsV[bfacei + nBoundaryFaces] + globalOffset;
-        },
-        "setSparsityPatternFaceToMatrixAddress::setProcBoundarySparsity"
-    );
-}
-
-
 template<typename SparsityType>
 std::pair<std::shared_ptr<const SparsityType>, std::shared_ptr<const FaceToMatrixAddress>>
 createSparsityPatternFaceToMatrixAddress(const UnstructuredMesh& mesh)
@@ -393,7 +398,7 @@ createBoundarySparsityPattern<CooSparsityPattern<localIdx>>(
 )
 {
     const auto exec = mesh.exec();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces() + mesh.nProcBoundaryFaces();
+    const auto nBoundaryFaces = mesh.nBoundaryFaces() + mesh.nProcFaces();
     Vector<localIdx> rowIdx(exec, nBoundaryFaces, 0);
     Vector<localIdx> colIdx(exec, nBoundaryFaces, 0);
     setBoundarySparsityPatternImpl(mesh, faceToMatrixAddress.diagOffset(), rowIdx, colIdx);
@@ -412,7 +417,7 @@ createBoundarySparsityPattern<CsrSparsityPattern<localIdx>>(
 )
 {
     const auto exec = mesh.exec();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces() + mesh.nProcBoundaryFaces();
+    const auto nBoundaryFaces = mesh.nBoundaryFaces() + mesh.nProcFaces();
     Vector<localIdx> rowIdx(exec, nBoundaryFaces, 0);
     Vector<localIdx> colIdx(exec, nBoundaryFaces, 0);
     setBoundarySparsityPatternImpl(mesh, faceToMatrixAddress.diagOffset(), rowIdx, colIdx);
@@ -431,7 +436,7 @@ createOffDiagonalSparsityPattern<CooSparsityPattern<localIdx>>(
 )
 {
     const auto exec = mesh.exec();
-    const auto nProcFaces = mesh.nProcBoundaryFaces();
+    const auto nProcFaces = mesh.nProcFaces();
     Vector<localIdx> rowIdx(exec, nProcFaces, 0);
     Vector<localIdx> colIdx(exec, nProcFaces, 0);
 
@@ -455,7 +460,7 @@ createOffDiagonalSparsityPattern<CsrSparsityPattern<localIdx>>(
 )
 {
     const auto exec = mesh.exec();
-    const auto nProcFaces = mesh.nProcBoundaryFaces();
+    const auto nProcFaces = mesh.nProcFaces();
     Vector<localIdx> rowIdx(exec, nProcFaces, 0);
     Vector<localIdx> colIdx(exec, nProcFaces, 0);
 

@@ -119,8 +119,8 @@ void computeCellLimitedGrad(
     const auto phiBValue = phi.boundaryData().value().view();
     requireGhostCells(phi, faces);
 
-    // Internal and processor faces, a ghost cell takes the halo value of its processor face. Only
-    // local cells get a range.
+    // Internal and processor faces, a ghost cell has its exchanged value. Only local cells get a
+    // range.
     parallelFor(
         exec,
         {0, faces.nFaces()},
@@ -176,11 +176,9 @@ void computeCellLimitedGrad(
     Vector<scalar> limiter(exec, nCells, scalar(1));
     auto lim = limiter.view();
 
-    // Internal-face cell-to-face displacement vectors come from the geometry scheme:
-    // the raw mesh cell/face centres are freed once the geometry scheme is built, so
+    // Internal- and processor-face cell-to-face displacement vectors come from the geometry
+    // scheme: the raw mesh cell/face centres are freed once the geometry scheme is built, so
     // they cannot be read here directly.
-    // Processor faces are not part of the geometry scheme, their owner-to-face vector comes from
-    // the boundary mesh.
     const auto ownerToFace = geometryScheme.faceDeltaOwner().internalVector().view();
     const auto neighbourToFace = geometryScheme.faceDeltaNeighbour().internalVector().view();
     const auto [bFaceC, bOwnerC] =
@@ -192,10 +190,7 @@ void computeCellLimitedGrad(
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
-            const Vec3 dOwn = faces.isProc(facei)
-                                ? bFaceC[faces.bFace(facei)] - bOwnerC[faces.bFace(facei)]
-                                : ownerToFace[facei];
-            const scalar extrapOwn = dOwn & g[own];
+            const scalar extrapOwn = ownerToFace[facei] & g[own];
             Kokkos::atomic_min(&lim[own], cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
             if (faces.isGhost(nei)) return;
             const scalar extrapNei = neighbourToFace[facei] & g[nei];
@@ -310,9 +305,8 @@ void CellLimitedGrad::grad(
 VolumeField<Vec3>
 CellLimitedGrad::grad(const VolumeField<scalar>& phi, const dsl::Coeff operatorScaling) const
 {
-    // Proc-aware calculated BCs mirror GaussGreenGrad::grad so processor patches
-    // carry the halo-exchange BC for the boundary gradient refresh below.
-    auto gradBCs = createCalculatedProcBCs<VolumeBoundary<Vec3>>(phi.mesh());
+    // correctBoundaryConditions() below exchanges the ghost cells.
+    auto gradBCs = createCalculatedBCs<VolumeBoundary<Vec3>>(phi.mesh());
     VolumeField<Vec3> gradPhi(phi.exec(), "gradPhi", phi.mesh(), gradBCs);
     fill(gradPhi.internalVector(), zero<Vec3>());
     computeCellLimitedGrad(
@@ -382,7 +376,7 @@ void computeCellLimitedGradTensor(
     requireGhostCells(u, faces);
 
     // 2a. Cell-based gather (atomic-free): component-wise neighbour deltas over internal and
-    //     processor faces, a ghost cell takes the halo value of its processor face.
+    //     processor faces, a ghost cell has its exchanged value.
     parallelFor(
         exec,
         {0, nCells},
@@ -449,8 +443,7 @@ void computeCellLimitedGradTensor(
 
     // 4a. Cell-based gather (atomic-free): per-component limiter over internal and processor
     //     faces. The base (unlimited) gradient extrapolated to each face must stay within the
-    //     deltas. A processor face is only in its owner's stencil, its owner-to-face vector comes
-    //     from the boundary mesh.
+    //     deltas. A processor face is only in its owner's stencil.
     const auto ownerToFace = geometryScheme.faceDeltaOwner().internalVector().view();
     const auto neighbourToFace = geometryScheme.faceDeltaNeighbour().internalVector().view();
     const auto [bFaceC, bOwnerC] =
@@ -466,10 +459,8 @@ void computeCellLimitedGradTensor(
             for (auto sIdx = cellFaceOffs[celli]; sIdx < cellFaceOffs[celli + 1]; ++sIdx)
             {
                 const auto facei = cellFaces[sIdx];
-                const Vec3 d = faces.isProc(facei)
-                                 ? bFaceC[faces.bFace(facei)] - bOwnerC[faces.bFace(facei)]
-                             : (faces.owner(facei) == celli) ? ownerToFace[facei]
-                                                             : neighbourToFace[facei];
+                const Vec3 d =
+                    (faces.owner(facei) == celli) ? ownerToFace[facei] : neighbourToFace[facei];
                 const Vec3 extrap = gc & d; // predicted delta of each U component at the face
                 for (sizeType c = 0; c < 3; ++c)
                 {

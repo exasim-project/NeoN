@@ -126,10 +126,10 @@ public:
     VolumeField<ValueType>& operator+=(const ValueType rhs);
 
     /**
-     * @brief Corrects the boundary conditions of the surface field.
+     * @brief Corrects the boundary conditions of the volume field and fills its ghost cells.
      *
      * This function applies the correctBoundaryConditions() method to each boundary condition in
-     * the field.
+     * the field and exchanges the ghost cells with the neighbour ranks.
      */
     void correctBoundaryConditions();
 
@@ -141,6 +141,9 @@ public:
     }
 
 private:
+
+    /** @brief start the exchange of the ghost cells, waitAll() of the boundary data completes it */
+    void startHaloExchange();
 
     /** @brief size the internal vector to the owned plus the ghost cells of the mesh */
     void addGhosts()

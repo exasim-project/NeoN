@@ -39,26 +39,23 @@ void computeLinearInterpolation(
 {
     const auto exec = dst.exec();
     auto dstB = dst.boundaryData().value().view();
-    const auto [srcS, weightS, weightB, ownerS, neighS, boundS] = views(
+    const auto [srcS, weightS, weightB, boundS] = views(
         src.internalVector(),
         weights.internalVector(),
         weights.boundaryData().value(),
-        dst.mesh().faceOwners(),
-        dst.mesh().faceNeighbors(),
         src.boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
     requireGhostCells(src, faces);
     auto dstI = dst.internalVector().view();
 
-    // internal and processor faces, the ghost cell value is the halo value on the processor face
+    // internal and processor faces, the neighbour of a processor face is a ghost cell
     NeoN::parallelFor(
         exec,
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const auto w = faces.face(weightS, weightB, facei);
-            faces.face(dstI, dstB, facei) =
-                w * srcS[faces.owner(facei)] + (1 - w) * srcS[faces.neighbour(facei)];
+            const auto w = weightS[facei];
+            dstI[facei] = w * srcS[faces.owner(facei)] + (1 - w) * srcS[faces.neighbour(facei)];
         },
         "computeLinearInterpolationInternal"
     );

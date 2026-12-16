@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <optional>
 #include <utility>
 #include <vector>
 
@@ -22,7 +21,6 @@
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -32,48 +30,29 @@ namespace NeoN::finiteVolume::cellCentred
 // 0.05 is the conventional over-relaxed non-orthogonal clamp value.
 constexpr scalar NON_ORTH_DELTA_CLAMP = 0.05;
 
-#ifdef NF_WITH_MPI_SUPPORT
-namespace
-{
-
-/** @brief Exchanges owner cell centres across processor boundaries: each rank sends, for every
- *  processor face, the centre of the cell owning that face, and receives the neighbouring rank's
- *  owner-cell centre. The returned device Vector (size nProcBoundaryFaces) holds, per processor
- *  face, the centre of the cell on the far side of the rank boundary (Cnei). Plain processor
- *  patches share the global coordinate system, so Cnei is directly comparable to the local owner
- *  centre. Enables exact owner-to-neighbour geometry (|Cnei - Cown|, non-orth correction) at
- *  processor faces on non-orthogonal meshes. This is the single proc-face exchange per geometry
- *  update: weights, nonOrthDeltaCoeffs and the correction vectors are all derived locally from
- *  Cnei (the neighbour face-normal distance is |n . (Cf - Cnei)|, not a separate exchange). */
-Vector<Vec3> exchangeProcNeighbourCellCentre(const Executor& exec, const UnstructuredMesh& mesh)
-{
-    HaloExchange<Vec3> neighbourCentres(exec);
-    neighbourCentres.start(cellHaloMap(mesh), mesh.cellCenters().view());
-    return neighbourCentres.halo();
-}
-
-} // anonymous namespace
-#endif
-
 BasicGeometryScheme::BasicGeometryScheme(const UnstructuredMesh& mesh)
     : GeometrySchemeFactory(), mesh_(mesh)
 {}
 
 void BasicGeometryScheme::updateWeights(const Executor& exec, SurfaceField<scalar>& weights)
 {
+    // updateWeights is the first kernel GeometryScheme::update() runs, so it exchanges the ghost
+    // cell centres once for the whole update; the other kernels reuse them.
+    cellCentres_ = cellCentresWithGhosts(mesh_);
     const auto owners = mesh_.faceOwners().view();
     const auto neighbors = mesh_.faceNeighbors().view();
 
     const auto faceCenters = mesh_.faceCenters().view();
-    const auto cellCenters = mesh_.cellCenters().view();
+    const auto cellCenters = cellCentres_->view();
     const auto faceNormals = mesh_.faceNormals().view();
 
     const auto [weightS, weightB] = views(weights.internalVector(), weights.boundaryData().value());
-    const auto nInternalFaces = mesh_.nInternalFaces();
+    const auto nFaces = mesh_.nInternalFaces() + mesh_.nProcFaces();
 
+    // internal and processor faces, the neighbour of a processor face is a ghost cell
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, nFaces},
         NEON_LAMBDA(const localIdx facei) {
             // Both projections are intrinsically positive on a well-formed mesh (owner and
             // neighbour centres sit on opposite sides of the face along its normal). std::abs is
@@ -103,60 +82,30 @@ void BasicGeometryScheme::updateWeights(const Executor& exec, SurfaceField<scala
         NEON_LAMBDA(const localIdx bfi) { weightB[bfi] = 1.0; },
         "basicGeometricScheme::updateWeightsBoundary"
     );
-#ifdef NF_WITH_MPI_SUPPORT
-    // updateWeights is the first kernel GeometryScheme::update() runs, so it owns the single
-    // proc-face halo exchange for the whole update: it exchanges the neighbour-owner cell centres
-    // once and caches them in procNeiCellCentre_. updateNonOrthDeltaCoeffs and
-    // updateNonOrthCorrectionVec3s reuse the cache, so a full geometry update performs ONE
-    // exchange instead of one per kernel. The neighbour distance is derived locally from Cnei
-    // (dNei = |n . (Cf - Cnei)|), so no separate scalar exchange is needed.
-    procNeiCellCentre_ = exchangeProcNeighbourCellCentre(exec, mesh_);
-    const auto nBoundaryFaces = mesh_.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh_.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto surfFaceCells = mesh_.boundaryMesh().faceOwners().view();
-        const auto bFaceCenters = mesh_.boundaryMesh().faceCenters().view();
-        const auto bFaceNormals = mesh_.boundaryMesh().faceNormals().view();
-        const auto bFaceAreas = mesh_.boundaryMesh().faceAreas().view();
-        const auto cneiView = procNeiCellCentre_->view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const localIdx bfi = nBoundaryFaces + procFacei;
-                const Vec3 n = (1.0 / bFaceAreas[bfi]) * bFaceNormals[bfi];
-                const Vec3 co = cellCenters[surfFaceCells[bfi]];
-                const scalar dOwn = std::abs(n & (bFaceCenters[bfi] - co));
-                const scalar dNeiF = std::abs(n & (bFaceCenters[bfi] - cneiView[procFacei]));
-                const scalar sum = dOwn + dNeiF;
-                weightB[bfi] = (sum > ROOTVSMALL) ? dNeiF / sum : 0.5;
-            },
-            "basicGeometricScheme::updateWeightsProcBoundary"
-        );
-    }
-#endif
 }
 
 void BasicGeometryScheme::updateNonOrthDeltaCoeffs(
     const Executor& exec, SurfaceField<scalar>& nonOrthDeltaCoeffs
 )
 {
+    NF_ASSERT(
+        cellCentres_.has_value(),
+        "cell centres not exchanged; updateWeights must run before updateNonOrthDeltaCoeffs"
+    );
     const auto [owners, neighbors, surfFaceCells] =
         views(mesh_.faceOwners(), mesh_.faceNeighbors(), mesh_.boundaryMesh().faceOwners());
 
-
-    // Internal faces only (post boundaryMesh dedup): mesh_.faceNormals()/faceAreas() are sized to
-    // the internal-face count; boundary-face geometry comes from the boundary mesh views below.
-    const auto [cellCenters, faceNormals, faceAreas] =
-        views(mesh_.cellCenters(), mesh_.faceNormals(), mesh_.faceAreas());
+    // Internal and processor faces; physical boundary-face geometry comes from the boundary mesh
+    // views below.
+    const auto [faceNormals, faceAreas] = views(mesh_.faceNormals(), mesh_.faceAreas());
+    const auto cellCenters = cellCentres_->view();
 
     auto nonOrthDeltaCoeff = nonOrthDeltaCoeffs.internalVector().view();
     auto nonOrthDeltaCoeffB = nonOrthDeltaCoeffs.boundaryData().value().view();
 
     parallelFor(
         exec,
-        {0, mesh_.nInternalFaces()},
+        {0, mesh_.nInternalFaces() + mesh_.nProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             Vec3 cellToCellDist = cellCenters[neighbors[facei]] - cellCenters[owners[facei]];
             Vec3 faceUnitNormal = 1 / faceAreas[facei] * faceNormals[facei];
@@ -194,41 +143,6 @@ void BasicGeometryScheme::updateNonOrthDeltaCoeffs(
         },
         "basicGeometricScheme::updateNonOrthDeltaCoeffsBoundary"
     );
-
-#ifdef NF_WITH_MPI_SUPPORT
-    const auto nBoundaryFaces = mesh_.nBoundaryFaces();
-    const auto nProcBoundaryFaces = mesh_.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        // Reuse the neighbour centres exchanged in updateWeights (update() runs it first), so the
-        // proc-face delta is the exact owner->neighbour vector across the rank boundary.
-        NF_ASSERT(
-            procNeiCellCentre_.has_value(),
-            "procNeiCellCentre_ not exchanged; updateWeights must run before "
-            "updateNonOrthDeltaCoeffs"
-        );
-        const auto cneiView = procNeiCellCentre_->view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const localIdx bfi = nBoundaryFaces + procFacei;
-                const Vec3 n = (1.0 / bFaceAreas[bfi]) * bFaceNormals[bfi];
-                const Vec3 cellToCellDist = cneiView[procFacei] - cellCenters[surfFaceCells[bfi]];
-                const scalar orthoDist = n & cellToCellDist;
-                // Same over-relaxed clamp as the internal/boundary faces so proc faces are not a
-                // special case: floor at 0.05|d| (and ROOTVSMALL) to bound a vanishing denominator.
-                nonOrthDeltaCoeffB[bfi] =
-                    1.0
-                    / std::max(
-                        orthoDist,
-                        std::max(NON_ORTH_DELTA_CLAMP * mag(cellToCellDist), scalar(ROOTVSMALL))
-                    );
-            },
-            "basicGeometricScheme::updateNonOrthDeltaCoeffsProcBoundary"
-        );
-    }
-#endif
 }
 
 
@@ -238,10 +152,14 @@ void BasicGeometryScheme::updateNonOrthCorrectionVec3s(
     SurfaceField<Vec3>& nonOrthCorrectionVec3s
 )
 {
+    NF_ASSERT(
+        cellCentres_.has_value(),
+        "cell centres not exchanged; updateWeights must run before updateNonOrthCorrectionVec3s"
+    );
     const auto [owners, neighbors] = views(mesh_.faceOwners(), mesh_.faceNeighbors());
 
-    const auto [cellCenters, faceNormals, faceAreas] =
-        views(mesh_.cellCenters(), mesh_.faceNormals(), mesh_.faceAreas());
+    const auto [faceNormals, faceAreas] = views(mesh_.faceNormals(), mesh_.faceAreas());
+    const auto cellCenters = cellCentres_->view();
 
     const auto [corrVec, corrVecB] = views(
         nonOrthCorrectionVec3s.internalVector(), nonOrthCorrectionVec3s.boundaryData().value()
@@ -251,12 +169,11 @@ void BasicGeometryScheme::updateNonOrthCorrectionVec3s(
     // coefficient is inherited automatically.
     const auto nonOrthDeltaCoeff = nonOrthDeltaCoeffs.internalVector().view();
 
-    const auto nInternalFaces = mesh_.nInternalFaces();
-    const auto nBoundaryFaces = mesh_.nBoundaryFaces();
-
+    // Internal and processor faces: a processor face has a real neighbour cell, the ghost cell,
+    // so on a non-orthogonal mesh the correction is non-zero there.
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, mesh_.nInternalFaces() + mesh_.nProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             Vec3 delta = cellCenters[neighbors[facei]] - cellCenters[owners[facei]];
             Vec3 n = (1.0 / faceAreas[facei]) * faceNormals[facei];
@@ -265,48 +182,15 @@ void BasicGeometryScheme::updateNonOrthCorrectionVec3s(
         "basicGeometricScheme::updateNonOrthCorrectionVec3sInternal"
     );
 
-    // Non-processor patches are one-sided, so corrVec is zero there (the snGrad reduces to the
+    // Physical patches are one-sided, so corrVec is zero there (the snGrad reduces to the
     // uncorrected form). Zero them explicitly so consumers may rely on the contract rather than on
     // BoundaryData's zero-init.
     parallelFor(
         exec,
-        {0, nBoundaryFaces},
+        {0, mesh_.nBoundaryFaces()},
         NEON_LAMBDA(const localIdx bfi) { corrVecB[bfi] = zero<Vec3>(); },
         "basicGeometricScheme::updateNonOrthCorrectionVec3sBoundary"
     );
-
-#ifdef NF_WITH_MPI_SUPPORT
-    // Processor faces have a real neighbour cell across the rank boundary, so on a non-orthogonal
-    // mesh the correction is non-zero there. Compute it with the same form as the
-    // internal loop, using the exchanged neighbour cell centre and the precomputed processor
-    // nonOrthDeltaCoeff. On an orthogonal proc face this evaluates to zero, as before.
-    const auto nProcBoundaryFaces = mesh_.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        // Reuse the neighbour centres exchanged in updateWeights (update() runs it first).
-        NF_ASSERT(
-            procNeiCellCentre_.has_value(),
-            "procNeiCellCentre_ not exchanged; updateWeights must run before "
-            "updateNonOrthCorrectionVec3s"
-        );
-        const auto nonOrthDeltaCoeffB = nonOrthDeltaCoeffs.boundaryData().value().view();
-        const auto surfFaceCells = mesh_.boundaryMesh().faceOwners().view();
-        const auto [bFaceNormals, bFaceAreas] =
-            views(mesh_.boundaryMesh().faceNormals(), mesh_.boundaryMesh().faceAreas());
-        const auto cneiView = procNeiCellCentre_->view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const localIdx bfi = nBoundaryFaces + procFacei;
-                const Vec3 n = (1.0 / bFaceAreas[bfi]) * bFaceNormals[bfi];
-                const Vec3 delta = cneiView[procFacei] - cellCenters[surfFaceCells[bfi]];
-                corrVecB[bfi] = n - delta * nonOrthDeltaCoeffB[bfi];
-            },
-            "basicGeometricScheme::updateNonOrthCorrectionVec3sProcBoundary"
-        );
-    }
-#endif
 }
 
 } // namespace NeoN

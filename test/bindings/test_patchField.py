@@ -69,8 +69,6 @@ def _single_patch_mesh(exec):
         b.weights(),
         b.delta_coeffs(),
         [0, 2],
-        0,
-        [],
     )
     return neon.UnstructuredMesh(
         mesh.points,

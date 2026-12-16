@@ -28,12 +28,12 @@ TEST_CASE("Distributed2D")
         REQUIRE(meshPart.nCells() == nCells * nCells);
         // internal faces: x-normal (nCells-1)*nCells + y-normal nCells*(nCells-1)
         REQUIRE(meshPart.nInternalFaces() == 2 * nCells * (nCells - 1));
-        REQUIRE(meshPart.boundaryMesh().isDistributed());
+        REQUIRE(meshPart.isDistributed());
 
         // Every rank of a 2 x 2 grid is a corner: two regular and two processor patches.
-        REQUIRE(meshPart.boundaryMesh().nBoundaries() == 4);
-        REQUIRE(meshPart.boundaryMesh().nProcBoundaryPatches() == 2);
-        REQUIRE(meshPart.nProcBoundaryFaces() == 2 * nCells);
+        REQUIRE(meshPart.boundaryMesh().nBoundaries() == 2);
+        REQUIRE(meshPart.procPatches().nPatches() == 2);
+        REQUIRE(meshPart.nProcFaces() == 2 * nCells);
         REQUIRE(meshPart.nBoundaryFaces() == 2 * nCells);
     }
 
@@ -49,14 +49,40 @@ TEST_CASE("Distributed2D")
         const auto deltaCoeffs = bMesh.deltaCoeffs().copyToHost();
         const auto cellCenters = meshPart.cellCenters().copyToHost();
 
-        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces() + meshPart.nProcBoundaryFaces();
-             ++bfi)
+        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces(); ++bfi)
         {
             const auto d = faceCenters.view()[bfi] - ownerCenters.view()[bfi];
             REQUIRE(mag(ownerCenters.view()[bfi] - cellCenters.view()[owners.view()[bfi]]) < tol);
             REQUIRE(mag(delta.view()[bfi] - d) < tol);
             REQUIRE((d & normals.view()[bfi]) > 0);
             REQUIRE(deltaCoeffs.view()[bfi] * mag(d) == Catch::Approx(1.0));
+        }
+    }
+
+    SECTION("Has consistent processor face geometry " + execName)
+    {
+        // a processor face points out of its owner, its neighbour is the ghost cell behind it
+        const auto nInternal = static_cast<localIdx>(meshPart.nInternalFaces());
+        const auto owners = meshPart.faceOwners().copyToHost();
+        const auto neighbours = meshPart.faceNeighbors().copyToHost();
+        const auto faceCenters = meshPart.faceCenters().copyToHost();
+        const auto normals = meshPart.faceNormals().copyToHost();
+        const auto cellCenters = meshPart.cellCenters().copyToHost();
+        // the part lies at its global position in the unit square
+        const scalar x0 = static_cast<scalar>(rank % 2) * 0.5;
+        const scalar y0 = static_cast<scalar>(rank / 2) * 0.5;
+
+        for (localIdx g = 0; g < static_cast<localIdx>(meshPart.nProcFaces()); ++g)
+        {
+            const auto facei = nInternal + g;
+            REQUIRE(neighbours.view()[facei] == static_cast<label>(meshPart.nCells()) + g);
+            const auto d = faceCenters.view()[facei] - cellCenters.view()[owners.view()[facei]];
+            REQUIRE((d & normals.view()[facei]) > 0);
+            const auto cf = faceCenters.view()[facei];
+            REQUIRE(cf[0] >= x0 - 1e-12);
+            REQUIRE(cf[0] <= x0 + 0.5 + 1e-12);
+            REQUIRE(cf[1] >= y0 - 1e-12);
+            REQUIRE(cf[1] <= y0 + 0.5 + 1e-12);
         }
     }
 
@@ -68,25 +94,25 @@ TEST_CASE("Distributed2D")
         {
             // xmax -> 1, ymax -> 2
             auto neighExp = std::vector<localIdx> {1, 2};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighExp);
         }
         SECTION_IF(rank == 1, "Rank 1 neighbours " + execName)
         {
             // xmin -> 0, ymax -> 3
             auto neighExp = std::vector<localIdx> {0, 3};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighExp);
         }
         SECTION_IF(rank == 2, "Rank 2 neighbours " + execName)
         {
             // xmax -> 3, ymin -> 0
             auto neighExp = std::vector<localIdx> {3, 0};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighExp);
         }
         SECTION_IF(rank == 3, "Rank 3 neighbours " + execName)
         {
             // xmin -> 2, ymin -> 1
             auto neighExp = std::vector<localIdx> {2, 1};
-            REQUIRE(meshPart.boundaryMesh().neighbourRank() == neighExp);
+            REQUIRE(meshPart.procPatches().neighbourRank == neighExp);
         }
     }
 

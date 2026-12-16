@@ -298,7 +298,7 @@ void applyMatrixRelaxation(
     auto globalSum = [&](scalar& sum)
     {
 #ifdef NF_WITH_MPI_SUPPORT
-        if (solution.mesh().boundaryMesh().isDistributed())
+        if (solution.mesh().isDistributed())
         {
             mpi::allReduce(sum, mpi::ReduceOp::Sum, ls.commPattern().env.comm());
         }

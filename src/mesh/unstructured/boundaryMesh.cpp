@@ -3,12 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 #include <algorithm>
-#include <numeric>
 #include <utility>
 #include <vector>
 
 #include "NeoN/core/error.hpp"
-#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/primitives/label.hpp"
@@ -37,51 +35,6 @@ void BoundaryMesh::validate() const
             && std::is_sorted(offset_.begin(), offset_.end()),
         "BoundaryMesh: offset has to rise from 0 to the number of faces " << nFaces
     );
-    NF_ASSERT_THROW(
-        procBoundaryPatches_ < offset_.size() && neighbourRank_.size() == procBoundaryPatches_,
-        "BoundaryMesh: " << procBoundaryPatches_ << " processor patches need as many neighbour "
-                         << "ranks, got " << neighbourRank_.size()
-    );
-
-#ifdef NF_DEBUG
-    // processor faces, valid for both conventions documented in boundaryMesh.hpp
-    const auto start = static_cast<localIdx>(nBoundaryFaces());
-    const auto end = static_cast<localIdx>(nFaces);
-    if (start == end) return;
-    const auto n = faceUnitNormals_.view();
-    const auto d = delta_.view();
-    const auto w = weights_.view();
-    const auto dc = deltaCoeffs_.view();
-    localIdx firstBad = end;
-    Kokkos::Min<localIdx> firstBadReducer(firstBad);
-    parallelReduce(
-        exec_,
-        {start, end},
-        NEON_LAMBDA(const localIdx i, localIdx& bad) {
-            const scalar nd = n[i] & d[i];
-            const scalar tol = 1e-6;
-            const bool ok = w[i] != 0 && Kokkos::abs(w[i]) <= 1 + tol && nd > 0
-                         && dc[i] * mag(d[i]) >= 1 - tol && dc[i] * nd <= 1 + tol;
-            if (!ok && i < bad) bad = i;
-        },
-        firstBadReducer
-    );
-    if (firstBad < end)
-    {
-        const auto i = firstBad;
-        const auto nH = faceUnitNormals_.copyToHost();
-        const auto dH = delta_.copyToHost();
-        const auto wH = weights_.copyToHost();
-        const auto dcH = deltaCoeffs_.copyToHost();
-        NF_THROW(
-            "BoundaryMesh: processor face "
-            << firstBad << " violates 0 < |weight| <= 1, "
-            << "(n & delta) > 0 and 1/mag(delta) <= deltaCoeffs <= 1/(n & delta): weight "
-            << wH.view()[i] << ", n " << nH.view()[i] << ", delta " << dH.view()[i]
-            << ", deltaCoeffs " << dcH.view()[i]
-        );
-    }
-#endif
 }
 
 BoundaryMesh::BoundaryMesh(
@@ -95,18 +48,14 @@ BoundaryMesh::BoundaryMesh(
     vectorVector delta,
     scalarVector weights,
     scalarVector deltaCoeffs,
-    std::vector<localIdx> offset,
-    localIdx procBoundaryPatches,
-    std::vector<localIdx> neighbourRank
+    std::vector<localIdx> offset
 )
     : exec_(exec), faceOwners_(faceOwners), faceCenters_(faceCenters),
       ownerCellCenters_(ownerCellCenters), faceNormals_(faceNormals), faceAreas_(faceAreas),
       faceUnitNormals_(faceUnitNormals), delta_(delta), weights_(weights),
-      deltaCoeffs_(deltaCoeffs), offset_(offset), procBoundaryPatches_(procBoundaryPatches),
-      neighbourRank_(neighbourRank), rowOrderWriteIndex_(exec, 0)
+      deltaCoeffs_(deltaCoeffs), offset_(offset)
 {
     validate();
-    computeRowOrderWriteIndex();
 };
 
 // Accessor methods
@@ -179,68 +128,12 @@ View<const scalar> BoundaryMesh::weights(const localIdx i) const
 
 const scalarVector& BoundaryMesh::deltaCoeffs() const { return deltaCoeffs_; }
 
-localIdx BoundaryMesh::neighbourRank(const localIdx i) const { return neighbourRank_[i]; }
-
-const std::vector<localIdx>& BoundaryMesh::neighbourRank() const { return neighbourRank_; }
-
-localIdx BoundaryMesh::neighbourRankForRange(std::pair<localIdx, localIdx> range) const
-{
-    const localIdx nInnerBoundaries = nBoundaries() - nProcBoundaryPatches();
-    const localIdx rangeStart = range.first;
-    for (localIdx k = 0; k < static_cast<localIdx>(neighbourRank_.size()); k++)
-    {
-        if (offset_[static_cast<sizeType>(nInnerBoundaries + k)] == rangeStart)
-            return neighbourRank_[static_cast<sizeType>(k)];
-    }
-    NF_ERROR_EXIT("No processor patch found for the given range.");
-    return -1;
-}
-
 View<const scalar> BoundaryMesh::deltaCoeffs(const localIdx i) const
 {
     return extractSubView(deltaCoeffs_, offset_, i);
 }
 
-sizeType BoundaryMesh::nProcBoundaryPatches() const { return procBoundaryPatches_; }
-
-sizeType BoundaryMesh::nProcBoundaryFaces() const
-{
-    if (nProcBoundaryPatches() == 0)
-    {
-        return 0;
-    }
-    return offset_[offset_.size() - 1] - offset_[offset_.size() - nProcBoundaryPatches() - 1];
-}
-
 const std::vector<localIdx>& BoundaryMesh::offset() const { return offset_; }
-
-void BoundaryMesh::computeRowOrderWriteIndex()
-{
-    const localIdx nBndFaces = nBoundaryFaces();
-    const localIdx nProcFaces = nProcBoundaryFaces();
-    if (nProcFaces == 0)
-    {
-        return;
-    }
-    const auto ownersHostVec = faceOwners_.copyToHost();
-    const auto ownersHost = ownersHostVec.view();
-    rowSortPerm_.resize(static_cast<sizeType>(nProcFaces));
-    std::iota(rowSortPerm_.begin(), rowSortPerm_.end(), localIdx(0));
-    std::stable_sort(
-        rowSortPerm_.begin(),
-        rowSortPerm_.end(),
-        [&](localIdx a, localIdx b)
-        { return ownersHost[nBndFaces + a] < ownersHost[nBndFaces + b]; }
-    );
-    std::vector<localIdx> invPerm(static_cast<sizeType>(nProcFaces));
-    for (localIdx i = 0; i < nProcFaces; ++i)
-        invPerm[static_cast<sizeType>(rowSortPerm_[static_cast<sizeType>(i)])] = i;
-    rowOrderWriteIndex_ = Vector<localIdx>(exec_, std::move(invPerm));
-}
-
-const Vector<localIdx>& BoundaryMesh::getRowOrderWriteIndex() const { return rowOrderWriteIndex_; }
-
-const std::vector<localIdx>& BoundaryMesh::getRowSortPerm() const { return rowSortPerm_; }
 
 
 } // namespace NeoN
