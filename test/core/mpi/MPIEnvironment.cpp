@@ -23,4 +23,9 @@ TEST_CASE("MPIEnvironment")
         REQUIRE(mpiEnviron.sizeRank() == 3);
         REQUIRE(mpiEnviron.rank() != -1);
     }
+
+    SECTION("mpiEnviron uses host buffers unless the MPI library reads GPU memory")
+    {
+        if (!mpiSupportsCudaBuffers()) REQUIRE(mpiEnviron.gpuAwareMpi() == false);
+    }
 }

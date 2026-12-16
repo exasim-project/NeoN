@@ -6,6 +6,9 @@
 
 #ifdef NF_WITH_MPI_SUPPORT
 #include <mpi.h>
+#if __has_include(<mpi-ext.h>)
+#include <mpi-ext.h>
+#endif
 #endif
 
 #include <cstdlib>
@@ -56,6 +59,21 @@ struct Init
 
 
 /**
+ * @brief Whether the MPI library reads and writes CUDA device memory.
+ *
+ * Only Open MPI can be asked. Any other library is assumed not to, because handing device
+ * pointers to an MPI that cannot read them crashes or corrupts the data.
+ */
+inline bool mpiSupportsCudaBuffers()
+{
+#if defined(MPIX_CUDA_AWARE_SUPPORT) && MPIX_CUDA_AWARE_SUPPORT
+    return MPIX_Query_cuda_support() == 1;
+#else
+    return false;
+#endif
+}
+
+/**
  * @class Environment
  * @brief Manages the MPI environment, including rank and rank size information.
  */
@@ -72,7 +90,8 @@ public:
     {
         MPI_Initialized(&mpiInitialized);
         updateRankData();
-        if (std::getenv("NEON_FORCE_HOST_BUFFER") != nullptr) gpuAwareMpi_ = false;
+        gpuAwareMpi_ =
+            mpiSupportsCudaBuffers() && std::getenv("NEON_FORCE_HOST_BUFFER") == nullptr;
     }
 
     /**
@@ -109,8 +128,9 @@ public:
     MPI_Comm comm() const { return communicator; }
 
     /**
-     * @brief Returns whether GPU-aware MPI is enabled (default: true).
+     * @brief Returns whether GPU-aware MPI is enabled.
      *
+     * On by default only if the MPI library reports CUDA support, see mpiSupportsCudaBuffers().
      * Set the environment variable NEON_FORCE_HOST_BUFFER to disable GPU-aware MPI
      * and force host-side staging buffers for all communication.
      */
@@ -127,7 +147,7 @@ private:
     int mpiInitialized {0};
     int mpiRank {-1}; // Index of this rank
     int mpiSize {-1}; // Number of ranks in this communicator group.
-    bool gpuAwareMpi_ {true};
+    bool gpuAwareMpi_ {false};
 
     /**
      * @brief Updates the rank data, based on the communicator.
