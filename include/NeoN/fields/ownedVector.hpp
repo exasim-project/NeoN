@@ -23,6 +23,15 @@ struct OwnedVector
     Vector<ValueType>* vector; //!< the field's internal vector, owned cells then ghost cells
     localIdx nOwned;           //!< the number of owned cells
 
+    /** @brief the executor of the field's vector */
+    [[nodiscard]] const Executor& exec() const { return vector->exec(); }
+
+    /** @brief the owned values, the first nOwned entries of the field's vector */
+    [[nodiscard]] const ValueType* data() const { return vector->data(); }
+
+    /** @brief the number of owned values */
+    [[nodiscard]] localIdx size() const { return nOwned; }
+
     /** @brief a new vector with the owned values, on the field's executor */
     [[nodiscard]] Vector<ValueType> copy() const
     {
