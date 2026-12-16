@@ -73,7 +73,7 @@ void RungeKutta<SolutionVectorType>::initSUNERKSolver(
 {
     initExpression(exp);
     initSUNContext();
-    initSUNVector(field.exec(), field.internalVector().size()));
+    initSUNVector(field.exec(), static_cast<sizeType>(field.nOwned())));  // owned cells only
     initSUNInitialConditions(field);
     initODEMemory(t);
 }

@@ -53,7 +53,9 @@ VolumeField<ValueType>::VolumeField(
         exec, nameIn, mesh, Field<ValueType>(exec, mesh.nCells(), mesh.boundaryMesh().offset())
     ),
       FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 template<typename ValueType>
 VolumeField<ValueType>::VolumeField(
@@ -67,7 +69,9 @@ VolumeField<ValueType>::VolumeField(
         exec, nameIn, mesh, Field<ValueType>(exec, internalVector, mesh.boundaryMesh().offset())
     ),
       FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 template<typename ValueType>
 VolumeField<ValueType>::VolumeField(
@@ -80,7 +84,9 @@ VolumeField<ValueType>::VolumeField(
 )
     : DomainMixin<ValueType>(exec, nameIn, mesh, internalVector, boundaryVectors),
       FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 
 template<typename ValueType>
@@ -97,7 +103,9 @@ VolumeField<ValueType>::VolumeField(
     : DomainMixin<ValueType>(exec, fieldName, mesh, std::move(domainVector)),
       FieldDatabaseMixin(db, std::move(dbKey), std::move(collectionName)),
       boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 template<typename ValueType>
 VolumeField<ValueType>::VolumeField(const VolumeField& other)

@@ -47,7 +47,7 @@ void computeUpwindInterpolation(
         flux.boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
-    const auto srcHalo = ghostValues(src.boundaryData(), faces);
+    requireGhostCells(src, faces);
 
     // internal and processor faces, the ghost cell is upwind if the flux points into the owner
     parallelFor(
@@ -56,7 +56,7 @@ void computeUpwindInterpolation(
         NEON_LAMBDA(const localIdx facei) {
             faces.face(dstI, dstB, facei) = faces.flux(fluxS, fluxB, facei) >= 0
                                               ? srcS[faces.owner(facei)]
-                                              : faces.cell(srcS, srcHalo, faces.neighbour(facei));
+                                              : srcS[faces.neighbour(facei)];
         },
         "computeUpwindInterpolationInternal"
     );

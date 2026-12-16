@@ -194,6 +194,15 @@ public:
     sizeType nProcBoundaryFaces() const { return boundaryMesh_.nProcBoundaryFaces(); }
 
     /**
+     * @brief Get the number of ghost cells, the cells of other ranks a volume field stores behind
+     * its owned cells.
+     *
+     * One ghost per processor face: ghost g is the neighbour of processor face g, the cell
+     * nCells() + g. Returns 0 for single-process runs.
+     */
+    sizeType nGhostCells() const { return nProcBoundaryFaces(); }
+
+    /**
      * @brief the offset local cellIds for the global mesh.
      *
      * @return the global offset

@@ -60,7 +60,11 @@ TEST_CASE("Distributed reconstruct")
         auto partView = partHost.view();
 
         const NeoN::localIdx nLocal = nCells / mpiEnviron.sizeRank();
-        REQUIRE(partHost.size() == nLocal);
+        // the owned cells, then one ghost cell per processor face
+        REQUIRE(partField.nOwned() == nLocal);
+        REQUIRE(
+            partHost.size() == static_cast<NeoN::sizeType>(nLocal) + meshPart.nProcBoundaryFaces()
+        );
 
         const auto offset = static_cast<NeoN::localIdx>(mpiEnviron.rank()) * nLocal;
         for (NeoN::localIdx i = 0; i < nLocal; ++i)

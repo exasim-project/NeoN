@@ -115,7 +115,9 @@ void applyBoundedExplicit(
     // explicit form by direct face-scatter onto result[] would risk reading
     // phi[i] in the middle of a partial sum; staging the divergence per cell
     // first keeps the (Σ φ) × ψ scaling correct under any face order.
-    Vector<scalar> sumPhi(exec, result.size(), scalar(0));
+    // the owned cells: result may be the internal vector of a field with ghost cells
+    const auto nCells = static_cast<localIdx>(mesh.nCells());
+    Vector<scalar> sumPhi(exec, static_cast<sizeType>(nCells), scalar(0));
     auto sumPhiV = sumPhi.view();
     const auto atomic = atomicOps(exec);
 
@@ -151,7 +153,7 @@ void applyBoundedExplicit(
     // cancels against the matrix's own volume integration.
     parallelFor(
         exec,
-        {0, result.size()},
+        {0, nCells},
         NEON_LAMBDA(const localIdx celli) {
             resultV[celli] -=
                 sumPhiV[celli] / cellVolumesV[celli] * phiInternalV[celli] * scaling[celli];

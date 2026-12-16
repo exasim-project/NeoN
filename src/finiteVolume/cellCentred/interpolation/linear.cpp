@@ -48,7 +48,7 @@ void computeLinearInterpolation(
         src.boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
-    const auto srcHalo = ghostValues(src.boundaryData(), faces);
+    requireGhostCells(src, faces);
     auto dstI = dst.internalVector().view();
 
     // internal and processor faces, the ghost cell value is the halo value on the processor face
@@ -58,8 +58,7 @@ void computeLinearInterpolation(
         NEON_LAMBDA(const localIdx facei) {
             const auto w = faces.face(weightS, weightB, facei);
             faces.face(dstI, dstB, facei) =
-                w * srcS[faces.owner(facei)]
-                + (1 - w) * faces.cell(srcS, srcHalo, faces.neighbour(facei));
+                w * srcS[faces.owner(facei)] + (1 - w) * srcS[faces.neighbour(facei)];
         },
         "computeLinearInterpolationInternal"
     );

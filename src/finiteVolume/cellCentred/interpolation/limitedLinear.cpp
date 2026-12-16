@@ -182,10 +182,8 @@ void computeTVDWeights(
         faceDeltaNeighbour.internalVector(),
         flux.internalVector()
     );
-    const auto [bFluxV, bCdV] = views(
-        flux.boundaryData().value(),
-        cdWeights.boundaryData().value()
-    );
+    const auto [bFluxV, bCdV] =
+        views(flux.boundaryData().value(), cdWeights.boundaryData().value());
     const auto faces = ghostFaceAddressing(mesh);
     // Full C_nei - C_own for the proc faces, oriented from the rank-local cell outwards. Not
     // needed without processor faces, so the halo exchange of procFaceDelta is skipped then.
@@ -193,8 +191,8 @@ void computeTVDWeights(
                              ? procFaceDelta(exec, mesh)
                              : std::make_shared<Vector<Vec3>>(exec, 0, zero<Vec3>());
     const auto dProcV = procDelta->view();
-    const auto srcHalo = ghostValues(src.boundaryData(), faces);
-    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
+    requireGhostCells(src, faces);
+    requireGhostCells(gradPhi, faces);
 
     // Internal and processor faces. On a processor face the ghost cell takes the halo value and
     // gradient of its processor face, and the upwind cell and the weight of the local cell follow
@@ -209,9 +207,8 @@ void computeTVDWeights(
             const Vec3 d = faces.isProc(facei) ? dProcV[facei - faces.nInternalFaces]
                                                : dOwnS[facei] - dNeiS[facei];
             const scalar faceFlux = faces.flux(fluxS, bFluxV, facei);
-            const scalar gradf = faces.cell(srcS, srcHalo, nei) - srcS[own];
-            const scalar gradcf =
-                d & (faceFlux > scalar(0) ? gradS[own] : faces.cell(gradS, gradHalo, nei));
+            const scalar gradf = srcS[nei] - srcS[own];
+            const scalar gradcf = d & (faceFlux > scalar(0) ? gradS[own] : gradS[nei]);
             const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
             const scalar upwindW = faceFlux >= scalar(0) ? scalar(1) : scalar(0);
             faces.face(wS, wB, facei) =

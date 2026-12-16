@@ -120,8 +120,9 @@ public:
         PetscScalar* x_help = static_cast<PetscScalar*>(x.data());
         VecGetArray(sol, &x_help);
 
-        Vector<scalar> x2(x.exec(), static_cast<scalar*>(x_help), nrows, x.exec());
-        x = x2;
+        const Vector<scalar> x2(x.exec(), static_cast<scalar*>(x_help), nrows, x.exec());
+        // only the first nrows entries, x may carry ghost cells behind them
+        setContainer(x, x2.view(), {0, static_cast<localIdx>(nrows)});
 
         // TODO residual norms are missing
         return {numIter, 0.0, 0.0, 0.0};

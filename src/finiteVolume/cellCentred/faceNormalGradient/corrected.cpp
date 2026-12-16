@@ -64,8 +64,8 @@ void computeCorrectedFaceNormalGrad(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
-    const auto phiHalo = ghostValues(volField.boundaryData(), faces);
+    requireGhostCells(gradPhi, faces);
+    requireGhostCells(volField, faces);
 
     const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
     const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
@@ -94,10 +94,9 @@ void computeCorrectedFaceNormalGrad(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = faces.face(weights, weightsB, facei);
-            const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                                  * (faces.cell(phi, phiHalo, nei) - phi[own]);
-            const GradType interpGrad =
-                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradHalo, nei);
+            const ValueType ortho =
+                faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei) * (phi[nei] - phi[own]);
+            const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
             faces.face(phif, phifB, facei) =
                 ortho + (interpGrad & faces.face(corrVec, corrVecB, facei));
         },
@@ -130,7 +129,7 @@ void computeCorrectionTerm(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
+    requireGhostCells(gradPhi, faces);
 
     // no correction on physical boundaries, processor faces are treated like internal faces
     NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
@@ -151,9 +150,8 @@ void computeCorrectionTerm(
         {0, faces.nFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const scalar w = faces.face(weights, weightsB, facei);
-            const GradType interpGrad =
-                w * gradPhiV[faces.owner(facei)]
-                + (scalar(1) - w) * faces.cell(gradPhiV, gradHalo, faces.neighbour(facei));
+            const GradType interpGrad = w * gradPhiV[faces.owner(facei)]
+                                      + (scalar(1) - w) * gradPhiV[faces.neighbour(facei)];
             faces.face(corrf, corrfB, facei) = interpGrad & faces.face(corrVec, corrVecB, facei);
         },
         "computeCorrectionTermInternal"

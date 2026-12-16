@@ -50,16 +50,25 @@ public:
         detail::setProcBoundaryCoefficients(domainVector, this->range());
     }
 
-    // Per iteration: post the halo exchange of the owner-cell values. One exchange covers all
-    // processor patches of the field, so the first of them starts it; it completes, and fills
-    // the processor-face slots, when the field next reads its boundary values.
+    // Per iteration: post the halo exchange of the owner-cell values into the field's ghost
+    // cells. One exchange covers all processor patches of the field, so the first of them starts
+    // it; it completes, and copies the ghost cells into the processor-face slots, when the field
+    // next reads its boundary values.
     virtual void update([[maybe_unused]] Field<ValueType>& domainVector) final
     {
 #ifdef NF_WITH_MPI_SUPPORT
         if (this->range().first != static_cast<localIdx>(mesh_.nBoundaryFaces())) return;
+        NF_ASSERT(
+            domainVector.nOwned() == static_cast<localIdx>(mesh_.nCells())
+                && domainVector.nGhost() == static_cast<localIdx>(mesh_.nGhostCells()),
+            "the field does not hold the owned and ghost cells of its mesh"
+        );
         const auto& internal = domainVector.internalVector();
         domainVector.boundaryData().startHaloExchange(
-            cellHaloMap(mesh_), internal.view(), static_cast<localIdx>(mesh_.nProcBoundaryFaces())
+            cellHaloMap(mesh_),
+            internal.view(),
+            domainVector.ghostView(),
+            static_cast<localIdx>(mesh_.nProcBoundaryFaces())
         );
 #endif
     }

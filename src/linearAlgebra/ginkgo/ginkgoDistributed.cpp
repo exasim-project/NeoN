@@ -606,7 +606,7 @@ SolverStats GinkgoSolver::solveDist(
     l1Report_.fired = false;
     auto entry = solve_impl_dist(gkoExec_, comm, sys.rhs(), x, gkoMtx, solver, l1Control);
     const auto b = gkoConstVecViewDist(gkoExec_, comm, sys.rhs().data(), sys.rhs().size());
-    const auto xView = gkoVecViewDist(gkoExec_, comm, x.data(), x.size());
+    const auto xView = gkoVecViewDist(gkoExec_, comm, x.data(), sys.rhs().size());
     return {withL1Report(entry, gkoMtx.get(), b.get(), xView.get())};
 }
 

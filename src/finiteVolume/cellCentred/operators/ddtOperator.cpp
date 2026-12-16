@@ -94,7 +94,7 @@ void DdtOperator<ValueType>::bdf1Kernel(la::LinearSystem<ValueType>& ls, scalar,
 {
     const auto vol = this->getVector().mesh().cellVolumes().view();
     const auto operatorScaling = this->getCoefficient();
-    const auto oldVector = oldTime(this->field_).internalVector().view();
+    const auto oldVector = oldTime(this->field_).ownedView(); // the matrix rows
     auto [rhs, values] = views(ls.rhs(), ls.matrix().values());
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
@@ -137,7 +137,9 @@ void DdtOperator<ValueType>::bdf2Kernel(la::LinearSystem<ValueType>& ls, scalar,
     const auto operatorScaling = this->getCoefficient();
     auto& old = oldTime(this->field_);
     auto& oldOld = oldTime(old);
-    const auto [oldVector, oldOldVector] = views(old.internalVector(), oldOld.internalVector());
+    // the matrix rows
+    const auto oldVector = old.ownedView();
+    const auto oldOldVector = oldOld.ownedView();
     auto [rhs, values] = views(ls.rhs(), ls.matrix().values());
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
@@ -211,7 +213,7 @@ void DdtOperator<ValueType>::bdf1KernelScalarMtx(
 {
     const auto vol = this->getVector().mesh().cellVolumes().view();
     const auto operatorScaling = this->getCoefficient();
-    const auto oldVector = oldTime(this->field_).internalVector().view();
+    const auto oldVector = oldTime(this->field_).ownedView(); // the matrix rows
     auto [rhs, values] = views(ls.rhs(), ls.matrix().values());
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
@@ -258,7 +260,9 @@ void DdtOperator<ValueType>::bdf2KernelScalarMtx(
     const auto operatorScaling = this->getCoefficient();
     auto& old = oldTime(this->field_);
     auto& oldOld = oldTime(old);
-    const auto [oldVector, oldOldVector] = views(old.internalVector(), oldOld.internalVector());
+    // the matrix rows
+    const auto oldVector = old.ownedView();
+    const auto oldOldVector = oldOld.ownedView();
     auto [rhs, values] = views(ls.rhs(), ls.matrix().values());
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());

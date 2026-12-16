@@ -427,6 +427,21 @@ void checkCells(
     }
 }
 
+/* @brief the owned cells of a partitioned field against the serial field */
+template<typename ValueType>
+void checkCells(
+    const Part& part,
+    const fvcc::VolumeField<ValueType>& serial,
+    const fvcc::VolumeField<ValueType>& parallel
+)
+{
+    REQUIRE(serial.nGhost() == 0);
+    REQUIRE(parallel.nGhost() == static_cast<localIdx>(part.procFaces.size()));
+    checkCells(
+        part, serial.internalVector(), take(parallel.internalVector(), {0, parallel.nOwned()})
+    );
+}
+
 /* @brief rows of A x with the serial cell values x, the processor columns from the
 ** offDiagonalMatrix
 */
@@ -587,16 +602,12 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
                 }
                 return fvcc::GaussGreenGrad(exec, field.mesh()).grad(field);
             };
-            checkCells(part, grad(u).internalVector(), grad(uPart).internalVector());
+            checkCells(part, grad(u), grad(uPart));
         }
 
         SECTION("reconstruct " + execName)
         {
-            checkCells(
-                part,
-                fvcc::reconstruct(phi).internalVector(),
-                fvcc::reconstruct(phiPart).internalVector()
-            );
+            checkCells(part, fvcc::reconstruct(phi), fvcc::reconstruct(phiPart));
         }
 
         SECTION("Courant number " + execName)
@@ -682,6 +693,28 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
                 );
             }
         }
+    }
+
+    // the matrix relaxation reads the owned rows of the field and takes the sign convention from
+    // the diagonal summed over all ranks
+    SECTION("relaxed implicit div and laplacian " + execName)
+    {
+        const auto fvSchemes = schemes(
+            TokenList({std::string("Gauss"), std::string("upwind")}),
+            TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")})
+        );
+        auto assemble = [&](auto& phiF, auto& gammaF, auto& uF, const UnstructuredMesh& m)
+        {
+            auto expr = dsl::imp::div(phiF, uF) - dsl::imp::laplacian(gammaF, uF);
+            expr.read(fvSchemes);
+            auto ls = la::createEmptyLinearSystem<scalar, TestType>(m);
+            expr.template assemble<scalar>(1.0, 1.0, ls, m);
+            dsl::applyMatrixRelaxation(ls, uF, 0.7);
+            return ls;
+        };
+        auto ls = assemble(phi, gamma, u, mesh);
+        auto lsPart = assemble(phiPart, gammaPart, uPart, part.mesh);
+        checkSystem(part, ls, lsPart);
     }
 
     // the fused ddt + div + laplacian on the partition against the un-fused operators in serial
@@ -772,6 +805,98 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
             checkCells(part, ls.matrix().diag(), lsPart.matrix().diag());
             checkCells(part, ls.rhs(), lsPart.rhs());
         }
+    }
+}
+
+
+TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "", scalar, Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    NeoN::mpi::Environment mpiEnviron;
+    auto mesh = createSkewedMesh(exec);
+    auto part = partition(mesh, mpiEnviron);
+    auto u = createVolumeField<TestType>(mesh);
+    auto uPart = partitionField(u, part);
+    const auto nCells = static_cast<localIdx>(part.mesh.nCells());
+    const auto nGhost = static_cast<localIdx>(part.mesh.nGhostCells());
+
+    SECTION("layout " + execName)
+    {
+        REQUIRE(u.nGhost() == 0);
+        REQUIRE(u.internalVector().size() == mesh.nCells());
+        REQUIRE(nGhost == static_cast<localIdx>(part.procFaces.size()));
+        REQUIRE(nGhost > 0);
+        REQUIRE(uPart.nOwned() == nCells);
+        REQUIRE(uPart.nGhost() == nGhost);
+        REQUIRE(uPart.internalVector().size() == static_cast<sizeType>(nCells + nGhost));
+    }
+
+    SECTION("ghost values by global cell id " + execName)
+    {
+        // the second pass checks the exchange after the owned values changed
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            INFO("pass " << pass);
+            const auto uH = u.internalVector().copyToHost();
+            const auto partH = uPart.internalVector().copyToHost();
+            const auto bH = uPart.boundaryData().value().copyToHost();
+            const auto nBoundaryFaces = static_cast<localIdx>(part.mesh.nBoundaryFaces());
+            for (localIdx g = 0; g < nGhost; ++g)
+            {
+                const auto serialCell = part.procNeiCells[static_cast<sizeType>(g)];
+                INFO("ghost " << g << " serial cell " << serialCell);
+                CHECK(partH.view()[nCells + g] == uH.view()[serialCell]);
+                // the processor patches still read the copy in their face slots
+                CHECK(bH.view()[nBoundaryFaces + g] == partH.view()[nCells + g]);
+            }
+            u.internalVector() *= scalar(2);
+            uPart.internalVector() *= scalar(2);
+            uPart.correctBoundaryConditions();
+        }
+    }
+
+    // reductions run over the owned cells, the ghost cells are owned by another rank
+    SECTION("owned reductions match serial " + execName)
+    {
+        auto sumOf = [](const Vector<TestType>& values, auto toScalar)
+        {
+            const auto valuesH = values.copyToHost();
+            scalar sum = 0;
+            for (localIdx c = 0; c < static_cast<localIdx>(valuesH.size()); ++c)
+            {
+                sum += toScalar(valuesH.view()[c]);
+            }
+            return sum;
+        };
+        auto component = [](const TestType& v)
+        {
+            if constexpr (std::is_same_v<TestType, scalar>)
+            {
+                return v;
+            }
+            else
+            {
+                return v[0] + v[1] + v[2];
+            }
+        };
+        auto magSqr = [](const TestType& v) { return mag(v) * mag(v); };
+
+        const auto owned = take(uPart.internalVector(), {0, uPart.nOwned()});
+        scalar sum = sumOf(owned, component);
+        scalar sumSqr = sumOf(owned, magSqr);
+        mpi::allReduce(sum, mpi::ReduceOp::Sum, mpiEnviron.comm());
+        mpi::allReduce(sumSqr, mpi::ReduceOp::Sum, mpiEnviron.comm());
+        CHECK(sum == Catch::Approx(sumOf(u.internalVector(), component)).epsilon(1e-12));
+        CHECK(
+            std::sqrt(sumSqr)
+            == Catch::Approx(std::sqrt(sumOf(u.internalVector(), magSqr))).epsilon(1e-12)
+        );
+
+        // the whole internal vector counts the ghost cells a second time
+        scalar sumSqrAll = sumOf(uPart.internalVector(), magSqr);
+        mpi::allReduce(sumSqrAll, mpi::ReduceOp::Sum, mpiEnviron.comm());
+        CHECK(sumSqrAll > sumSqr * (1 + 1e-6));
     }
 }
 
