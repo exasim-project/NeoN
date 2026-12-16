@@ -97,7 +97,8 @@ Vector<scalar> unpackMtxValues(
  * @param[in] mtx, the corresponding matrix
  * @param[in] b, rhs vector b
  * @param[in] x, initial guess vector x
- * @param[out]
+ * @param[out] res, Ax-b in its first nRows() entries; x and res may be longer, e.g. field vectors
+ * with ghost cells, whose tail is neither read nor written
  */
 template<typename MatrixType, typename ValueType = scalar>
 void computeResidual(
