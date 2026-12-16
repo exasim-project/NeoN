@@ -53,7 +53,7 @@ namespace NeoN::finiteVolume::cellCentred
  * boundary matrix so removeBoundaryContributions can take it out again.
  */
 template<typename FieldValueType, typename AssemblyType>
-static void computeDivLaplacianFacesImpl(
+void computeDivLaplacianFacesImpl(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& phi,
     const SurfaceField<scalar>& gamma,
@@ -81,9 +81,8 @@ static void computeDivLaplacianFacesImpl(
         phi.boundaryData().value(),
         mesh.boundaryMesh().faceAreas()
     );
-    auto [values, nonLocalValues, bndDiagValues] = views(
-        ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
-    );
+    auto [values, nonLocalValues, bndDiagValues] =
+        views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
     const auto rowOrder = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
     parallelFor(
@@ -219,7 +218,7 @@ static void computeDivLaplacianIntCellBasedImpl(
 }
 
 template<typename FieldValueType, typename AssemblyType>
-static void computeDivLaplacianBoundImpl(
+void computeDivLaplacianBoundImpl(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const VolumeField<FieldValueType>& u,
     const SurfaceField<scalar>& phi,
@@ -506,5 +505,43 @@ Dictionary GaussGreenDivLaplacian<ValueType>::getConfig() const
 
 template class GaussGreenDivLaplacian<scalar>;
 template class GaussGreenDivLaplacian<Vec3>;
+
+template void computeDivLaplacianFacesImpl<scalar>(
+    la::LinearSystem<scalar, scalar>&,
+    const SurfaceField<scalar>&,
+    const SurfaceField<scalar>&,
+    const FaceNormalGradient<scalar>&,
+    const dsl::Coeff,
+    const dsl::Coeff
+);
+template void computeDivLaplacianFacesImpl<Vec3>(
+    la::LinearSystem<Vec3, Vec3>&,
+    const SurfaceField<scalar>&,
+    const SurfaceField<scalar>&,
+    const FaceNormalGradient<Vec3>&,
+    const dsl::Coeff,
+    const dsl::Coeff
+);
+
+template void computeDivLaplacianBoundImpl<scalar>(
+    la::LinearSystem<scalar, scalar>&,
+    const VolumeField<scalar>&,
+    const SurfaceField<scalar>&,
+    const SurfaceField<scalar>&,
+    const SurfaceInterpolation<scalar>&,
+    const FaceNormalGradient<scalar>&,
+    const dsl::Coeff,
+    const dsl::Coeff
+);
+template void computeDivLaplacianBoundImpl<Vec3>(
+    la::LinearSystem<Vec3, Vec3>&,
+    const VolumeField<Vec3>&,
+    const SurfaceField<scalar>&,
+    const SurfaceField<scalar>&,
+    const SurfaceInterpolation<Vec3>&,
+    const FaceNormalGradient<Vec3>&,
+    const dsl::Coeff,
+    const dsl::Coeff
+);
 
 } // namespace NeoN::finiteVolume::cellCentred

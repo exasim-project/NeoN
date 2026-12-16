@@ -683,6 +683,96 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
             }
         }
     }
+
+    // the fused ddt + div + laplacian on the partition against the un-fused operators in serial
+    SECTION("implicit fused ddt, div and laplacian " + execName)
+    {
+        const auto lapScheme = GENERATE(
+            TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")}),
+            TokenList(
+                {std::string("Gauss"),
+                 std::string("linear"),
+                 std::string("limited"),
+                 std::string("corrected"),
+                 scalar(0.5)}
+            )
+        );
+        const bool cellBased = GENERATE(false, true);
+        INFO(
+            "laplacian " << lapScheme.template get<std::string>(2)
+                         << (cellBased ? " cell based" : " face based")
+        );
+        auto fvSchemes =
+            schemes(TokenList({std::string("Gauss"), std::string("upwind")}), lapScheme);
+        fvSchemes.insert("ddtSchemes", Dictionary {{"ddt(u)", std::string("BDF1")}});
+        const scalar dt = 0.1;
+
+        // ddt reads the old time, which only a field in a database has; the old values differ
+        // from the current ones by one in every component
+        Database db;
+        auto withOldTime = [&](const fvcc::VolumeField<TestType>& field,
+                               const std::string& name) -> fvcc::VolumeField<TestType>&
+        {
+            auto& fields = fvcc::VectorCollection::instance(db, name);
+            auto& registered = fields.registerVector<fvcc::VolumeField<TestType>>(
+                fvcc::CreateFromExistingVector<fvcc::VolumeField<TestType>> {
+                    .name = "u",
+                    .field = field,
+                    .timeIndex = 1,
+                    .iterationIndex = 0,
+                    .subCycleIndex = 0
+                }
+            );
+            fvcc::oldTime(registered) += one<TestType>();
+            return registered;
+        };
+        auto& uReg = withOldTime(u, "serial");
+        auto& uPartReg = withOldTime(uPart, "partition");
+
+        auto emptySystem = [&](const UnstructuredMesh& m)
+        {
+            std::shared_ptr<la::MeshIterationStrategy> strategy =
+                cellBased ? std::shared_ptr<la::MeshIterationStrategy>(
+                    std::make_shared<la::CellBasedIterator>()
+                )
+                          : std::make_shared<la::FaceBasedIterator>();
+            return la::createEmptyLinearSystem<TestType>(m, strategy);
+        };
+
+        auto ddtOp = dsl::imp::ddt(uReg);
+        dsl::SpatialOperator<TestType> divOp = dsl::imp::div(phi, uReg);
+        dsl::SpatialOperator<TestType> lapOp = -1.0 * dsl::imp::laplacian(gamma, uReg);
+        ddtOp.read(fvSchemes);
+        divOp.read(fvSchemes);
+        lapOp.read(fvSchemes);
+        auto ls = emptySystem(mesh);
+        ddtOp.implicitOperation(ls, 0.0, dt);
+        divOp.implicitOperation(ls);
+        lapOp.implicitOperation(ls);
+
+        dsl::SpatialOperator<TestType> divPart = dsl::imp::div(phiPart, uPartReg);
+        dsl::SpatialOperator<TestType> lapPart = -1.0 * dsl::imp::laplacian(gammaPart, uPartReg);
+        divPart.read(fvSchemes);
+        lapPart.read(fvSchemes);
+        dsl::TemporalOperator<TestType> fusedPart = fvcc::GaussGreenDdtDivLaplacian<TestType>(
+            exec, divPart.getConfig(), lapPart.getConfig()
+        );
+        fusedPart.read(fvSchemes);
+        auto lsPart = emptySystem(part.mesh);
+        fusedPart.implicitOperation(lsPart, 0.0, dt);
+
+        if constexpr (std::is_same_v<TestType, scalar>)
+        {
+            checkSystem(part, ls, lsPart);
+        }
+        else
+        {
+            // a Vec3 matrix holds the scalar coefficients times one<Vec3>, whose A x the scalar
+            // case checks
+            checkCells(part, ls.matrix().diag(), lsPart.matrix().diag());
+            checkCells(part, ls.rhs(), lsPart.rhs());
+        }
+    }
 }
 
 }
