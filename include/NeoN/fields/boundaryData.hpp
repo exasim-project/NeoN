@@ -293,6 +293,14 @@ public:
     /** @brief whether a halo exchange filled the ghost cells of the field at least once */
     bool ghostsExchanged() const { return ghostsExchanged_; }
 
+    /**
+     * @brief Mark the ghost cells as holding the neighbour values without an exchange
+     *
+     * Only for a field computed cell by cell from fields whose ghost cells were exchanged: the
+     * same pointwise operation on the ghost cells gives the values an exchange would.
+     */
+    void markGhostsExchanged(bool exchanged) { ghostsExchanged_ = exchanged; }
+
     /** @brief Complete the halo exchange in flight, if any. */
     void waitAll() const
     {

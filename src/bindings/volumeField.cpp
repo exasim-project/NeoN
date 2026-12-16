@@ -46,7 +46,17 @@ ScalarVol seededLike(const ScalarVol& proto)
     ScalarVol result(proto.exec(), "tmp", proto.mesh(), bcs);
     result.internalVector() = proto.internalVector();
     result.boundaryData().value() = proto.boundaryData().value();
+    result.boundaryData().markGhostsExchanged(proto.boundaryData().ghostsExchanged());
     return result;
+}
+
+// A pointwise result's ghost cells hold the neighbour values only if those of every input do.
+template<typename Result, typename Input>
+void keepGhostsIfExchanged(Result& result, const Input& input)
+{
+    result.boundaryData().markGhostsExchanged(
+        result.boundaryData().ghostsExchanged() && input.boundaryData().ghostsExchanged()
+    );
 }
 
 // The elementwise kernels live in free functions on raw vectors (not inside the
@@ -281,6 +291,7 @@ ScalarVol mulFieldField(const ScalarVol& a, const ScalarVol& b)
     ScalarVol r = seededLike(a);
     mulVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldMul");
     mulVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldMul::b");
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -298,6 +309,7 @@ ScalarVol divFieldField(const ScalarVol& a, const ScalarVol& b)
     ScalarVol r = seededLike(a);
     divVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldDiv");
     divVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldDiv::b");
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -316,6 +328,7 @@ ScalarVol addFieldField(const ScalarVol& a, const ScalarVol& b)
     ScalarVol r = seededLike(a);
     addVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldAdd");
     addVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldAdd::b");
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -333,6 +346,7 @@ ScalarVol subFieldField(const ScalarVol& a, const ScalarVol& b)
     ScalarVol r = seededLike(a);
     subVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldSub");
     subVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldSub::b");
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -397,6 +411,7 @@ ScalarVol maxFieldField(const ScalarVol& a, const ScalarVol& b)
     ScalarVol r = seededLike(a);
     maxVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldMaxField");
     maxVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldMaxField::b");
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -416,6 +431,7 @@ ScalarVol minFieldField(const ScalarVol& a, const ScalarVol& b)
     ScalarVol r = seededLike(a);
     minVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldMinField");
     minVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldMinField::b");
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -445,6 +461,7 @@ ScalarVol magSqrField(const VectorVol& a)
     ScalarVol r(a.exec(), "tmp", a.mesh(), bcs);
     magSqrVec(a.exec(), a.internalVector(), r.internalVector(), "fieldMagSqr");
     magSqrVec(a.exec(), a.boundaryData().value(), r.boundaryData().value(), "fieldMagSqr::b");
+    r.boundaryData().markGhostsExchanged(a.boundaryData().ghostsExchanged());
     return r;
 }
 
@@ -474,6 +491,7 @@ VectorVol seededLike(const VectorVol& proto)
     VectorVol result(proto.exec(), "tmp", proto.mesh(), bcs);
     result.internalVector() = proto.internalVector();
     result.boundaryData().value() = proto.boundaryData().value();
+    result.boundaryData().markGhostsExchanged(proto.boundaryData().ghostsExchanged());
     return result;
 }
 
@@ -484,6 +502,7 @@ VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
     VectorVol r = seededLike(a);
     r.internalVector() -= b.internalVector();
     r.boundaryData().value() -= b.boundaryData().value();
+    keepGhostsIfExchanged(r, b);
     return r;
 }
 
@@ -494,6 +513,7 @@ VectorVol mulScalarVectorFields(const ScalarVol& s, const VectorVol& v)
     VectorVol r = seededLike(v);
     scaleByVector(r.internalVector(), s.internalVector(), "fieldMulVec3");
     scaleByVector(r.boundaryData().value(), s.boundaryData().value(), "fieldMulVec3::b");
+    keepGhostsIfExchanged(r, s);
     return r;
 }
 
@@ -674,6 +694,13 @@ void registerVolumeField(nb::module_& m)
             "n_ghost",
             &fvcc::VolumeField<NeoN::scalar>::nGhost,
             "The number of ghost cells at the end of the internal vector"
+        )
+        .def(
+            "ghosts_exchanged",
+            [](const fvcc::VolumeField<NeoN::scalar>& self)
+            { return self.boundaryData().ghostsExchanged(); },
+            "Whether the ghost cells hold the neighbour values, by an exchange or computed "
+            "pointwise from fields whose ghost cells do"
         )
         .def("size", &fvcc::VolumeField<NeoN::scalar>::size, "Get the field size")
         .def(
@@ -867,6 +894,13 @@ void registerVolumeField(nb::module_& m)
             "n_ghost",
             &fvcc::VolumeField<NeoN::Vec3>::nGhost,
             "The number of ghost cells at the end of the internal vector"
+        )
+        .def(
+            "ghosts_exchanged",
+            [](const fvcc::VolumeField<NeoN::Vec3>& self)
+            { return self.boundaryData().ghostsExchanged(); },
+            "Whether the ghost cells hold the neighbour values, by an exchange or computed "
+            "pointwise from fields whose ghost cells do"
         )
         .def("size", &fvcc::VolumeField<NeoN::Vec3>::size)
         .def(
