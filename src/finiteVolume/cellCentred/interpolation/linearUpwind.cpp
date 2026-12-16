@@ -28,6 +28,7 @@
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
+#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -135,35 +136,29 @@ void applyLinearUpwind(
     const auto faces = ghostFaceAddressing(mesh);
 
     // Processor faces: the correction of a ghost cell, grad[ghost] & (Cf - C[ghost]), is computed
-    // by the neighbour rank. Each rank writes the correction of its own cell into the processor
-    // slots of dst and swaps them, afterwards a slot holds the correction of its ghost cell.
+    // by the neighbour rank. Each rank computes the correction of its own cell per processor face
+    // and swaps them, afterwards the halo holds the correction of the ghost cell.
+    Vector<ValueType> ownerCorrection(exec, faces.nProcFaces);
+    HaloExchange<ValueType> ghostCorrection(exec);
     if (faces.nProcFaces > 0)
     {
+        auto ownerCorrectionV = ownerCorrection.view();
         parallelFor(
             exec,
             {faces.nInternalFaces, faces.nFaces()},
             NEON_LAMBDA(const localIdx facei) {
                 const auto bfi = faces.bFace(facei);
-                dstB[bfi] = gradS[faces.owner(facei)] & (bFaceCentersV[bfi] - bOwnerCentersV[bfi]);
+                ownerCorrectionV[facei - faces.nInternalFaces] =
+                    gradS[faces.owner(facei)] & (bFaceCentersV[bfi] - bOwnerCentersV[bfi]);
             },
             "computeLinearUpwindProcCorrectionOwner"
         );
-
 #ifdef NF_WITH_MPI_SUPPORT
-        // communicate() is asynchronous; waitAll() completes the isend/irecv and writes the
-        // received neighbour values into the proc slots, replacing the local owner-side values.
-        fence(exec);
-        const auto nBounds = bMesh.nBoundaries();
-        const auto nProcPatches = bMesh.nProcBoundaryPatches();
-        for (localIdx patchi = nBounds - nProcPatches; patchi < nBounds; ++patchi)
-        {
-            const auto range = dst.boundaryData().range(patchi);
-            const auto neighborRank = static_cast<int>(bMesh.neighbourRankForRange(range));
-            dst.boundaryData().communicate(range, neighborRank);
-        }
-        dst.boundaryData().waitAll();
+        ghostCorrection.start(faceHaloMap(mesh), ownerCorrection.view());
 #endif
     }
+    const auto ghostCorrectionV = ghostCorrection.halo().view();
+    const auto srcHalo = ghostValues(src.boundaryData(), faces);
 
     // internal and processor faces
     parallelFor(
@@ -185,9 +180,10 @@ void applyLinearUpwind(
             }
             else
             {
-                corr = proc ? dstB[faces.bFace(facei)] : (gradS[nei] & dNeiS[facei]);
+                corr = proc ? ghostCorrectionV[facei - faces.nInternalFaces]
+                            : (gradS[nei] & dNeiS[facei]);
             }
-            const ValueType srcNei = faces.cell(srcS, boundS, nei);
+            const ValueType srcNei = faces.cell(srcS, srcHalo, nei);
             if (directional)
             {
                 // on processor faces wB is the weight of the local cell

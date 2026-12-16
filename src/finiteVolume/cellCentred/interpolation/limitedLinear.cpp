@@ -20,6 +20,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
+#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -79,46 +80,33 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
     const auto nBoundaryFaces = mesh.nBoundaryFaces();
     const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
 
-    // This field is only the transport for the exchange: its proc-face slots are filled with the
-    // local delta, and communicate() replaces them with the neighbouring rank's delta.
-    SurfaceField<Vec3> remoteDelta(
-        exec, "limitedLinearProcDelta", mesh, createCalculatedBCs<SurfaceBoundary<Vec3>>(mesh)
-    );
-    auto remoteV = remoteDelta.boundaryData().value().view();
     const auto [bFaceCenters, bOwnerCenters] = views(bMesh.faceCenters(), bMesh.ownerCellCenters());
 
-    auto delta = std::make_shared<Vector<Vec3>>(exec, nProcBoundaryFaces, zero<Vec3>());
-    auto deltaV = delta->view();
-
+    Vector<Vec3> ownDelta(exec, nProcBoundaryFaces);
+    auto ownDeltaV = ownDelta.view();
     parallelFor(
         exec,
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            remoteV[bcfacei] = bFaceCenters[bcfacei] - bOwnerCenters[bcfacei];
+            ownDeltaV[procFacei] = bFaceCenters[bcfacei] - bOwnerCenters[bcfacei];
         },
         "limitedLinearProcDeltaFill"
     );
 
+    HaloExchange<Vec3> remoteDelta(exec);
 #ifdef NF_WITH_MPI_SUPPORT
-    fence(exec);
-    const auto nBounds = bMesh.nBoundaries();
-    const auto nProcPatches = bMesh.nProcBoundaryPatches();
-    for (localIdx patchi = nBounds - nProcPatches; patchi < nBounds; ++patchi)
-    {
-        const auto range = remoteDelta.boundaryData().range(patchi);
-        const auto neighborRank = static_cast<int>(bMesh.neighbourRankForRange(range));
-        remoteDelta.boundaryData().communicate(range, neighborRank);
-    }
-    remoteDelta.boundaryData().waitAll();
+    remoteDelta.start(faceHaloMap(mesh), ownDelta.view());
 #endif
+    const auto remoteV = remoteDelta.halo().view();
 
+    auto delta = std::make_shared<Vector<Vec3>>(exec, nProcBoundaryFaces, zero<Vec3>());
+    auto deltaV = delta->view();
     parallelFor(
         exec,
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
-            const auto bcfacei = nBoundaryFaces + procFacei;
-            deltaV[procFacei] = (bFaceCenters[bcfacei] - bOwnerCenters[bcfacei]) - remoteV[bcfacei];
+            deltaV[procFacei] = ownDeltaV[procFacei] - remoteV[procFacei];
         },
         "limitedLinearProcDeltaCombine"
     );
@@ -199,9 +187,7 @@ void computeLimitedLinearWeights(
         faceDeltaNeighbour.internalVector(),
         flux.internalVector()
     );
-    const auto [bSrcV, bGradV, bFluxV, bCdV] = views(
-        src.boundaryData().value(),
-        gradPhi.boundaryData().value(),
+    const auto [bFluxV, bCdV] = views(
         flux.boundaryData().value(),
         cdWeights.boundaryData().value()
     );
@@ -212,6 +198,8 @@ void computeLimitedLinearWeights(
                              ? procFaceDelta(exec, mesh)
                              : std::make_shared<Vector<Vec3>>(exec, 0, zero<Vec3>());
     const auto dProcV = procDelta->view();
+    const auto srcHalo = ghostValues(src.boundaryData(), faces);
+    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
 
     // Internal and processor faces. On a processor face the ghost cell takes the halo value and
     // gradient of its processor face, and the upwind cell and the weight of the local cell follow
@@ -226,9 +214,9 @@ void computeLimitedLinearWeights(
             const Vec3 d = faces.isProc(facei) ? dProcV[facei - faces.nInternalFaces]
                                                : dOwnS[facei] - dNeiS[facei];
             const scalar faceFlux = faces.flux(fluxS, bFluxV, facei);
-            const scalar gradf = faces.cell(srcS, bSrcV, nei) - srcS[own];
+            const scalar gradf = faces.cell(srcS, srcHalo, nei) - srcS[own];
             const scalar gradcf =
-                d & (faceFlux > scalar(0) ? gradS[own] : faces.cell(gradS, bGradV, nei));
+                d & (faceFlux > scalar(0) ? gradS[own] : faces.cell(gradS, gradHalo, nei));
             const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
             const scalar upwindW = faceFlux >= scalar(0) ? scalar(1) : scalar(0);
             faces.face(wS, wB, facei) =

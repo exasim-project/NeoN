@@ -8,6 +8,7 @@
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/vector/vector.hpp"
+#include "NeoN/fields/haloExchange.hpp"
 
 #include <vector>
 #include <utility>
@@ -15,12 +16,7 @@
 #include <algorithm>
 
 #ifdef NF_WITH_MPI_SUPPORT
-#include <mpi.h>
-#include <optional>
-#include "NeoN/core/mpi/environment.hpp"
-#include "NeoN/core/mpi/operators.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
-#include "NeoN/helpers/exceptions.hpp"
 #endif
 
 namespace NeoN
@@ -29,13 +25,13 @@ namespace NeoN
 #ifdef NF_WITH_MPI_SUPPORT
 namespace detail
 {
-/* @brief Kernel of BoundaryData::waitAll: copies a received halo buffer into the patch.
+/* @brief Kernel of BoundaryData::waitAll: copies the halo into the processor-face slots.
  * A named functor rather than a lambda, see the note at NEON_LAMBDA's definition. Only the MPI
  * build uses it, and only that build includes parallelAlgorithms.hpp, which defines
  * NEON_INLINE_FUNCTION.
  */
 template<typename ValueType>
-struct CopyRecvBufferKernel
+struct HaloToProcSlotsKernel
 {
     View<ValueType> dst;
     View<const ValueType> src;
@@ -66,23 +62,15 @@ public:
 
     using BoundaryDataType = ValueType;
 
-    ~BoundaryData()
-    {
-        // commBuffers_ backs the memory of any in-flight MPI_Isend/MPI_Irecv calls.
-        // Destroying them while operations are pending is undefined behaviour, so
-        // drain all outstanding requests before the storage is freed.
-        waitAll();
-    }
-
     /**
-     * @brief Copy constructor.
+     * @brief Copy constructor, completes the halo exchange of rhs first.
      * @param rhs The boundaryVectors object to be copied.
      */
     BoundaryData(const BoundaryData<ValueType>& rhs)
-        : exec_(rhs.exec_), value_(rhs.value_), refValue_(rhs.refValue_),
+        : exec_((rhs.waitAll(), rhs.exec_)), value_(rhs.value_), refValue_(rhs.refValue_),
           valueFraction_(rhs.valueFraction_), refGrad_(rhs.refGrad_),
           boundaryTypes_(rhs.boundaryTypes_), offset_(rhs.offset_), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_)
+          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(rhs.haloExchange_)
     {}
 
     /**
@@ -98,7 +86,7 @@ public:
           refValue_(std::move(rhs.refValue_)), valueFraction_(std::move(rhs.valueFraction_)),
           refGrad_(std::move(rhs.refGrad_)), boundaryTypes_(std::move(rhs.boundaryTypes_)),
           offset_(std::move(rhs.offset_)), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_)
+          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(std::move(rhs.haloExchange_))
     {}
 
 
@@ -107,10 +95,11 @@ public:
      * @param rhs The boundaryVectors object to be copied.
      */
     BoundaryData(const Executor& exec, const BoundaryData<ValueType>& rhs)
-        : exec_(rhs.exec_), value_(exec, rhs.value_), refValue_(exec, rhs.refValue_),
-          valueFraction_(exec, rhs.valueFraction_), refGrad_(exec, rhs.refGrad_),
-          boundaryTypes_(exec, rhs.boundaryTypes_), offset_(SerialExecutor {}, rhs.offset_),
-          nBoundaries_(rhs.nBoundaries_), nBoundaryFaces_(rhs.nBoundaryFaces_)
+        : exec_((rhs.waitAll(), rhs.exec_)), value_(exec, rhs.value_),
+          refValue_(exec, rhs.refValue_), valueFraction_(exec, rhs.valueFraction_),
+          refGrad_(exec, rhs.refGrad_), boundaryTypes_(exec, rhs.boundaryTypes_),
+          offset_(SerialExecutor {}, rhs.offset_), nBoundaries_(rhs.nBoundaries_),
+          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(exec, rhs.haloExchange_)
     {}
 
 
@@ -126,7 +115,7 @@ public:
           valueFraction_(exec, nBoundaryFaces, scalar(0)),
           refGrad_(exec, nBoundaryFaces, ValueType {}), boundaryTypes_(exec, nBoundaryTypes),
           offset_(SerialExecutor {}, nBoundaryTypes + 1), nBoundaries_(nBoundaryTypes),
-          nBoundaryFaces_(nBoundaryFaces)
+          nBoundaryFaces_(nBoundaryFaces), haloExchange_(exec)
     {}
 
     /**
@@ -225,6 +214,9 @@ public:
 
     BoundaryData<ValueType>& operator=(const BoundaryData<ValueType>& rhs)
     {
+        // a pending exchange of ours would overwrite the assigned values, rhs's would be missed
+        waitAll();
+        rhs.waitAll();
 
         // TODO maybe dont overwrite nBoundaries and nBoundaryFaces
         // but use them for a sanity check
@@ -237,6 +229,7 @@ public:
         refGrad_ = rhs.refGrad_;
         boundaryTypes_ = rhs.boundaryTypes_;
         offset_ = rhs.offset_;
+        haloExchange_ = rhs.haloExchange_;
         return *this;
     }
 
@@ -260,164 +253,56 @@ public:
         refGrad_ = std::move(rhs.refGrad_);
         boundaryTypes_ = std::move(rhs.boundaryTypes_);
         offset_ = std::move(rhs.offset_);
+        haloExchange_ = std::move(rhs.haloExchange_);
         return *this;
     }
 
 #ifdef NF_WITH_MPI_SUPPORT
-    void communicate(std::pair<localIdx, localIdx> range, int neighborRank)
+    /**
+     * @brief Start the halo exchange of this field: send source[map.sendIdx] to the neighbour
+     * ranks.
+     * @param nProcSlots the number of processor-face slots at the end of value(): the completed
+     * halo entries [0, nProcSlots) are copied into them, as processor patches still read their
+     * values there. Any halo entries after them are not processor faces and stay in the halo.
+     */
+    void startHaloExchange(const HaloMap& map, View<const ValueType> source, localIdx nProcSlots)
     {
-        const auto [rangeStart, rangeEnd] = range;
-        validateInput(
-            rangeEnd > rangeStart, "range ending index must be larger than range starting index"
-        );
-        const localIdx patchSize = rangeEnd - rangeStart;
-
-        mpi::Environment mpiEnv;
-        CommBuffer buf;
-        buf.rangeStart = rangeStart;
-        buf.patchSize = patchSize;
-
-        const auto byteCount =
-            static_cast<mpi_label_t>(patchSize) * static_cast<mpi_label_t>(sizeof(ValueType));
-        const auto neighborRankLabel = static_cast<mpi_label_t>(neighborRank);
-
-        // Deterministic, symmetric tag for the processor patch shared by (myRank, neighborRank).
-        // A unique tag per unordered rank pair, identical on both sides, makes each isend/irecv
-        // match its true partner regardless of posting order. min*P+max is symmetric so both
-        // ranks of the pair compute the same tag.
-        const auto nProcs = static_cast<mpi_label_t>(mpiEnv.sizeRank());
-        const auto myRankLabel = static_cast<mpi_label_t>(mpiEnv.rank());
-        const mpi_label_t pairTag = std::min(myRankLabel, neighborRankLabel) * nProcs
-                                  + std::max(myRankLabel, neighborRankLabel);
-
-        const bool useGpuPath = mpiEnv.gpuAwareMpi() && std::holds_alternative<GPUExecutor>(exec_);
-
-        MPI_Request sendReq, recvReq;
-        if (useGpuPath)
-        {
-            buf.deviceRecvBuf = Vector<ValueType>(exec_, patchSize, ValueType {});
-            // The zero-fill above is an asynchronous kernel and MPI does not order against it:
-            // without a fence it can overwrite halo data that already arrived through irecv.
-            fence(exec_);
-            mpi::isend<char>(
-                reinterpret_cast<const char*>(value_.data() + rangeStart),
-                byteCount,
-                neighborRankLabel,
-                pairTag,
-                mpiEnv.comm(),
-                &sendReq
-            );
-            mpi::irecv<char>(
-                reinterpret_cast<char*>(buf.deviceRecvBuf->data()),
-                byteCount,
-                neighborRankLabel,
-                pairTag,
-                mpiEnv.comm(),
-                &recvReq
-            );
-        }
-        else
-        {
-            auto valH = value_.copyToHost();
-            buf.sendBuf.resize(static_cast<sizeType>(patchSize));
-            buf.recvBuf.resize(static_cast<sizeType>(patchSize));
-            for (localIdx k = 0; k < patchSize; k++)
-                buf.sendBuf[static_cast<sizeType>(k)] = valH.view()[rangeStart + k];
-            mpi::isend<char>(
-                reinterpret_cast<const char*>(buf.sendBuf.data()),
-                byteCount,
-                neighborRankLabel,
-                pairTag,
-                mpiEnv.comm(),
-                &sendReq
-            );
-            mpi::irecv<char>(
-                reinterpret_cast<char*>(buf.recvBuf.data()),
-                byteCount,
-                neighborRankLabel,
-                pairTag,
-                mpiEnv.comm(),
-                &recvReq
-            );
-        }
-        communicating_ = true;
-        requests_.push_back(sendReq);
-        requests_.push_back(recvReq);
-        commBuffers_.push_back(std::move(buf));
+        waitAll();
+        nProcSlots_ = nProcSlots;
+        haloExchange_.start(map, source);
     }
-
-    bool isComplete() const
-    {
-        if (requests_.empty() || !communicating_) return true;
-        for (auto& req : requests_)
-        {
-            if (!mpi::test(&req)) return false;
-        }
-        communicating_ = false;
-        return true;
-    }
-
-
 #endif
 
+    /** @brief whether a halo exchange is in flight */
+    bool haloExchangePending() const { return haloExchange_.pending(); }
+
+    /**
+     * @brief The halo values received by the last exchange, one per ghost cell.
+     * @note completes an exchange in flight first
+     */
+    const Vector<ValueType>& halo() const
+    {
+        waitAll();
+        return haloExchange_.halo();
+    }
+
+    /** @brief Complete the halo exchange in flight, if any. */
     void waitAll() const
     {
+        if (!haloExchange_.pending()) return;
+        haloExchange_.finish();
 #ifdef NF_WITH_MPI_SUPPORT
-        if (requests_.empty() || !communicating_) return;
-        while (!isComplete())
-        {
-        }
-        mpi::Environment mpiEnv;
-        const bool useGpuPath = mpiEnv.gpuAwareMpi() && std::holds_alternative<GPUExecutor>(exec_);
-        if (useGpuPath)
-        {
-            for (const auto& buf : commBuffers_)
-            {
-                auto srcView = buf.deviceRecvBuf->view();
-                auto dstView = value_.view();
-                const localIdx start = buf.rangeStart;
-                parallelFor(
-                    exec_,
-                    {0, buf.patchSize},
-                    detail::CopyRecvBufferKernel<ValueType> {dstView, srcView, start}
-                );
-            }
-            // The copy kernels read deviceRecvBuf, which commBuffers_.clear() below frees; with a
-            // memory pool a later irecv could reuse that memory while they still run.
-            fence(exec_);
-        }
-        else if (std::holds_alternative<GPUExecutor>(exec_))
-        {
-            // GPU executor but not GPU-aware MPI: data was staged through host buffers.
-            // Copy received host data back to the device in-place (via copy-assign, not
-            // move-assign) so that value_.data() stays the same pointer and any View
-            // obtained from value() before the exchange remains valid.
-            auto valH = value_.copyToHost();
-            for (const auto& buf : commBuffers_)
-            {
-                for (localIdx k = 0; k < buf.patchSize; k++)
-                    valH.view()[buf.rangeStart + k] = buf.recvBuf[static_cast<sizeType>(k)];
-            }
-            Vector<ValueType> backToDevice = valH.copyToExecutor(exec_);
-            value_ = backToDevice; // operator=(const Vector&): setContainer dispatches async kernel
-            // Fence before backToDevice goes out of scope: the setContainer kernel reads from
-            // backToDevice.data_; freeing it while the kernel runs is a GPU page fault.
-            fence(exec_);
-        }
-        else
-        {
-            // SerialExecutor or CPUExecutor: value_ lives in host-accessible memory;
-            // write received data directly without any intermediate allocation.
-            for (const auto& buf : commBuffers_)
-            {
-                ValueType* dst = value_.data() + buf.rangeStart;
-                for (localIdx k = 0; k < buf.patchSize; k++)
-                    dst[k] = buf.recvBuf[static_cast<sizeType>(k)];
-            }
-        }
-        requests_.clear();
-        communicating_ = false;
-        commBuffers_.clear();
+        if (nProcSlots_ == 0) return;
+        parallelFor(
+            exec_,
+            {0, nProcSlots_},
+            detail::HaloToProcSlotsKernel<ValueType> {
+                value_.view(),
+                haloExchange_.halo().view(),
+                static_cast<localIdx>(nBoundaryFaces_) - nProcSlots_
+            },
+            "haloToProcSlots"
+        );
 #endif
     }
 
@@ -432,24 +317,6 @@ public:
 
 private:
 
-    /// Grants NoWaitAccess (and only it) access to valueNoWait().
-    friend struct NoWaitAccess;
-
-    /**
-     * @brief Non-draining access to the value storage.
-     * @warning Does NOT call waitAll(), so any in-flight processor-halo exchange is left pending.
-     * Used by the processor boundary condition to SEED the owner value before posting its
-     * isend/irecv: seeding must NOT drain a previous patch's exchange, because completing and
-     * clearing the comm buffers patch-by-patch (mid correctBoundaryConditions loop) serialises the
-     * halo exchange and, on a rank with two proc patches, leaves the second patch's recv
-     * unmatched — the halo then silently keeps its owner seed. All patches must post first; the
-     * single waitAll() triggered by the next real value() read then completes them together.
-     *
-     * Deliberately private: bypassing waitAll() is easy to misuse, so access goes through the
-     * NoWaitAccess passkey struct, keeping the set of callers auditable.
-     */
-    Vector<ValueType>& valueNoWait() { return value_; }
-
     Executor exec_;                   ///< The executor on which the field is stored
     mutable Vector<ValueType> value_; ///< The Vector storing the computed values from the
                                       ///< boundary condition.
@@ -462,38 +329,9 @@ private:
     sizeType nBoundaries_;      ///< The number of boundaries.
     sizeType nBoundaryFaces_;   ///< The number of boundary faces.
 
-#ifdef NF_WITH_MPI_SUPPORT
-    struct CommBuffer
-    {
-        std::vector<ValueType> sendBuf;                 // host staging, used when !gpuAwareMpi
-        std::vector<ValueType> recvBuf;                 // host staging, used when !gpuAwareMpi
-        std::optional<Vector<ValueType>> deviceRecvBuf; // device buffer, used when gpuAwareMpi
-        localIdx rangeStart;
-        sizeType patchSize;
-    };
-    mutable std::vector<MPI_Request>
-        requests_; ///< Pending MPI requests (send+recv pairs per patch).
-    mutable std::vector<CommBuffer>
-        commBuffers_; ///< Send/recv staging buffers for pending requests.
-    mutable bool communicating_ = false;
-#endif
+    HaloExchange<ValueType> haloExchange_; ///< The halo of the field and its messages.
+    localIdx nProcSlots_ = 0; ///< The number of processor-face slots the halo is copied into.
 };
 
-/**
- * @brief Passkey granting non-draining access to BoundaryData's value storage.
- *
- * BoundaryData::valueNoWait() is private because skipping waitAll() leaves in-flight
- * processor-halo exchanges pending and is easy to misuse. Callers that legitimately need it
- * (the processor boundary condition seeding owner values before posting its exchange) go
- * through this struct, so every bypass site is greppable via NoWaitAccess.
- */
-struct NoWaitAccess
-{
-    template<typename ValueType>
-    static Vector<ValueType>& value(BoundaryData<ValueType>& in)
-    {
-        return in.valueNoWait();
-    }
-};
 
 }

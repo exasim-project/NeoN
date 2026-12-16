@@ -709,6 +709,8 @@ TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
     auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
+    // fills the halo, which linearUpwind reads the neighbour-rank cells from
+    uPart.correctBoundaryConditions();
 
     auto rhsUpwP =
         assembleRhsHost(meshPart, uPart, phiPart, gammaPart, GENERATE_INPUT("upwind", "Part"));
@@ -771,6 +773,8 @@ TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
     auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
+    // fills the halo, which linearUpwindV reads the neighbour-rank cells from
+    uPart.correctBoundaryConditions();
 
     auto rhsUpwP =
         assembleRhsHost(meshPart, uPart, phiPart, gammaPart, GENERATE_INPUT("upwind", "Part"));

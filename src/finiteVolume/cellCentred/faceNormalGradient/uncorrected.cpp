@@ -56,6 +56,7 @@ void computeFaceNormalGrad(
         geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(mesh);
+    const auto phiHalo = ghostValues(volVector.boundaryData(), faces);
 
     // internal and processor faces, the gradient points from the owner to the (ghost) neighbour
     NeoN::parallelFor(
@@ -64,7 +65,7 @@ void computeFaceNormalGrad(
         NEON_LAMBDA(const localIdx facei) {
             faces.face(phif, phifB, facei) =
                 faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                * (faces.cell(phi, phiBCValue, faces.neighbour(facei)) - phi[faces.owner(facei)]);
+                * (faces.cell(phi, phiHalo, faces.neighbour(facei)) - phi[faces.owner(facei)]);
         },
         "computeFaceNormalGradInternal"
     );

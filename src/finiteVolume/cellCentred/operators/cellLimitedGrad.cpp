@@ -117,6 +117,7 @@ void computeCellLimitedGrad(
 
     const auto bOwner = mesh.boundaryMesh().faceOwners().view();
     const auto phiBValue = phi.boundaryData().value().view();
+    const auto phiHalo = ghostValues(phi.boundaryData(), faces);
 
     // Internal and processor faces, a ghost cell takes the halo value of its processor face. Only
     // local cells get a range.
@@ -127,7 +128,7 @@ void computeCellLimitedGrad(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar vOwn = phiV[own];
-            const scalar vNei = faces.cell(phiV, phiBValue, nei);
+            const scalar vNei = faces.cell(phiV, phiHalo, nei);
             Kokkos::atomic_max(&maxV[own], vNei);
             Kokkos::atomic_min(&minV[own], vNei);
             if (faces.isGhost(nei)) return;
@@ -378,6 +379,7 @@ void computeCellLimitedGradTensor(
     const auto cellFaces = cellInternalFaces.values().view();
     const auto cellFaceOffs = cellInternalFaces.segments().view();
     const auto uBoundary = u.boundaryData().value().view();
+    const auto uHalo = ghostValues(u.boundaryData(), faces);
 
     // 2a. Cell-based gather (atomic-free): component-wise neighbour deltas over internal and
     //     processor faces, a ghost cell takes the halo value of its processor face.
@@ -393,7 +395,7 @@ void computeCellLimitedGradTensor(
                 const auto facei = cellFaces[sIdx];
                 const auto other =
                     (faces.owner(facei) == celli) ? faces.neighbour(facei) : faces.owner(facei);
-                const Vec3 dU = faces.cell(uV, uBoundary, other) - uOwn;
+                const Vec3 dU = faces.cell(uV, uHalo, other) - uOwn;
                 for (sizeType c = 0; c < 3; ++c)
                 {
                     mx[c] = Kokkos::max(mx[c], dU[c]);

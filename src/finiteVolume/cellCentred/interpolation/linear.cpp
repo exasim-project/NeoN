@@ -48,6 +48,7 @@ void computeLinearInterpolation(
         src.boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
+    const auto srcHalo = ghostValues(src.boundaryData(), faces);
     auto dstI = dst.internalVector().view();
 
     // internal and processor faces, the ghost cell value is the halo value on the processor face
@@ -58,7 +59,7 @@ void computeLinearInterpolation(
             const auto w = faces.face(weightS, weightB, facei);
             faces.face(dstI, dstB, facei) =
                 w * srcS[faces.owner(facei)]
-                + (1 - w) * faces.cell(srcS, boundS, faces.neighbour(facei));
+                + (1 - w) * faces.cell(srcS, srcHalo, faces.neighbour(facei));
         },
         "computeLinearInterpolationInternal"
     );

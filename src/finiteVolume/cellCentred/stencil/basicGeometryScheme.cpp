@@ -22,10 +22,7 @@
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
-#ifdef NF_WITH_MPI_SUPPORT
-#include "NeoN/core/mpi/environment.hpp"
-#include "NeoN/core/mpi/operators.hpp"
-#endif
+#include "NeoN/mesh/unstructured/haloMap.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -39,25 +36,6 @@ constexpr scalar NON_ORTH_DELTA_CLAMP = 0.05;
 namespace
 {
 
-/** @brief Returns the [start, end) face-index ranges of all processor boundary patches in
- *  the order they appear in the boundary mesh offset array. */
-std::vector<std::pair<localIdx, localIdx>> collectProcPatchRanges(const UnstructuredMesh& mesh)
-{
-    const auto& bMesh = mesh.boundaryMesh();
-    const auto& off = bMesh.offset();
-    const auto nBounds = bMesh.nBoundaries();
-    const auto nProcPatches = bMesh.nProcBoundaryPatches();
-
-    std::vector<std::pair<localIdx, localIdx>> ranges;
-    ranges.reserve(static_cast<sizeType>(nProcPatches));
-    for (localIdx i = nBounds - nProcPatches; i < nBounds; ++i)
-        ranges.push_back({off[static_cast<sizeType>(i)], off[static_cast<sizeType>(i + 1)]});
-    return ranges;
-}
-
-// Tag for the geometry-scheme processor neighbour-cell-centre halo exchange.
-constexpr mpi_label_t PROC_NEIGHBOUR_CENTRE_TAG = 0x6763; // 'gc'
-
 /** @brief Exchanges owner cell centres across processor boundaries: each rank sends, for every
  *  processor face, the centre of the cell owning that face, and receives the neighbouring rank's
  *  owner-cell centre. The returned device Vector (size nProcBoundaryFaces) holds, per processor
@@ -69,78 +47,9 @@ constexpr mpi_label_t PROC_NEIGHBOUR_CENTRE_TAG = 0x6763; // 'gc'
  *  Cnei (the neighbour face-normal distance is |n . (Cf - Cnei)|, not a separate exchange). */
 Vector<Vec3> exchangeProcNeighbourCellCentre(const Executor& exec, const UnstructuredMesh& mesh)
 {
-    const localIdx nProcFaces = mesh.nProcBoundaryFaces();
-    if (nProcFaces == 0) return Vector<Vec3>(exec, 0, zero<Vec3>());
-
-    const auto& bMesh = mesh.boundaryMesh();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-
-    // Gather the owner-cell centre of each processor face on the device, so that only
-    // the nProcFaces Vec3s actually exchanged reach the host.
-    Vector<Vec3> ownCentreDev(exec, static_cast<sizeType>(nProcFaces), zero<Vec3>());
-    {
-        auto ownView = ownCentreDev.view();
-        const auto cellCenters = mesh.cellCenters().view();
-        const auto bFaceOwners = bMesh.faceOwners().view();
-        parallelFor(
-            exec,
-            {0, nProcFaces},
-            NEON_LAMBDA(const localIdx i) {
-                ownView[i] = cellCenters[bFaceOwners[nBoundaryFaces + i]];
-            },
-            "basicGeometricScheme::exchangeProcNeighbourCellCentreOwner"
-        );
-    }
-
-    auto ownH = ownCentreDev.copyToHost();
-    const auto ownHView = ownH.view();
-    // Flatten to contiguous [x, y, z] scalars per face for the typed MPI exchange.
-    std::vector<scalar> sendBuf(static_cast<sizeType>(3 * nProcFaces));
-    for (localIdx i = 0; i < nProcFaces; ++i)
-    {
-        const Vec3 c = ownHView[i];
-        sendBuf[static_cast<sizeType>(3 * i + 0)] = c[0];
-        sendBuf[static_cast<sizeType>(3 * i + 1)] = c[1];
-        sendBuf[static_cast<sizeType>(3 * i + 2)] = c[2];
-    }
-    std::vector<scalar> recvBuf(static_cast<sizeType>(3 * nProcFaces), scalar(0));
-
-    const auto ranges = collectProcPatchRanges(mesh);
-    std::vector<MPI_Request> requests(2 * ranges.size(), MPI_REQUEST_NULL);
-    mpi::Environment mpiEnv;
-    for (sizeType p = 0; p < ranges.size(); ++p)
-    {
-        const auto [rangeStart, rangeEnd] = ranges[p];
-        const localIdx patchOff = 3 * (rangeStart - nBoundaryFaces);
-        const auto neighborRank = static_cast<mpi_label_t>(bMesh.neighbourRankForRange(ranges[p]));
-        const auto count = static_cast<mpi_label_t>(3 * (rangeEnd - rangeStart));
-        mpi::isend<scalar>(
-            sendBuf.data() + patchOff,
-            count,
-            neighborRank,
-            PROC_NEIGHBOUR_CENTRE_TAG,
-            mpiEnv.comm(),
-            &requests[2 * p]
-        );
-        mpi::irecv<scalar>(
-            recvBuf.data() + patchOff,
-            count,
-            neighborRank,
-            PROC_NEIGHBOUR_CENTRE_TAG,
-            mpiEnv.comm(),
-            &requests[2 * p + 1]
-        );
-    }
-    mpi::waitAll(requests);
-
-    std::vector<Vec3> neiCentre(static_cast<sizeType>(nProcFaces));
-    for (localIdx i = 0; i < nProcFaces; ++i)
-        neiCentre[static_cast<sizeType>(i)] = Vec3 {
-            recvBuf[static_cast<sizeType>(3 * i + 0)],
-            recvBuf[static_cast<sizeType>(3 * i + 1)],
-            recvBuf[static_cast<sizeType>(3 * i + 2)]
-        };
-    return Vector<Vec3>(exec, neiCentre);
+    HaloExchange<Vec3> neighbourCentres(exec);
+    neighbourCentres.start(cellHaloMap(mesh), mesh.cellCenters().view());
+    return neighbourCentres.halo();
 }
 
 } // anonymous namespace

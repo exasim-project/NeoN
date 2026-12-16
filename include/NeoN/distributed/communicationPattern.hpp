@@ -47,7 +47,7 @@ struct CommunicationPattern
      *  entry (in recvIdx order). That mapping is what a *value*-based halo exchange driven by this
      *  pattern needs to scatter received neighbour data into a field's proc tail — which would let
      *  the remaining per-field exchanges (the geometry-scheme neighbour-centre exchange and the
-     *  field-halo path BoundaryData::communicate) share this single CommunicationPattern instead of
+     *  field halo, HaloExchange) share this single CommunicationPattern instead of
      *  each rolling its own MPI isend/irecv.
      */
     std::vector<localIdx> boundaryMapVector;

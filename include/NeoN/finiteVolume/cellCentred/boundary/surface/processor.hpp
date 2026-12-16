@@ -51,7 +51,7 @@ public:
     // (computeDivProcBoundImpl, surfaceIntegrate, upwind weights all use the owner-rank outward
     // flux). Crucially, a face flux is ANTISYMMETRIC across a processor interface — the neighbour
     // rank's value for the shared face is -F (opposite Sf orientation). A symmetric halo exchange
-    // (BoundaryData::communicate does send AND receive-overwrite, as needed for cell/volume data)
+    // (BoundaryData::startHaloExchange into the proc slots, as needed for cell/volume data)
     // would therefore OVERWRITE the correct local +F with the neighbour's -F, sign-flipping the
     // proc-face flux. That injects a spurious local divergence at every processor-boundary cell
     // (cancels globally so conservation holds, but inflates the per-cell divergence and the

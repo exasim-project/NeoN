@@ -54,6 +54,7 @@ set(NeoN_SRCS
     "linearAlgebra/csrSparsityPattern.cpp"
     "linearAlgebra/meshIterationStrategies.cpp"
     "mesh/unstructured/boundaryMesh.cpp"
+    "mesh/unstructured/haloMap.cpp"
     "mesh/unstructured/unstructuredMesh.cpp"
     "mesh/unstructured/uniformMeshDataGenerator.cpp"
     "finiteVolume/cellCentred/stencil/geometryScheme.cpp"

@@ -9,6 +9,7 @@
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
+#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred::volumeBoundary
@@ -23,27 +24,11 @@ void setProcBoundaryCoefficients(
     Field<ValueType>& domainVector, std::pair<localIdx, localIdx> range
 );
 
-// Per-iteration (update): seed the proc-patch ghost with the owner-cell value
-// (value[i] = internalVector[faceCells[i]]) so it can be shipped to the neighbour rank.
-template<typename ValueType>
-void updateProcBoundaryOwnerValue(
-    Field<ValueType>& domainVector,
-    const UnstructuredMesh& mesh,
-    std::pair<localIdx, localIdx> range
-);
-
 extern template void
 setProcBoundaryCoefficients<scalar>(Field<scalar>&, std::pair<localIdx, localIdx>);
 extern template void setProcBoundaryCoefficients<Vec3>(Field<Vec3>&, std::pair<localIdx, localIdx>);
 extern template void
 setProcBoundaryCoefficients<Tensor>(Field<Tensor>&, std::pair<localIdx, localIdx>);
-
-extern template void updateProcBoundaryOwnerValue<
-    scalar>(Field<scalar>&, const UnstructuredMesh&, std::pair<localIdx, localIdx>);
-extern template void updateProcBoundaryOwnerValue<
-    Vec3>(Field<Vec3>&, const UnstructuredMesh&, std::pair<localIdx, localIdx>);
-extern template void updateProcBoundaryOwnerValue<
-    Tensor>(Field<Tensor>&, const UnstructuredMesh&, std::pair<localIdx, localIdx>);
 }
 
 template<typename ValueType>
@@ -65,15 +50,17 @@ public:
         detail::setProcBoundaryCoefficients(domainVector, this->range());
     }
 
-    // Per iteration: re-seed the owner value into the proc-patch ghost and post the halo exchange.
+    // Per iteration: post the halo exchange of the owner-cell values. One exchange covers all
+    // processor patches of the field, so the first of them starts it; it completes, and fills
+    // the processor-face slots, when the field next reads its boundary values.
     virtual void update([[maybe_unused]] Field<ValueType>& domainVector) final
     {
-        detail::updateProcBoundaryOwnerValue(domainVector, mesh_, this->range());
 #ifdef NF_WITH_MPI_SUPPORT
-        fence(domainVector.exec());
-        const int neighborRank =
-            static_cast<int>(mesh_.boundaryMesh().neighbourRankForRange(this->range()));
-        domainVector.boundaryData().communicate(this->range(), neighborRank);
+        if (this->range().first != static_cast<localIdx>(mesh_.nBoundaryFaces())) return;
+        const auto& internal = domainVector.internalVector();
+        domainVector.boundaryData().startHaloExchange(
+            cellHaloMap(mesh_), internal.view(), static_cast<localIdx>(mesh_.nProcBoundaryFaces())
+        );
 #endif
     }
 
