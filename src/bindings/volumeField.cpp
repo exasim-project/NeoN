@@ -666,6 +666,16 @@ void registerVolumeField(nb::module_& m)
             nb::rv_policy::reference_internal,
             "Get the executor"
         )
+        .def(
+            "n_owned",
+            &fvcc::VolumeField<NeoN::scalar>::nOwned,
+            "The number of owned cells, the internal vector without its ghost cells"
+        )
+        .def(
+            "n_ghost",
+            &fvcc::VolumeField<NeoN::scalar>::nGhost,
+            "The number of ghost cells at the end of the internal vector"
+        )
         .def("size", &fvcc::VolumeField<NeoN::scalar>::size, "Get the field size")
         .def(
             "correct_boundary_conditions",
@@ -850,6 +860,16 @@ void registerVolumeField(nb::module_& m)
         )
         .def("mesh", &fvcc::VolumeField<NeoN::Vec3>::mesh, nb::rv_policy::reference_internal)
         .def("exec", &fvcc::VolumeField<NeoN::Vec3>::exec, nb::rv_policy::reference_internal)
+        .def(
+            "n_owned",
+            &fvcc::VolumeField<NeoN::Vec3>::nOwned,
+            "The number of owned cells, the internal vector without its ghost cells"
+        )
+        .def(
+            "n_ghost",
+            &fvcc::VolumeField<NeoN::Vec3>::nGhost,
+            "The number of ghost cells at the end of the internal vector"
+        )
         .def("size", &fvcc::VolumeField<NeoN::Vec3>::size)
         .def(
             "boundary_data_value",
