@@ -56,6 +56,15 @@ void surfaceIntegrate(
         "surfaceIntegrateBoundaryFaces"
     );
 
+    // the processor faces behind the internal faces, if flux holds them, after the boundary
+    // faces as OpenFOAM's processor patches follow the others; their neighbour is a ghost cell
+    parallelFor(
+        exec,
+        {nInternalFaces, static_cast<localIdx>(flux.size())},
+        NEON_LAMBDA(const localIdx i) { Kokkos::atomic_add(&res[internalFaceOwners[i]], flux[i]); },
+        "surfaceIntegrateProcessorFaces"
+    );
+
     parallelFor(
         exec,
         {0, nCells},
