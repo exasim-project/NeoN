@@ -8,6 +8,7 @@
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDdtDivLaplacian.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDivLaplacian.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp"
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/primitives/label.hpp"
@@ -40,6 +41,7 @@ class VolumeField;
 namespace NeoN::finiteVolume::cellCentred
 {
 
+/* @brief BDF1 ddt and the internal faces of the upwind div and the laplacian in one cell loop */
 template<typename ValueType>
 static void computeDdtDivLapImplCell(
     la::LinearSystem<ValueType>& ls,
@@ -135,22 +137,46 @@ static void computeDdtDivLapImplCell(
     );
 }
 
+/* @brief BDF1 ddt alone, for the face-based iteration */
+template<typename ValueType>
+static void
+computeDdtImpl(la::LinearSystem<ValueType>& ls, scalar dt, const VolumeField<ValueType>& u)
+{
+    const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
+    const auto [oldVector, vol] = views(oldTime(u).internalVector(), u.mesh().cellVolumes());
+    auto [rhs, values] = views(ls.rhs(), ls.matrix().values());
+    const scalar a0a1 = 1.0 / dt;
+
+    parallelFor(
+        ls.exec(),
+        {0, oldVector.size()},
+        NEON_LAMBDA(const localIdx celli) {
+            const auto ddtCoeff = a0a1 * vol[celli];
+            values[ma.diagIdx(celli)] += ddtCoeff * one<ValueType>();
+            rhs[celli] += ddtCoeff * oldVector[celli];
+        },
+        "GaussGreenDdtDivLaplacian::ddt"
+    );
+}
+
 template<typename ValueType>
 void GaussGreenDdtDivLaplacian<ValueType>::implicitOperation(
     la::LinearSystem<ValueType>& ls, scalar /*t*/, scalar dt
 ) const
 {
-    if (ls.getMeshIterator() == nullptr)
+    const auto& u = this->getVector();
+    if (auto* cellIter = dynamic_cast<la::CellBasedIterator*>(ls.getMeshIterator()->get().get()))
     {
-        NF_ERROR_EXIT("Not implemented");
-    }
-
-    if (ls.getMeshIterator()->name() == "CellBased")
-    {
+        if (!cellIter->getCellBasedData())
+        {
+            cellIter->setComputeCellBasedData(
+                u.mesh(), ls.matrix().sparsity(), ls.faceToMatrixAddress()
+            );
+        }
         computeDdtDivLapImplCell(
             ls,
             dt,
-            this->getVector(),
+            u,
             flux_,
             gamma_,
             *faceNormalGradient_,
@@ -158,15 +184,18 @@ void GaussGreenDdtDivLaplacian<ValueType>::implicitOperation(
             coeffB_,
             std::dynamic_pointer_cast<la::CellBasedIterator>(ls.getMeshIterator()->get())
         );
-        computeLaplacianNonOrthCorrImpl(
-            ls, gamma_, this->getVector(), coeffB_, *faceNormalGradient_
-        );
-        return;
     }
-    if (ls.getMeshIterator()->name() == "FaceBased")
+    else
     {
-        NF_ERROR_EXIT("Not implemented");
+        computeDdtImpl(ls, dt, u);
     }
+    // the processor faces (and the internal ones without the cell kernel) and the physical
+    // boundary, as in GaussGreenDivLaplacian
+    computeDivLaplacianFacesImpl(ls, flux_, gamma_, *faceNormalGradient_, coeffA_, coeffB_);
+    computeLaplacianNonOrthCorrImpl(ls, gamma_, u, coeffB_, *faceNormalGradient_);
+    computeDivLaplacianBoundImpl(
+        ls, u, flux_, gamma_, *divSurfaceInterpolation_, *faceNormalGradient_, coeffA_, coeffB_
+    );
 }
 
 template class GaussGreenDdtDivLaplacian<scalar>;

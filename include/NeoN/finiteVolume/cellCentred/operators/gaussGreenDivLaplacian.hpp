@@ -14,6 +14,34 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
+// The upwind-div + laplacian face kernels (defined in gaussGreenDivLaplacian.cpp), declared here
+// so GaussGreenDdtDivLaplacian assembles the same face and boundary terms.
+
+/* @brief the coefficients of the internal and processor faces, or of the processor faces only if
+ * the linear system iterates cell based (the cell kernel has assembled the internal faces).
+ */
+template<typename FieldValueType, typename AssemblyType = FieldValueType>
+void computeDivLaplacianFacesImpl(
+    la::LinearSystem<AssemblyType, FieldValueType>& ls,
+    const SurfaceField<scalar>& phi,
+    const SurfaceField<scalar>& gamma,
+    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
+    const dsl::Coeff coeffA,
+    const dsl::Coeff coeffB
+);
+
+/* @brief the coefficients and sources of the physical boundary faces */
+template<typename FieldValueType, typename AssemblyType = FieldValueType>
+void computeDivLaplacianBoundImpl(
+    la::LinearSystem<AssemblyType, FieldValueType>& ls,
+    const VolumeField<FieldValueType>& u,
+    const SurfaceField<scalar>& phi,
+    const SurfaceField<scalar>& gamma,
+    const SurfaceInterpolation<FieldValueType>& divSurfInterp,
+    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
+    const dsl::Coeff coeffA,
+    const dsl::Coeff coeffB
+);
 
 /* @brief
  *
