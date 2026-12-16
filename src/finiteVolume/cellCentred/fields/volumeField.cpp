@@ -141,15 +141,12 @@ void VolumeField<ValueType>::correctBoundaryConditions()
         boundaryConditionsSet_ = true;
     }
 
-    // Per-iteration update(): each processor BC seeds its owner value and posts a non-blocking
-    // isend/irecv WITHOUT draining (valueNoWait), so that ALL proc patches are in flight before
-    // any completes — completing patch-by-patch mid-loop serialises the exchange and drops the
-    // second patch's halo on a rank that owns more than one.
+    // Per-iteration update(): the processor BCs post one halo exchange for all processor
+    // patches, the other BCs overlap with it.
     for (auto& boundaryCondition : boundaryConditions_)
     {
         boundaryCondition.update(this->field_);
     }
-    // Drain the processor-halo exchange once, after all proc patches have posted.
     this->field_.boundaryData().waitAll();
 }
 

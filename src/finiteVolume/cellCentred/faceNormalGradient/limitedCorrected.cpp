@@ -79,6 +79,8 @@ void computeLimitedCorrectedFaceNormalGrad(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
+    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
+    const auto phiHalo = ghostValues(volField.boundaryData(), faces);
 
     const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
     const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
@@ -89,13 +91,12 @@ void computeLimitedCorrectedFaceNormalGrad(
         geometryScheme->nonOrthDeltaCoeffs().internalVector(),
         geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
     );
-    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV, gradPhiB] = views(
+    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV] = views(
         geometryScheme->weights().internalVector(),
         geometryScheme->weights().boundaryData().value(),
         geometryScheme->nonOrthCorrectionVec3s().internalVector(),
         geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
-        gradPhi.internalVector(),
-        gradPhi.boundaryData().value()
+        gradPhi.internalVector()
     );
     const scalar lc = limitCoeff;
     const scalar oneMinusLc = scalar(1) - lc;
@@ -110,9 +111,9 @@ void computeLimitedCorrectedFaceNormalGrad(
             const auto nei = faces.neighbour(facei);
             const scalar w = faces.face(weights, weightsB, facei);
             const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                                  * (faces.cell(phi, phiBCValue, nei) - phi[own]);
+                                  * (faces.cell(phi, phiHalo, nei) - phi[own]);
             const GradType interpGrad =
-                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradPhiB, nei);
+                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradHalo, nei);
             const ValueType corr = interpGrad & faces.face(corrVec, corrVecB, facei);
             faces.face(phif, phifB, facei) =
                 ortho + correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
@@ -154,25 +155,25 @@ void computeLimitedCorrectionTerm(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
+    const auto gradHalo = ghostValues(gradPhi.boundaryData(), faces);
+    const auto phiHalo = ghostValues(volField.boundaryData(), faces);
 
     // no correction on physical boundaries, processor faces are treated like internal faces
     NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
 
-    const auto [corrf, corrfB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
+    const auto [corrf, corrfB, phi, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
         corrField.internalVector(),
         corrField.boundaryData().value(),
         volField.internalVector(),
-        volField.boundaryData().value(),
         geometryScheme->nonOrthDeltaCoeffs().internalVector(),
         geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
     );
-    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV, gradPhiB] = views(
+    const auto [weights, weightsB, corrVec, corrVecB, gradPhiV] = views(
         geometryScheme->weights().internalVector(),
         geometryScheme->weights().boundaryData().value(),
         geometryScheme->nonOrthCorrectionVec3s().internalVector(),
         geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
-        gradPhi.internalVector(),
-        gradPhi.boundaryData().value()
+        gradPhi.internalVector()
     );
     const scalar lc = limitCoeff;
     const scalar oneMinusLc = scalar(1) - lc;
@@ -186,9 +187,9 @@ void computeLimitedCorrectionTerm(
             const auto nei = faces.neighbour(facei);
             const scalar w = faces.face(weights, weightsB, facei);
             const ValueType ortho = faces.face(nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB, facei)
-                                  * (faces.cell(phi, phiBCValue, nei) - phi[own]);
+                                  * (faces.cell(phi, phiHalo, nei) - phi[own]);
             const GradType interpGrad =
-                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradPhiB, nei);
+                w * gradPhiV[own] + (scalar(1) - w) * faces.cell(gradPhiV, gradHalo, nei);
             const ValueType corr = interpGrad & faces.face(corrVec, corrVecB, facei);
             faces.face(corrf, corrfB, facei) =
                 correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
