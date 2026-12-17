@@ -93,6 +93,7 @@ splitBaseMesh(const Executor exec, const UnstructuredMesh& baseMesh, const std::
     const auto bOwnerCenters = shifted(bMesh.ownerCellCenters(), shift);
 
     ProcessorPatches procPatches;
+    procPatches.distributed = true;
     std::vector<label> bOwners;
     std::vector<Vec3> bCenters, bOwnerCC, bNormals, bUnitNormals, bDelta;
     std::vector<scalar> bAreas, bWeights, bDeltaCoeffs;

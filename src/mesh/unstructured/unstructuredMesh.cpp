@@ -27,7 +27,7 @@ namespace NeoN
 {
 localIdx computeGlobalOffset(const ProcessorPatches& procPatches, localIdx localNCells)
 {
-    if (procPatches.nFaces() == 0)
+    if (!procPatches.distributed)
     {
         return 0;
     }
@@ -71,6 +71,10 @@ UnstructuredMesh::UnstructuredMesh(
             && procPatches_.offset.front() == 0
             && std::is_sorted(procPatches_.offset.begin(), procPatches_.offset.end()),
         "UnstructuredMesh: the processor patches need one offset more than neighbour ranks"
+    );
+    NF_ASSERT_THROW(
+        nProc == 0 || procPatches_.distributed,
+        "UnstructuredMesh: processor faces need a mesh that is part of a decomposed mesh"
     );
     NF_ASSERT_THROW(
         nProc <= faceNeighbors_.size() && faceOwners_.size() >= faceNeighbors_.size(),

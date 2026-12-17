@@ -234,6 +234,7 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
     // the processor faces follow the internal faces, pointing out of the local cell; their
     // geometry is given as processorFvPatch computes it
     ProcessorPatches procPatches;
+    procPatches.distributed = true;
     std::vector<scalar> procWeights, procDeltaCoeffs;
     std::vector<Vec3> procCorrectionVectors;
     const auto nLocalCells = static_cast<label>(part.cells.size());

@@ -34,6 +34,14 @@ struct ProcessorPatches
     /** @brief the MPI rank of the neighbour of each patch */
     std::vector<localIdx> neighbourRank {};
 
+    /**
+     * @brief whether the mesh is one part of a mesh decomposed over the ranks of the communicator
+     *
+     * Every part takes part in the collective calls, also one without processor faces or cells,
+     * so this is set where the decomposition is known, not derived from the local faces.
+     */
+    bool distributed {false};
+
     localIdx nFaces() const { return offset.back(); }
 
     localIdx nPatches() const { return static_cast<localIdx>(neighbourRank.size()); }
@@ -225,8 +233,11 @@ public:
     /** @brief Get the geometry of the processor faces, if given at construction */
     const std::optional<ProcessorFaceGeometry>& procGeometry() const { return procGeometry_; }
 
-    /** @brief Whether the mesh is the part of a distributed mesh, i.e. has processor faces */
-    bool isDistributed() const { return nProcFaces() > 0; }
+    /**
+     * @brief Whether the mesh is one part of a decomposed mesh, see ProcessorPatches::distributed.
+     * Decides the collective calls: the same on all ranks, unlike nProcFaces() > 0.
+     */
+    bool isDistributed() const { return procPatches_.distributed; }
 
     /**
      * @brief Get the number of boundary faces in the mesh.

@@ -161,7 +161,7 @@ TEST_CASE("UnstructuredMesh processor faces validate")
 
     SECTION("places the processor faces behind the internal faces " + execName)
     {
-        const auto mesh = create({{0, 1}, {1}}, geometry(0.5, 2.0));
+        const auto mesh = create({{0, 1}, {1}, true}, geometry(0.5, 2.0));
         REQUIRE(mesh.nInternalFaces() == 1);
         REQUIRE(mesh.nProcFaces() == 1);
         REQUIRE(mesh.nGhostCells() == 1);
@@ -170,17 +170,18 @@ TEST_CASE("UnstructuredMesh processor faces validate")
 
     SECTION("rejects inconsistent sizes " + execName)
     {
-        REQUIRE_THROWS(create({{0, 1}, {}}));                     // no neighbour rank
-        REQUIRE_THROWS(create({{0, 3}, {1}}));                    // more faces than neighbours
-        REQUIRE_THROWS(create({{0, 1}, {1}}, geometry(0.5, 2.0, 2))); // geometry size
+        REQUIRE_THROWS(create({{0, 1}, {}, true}));                     // no neighbour rank
+        REQUIRE_THROWS(create({{0, 3}, {1}, true}));                    // more faces than neighbours
+        REQUIRE_THROWS(create({{0, 1}, {1}}));                          // not a decomposed mesh
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.5, 2.0, 2))); // geometry size
     }
 
 #ifdef NF_DEBUG
     SECTION("rejects inconsistent processor face geometry " + execName)
     {
-        REQUIRE_THROWS(create({{0, 1}, {1}}, geometry(0.0, 2.0)));  // weight zero
-        REQUIRE_THROWS(create({{0, 1}, {1}}, geometry(1.5, 2.0)));  // weight above one
-        REQUIRE_THROWS(create({{0, 1}, {1}}, geometry(0.5, 0.0)));  // deltaCoeffs not positive
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.0, 2.0)));  // weight zero
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(1.5, 2.0)));  // weight above one
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.5, 0.0)));  // deltaCoeffs not positive
     }
 #endif
 }
