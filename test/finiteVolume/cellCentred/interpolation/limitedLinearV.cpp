@@ -9,6 +9,9 @@
 #include "NeoN/NeoN.hpp"
 
 #include <algorithm>
+#include <limits>
+#include <type_traits>
+#include <vector>
 
 using NeoN::toLocalIdx;
 using NeoN::finiteVolume::cellCentred::SurfaceField;
@@ -105,7 +108,7 @@ TEST_CASE("limitedLinearV reduces to limitedLinear for a field of fixed directio
         INFO("face " << i);
         for (std::size_t c = 0; c < 3; ++c)
         {
-            REQUIRE(UF[i][c] == Catch::Approx(phiF[i] * e[c]).margin(1e-12));
+            REQUIRE(uf[i][c] == Catch::Approx(phiF[i] * e[c]).margin(1e-12));
         }
     }
 }
@@ -116,17 +119,135 @@ TEST_CASE("limitedLinearV preserves a constant vector field")
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     INFO("executor: " << execName);
 
+    const scalar k = GENERATE(0.0, 0.5, 1.0);
+    const scalar fluxSign = GENERATE(1.0, -1.0);
+    INFO("k = " << k << ", flux sign = " << fluxSign);
+
     const Vec3 u0(2.0, -1.0, 3.0);
-    const std::vector<Vec3> u(8, u);
-    const auto uf = interpolate1D<Vec3>(exec, u, u0, 1.0, 1.0);
+    const std::vector<Vec3> u(8, u0);
+    const auto uf = interpolate1D<Vec3>(exec, u, u0, k, fluxSign);
 
     for (const auto& f : uf)
     {
         for (std::size_t c = 0; c < 3; ++c)
         {
-            REQUIRE(f[c] == Catch::Approx(u[c]).margin(1e-12));
+            REQUIRE(f[c] == Catch::Approx(u0[c]).margin(1e-12));
         }
     }
+}
+
+TEST_CASE("limitedLinearV limits along the vector face difference")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const scalar k = GENERATE(1.0, 0.5);
+    const scalar fluxSign = GENERATE(1.0, -1.0);
+    const scalar slope = GENERATE(1.5, 2.0);
+    INFO("executor: " << execName << ", k = " << k << ", flux sign = " << fluxSign);
+    INFO("directional slope = " << slope);
+
+    // At face 1, dU = (2,1,0) and G_upwind & d = (slope,0,0) for either flux sign.
+    // Thus r = 4*slope/5 - 1. The y-component alone would require a zero limiter,
+    // whereas the directional limiter is nonzero (and reaches one for slope = 2).
+    const std::vector<Vec3> u {
+        Vec3(2 - 2 * slope, 1, 0),
+        Vec3(0, 0, 0),
+        Vec3(2, 1, 0),
+        Vec3(2 * slope, 0, 0)
+    };
+    const auto uf = interpolate1D<Vec3>(exec, u, zero<Vec3>(), k, fluxSign);
+    REQUIRE(uf.size() == 3);
+
+    const scalar r = 4 * slope / 5 - 1;
+    const scalar limiter = std::min(2 * r / k, scalar(1));
+    const Vec3 upwind = fluxSign > 0 ? u[1] : u[2];
+    const Vec3 central(1, 0.5, 0);
+    const Vec3 expected = limiter * central + (1 - limiter) * upwind;
+    for (sizeType c = 0; c < 3; ++c)
+    {
+        REQUIRE(uf[1][c] == Catch::Approx(expected[c]).margin(1e-12));
+    }
+}
+
+TEMPLATE_TEST_CASE("limitedLinear schemes accept numeric coefficients", "", scalar, Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+    auto mesh = create1DUniformMesh(exec, 4);
+    const std::string name = std::is_same_v<TestType, scalar> ? "limitedLinear" : "limitedLinearV";
+    const scalar k = GENERATE(0.0, 0.5, 1.0);
+    INFO("scheme: " << name << ", k = " << k);
+
+    SECTION("scalar token")
+    {
+        REQUIRE_NOTHROW(SurfaceInterpolation<TestType>(exec, mesh, TokenList({name, k})));
+    }
+    SECTION("integer token")
+    {
+        const label integerK = GENERATE(label(0), label(1));
+        REQUIRE_NOTHROW(SurfaceInterpolation<TestType>(exec, mesh, TokenList({name, integerK})));
+    }
+    SECTION("dictionary")
+    {
+        Dictionary dict;
+        dict.insert("surfaceInterpolation", name);
+        dict.insert("limitedLinearCoeff", k);
+        REQUIRE_NOTHROW(SurfaceInterpolation<TestType>(exec, mesh, Input(dict)));
+    }
+}
+
+TEMPLATE_TEST_CASE("limitedLinear schemes reject invalid coefficients", "", scalar, Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+    auto mesh = create1DUniformMesh(exec, 4);
+    const std::string name = std::is_same_v<TestType, scalar> ? "limitedLinear" : "limitedLinearV";
+    INFO("scheme: " << name);
+
+    SECTION("missing token")
+    {
+        REQUIRE_THROWS_AS(
+            SurfaceInterpolation<TestType>(exec, mesh, TokenList({name})), NeoNException
+        );
+    }
+    SECTION("nonnumeric token")
+    {
+        REQUIRE_THROWS_AS(
+            SurfaceInterpolation<TestType>(exec, mesh, TokenList({name, std::string("one")})),
+            NeoNException
+        );
+    }
+    SECTION("missing dictionary entry")
+    {
+        Dictionary dict;
+        dict.insert("surfaceInterpolation", name);
+        REQUIRE_THROWS_AS(SurfaceInterpolation<TestType>(exec, mesh, Input(dict)), NeoNException);
+    }
+    SECTION("out-of-range or nonfinite coefficient")
+    {
+        const scalar k = GENERATE(
+            scalar(-0.5),
+            scalar(2),
+            std::numeric_limits<scalar>::infinity(),
+            std::numeric_limits<scalar>::quiet_NaN()
+        );
+        REQUIRE_THROWS_AS(
+            SurfaceInterpolation<TestType>(exec, mesh, TokenList({name, k})), NeoNException
+        );
+        Dictionary dict;
+        dict.insert("surfaceInterpolation", name);
+        dict.insert("limitedLinearCoeff", k);
+        REQUIRE_THROWS_AS(SurfaceInterpolation<TestType>(exec, mesh, Input(dict)), NeoNException);
+    }
+}
+
+TEST_CASE("limitedLinearV rejects trailing gradient options")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+    auto mesh = create1DUniformMesh(exec, 4);
+    const std::string option = GENERATE(std::string("cellLimited"), std::string("leastSquares"));
+    const Input input = TokenList({std::string("limitedLinearV"), scalar(1), option});
+    REQUIRE_THROWS_AS(SurfaceInterpolation<Vec3>(exec, mesh, input), NeoNException);
 }
 
 } // namespace NeoN
