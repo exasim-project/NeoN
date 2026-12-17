@@ -50,15 +50,6 @@ ScalarVol seededLike(const ScalarVol& proto)
     return result;
 }
 
-// A pointwise result's ghost cells hold the neighbour values only if those of every input do.
-template<typename Result, typename Input>
-void keepGhostsIfExchanged(Result& result, const Input& input)
-{
-    result.boundaryData().markGhostsExchanged(
-        result.boundaryData().ghostsExchanged() && input.boundaryData().ghostsExchanged()
-    );
-}
-
 // The elementwise kernels live in free functions on raw vectors (not inside the
 // binding lambdas): NEON_LAMBDA expands to an extended __device__ lambda under
 // CUDA, which nvcc forbids from being defined inside another lambda. Each field
@@ -726,6 +717,7 @@ void registerVolumeField(nb::module_& m)
                 requireCompatible(self, other, "assign");
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
+                copyGhostsExchanged(self, other);
             },
             "other"_a,
             "Deep-copy internal + boundary values from another scalar field (mirrors C++ =)"
@@ -932,6 +924,7 @@ void registerVolumeField(nb::module_& m)
             {
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
+                copyGhostsExchanged(self, other);
             },
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"

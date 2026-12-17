@@ -197,6 +197,9 @@ inline VolumeField<Vec3> cross(const VolumeField<Vec3>& lhs, const VolumeField<V
     volumeFieldDetail::crossInto(
         result.exec(), result.boundaryData().value(), rhs.boundaryData().value()
     );
+    result.boundaryData().markGhostsExchanged(
+        lhs.boundaryData().ghostsExchanged() && rhs.boundaryData().ghostsExchanged()
+    );
     return result;
 }
 

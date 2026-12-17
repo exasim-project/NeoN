@@ -44,6 +44,22 @@ void requireCompatible(const FieldA& a, const FieldB& b, const char* op)
     }
 }
 
+// A pointwise result's ghost cells hold the neighbour values only if those of every input do.
+template<typename Result, typename Input>
+void keepGhostsIfExchanged(Result& result, const Input& input)
+{
+    result.boundaryData().markGhostsExchanged(
+        result.boundaryData().ghostsExchanged() && input.boundaryData().ghostsExchanged()
+    );
+}
+
+// A copy's ghost cells hold the neighbour values exactly when the source's do.
+template<typename Field>
+void copyGhostsExchanged(Field& target, const Field& source)
+{
+    target.boundaryData().markGhostsExchanged(source.boundaryData().ghostsExchanged());
+}
+
 // Plain functions with internal linkage, not binding lambdas or templates: NEON_LAMBDA expands to
 // an extended __device__ lambda under CUDA, which nvcc forbids inside another lambda, and a
 // template instantiated from a binding lambda left the lambda's host wrapper null (segfault).
@@ -97,6 +113,7 @@ void bindInPlaceOperators()
                requireCompatible(self, other, "field += field");
                self.internalVector() += other.internalVector();
                self.boundaryData().value() += other.boundaryData().value();
+               keepGhostsIfExchanged(self, other);
                return self;
            },
            nb::is_operator(),
@@ -120,6 +137,7 @@ void bindInPlaceOperators()
                 requireCompatible(self, other, "field -= field");
                 self.internalVector() -= other.internalVector();
                 self.boundaryData().value() -= other.boundaryData().value();
+                keepGhostsIfExchanged(self, other);
                 return self;
             },
             nb::is_operator(),
@@ -145,6 +163,7 @@ void bindInPlaceOperators()
                 scaleByVector(
                     self.boundaryData().value(), other.boundaryData().value(), "fieldIMul::b"
                 );
+                keepGhostsIfExchanged(self, other);
                 return self;
             },
             nb::is_operator(),
@@ -170,6 +189,7 @@ void bindInPlaceOperators()
                 divideByVector(
                     self.boundaryData().value(), other.boundaryData().value(), "fieldIDiv::b"
                 );
+                keepGhostsIfExchanged(self, other);
                 return self;
             },
             nb::is_operator(),
@@ -195,6 +215,7 @@ void bindInPlaceOperators()
                 requireCompatible(self, other, "field[:] = field");
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
+                copyGhostsExchanged(self, other);
             },
             "key"_a,
             "other"_a,
