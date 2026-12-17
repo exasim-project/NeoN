@@ -6,6 +6,7 @@
 
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/vector/vector.hpp"
+#include "NeoN/fields/boundaryData.hpp"
 
 namespace NeoN
 {
@@ -15,13 +16,21 @@ namespace NeoN
  *
  * A non-owning handle: it refers to the field's vector, which must outlive it. The Python
  * bindings return it from a volume field's internal_vector(), so arrays handed to Python hold
- * the owned cells only.
+ * the owned cells only. A writer of the owned values calls markGhostsStale(): the ghost cells
+ * no longer hold the neighbour values until the field's next exchange.
  */
 template<typename ValueType>
 struct OwnedVector
 {
     Vector<ValueType>* vector; //!< the field's internal vector, owned cells then ghost cells
     localIdx nOwned;           //!< the number of owned cells
+    BoundaryData<ValueType>* boundaryData {nullptr}; //!< the field's, holds ghostsExchanged
+
+    /** @brief clear the field's ghostsExchanged flag, after a write of the owned values */
+    void markGhostsStale() const
+    {
+        if (boundaryData != nullptr) boundaryData->markGhostsExchanged(false);
+    }
 
     /** @brief the executor of the field's vector */
     [[nodiscard]] const Executor& exec() const { return vector->exec(); }
@@ -44,7 +53,7 @@ template<typename FieldType>
 auto ownedVector(FieldType& field)
 {
     using ValueType = typename FieldType::VectorValueType;
-    return OwnedVector<ValueType> {&field.internalVector(), field.nOwned()};
+    return OwnedVector<ValueType> {&field.internalVector(), field.nOwned(), &field.boundaryData()};
 }
 
 } // namespace NeoN

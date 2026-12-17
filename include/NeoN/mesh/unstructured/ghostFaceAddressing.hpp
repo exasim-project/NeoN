@@ -62,7 +62,8 @@ struct GhostFaceAddressing
 template<typename FieldType>
 void requireGhostCells(const FieldType& field, const GhostFaceAddressing& faces)
 {
-    NF_ASSERT(
+    // a throw, not an exit: a Python caller sees the missing exchange as an exception
+    NF_ASSERT_THROW(
         faces.nProcFaces == 0 || field.boundaryData().ghostsExchanged(),
         "the field has no ghost cells: correct its boundary conditions before reading them"
     );

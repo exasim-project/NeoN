@@ -229,6 +229,8 @@ void GaussGreenGrad::grad(
 
     computeGrad(phi, surfaceInterpolation_, gradPhi.internalVector(), operatorScaling);
     computeBoundaryGrad(phi, gradPhi, operatorScaling);
+    // the owned cells only: the ghost cells hold zero until the next exchange
+    gradPhi.boundaryData().markGhostsExchanged(false);
 }
 
 VolumeField<Vec3>
@@ -424,6 +426,8 @@ void GaussGreenGrad::gradTensor(
     fill(gradU.internalVector(), zero<Tensor>());
     computeGradTensor(u, surfaceInterpolationVec_, gradU.internalVector(), operatorScaling);
     computeBoundaryGradTensor(u, gradU);
+    // the owned cells only: the ghost cells hold zero until the next exchange
+    gradU.boundaryData().markGhostsExchanged(false);
 }
 
 VolumeField<Tensor>

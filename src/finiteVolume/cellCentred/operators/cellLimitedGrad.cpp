@@ -514,6 +514,8 @@ void CellLimitedGrad::gradTensor(
     computeCellLimitedGradTensor(
         u, *baseGradScheme_, *geometryScheme_, cellInternalFaces_, coeff_, operatorScaling, gradU
     );
+    // the owned cells only, see GaussGreenGrad::gradTensor
+    gradU.boundaryData().markGhostsExchanged(false);
 }
 
 } // namespace NeoN::finiteVolume::cellCentred

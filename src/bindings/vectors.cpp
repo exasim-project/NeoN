@@ -185,6 +185,8 @@ void declareOwnedVector(nb::module_& m, const std::string& name, const std::stri
                     throw std::runtime_error("numpy_array() only works for CPU vectors. "
                                              "For GPU vectors, use copy_to_host() first.");
                 }
+                // a writable view: an edit of the owned cells leaves the ghost cells behind
+                self.markGhostsStale();
                 using Traits = VectorTraits<T>;
                 using ComponentType = typename Traits::ComponentType;
                 std::vector<sizeType> shape {static_cast<sizeType>(self.nOwned)};
@@ -199,7 +201,9 @@ void declareOwnedVector(nb::module_& m, const std::string& name, const std::stri
                 );
             },
             nb::rv_policy::reference_internal,
-            "The owned values as a numpy array (CPU vectors only)"
+            "The owned values as a writable numpy array (CPU vectors only); clears the field's "
+            "ghosts_exchanged() until correct_boundary_conditions(). For reading use "
+            "copy_to_host()"
         );
 }
 

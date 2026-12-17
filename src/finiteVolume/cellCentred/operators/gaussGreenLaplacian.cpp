@@ -472,6 +472,8 @@ void GaussGreenLaplacian<FieldValueType, AssemblyType>::laplacian(
     computeLaplacianExp<FieldValueType>(
         faceNormalGradient_, gamma, phi, lapPhi.internalVector(), coeff
     );
+    // the owned cells only: the ghost cells keep their old values until the next exchange
+    lapPhi.boundaryData().markGhostsExchanged(false);
 }
 
 template<typename FieldValueType, typename AssemblyType>
