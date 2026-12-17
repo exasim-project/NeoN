@@ -177,6 +177,13 @@ void VolumeField<ValueType>::correctBoundaryConditions()
 }
 
 template<typename ValueType>
+void VolumeField<ValueType>::exchangeGhostCells()
+{
+    startHaloExchange();
+    this->field_.boundaryData().waitAll();
+}
+
+template<typename ValueType>
 void VolumeField<ValueType>::correctBoundaryConditions(const BoundaryContext& ctx)
 {
     startHaloExchange();

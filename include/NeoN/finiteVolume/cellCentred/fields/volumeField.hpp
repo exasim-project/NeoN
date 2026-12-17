@@ -135,6 +135,15 @@ public:
 
     void correctBoundaryConditions(const BoundaryContext& ctx);
 
+    /**
+     * @brief Fills the ghost cells with the owned values of the neighbour ranks, leaving the
+     * physical boundary values as they are.
+     *
+     * For a field whose owned values changed but whose patch values must not be re-evaluated,
+     * e.g. a bounded field keeps its clipped patch values.
+     */
+    void exchangeGhostCells();
+
     std::vector<VolumeBoundary<ValueType>> boundaryConditions() const
     {
         return boundaryConditions_;
