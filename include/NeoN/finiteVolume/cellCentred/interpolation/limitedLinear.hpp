@@ -35,12 +35,25 @@ class Vec3;
 namespace NeoN::finiteVolume::cellCentred
 {
 
+/* @brief Read the mandatory coefficient and return 2/max(k, ROOTVSMALL).
+ *
+ * Accepts scalar/integer tokens or the dictionary entry limitedLinearCoeff, with k in [0, 1].
+ * The factory has consumed the scheme name. Trailing options are left for the caller.
+ */
+scalar readLimitedLinearTwoByk(Input& input, const std::string& schemeName);
+
 /* @brief blended central/upwind weights of the limitedLinear scheme.
  *
  * w_f = limiter * w_CD + (1 - limiter) * w_upwind, with the limiter built from the TVD ratio r of
  * the upwind-cell gradient to the face gradient: limiter = max(min(twoByk * r, 1), 0), where
- * twoByk = 2/k: k = 1 limits most strongly (fully bounded), smaller k relaxes the blend towards
- * central differencing.
+ * twoByk = 2/k: k = 1 limits most strongly, smaller k relaxes the blend towards central
+ * differencing.
+ *
+ * Flux-limiter framework: P. K. Sweby (1984), "High Resolution Schemes Using Flux Limiters for
+ * Hyperbolic Conservation Laws", SIAM J. Numer. Anal. 21(5), 995-1011,
+ * doi:10.1137/0721062. Unstructured-grid TVD framework: M. S. Darwish and F. Moukalled (2003),
+ * "TVD schemes for unstructured grids", Int. J. Heat Mass Transfer 46(4), 599-611,
+ * doi:10.1016/S0017-9310(02)00330-7.
  */
 void computeLimitedLinearWeights(
     const VolumeField<scalar>& src,
@@ -55,10 +68,12 @@ void computeLimitedLinearWeights(
 
 /* @brief blended central/upwind weights of the limitedLinearV scheme (vector fields).
  *
- * Same blend as computeLimitedLinearWeights, but the TVD ratio is formed along the direction of
- * the face difference dU = U_nei - U_own (OpenFOAM's NVDVTVDV): gradf = dU & dU and
- * gradcf = dU & (gradU_upwind . d), where d = C_nei - C_own. One limiter is applied to all
- * components, so the interpolated vector keeps the direction of the central/upwind blend.
+ * Same blend and general TVD framework as computeLimitedLinearWeights. The vector ratio uses
+ * the face difference dU = U_nei - U_own: gradf = dU & dU and gradcf = dU & (G_upwind & d),
+ * where d = C_nei - C_own and G(i,j) = dU_i/dx_j. For nondegenerate differences,
+ * r = 2*gradcf/gradf - 1. This is directional limiting, not a minimum of component limiters;
+ * independent componentwise TVD behaviour is not guaranteed. One scalar limiter places the
+ * face vector on the line segment between the upwind and central-differencing face vectors.
  */
 void computeLimitedLinearVWeights(
     const VolumeField<Vec3>& src,
@@ -94,7 +109,8 @@ public:
 
     LimitedLinear(const Executor& exec, const UnstructuredMesh& mesh, Input input)
         : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
-          twoByk_(readTwoByk(input)), cellLimitedGradient_(readCellLimited(input))
+          twoByk_(readLimitedLinearTwoByk(input, name())),
+          cellLimitedGradient_(readCellLimited(input))
     {
         // Opt in to the per-face cell-to-face offsets while the mesh centres are still alive; the
         // geometry scheme frees them on the first read of any cached geometry field.
@@ -160,48 +176,6 @@ public:
     }
 
 private:
-
-    // Scheme spec "limitedLinear <k>": the factory consumed the name, so only k remains. k is
-    // written as an integer (e.g. 1) or a fractional value (e.g. 0.2). It is mandatory: a missing
-    // or non-numeric coefficient is a spec error and is rejected rather than silently replaced by a
-    // default that would change the scheme's behaviour.
-    static scalar readTwoByk(Input& input)
-    {
-        scalar k = 0;
-        if (std::holds_alternative<NeoN::TokenList>(input))
-        {
-            auto& tokens = std::get<NeoN::TokenList>(input);
-            if (tokens.peekIs<scalar>())
-            {
-                k = tokens.next<scalar>();
-            }
-            else if (tokens.peekIs<label>())
-            {
-                k = static_cast<scalar>(tokens.next<label>());
-            }
-            else
-            {
-                NF_THROW("limitedLinear requires a numeric coefficient: 'limitedLinear <k>'");
-            }
-        }
-        else
-        {
-            const auto& dict = std::get<NeoN::Dictionary>(input);
-            if (!dict.contains("limitedLinearCoeff"))
-            {
-                NF_THROW("limitedLinear requires the dictionary entry 'limitedLinearCoeff'");
-            }
-            k = dict.get<scalar>("limitedLinearCoeff");
-        }
-
-        if (!(k >= scalar(0) && k <= scalar(1)))
-        {
-            NF_THROW(
-                std::string("limitedLinear coefficient must be in [0, 1], got ") + std::to_string(k)
-            );
-        }
-        return scalar(2) / Kokkos::max(k, ROOTVSMALL);
-    }
 
     // Optional trailing marker "limitedLinear <k> cellLimited", which selects the cell-limited
     // (minmod, k=1) gradient for the TVD ratio; absent, the unlimited Gauss-Green gradient is
@@ -314,22 +288,10 @@ private:
 
     static scalar readTwoByk(Input& input)
     {
-        scalar k = 0;
+        const scalar twoByk = readLimitedLinearTwoByk(input, name());
         if (std::holds_alternative<NeoN::TokenList>(input))
         {
             auto& tokens = std::get<NeoN::TokenList>(input);
-            if (tokens.peekIs<scalar>())
-            {
-                k = tokens.next<scalar>();
-            }
-            else if (tokens.peekIs<label>())
-            {
-                k = static_cast<scalar>(tokens.next<label>());
-            }
-            else
-            {
-                NF_THROW("limitedLinearV requires a numeric coefficient: 'limitedLinearV <k>'");
-            }
             if (tokens.peekIs<std::string>())
             {
                 NF_THROW(
@@ -338,24 +300,7 @@ private:
                 );
             }
         }
-        else
-        {
-            const auto& dict = std::get<NeoN::Dictionary>(input);
-            if (!dict.contains("limitedLinearCoeff"))
-            {
-                NF_THROW("limitedLinearV requires the dictionary entry 'limitedLinearCoeff'");
-            }
-            k = dict.get<scalar>("limitedLinearCoeff");
-        }
-
-        if (!(k >= scalar(0) && k <= scalar(1)))
-        {
-            NF_THROW(
-                std::string("limitedLinearV coefficient must be in [0, 1], got ")
-                + std::to_string(k)
-            );
-        }
-        return scalar(2) / Kokkos::max(k, ROOTVSMALL);
+        return twoByk;
     }
 
     const std::shared_ptr<GeometryScheme> geometryScheme_;
@@ -369,6 +314,7 @@ namespace NeoN
 
 namespace fvcc = finiteVolume::cellCentred;
 
+// Instantiated in limitedLinear.cpp, so includers do not compile the members again.
 extern template class fvcc::LimitedLinear<scalar>;
 extern template class fvcc::LimitedLinearV<Vec3>;
 
