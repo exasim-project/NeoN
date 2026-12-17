@@ -53,7 +53,9 @@ public:
         const Vector<ValueType>& internalVector,
         const BoundaryData<ValueType>& boundaryData
     )
-        : exec_(exec), internalVector_(exec, internalVector), boundaryData_(exec, boundaryData)
+        // internalVector may hold the ghost cells a pending exchange of boundaryData writes
+        : exec_(exec), internalVector_(exec, (boundaryData.waitAll(), internalVector)),
+          boundaryData_(exec, boundaryData)
     {}
 
     Field(
@@ -115,7 +117,7 @@ public:
 
     /**
      * @brief Set the number of ghost cells: resizes the internal vector to nOwned + nGhost,
-     * keeping the owned values. The ghost values are undefined until the next halo exchange.
+     * keeping the owned values. Added ghost cells are not exchanged until the next halo exchange.
      */
     void setGhosts(localIdx nOwned, localIdx nGhost)
     {
@@ -131,6 +133,7 @@ public:
             // zero (the value-initialised ValueType) until the first halo exchange, so
             // whole-vector operations stay finite
             fill(internalVector_, ValueType {}, {nOwned, nOwned + nGhost});
+            boundaryData_.markGhostsExchanged(false);
         }
         nGhost_ = nGhost;
     }
