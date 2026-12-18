@@ -14,6 +14,8 @@
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary/boundaryContext.hpp"
+#include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
@@ -494,6 +496,23 @@ VectorVol mulScalarVectorFields(const ScalarVol& s, const VectorVol& v)
     return r;
 }
 
+// Flux-dependent patches look the face flux up as "phi" in the BoundaryContext.
+template<typename Field>
+void correctBoundaryConditionsWithFlux(
+    Field& self, const NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::scalar>& phi
+)
+{
+    if (&self.mesh() != &phi.mesh())
+    {
+        throw std::invalid_argument(
+            "correct_boundary_conditions: field and phi must live on the same mesh"
+        );
+    }
+    NeoN::finiteVolume::cellCentred::BoundaryContext ctx;
+    ctx.insert("phi", phi);
+    self.correctBoundaryConditions(ctx);
+}
+
 } // namespace
 
 void registerVolumeField(nb::module_& m)
@@ -654,6 +673,13 @@ void registerVolumeField(nb::module_& m)
                 &fvcc::VolumeField<NeoN::scalar>::correctBoundaryConditions
             ),
             "Apply boundary conditions"
+        )
+        .def(
+            "correct_boundary_conditions",
+            &correctBoundaryConditionsWithFlux<fvcc::VolumeField<NeoN::scalar>>,
+            "phi"_a,
+            "Apply boundary conditions, with phi as the face flux \"phi\" of flux-dependent ones "
+            "such as inletOutlet"
         )
         .def("has_database", &fvcc::VolumeField<NeoN::scalar>::hasDatabase)
         .def_rw("name", &fvcc::VolumeField<NeoN::scalar>::name)
@@ -838,6 +864,13 @@ void registerVolumeField(nb::module_& m)
                 &fvcc::VolumeField<NeoN::Vec3>::correctBoundaryConditions
             ),
             "Apply boundary conditions"
+        )
+        .def(
+            "correct_boundary_conditions",
+            &correctBoundaryConditionsWithFlux<fvcc::VolumeField<NeoN::Vec3>>,
+            "phi"_a,
+            "Apply boundary conditions, with phi as the face flux \"phi\" of flux-dependent ones "
+            "such as inletOutlet"
         )
         .def("has_database", &fvcc::VolumeField<NeoN::Vec3>::hasDatabase)
         .def_rw("name", &fvcc::VolumeField<NeoN::Vec3>::name)
