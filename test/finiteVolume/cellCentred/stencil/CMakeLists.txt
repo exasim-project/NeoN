@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Unlicense
 
 neon_unit_test(basicGeometryScheme)
+neon_unit_test(cellToFaceStencil)
 
 if(NeoN_WITH_MPI)
   neon_unit_test(distributedBasicGeometryScheme MPI_SIZE 3)
