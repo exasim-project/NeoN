@@ -238,6 +238,7 @@ void computeLaplacianImplicitTransformDiagImpl(
                 faceNormalGradient.deltaCoeffs().boundaryData().value().view();
             const auto bFaceAreas = mesh.boundaryMesh().faceAreas().view();
             auto diagCmptV = ls.ensureDiagCmpt().view();
+            auto diagBoundsV = ls.ensureDiagCmptBounds().view();
             const auto bUnitNormals = mesh.boundaryMesh().faceUnitNormals().view();
             const auto nBoundaries = toLocalIdx(mesh.nBoundaries());
 
@@ -262,6 +263,18 @@ void computeLaplacianImplicitTransformDiagImpl(
                         Kokkos::atomic_add(&diagCmptV[own][0], w * Kokkos::abs(n[0]));
                         Kokkos::atomic_add(&diagCmptV[own][1], w * Kokkos::abs(n[1]));
                         Kokkos::atomic_add(&diagCmptV[own][2], w * Kokkos::abs(n[2]));
+                        // bounds for the equation relaxation (fvMatrix::relax: cmptMax before the
+                        // division by alpha, cmptMin after), per face, as magnitudes
+                        const scalar an0 = Kokkos::abs(n[0]);
+                        const scalar an1 = Kokkos::abs(n[1]);
+                        const scalar an2 = Kokkos::abs(n[2]);
+                        const scalar aw = Kokkos::abs(w);
+                        Kokkos::atomic_add(
+                            &diagBoundsV[own][0], aw * Kokkos::max(an0, Kokkos::max(an1, an2))
+                        );
+                        Kokkos::atomic_add(
+                            &diagBoundsV[own][1], aw * Kokkos::min(an0, Kokkos::min(an1, an2))
+                        );
                     },
                     "computeImplicitTransformDiag"
                 );

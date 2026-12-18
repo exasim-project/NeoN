@@ -391,6 +391,109 @@ TEMPLATE_TEST_CASE(
         }
     }
 
+    SECTION("a negative boundary coefficient counts with its magnitude on " + execName)
+    {
+        // fvMatrix::relax adds the MAGNITUDE of every boundary diagonal coefficient b before the
+        // dominance clamp and removes b itself after the division by alpha. boundaryMatrix holds
+        // -b in the system's sign convention, so a stored value of the convention's sign is a
+        // negative coefficient, and the clamped diagonal grows by |b| - b = 2|b|:
+        //   D_relaxed = copySign(max(|D_aug| + 2 sum|b|, sumOff) / alpha, convention)
+        //   rhs      += (D_relaxed - D_aug) * psi
+        const scalar alpha = 0.7;
+        const scalar invAlpha = 1.0 / alpha;
+
+        std::vector<scalar> diagBase {-4.0, -5.0, -6.0};
+        std::vector<scalar> offBase {1.0, 1.0, 1.0};
+        std::vector<scalar> psiBase {1.5, -2.0, 0.5};
+        auto [ls, solution] = buildSystem(diagBase, offBase, psiBase);
+
+        // The diagonal is sampleValue(negative): convention -1 for a scalar and (-1, -1, +1) for
+        // a Vec3. sampleValue(negative) therefore has the convention's sign in every component.
+        const localIdx nbf = std::min(
+            static_cast<localIdx>(mesh.nBoundaryFaces()),
+            static_cast<localIdx>(ls.boundaryMatrix().values().size())
+        );
+        REQUIRE(nbf > 0);
+        std::vector<ValueType> extra(static_cast<sizeType>(nCells), NeoN::zero<ValueType>());
+        {
+            const auto ownersH = mesh.boundaryMesh().faceOwners().copyToHost();
+            auto bvH = ls.boundaryMatrix().values().copyToHost();
+            for (localIdx f = 0; f < nbf; ++f)
+            {
+                const ValueType stored =
+                    sampleValue<ValueType>(-0.25 * (static_cast<scalar>(f) + 1.0));
+                bvH.view()[f] = stored;
+                const auto own = static_cast<sizeType>(ownersH.view()[f]);
+                extra[own] = extra[own] + scalar(2) * hostCompMag(stored);
+            }
+            ls.boundaryMatrix().values() = bvH.copyToExecutor(exec);
+        }
+
+        auto before = ls.copyToHost();
+        auto beforeView = before.view();
+        const auto psiH = solution.internalVector().copyToHost();
+        std::vector<ValueType> dAug(nCells), sumOff(nCells, NeoN::zero<ValueType>());
+        std::vector<ValueType> rhsBefore(nCells);
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            const auto diagIdx = hostDiagIdx(beforeView.matrix, c);
+            dAug[static_cast<sizeType>(c)] = beforeView.matrix.values[diagIdx];
+            rhsBefore[static_cast<sizeType>(c)] = beforeView.rhs[c];
+            for (localIdx idx = beforeView.matrix.sparsity.rowOffs[c];
+                 idx < beforeView.matrix.sparsity.rowOffs[c + 1];
+                 ++idx)
+            {
+                if (idx != diagIdx)
+                {
+                    sumOff[static_cast<sizeType>(c)] = sumOff[static_cast<sizeType>(c)]
+                                                     + hostCompMag(beforeView.matrix.values[idx]);
+                }
+            }
+        }
+
+        dsl::applyMatrixRelaxation(ls, solution, alpha);
+
+        auto relaxedH = ls.copyToHost();
+        auto relaxedView = relaxedH.view();
+        bool anyExtra = false;
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            const auto ci = static_cast<sizeType>(c);
+            const ValueType dDom = hostCompMax(hostCompMag(dAug[ci]) + extra[ci], sumOff[ci]);
+            const ValueType expected = hostCopySign(invAlpha * dDom, dAug[ci]);
+            const ValueType got = relaxedView.matrix.values[hostDiagIdx(relaxedView.matrix, c)];
+            const ValueType psi = psiH.view()[c];
+            INFO("negative-boundary cell " << c);
+            if constexpr (std::is_same_v<ValueType, scalar>)
+            {
+                anyExtra = anyExtra || extra[ci] > 0;
+                REQUIRE(got == Catch::Approx(expected).margin(1e-12));
+                REQUIRE(
+                    relaxedView.rhs[c]
+                    == Catch::Approx(rhsBefore[ci] + (expected - dAug[ci]) * psi).margin(1e-12)
+                );
+            }
+            else
+            {
+                for (int d = 0; d < 3; ++d)
+                {
+                    const auto di = static_cast<std::size_t>(d);
+                    anyExtra = anyExtra || extra[ci][di] > 0;
+                    REQUIRE(got[di] == Catch::Approx(expected[di]).margin(1e-12));
+                    REQUIRE(
+                        relaxedView.rhs[c][di]
+                        == Catch::Approx(
+                               rhsBefore[ci][di] + (expected[di] - dAug[ci][di]) * psi[di]
+                        )
+                               .margin(1e-12)
+                    );
+                }
+            }
+        }
+        // the section must not pass with boundary faces that own no cell of the test
+        REQUIRE(anyExtra);
+    }
+
     SECTION("clamp formula (dominant + sumOff-wins) on " + execName)
     {
         const scalar alpha = 0.5;
@@ -725,5 +828,118 @@ TEMPLATE_TEST_CASE(
         assertUnchanged(1.0);  // final outer iteration / unset factor
         assertUnchanged(0.0);  // alpha == 0 guard
         assertUnchanged(-0.5); // alpha < 0 guard
+    }
+}
+
+
+// ---------------------------------------------------------------------------
+// Segregated vector system (scalar matrix, Vec3 rhs) with implicit transform
+// boundaries: LinearSystem::diagCmptBounds holds per cell the sum of the largest
+// ([0]) and of the smallest ([1]) component of the patch diagonal, kept outside
+// the matrix. fvMatrix::relax adds the first before the dominance clamp and the
+// division by alpha and removes the second after it:
+//   D_relaxed = convention * (max(|D_aug| + bMax, sumOff) / alpha - bMin)
+//   rhs      += (D_relaxed - D_aug) * psi
+// ---------------------------------------------------------------------------
+TEST_CASE("applyMatrixRelaxation with transform boundaries", "[relaxation][transform]")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    const localIdx nCells = 3;
+    auto mesh = NeoN::create1DUniformMesh(exec, nCells);
+
+    std::vector<fvcc::VolumeBoundary<Vec3>> bcs {};
+    for (localIdx patchi = 0; patchi < toLocalIdx(mesh.nBoundaries()); ++patchi)
+    {
+        NeoN::Dictionary dict;
+        dict.insert("type", std::string("fixedValue"));
+        dict.insert("fixedValue", NeoN::zero<Vec3>());
+        bcs.push_back(fvcc::VolumeBoundary<Vec3>(mesh, dict, patchi));
+    }
+
+    SECTION("largest component before the clamp, smallest after the division on " + execName)
+    {
+        const scalar alpha = 0.7;
+        const scalar invAlpha = 1.0 / alpha;
+        // negative convention; cell 1 is not diagonally dominant even with bMax (sumOff wins)
+        const std::vector<scalar> diag {-4.0, -0.5, -6.0};
+        const scalar off = 1.0;
+        const std::vector<scalar> bMax {0.5, 1.0, 1.5};
+        const std::vector<scalar> bMin {0.2, 0.4, 0.6};
+
+        auto ls = NeoN::la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        std::vector<scalar> sumOff(static_cast<sizeType>(nCells), 0.0);
+        {
+            auto lsH = ls.copyToHost();
+            auto hv = lsH.view();
+            auto valuesH = ls.matrix().values().copyToHost();
+            for (localIdx c = 0; c < nCells; ++c)
+            {
+                const auto diagIdx = hostDiagIdx(hv.matrix, c);
+                for (localIdx idx = hv.matrix.sparsity.rowOffs[c];
+                     idx < hv.matrix.sparsity.rowOffs[c + 1];
+                     ++idx)
+                {
+                    if (idx == diagIdx)
+                    {
+                        valuesH.view()[idx] = diag[static_cast<sizeType>(c)];
+                    }
+                    else
+                    {
+                        valuesH.view()[idx] = off;
+                        sumOff[static_cast<sizeType>(c)] += off;
+                    }
+                }
+            }
+            ls.matrix().values() = valuesH.copyToExecutor(exec);
+
+            auto boundsH = ls.ensureDiagCmptBounds().copyToHost();
+            for (localIdx c = 0; c < nCells; ++c)
+            {
+                boundsH.view()[c] =
+                    Vec3(bMax[static_cast<sizeType>(c)], bMin[static_cast<sizeType>(c)], 0.0);
+            }
+            ls.ensureDiagCmptBounds() = boundsH.copyToExecutor(exec);
+        }
+
+        Vector<Vec3> psi(exec, nCells);
+        std::vector<Vec3> psiHost {
+            Vec3(1.5, -2.0, 0.5), Vec3(-1.0, 3.0, 2.0), Vec3(0.5, 0.25, -4.0)
+        };
+        {
+            auto ph = psi.copyToHost();
+            for (localIdx c = 0; c < nCells; ++c)
+            {
+                ph.view()[c] = psiHost[static_cast<sizeType>(c)];
+            }
+            psi = ph.copyToExecutor(exec);
+        }
+        fvcc::VolumeField<Vec3> solution(exec, "psi", mesh, psi, bcs);
+
+        dsl::applyMatrixRelaxation(ls, solution, alpha);
+
+        auto relaxedH = ls.copyToHost();
+        auto relaxedView = relaxedH.view();
+        for (localIdx c = 0; c < nCells; ++c)
+        {
+            const auto ci = static_cast<sizeType>(c);
+            const scalar dDom = std::max(std::abs(diag[ci]) + bMax[ci], sumOff[ci]);
+            const scalar expected = -(dDom * invAlpha - bMin[ci]);
+            const scalar got = relaxedView.matrix.values[hostDiagIdx(relaxedView.matrix, c)];
+            INFO("transform cell " << c);
+            REQUIRE(got == Catch::Approx(expected).margin(1e-12));
+            for (int d = 0; d < 3; ++d)
+            {
+                const auto di = static_cast<std::size_t>(d);
+                // rhs of the empty system is zero before the relaxation
+                REQUIRE(
+                    relaxedView.rhs[c][di]
+                    == Catch::Approx((expected - diag[ci]) * psiHost[ci][di]).margin(1e-12)
+                );
+            }
+        }
+        // cell 1: the off-diagonal sum decides (2 > 0.5 + 1.0), cells 0 and 2: the diagonal
+        REQUIRE(sumOff[1] > std::abs(diag[1]) + bMax[1]);
+        REQUIRE(sumOff[0] < std::abs(diag[0]) + bMax[0]);
     }
 }
