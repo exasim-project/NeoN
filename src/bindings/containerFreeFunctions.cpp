@@ -20,15 +20,22 @@ using namespace nb::literals;
 namespace NeoN::bindings
 {
 
-// fill and equal of the owned values; a Vector converts to the handle with all its entries.
+// fill and equal of the owned values; a Vector converts to the handle with all its entries. The
+// stub does not show that conversion, so the signature names both containers.
 template<typename T>
-void registerOwnedVectorFunctions(nb::module_& m)
+void registerOwnedVectorFunctions(
+    nb::module_& m, const std::string& containers, const std::string& value
+)
 {
+    const std::string args = "(container: " + containers + ", value: " + value + ") -> ";
+    const std::string fillSignature = "def fill" + args + "None";
+    const std::string equalSignature = "def equal" + args + "bool";
     m.def(
         "fill",
         [](NeoN::OwnedVector<T>& cont, const T& value) { NeoN::fill(*cont.vector, value); },
         "container"_a,
         "value"_a,
+        nb::sig(fillSignature.c_str()),
         "Fill a vector or the internal vector of a field with a uniform value; a uniform value is "
         "also the value of the ghost cells behind the owned cells, so they are filled too"
     );
@@ -41,14 +48,15 @@ void registerOwnedVectorFunctions(nb::module_& m)
         },
         "container"_a,
         "value"_a,
+        nb::sig(equalSignature.c_str()),
         "Check if all values of a vector or all owned values of a field are equal to a value"
     );
 }
 
 void registerContainerFreeFunctions(nb::module_& m)
 {
-    registerOwnedVectorFunctions<NeoN::scalar>(m);
-    registerOwnedVectorFunctions<NeoN::Vec3>(m);
+    registerOwnedVectorFunctions<NeoN::scalar>(m, "ScalarOwnedVector | ScalarVector", "float");
+    registerOwnedVectorFunctions<NeoN::Vec3>(m, "VectorOwnedVector | VectorVector", "Vec3");
 
     m.def(
         "fill_range",

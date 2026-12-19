@@ -48,3 +48,9 @@ def test_all_signatures_use_python_types():
         if UNCONVERTED_TYPE.search(doc)
     }
     assert not unconverted, f"functions with C++ types in their signature: {unconverted}"
+
+
+def test_fill_and_equal_signatures_accept_vectors_and_fields():
+    for function in (_neon.fill, _neon.equal):
+        assert "container: ScalarOwnedVector | ScalarVector, value: float" in function.__doc__
+        assert "container: VectorOwnedVector | VectorVector, value: Vec3" in function.__doc__
