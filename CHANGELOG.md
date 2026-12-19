@@ -27,6 +27,7 @@
 - Publish nightly `neon-pde` conda packages of develop to the prefix.dev `exasim-project/nightlies` channel when develop changed [#735](https://github.com/exasim-project/NeoN/pull/735)
 - Add Open MPI flavours of the `neon-pde` conda package, built with GCC and with clang, for downstream MPI codes such as NeoFOAM [#736](https://github.com/exasim-project/NeoN/pull/736)
 ## Fixes
+- The fused div+Laplacian operator (`dsl::optimize`) with the face-based assembly scaled the diagonal of a cell with the operator coefficient of the neighbour cell instead of its own, so a multiplier that varies between cells gave a wrong matrix, which also depended on the decomposition; constant multipliers are not affected
 - An explicit source whose field does not have one value per cell of the assembled system (`exp.source`, or `eqn + field` in Python) raises `std::invalid_argument` at assembly instead of reading out of bounds, and Python `eqn ± field` with a field on another executor raises `ValueError` [#755](https://github.com/exasim-project/NeoN/pull/755)
 - Run the unit tests of the address-sanitizer CI job under ASan again: the step runs with `sh` in the Ginkgo container, where `[[` does not exist, so `libasan.so` was never preloaded and every test aborted at startup [#752](https://github.com/exasim-project/NeoN/pull/752)
 - Fix CI workflows: sanitizer runs on push/schedule, a skipped Ubuntu build step, broken cache conditions and keys; remove unused AWS workflow [#612](https://github.com/exasim-project/NeoN/pull/612)

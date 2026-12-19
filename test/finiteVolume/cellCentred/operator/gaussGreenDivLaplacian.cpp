@@ -424,4 +424,76 @@ TEST_CASE("Div + Laplacian fused matches unfused for inflow and outflow boundari
     REQUIRE_THAT(lsF.boundaryRhs(), Equals(lsU.boundaryRhs(), Approx {1e-12}));
 }
 
+// A multiplier that varies between the cells scales each row with the value of its own cell, the
+// diagonal as well as the off-diagonal entries, whichever kernel assembles the operators.
+TEST_CASE("Div + Laplacian with cell-varying multipliers matches unfused")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const bool cellBased = GENERATE(false, true);
+
+    auto mesh = create1DUniformMesh(exec, 10);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    std::vector<fvcc::VolumeBoundary<scalar>> bcs;
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(
+        mesh, Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}}), 0
+    ));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(
+        mesh,
+        Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", scalar(1.0)}}),
+        1
+    ));
+    fvcc::VolumeField<scalar> phi(exec, "phi", mesh, bcs);
+    fill(phi.internalVector(), 1.0);
+    phi.correctBoundaryConditions();
+
+    // both flow directions on the internal faces
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    parallelFor(
+        faceFlux.internalVector(),
+        NEON_LAMBDA(const localIdx facei) { return facei % 2 == 0 ? scalar(1) : scalar(-0.5); }
+    );
+    fill(faceFlux.boundaryData().value(), 1.0);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    fill(gamma.internalVector(), 2.0);
+    fill(gamma.boundaryData().value(), 2.0);
+
+    Vector<scalar> divCoeff(exec, mesh.nCells());
+    parallelFor(
+        divCoeff, NEON_LAMBDA(const localIdx celli) { return scalar(2) + scalar(0.5) * celli; }
+    );
+    Vector<scalar> lapCoeff(exec, mesh.nCells());
+    parallelFor(
+        lapCoeff, NEON_LAMBDA(const localIdx celli) { return scalar(3) - scalar(0.2) * celli; }
+    );
+
+    auto fvSchemes = MAKE_FV_SCHEMES();
+    fvSchemes.insert(
+        "divSchemes",
+        Dictionary {{"div(faceFlux,phi)", TokenList({std::string("Gauss"), std::string("upwind")})}}
+    );
+
+    auto unfused =
+        divCoeff * dsl::imp::div(faceFlux, phi) + lapCoeff * dsl::imp::laplacian(gamma, phi);
+    auto fused = dsl::optimize(unfused);
+    REQUIRE(fused.size() < unfused.size()); // the optimizer fused the two operators
+    unfused.read(fvSchemes);
+    fused.read(fvSchemes);
+
+    auto lsU = la::createEmptyLinearSystem<scalar>(mesh);
+    unfused.assemble(1.0, 1.0, lsU, mesh);
+    auto lsF =
+        cellBased
+            ? la::createEmptyLinearSystem<scalar>(mesh, std::make_shared<la::CellBasedIterator>())
+            : la::createEmptyLinearSystem<scalar>(mesh);
+    fused.assemble(1.0, 1.0, lsF, mesh);
+
+    INFO((cellBased ? "cell based; " : "face based; ") << execName);
+    REQUIRE_THAT(lsF.matrix().values(), Equals(lsU.matrix().values(), Approx {1e-12}));
+    REQUIRE_THAT(lsF.rhs(), Equals(lsU.rhs(), Approx {1e-12}));
+    REQUIRE_THAT(
+        lsF.boundaryMatrix().values(), Equals(lsU.boundaryMatrix().values(), Approx {1e-12})
+    );
+    REQUIRE_THAT(lsF.boundaryRhs(), Equals(lsU.boundaryRhs(), Approx {1e-12}));
+}
+
 } // namespace NeoN

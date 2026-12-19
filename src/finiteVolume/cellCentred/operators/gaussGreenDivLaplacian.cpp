@@ -90,36 +90,37 @@ void computeDivLaplacianFacesImpl(
             const auto weight = (fluxDiv >= 0) ? 1.0 : 0.0;
             const auto fluxLap = deltaV[facei] * gammaV[facei] * magFaceAreaV[facei];
 
-            auto coeffOwnA = coeffA[own];
-            auto coeffOwnB = coeffB[own];
+            // each row takes the coefficients of its own cell
+            const auto coeffOwnA = coeffA[own];
+            const auto coeffOwnB = coeffB[own];
+
+            const auto ownDiag =
+                (-weight * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
+            Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownDiag);
 
             // upper triangular (own row, nei col)
-            auto valueB =
+            const auto upper =
                 ((1.0 - weight) * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
 
             if (faces.isGhost(nei))
             {
-                const auto diagValue =
-                    (-weight * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
-                Kokkos::atomic_sub(&values[ma.diagIdx(own)], diagValue);
                 bndDiagValues[la::boundaryMatrixIdx(
                     faces.nInternalFaces, faces.nBoundaryFaces, facei
-                )] += diagValue;
-                nonLocalCoeffs(facei - faces.nInternalFaces) += valueB;
+                )] += ownDiag;
+                nonLocalCoeffs(facei - faces.nInternalFaces) += upper;
                 return;
             }
+            values[ma.upperIdx(own, facei)] += upper;
 
-            auto coeffNeiA = coeffA[nei];
-            auto coeffNeiB = coeffB[nei];
+            const auto coeffNeiA = coeffA[nei];
+            const auto coeffNeiB = coeffB[nei];
 
             // lower triangular (nei row, own col)
-            auto valueA =
+            values[ma.lowerIdx(nei, facei)] +=
                 (-weight * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
-            values[ma.lowerIdx(nei, facei)] += valueA;
-            atomic(values[ma.diagIdx(own)]) -= valueA;
-
-            values[ma.upperIdx(own, facei)] += valueB;
-            atomic(values[ma.diagIdx(nei)]) -= valueB;
+            const auto neiDiag =
+                ((1.0 - weight) * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
+            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], neiDiag);
         },
         "computeGaussGreenDivLaplacianFaceCoefficients"
     );

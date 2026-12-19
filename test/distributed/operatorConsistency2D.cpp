@@ -701,6 +701,61 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
         }
     }
 
+    // each row takes the multipliers of its own cell, on both sides of a processor face
+    SECTION("implicit div and laplacian with cell-varying multipliers " + execName)
+    {
+        const bool fusedPart = GENERATE(false, true);
+        const bool cellBasedPart = GENERATE(false, true);
+        INFO((fusedPart ? "fused" : "unfused") << (cellBasedPart ? " cell based" : " face based"));
+
+        auto multiplier = [&](const std::vector<localIdx>& cells, scalar shift)
+        {
+            std::vector<scalar> values;
+            for (auto c : cells)
+            {
+                values.push_back(2 + wave(1.3, static_cast<scalar>(c), shift));
+            }
+            return Vector<scalar>(exec, values);
+        };
+        auto assemble = [&](auto& phiF,
+                            auto& gammaF,
+                            auto& uF,
+                            const UnstructuredMesh& m,
+                            const std::vector<localIdx>& cells,
+                            bool fused,
+                            bool cellBased)
+        {
+            const auto divCoeff = multiplier(cells, 0.2);
+            const auto lapCoeff = multiplier(cells, 1.4);
+            auto expr =
+                divCoeff * dsl::imp::div(phiF, uF) + lapCoeff * dsl::imp::laplacian(gammaF, uF);
+            if (fused)
+            {
+                expr = dsl::optimize(expr);
+            }
+            expr.read(schemes(
+                TokenList({std::string("Gauss"), std::string("upwind")}),
+                TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")})
+            ));
+            std::shared_ptr<la::MeshIterationStrategy> strategy =
+                cellBased ? std::shared_ptr<la::MeshIterationStrategy>(
+                    std::make_shared<la::CellBasedIterator>()
+                )
+                          : std::make_shared<la::FaceBasedIterator>();
+            auto ls = la::createEmptyLinearSystem<scalar, TestType>(m, strategy);
+            expr.template assemble<scalar>(1.0, 1.0, ls, m);
+            return ls;
+        };
+        std::vector<localIdx> serialCells(static_cast<sizeType>(mesh.nCells()));
+        std::iota(serialCells.begin(), serialCells.end(), 0);
+
+        auto ls = assemble(phi, gamma, u, mesh, serialCells, false, false);
+        auto lsPart =
+            assemble(phiPart, gammaPart, uPart, part.mesh, part.cells, fusedPart, cellBasedPart);
+
+        checkSystem(part, ls, lsPart);
+    }
+
     // the matrix relaxation reads the owned rows of the field and takes the sign convention from
     // the diagonal summed over all ranks
     SECTION("relaxed implicit div and laplacian " + execName)
