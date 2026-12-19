@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <array>
 #include <complex>
 #ifdef NF_WITH_MPI_SUPPORT
 #include <mpi.h>
@@ -187,6 +188,20 @@ template<typename valueType>
 void allReduce(valueType& value, const ReduceOp op, MPI_Comm comm)
 {
     allReduce(detail::components(value), op, comm);
+}
+
+/** @brief Performs a blocking all-reduce operation on every entry of values, in one message. */
+template<typename valueType, std::size_t size>
+void allReduce(std::array<valueType, size>& values, const ReduceOp op, MPI_Comm comm)
+{
+    MPI_Allreduce(
+        MPI_IN_PLACE,
+        values.data(),
+        static_cast<mpi_label_t>(size),
+        getType<valueType>(),
+        getOp(op),
+        comm
+    );
 }
 
 /**
