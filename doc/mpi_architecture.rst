@@ -79,128 +79,14 @@ With the above in place, global communication (i.e. communication between all ``
 Point-to-Point Communication
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-For simplicity, this section focuses on the approach for two ranks to communicate with each other, specifically using non-blocking communication for field data synchronization.
-
-To begin, the reader is reminded of 'communication terminology': simplex, half-duplex, and full-duplex. Simplex communication is one-way, from sender to receiver or vice versa. Half-duplex allows two-way communication but only in one direction at a time. Full-duplex enables two-way communication simultaneously in both directions.
-
-To facilitate communication between two or more ranks, a half-duplex buffer is introduced, namely the ``HalfDuplexCommBuffer``, which is responsible for non-blocking sending to/receiving from different ranks and into member data buffers. To generalize the buffer for different data types, ``type-punning`` is used and as such the actual data which is transferred is always of type ``char``. Further, since memory allocation is relatively expensive the buffer is never sized down. While the buffer memory is laid out continuously it is accessed on a per ``rank`` basis, which is indexed from 0 to the size for the communicated data. It is therefore required to have some map between a cell's buffer position index and its data container (typically a ``Vector`` of some kind) index. The construction of this map is part of the partitioning problem, and not the responsibility of the buffer.
-
-.. note::
-    The ``HalfDuplexCommBuffer`` duplex buffer has some guard rails in to ensure that once communication has started, various operations are no-longer possible until it is finished.
-
-To achieve full-duplex communication, two half-duplex buffers are combined to form the ``FullDuplexCommBuffer``. The process for two way communication is then broken down into the following steps:
-
-1. Initialize the communication, using a name and data type. This flags the buffer as a used resource.
-2. Load the buffer with data to send.
-3. Start the communication.
-4. Do other work to mask the communication.
-5. Wait for the communication to finish.
-6. Unload the buffer with the received data.
-7. Finalize the communication, releasing (de-flags) the buffer.
-
-The full communication between two ranks is thus given below:
+Neighbouring ranks exchange field values through non-blocking sends and receives. The cells of the neighbour ranks that share a processor face with this rank are its ``ghost cells``. A ``VolumeField`` stores them behind its owned cells, and kernels read them like any other cell.
 
 .. code-block:: c++
 
-    #include <unordered_map>
-    #include <vector>
-    #include "NeoN/core/mpi/environment.hpp"
-    #include "NeoN/core/mpi/operators.hpp"
-    #include "NeoN/core/mpi/comm_buffer.hpp"
+    phi.correctBoundaryConditions(); // updates the patch values and fills the ghost cells
+    phi.exchangeGhostCells();        // fills the ghost cells only
 
-    int main(int argc, char** argv)
-    {
-        NeoN::mpi::MPIInit mpi(argc, argv);
-        NeoN::mpi::MPIEnvironment mpiEnv;
-
-        // create the buffers
-        std::vector<sizeType> sendSize;      // per rank communication
-        std::vector<sizeType> receiveSize;   // per rank communication
-        std::vector<double> allData = {1.0, 2.0, 3.0}; // the local data (could be a field or similar)
-        std::unordered_map<sizeType, sizeType> sendMap; // assumes single rank communication
-        std::unordered_map<sizeType, sizeType> receiveMap; // assumes single rank communication
-
-        // ...
-        // populate above data
-        // ...
-
-        NeoN::mpi::FullDuplexCommBuffer buffer(mpiEnv, sendSize, receiveSize);
-
-        // Obtain the buffer.
-        buffer.initComm<double>("test_communication");
-
-        // load the send buffer
-        const int commRank = mpiEnv.Rank() ? 1 : 0;
-        auto sendBuffer = buffer.getSendBuffer<double>(commRank); // View returned.
-        sendBuffer[0] = allData[sendMap[0]];
-
-        // start the non-blocking communication
-        buffer.startComm();
-
-        // ...
-        // do other work
-        // ...
-
-        // wait for the communication to finish
-        buffer.waitComplete();
-
-        // unload the receive buffer
-        auto receiveBuffer = buffer.getReceiveBuffer<double>(commRank); // View returned.
-        allData[receiveMap[0]] = receiveBuffer[0];
-
-        // finalize the communication, releasing the buffer
-        buffer.finaliseComm();
-    }
-
-.. note::
-    The copying to and from the buffers does introduce an overhead, which could later be removed by using 'inplace' communication. This remains an open point.
-
-.. note::
-    In the future it is aimed to have dead-lock detection, to prevent program hangs when developing MPI based algorithms.
-
-Vector Synchronization
-^^^^^^^^^^^^^^^^^^^^^
-
-The focus now shifts to the actual process of synchronizing a global field between all its partitioned parts. In each ``rank`` there is some overlap of cells (i.e. cells which are present in more than one ``rank``), which is dictated by the stencil size. If these shared cell have a missing neighbor cell in a local partition they are termed ``halo cells``. A ``halo cell`` does not have enough geometric and/or field information to be able to calculate the correct result and therefore must receive the result from another rank.
-
-In the above there is no reason for the ``halo cells`` to be nicely ordered, for example to start at field index 0 and end at 10. Therefore we need some map between the ``halo cell`` index in our mesh and our data buffers in the ``FullDuplexCommBuffer``, for each ``rank``. This map is stored in the ``RankSimplexCommMap`` which stores for each ``rank`` which buffer position maps to which ``halo cell`` in the mesh. To facilitate full duplex communication both a send and receive ``RankSimplexCommMap`` is needed.
-
-Arriving finally at the ``Communicator``. Its role is now defined to manage the non-blocking synchronization of a field for a given communication pathway set. The user should, for each communicate point in code, provide a unique string key to identify the communication, see below is an example.
-
-It is worth noting that there may be more than one field being synchronized at any give time. However, the communication pathways contained within the send and receive ``RankSimplexCommMap`` remains the same. Thus the ``Communicator`` (may) consists of a multiple of communication buffers and a single ``RankSimplexCommMap``. This scaling is provided automatically.
-
-.. code-block::c++
-
-    mpi::MPIEnvironment MPIEnviron;
-    Communicator comm;
-
-    Vector<int> field(SerialExecutor());
-
-    // ...
-    // Size and populate field data.
-    // ...
-
-    // Set up buffer to local map
-    RankSimplexCommMap rankSendMap(MPIEnviron.sizeRank());
-    RankSimplexCommMap rankReceiveMap(MPIEnviron.sizeRank());
-
-    // ...
-    // Set up of send/receive maps per rank.
-    // ...
-
-    // Set up a communicatory.
-    comm = Communicator(MPIEnviron, rankSendMap, rankReceiveMap);
-
-    std::string loc =
-        std::source_location::current().file_name() + std::source_location::current().line(); // used to identify the communication
-    comm.startComm(field, loc);
-    comm.isComplete(loc);
-    comm.finaliseComm(field, loc);
-
-.. note::
-    If the file line and number are used as communication key names they can allow for helpful debug messages where ``MPI`` communication throws an error.
-
-In the above of course the logic would be situated in a solution loop, and the calls would not be made sequential as this would lead to blocking communication.
+Both calls start the messages, and finish them before they return. ``exchangeGhostCells(mesh, cells)`` does the same for a ``Vector`` and ``neighbourFaceValues(mesh, procFaces)`` exchanges one value per processor face.
 
 Partitioning
 ------------

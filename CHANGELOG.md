@@ -6,6 +6,7 @@
 - Add `CellToFaceStencil::computeStencil()`, the cell-to-face stencil with the physical boundary faces after the internal and processor faces, and `readOrCreateCellFaces(mesh)`, which caches it per mesh; the Gauss-Green gradient reads the same cached stencil
 - Python bindings: `correct_boundary_conditions(phi)` on volume fields passes the face flux to flux-dependent boundary conditions such as `inletOutlet` and `outletInlet`
 - Add `exchangeGhostCells(mesh, cells)`, `neighbourFaceValues(mesh, procFaceValues)`, `requireGhostCells(field)`, `la::procFaceCoeffs(ls, mesh)` and `mpi::reduce(mesh, value, op)`, which hide the messages, the row order of the off-diagonal matrix and the MPI guard from kernels on a decomposed mesh; `VolumeField::exchangeGhostCells` is bound as `exchange_ghost_cells`
+- Remove `Communicator`, `mpi::HalfDuplexCommBuffer`, `mpi::FullDuplexCommBuffer`, `mpi::allToAll` and `mpi::allToAllV`, which nothing uses since the halo exchange replaced them
 - `corrected` and `limited` face normal gradients share `CorrectedScheme<ValueType, Limiter>`, `limitedLinear` and `vanLeer` share `TVDScheme<ValueType, Limiter>`
 - Python bindings: a function bound for an `OwnedVector` also takes a `Vector`
 - Link the Doxygen API reference from the README, the docs landing page and a new API Reference page in the docs sidebar; per-class links in the user guide now point to the Doxygen pages of the same docs version [#787](https://github.com/exasim-project/NeoN/issues/787)

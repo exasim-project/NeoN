@@ -4,7 +4,6 @@
 
 #include "catch2_common.hpp"
 
-#include "NeoN/core/mpi/fullDuplexCommBuffer.hpp"
 #include "NeoN/core/mpi/environment.hpp"
 #include <cstring>
 

@@ -97,8 +97,7 @@ set(NeoN_SRCS
     "timeIntegration/rungeKutta.cpp")
 
 if(NeoN_WITH_MPI)
-  list(APPEND NeoN_SRCS "core/mpi/halfDuplexCommBuffer.cpp" "mesh/unstructured/communicator.cpp"
-       "mesh/unstructured/distributedUnstructuredMesh.cpp"
+  list(APPEND NeoN_SRCS "mesh/unstructured/distributedUnstructuredMesh.cpp"
        "linearAlgebra/ginkgo/ginkgoDistributed.cpp")
 endif()
 
