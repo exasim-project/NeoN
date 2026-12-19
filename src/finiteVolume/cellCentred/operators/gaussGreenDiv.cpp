@@ -394,7 +394,7 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
         faceFlux, phi, surfaceInterpolation_, divPhi.internalVector(), operatorScaling
     );
     // the owned cells only: the ghost cells keep their old values until the next exchange
-    divPhi.boundaryData().markGhostsExchanged(false);
+    divPhi.markGhostsStale();
 }
 
 template<typename FieldValueType, typename AssemblyType>

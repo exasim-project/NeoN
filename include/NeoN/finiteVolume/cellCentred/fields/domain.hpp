@@ -86,8 +86,13 @@ public:
      * @brief Returns a reference to the internal field.
      *
      * @return The reference to the internal field.
+     * @note whoever writes the owned cells through it, or through ownedView(), calls
+     * markGhostsStale(); a read does not, so this function cannot do it
      */
     Vector<ValueType>& internalVector() { return field_.internalVector(); }
+
+    /** @brief the owned cells changed: clear ghostsExchanged() until the next halo exchange */
+    void markGhostsStale() { field_.boundaryData().markGhostsExchanged(false); }
 
     /**
      * @brief Returns the size of the internal field, including the ghost cells

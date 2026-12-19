@@ -6,6 +6,7 @@
 - Add `CellToFaceStencil::computeStencil()`, the cell-to-face stencil with the physical boundary faces after the internal and processor faces, and `readOrCreateCellFaces(mesh)`, which caches it per mesh; the Gauss-Green gradient reads the same cached stencil
 - Python bindings: `correct_boundary_conditions(phi)` on volume fields passes the face flux to flux-dependent boundary conditions such as `inletOutlet` and `outletInlet`
 - Add `exchangeGhostCells(mesh, cells)`, `neighbourFaceValues(mesh, procFaceValues)`, `requireGhostCells(field)`, `la::procFaceCoeffs(ls, mesh)` and `mpi::reduce(mesh, value, op)`, which hide the messages, the row order of the off-diagonal matrix and the MPI guard from kernels on a decomposed mesh; `VolumeField::exchangeGhostCells` is bound as `exchange_ghost_cells`
+- A linear solve and `applyFieldRelaxation` clear `ghostsExchanged()`, so an operator that reads the ghost cells throws until the next exchange. `markGhostsStale()` on a field clears it for a caller that writes the owned cells
 - Remove `Communicator`, `mpi::HalfDuplexCommBuffer`, `mpi::FullDuplexCommBuffer`, `mpi::allToAll` and `mpi::allToAllV`, which nothing uses since the halo exchange replaced them
 - `corrected` and `limited` face normal gradients share `CorrectedScheme<ValueType, Limiter>`, `limitedLinear` and `vanLeer` share `TVDScheme<ValueType, Limiter>`
 - Python bindings: a function bound for an `OwnedVector` also takes a `Vector`

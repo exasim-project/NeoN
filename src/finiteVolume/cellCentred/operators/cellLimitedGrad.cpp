@@ -486,7 +486,7 @@ void CellLimitedGrad::gradTensor(
         u, *baseGradScheme_, *geometryScheme_, coeff_, operatorScaling, gradU
     );
     // the owned cells only, see GaussGreenGrad::gradTensor
-    gradU.boundaryData().markGhostsExchanged(false);
+    gradU.markGhostsStale();
 }
 
 } // namespace NeoN::finiteVolume::cellCentred

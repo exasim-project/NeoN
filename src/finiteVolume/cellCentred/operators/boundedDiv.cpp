@@ -198,6 +198,7 @@ void BoundedDiv<FieldValueType, AssemblyType>::div(
     applyBoundedExplicit<FieldValueType>(
         divPhi.internalVector(), faceFlux, phi, this->mesh_, operatorScaling
     );
+    divPhi.markGhostsStale();
 }
 
 template<typename FieldValueType, typename AssemblyType>

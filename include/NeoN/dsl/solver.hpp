@@ -60,6 +60,7 @@ la::SolverStats iterativeSolveImpl(
 
     // Do some sanity checks before trying to solve
     NF_ASSERT(ls.exec() == solution.exec(), "Executors are not the same");
+    solution.markGhostsStale(); // the solver writes the owned cells only
     return solver.solve(ls, solution.internalVector());
 }
 
@@ -77,6 +78,7 @@ la::SolverStats iterativeSolveImpl(
 
     auto solver = la::Solver(solution.exec(), fvSolution);
     fence(solution.exec());
+    solution.markGhostsStale(); // the solver writes the owned cells only
     return solver.solve(ls, solution.internalVector());
 }
 }
@@ -395,6 +397,7 @@ void applyFieldRelaxation(
 
     NF_ASSERT(solution.size() == previous.size(), "applyFieldRelaxation: field/prev size mismatch");
 
+    solution.markGhostsStale(); // the snapshot's ghost cells may be old ones
     auto [current, prev] = views(solution.internalVector(), previous);
     detail::relaxField<typename VectorType::ElementType>(solution.exec(), current, prev, alpha);
 }

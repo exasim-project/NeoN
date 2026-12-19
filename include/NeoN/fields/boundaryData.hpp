@@ -145,7 +145,7 @@ public:
 
     const Executor& exec() { return exec_; }
 
-    /** @brief whether a halo exchange filled the ghost cells of the field at least once */
+    /** @brief whether the ghost cells hold the values of the neighbour ranks' cells */
     bool ghostsExchanged() const { return ghostsExchanged_; }
 
     /**
@@ -179,7 +179,7 @@ private:
     sizeType nBoundaries_;      ///< The number of boundaries.
     sizeType nBoundaryFaces_;   ///< The number of boundary faces.
 
-    bool ghostsExchanged_ = false; ///< Whether an exchange filled the ghost cells.
+    bool ghostsExchanged_ = false; ///< Whether the ghost cells are up to date.
 };
 
 

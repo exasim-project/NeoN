@@ -668,6 +668,48 @@ TEST_CASE("Distributed implicit transform diagonal solve")
         requireAnalytic(x);
     }
 }
+
+TEST_CASE("A solve leaves the ghost cells stale until the next exchange")
+{
+    skipUnlessRanks(3);
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    const localIdx nCellsLocal = 4;
+    auto mesh = create1DUniformMeshPart(exec, nCellsLocal);
+    const auto volBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh);
+    const auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::VolumeField<scalar> u(exec, "U", mesh, Vector<scalar>(exec, nCellsLocal, 1.0), volBCs);
+    fvcc::VolumeField<scalar> coeff(
+        exec, "coeff", mesh, Vector<scalar>(exec, nCellsLocal, 2.0), volBCs
+    );
+    fvcc::VolumeField<scalar> b(exec, "b", mesh, Vector<scalar>(exec, nCellsLocal, 6.0), volBCs);
+    fvcc::SurfaceField<scalar> uFace(exec, "uFace", mesh, surfaceBCs);
+    u.correctBoundaryConditions();
+    const fvcc::SurfaceInterpolation<scalar> linear(exec, mesh, TokenList({std::string("linear")}));
+
+    // coeff * u = b: the solve changes every owned cell from 1 to 3
+    auto eqn = dsl::imp::source(coeff, u) - dsl::exp::source(b);
+    const Dictionary fvSchemes {
+        {{"timeIntegration", Dictionary {{{"type", std::string {"steadyState"}}}}}}
+    };
+    const Dictionary fvSolution {
+        {{"solver", std::string {"Ginkgo"}},
+         {"type", "solver::Cg"},
+         {"criteria", Dictionary {{{"iteration", 50}, {"relative_residual_norm", 1e-10}}}}}
+    };
+    REQUIRE(u.boundaryData().ghostsExchanged());
+    dsl::solve(eqn, u, 0.0, 1.0, fvSchemes, fvSolution);
+
+    REQUIRE_FALSE(u.boundaryData().ghostsExchanged());
+    REQUIRE_THROWS_AS(linear.interpolate(u, uFace), NeoNException);
+
+    u.exchangeGhostCells();
+    linear.interpolate(u, uFace);
+    REQUIRE_THAT(
+        uFace.internalVector(),
+        Equals(std::vector<scalar>(uFace.internalVector().size(), 3.0), Approx {1e-8})
+    );
+}
 #endif // NF_WITH_GINKGO
 
 // Validates the linearUpwind deferred correction across processor boundaries AND through the fused

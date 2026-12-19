@@ -54,6 +54,8 @@ void RungeKutta<SolutionVectorType>::solve(
 
     // Copy solution out. (Fence is in sundails free)
     NeoN::sundials::sunNVectorToVector(solution_.sunNVector(), solutionVector.internalVector());
+    // the next step's operators read the ghost cells, and so does the copy
+    solutionVector.exchangeGhostCells();
     oldSolutionVector.internalVector() = solutionVector.internalVector();
 }
 
