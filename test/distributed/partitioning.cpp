@@ -13,6 +13,41 @@ namespace dsl = NeoN::dsl;
 namespace NeoN
 {
 
+namespace
+{
+
+/* @brief the part of one rank: 12 cells with the values 1 to 12 and 11 internal faces with the
+ * fluxes 1 to 11, split into three parts with one face per patch
+ */
+struct PartExpectation
+{
+    sizeType nBoundaryFaces;
+    std::vector<localIdx> neighbourRank;
+    std::vector<int> sendCounts;
+    std::vector<int> recvIdx;
+    std::vector<scalar> cellValues; // the owned cells, then the ghost cells
+    std::vector<scalar> faceFluxes; // the internal faces, then the processor faces
+    std::vector<localIdx> boundaryRows;
+};
+
+const std::vector<PartExpectation> PARTS {
+    {1, {1}, {0, 1, 0, 1}, {4}, {1, 2, 3, 4, 5}, {1, 2, 3, 4}, {0, 3}},
+    {0, {0, 2}, {1, 0, 1, 2}, {3, 8}, {5, 6, 7, 8, 4, 9}, {5, 6, 7, -4, 8}, {0, 3}},
+    {1, {1}, {0, 1, 0, 1}, {7}, {9, 10, 11, 12, 8}, {9, 10, 11, -8}, {3, 0}}
+};
+
+std::vector<Vec3> equalComponents(const std::vector<scalar>& values)
+{
+    std::vector<Vec3> result;
+    for (const auto value : values)
+    {
+        result.push_back(value * one<Vec3>());
+    }
+    return result;
+}
+
+}
+
 TEST_CASE("Distributed")
 {
     skipUnlessRanks(3);
@@ -20,6 +55,7 @@ TEST_CASE("Distributed")
 
     const auto nCells = 12;
     NeoN::mpi::Environment mpiEnviron;
+    const auto& expected = PARTS[static_cast<sizeType>(mpiEnviron.rank())];
     auto meshPart = create1DUniformMeshPart(exec, nCells / mpiEnviron.sizeRank());
 
     SECTION("Has correct partitioned 1d mesh" + execName)
@@ -27,25 +63,9 @@ TEST_CASE("Distributed")
         REQUIRE(meshPart.nCells() == nCells / mpiEnviron.sizeRank());
         REQUIRE(meshPart.nInternalFaces() == 3);
         REQUIRE(meshPart.isDistributed());
-
-        SECTION_IF(mpiEnviron.rank() == 0, "Rank == 0 has correct proc boundary " + execName)
-        {
-            REQUIRE(meshPart.nBoundaryFaces() == 1);
-            REQUIRE(meshPart.nProcFaces() == 1);
-            REQUIRE(meshPart.procPatches().nPatches() == 1);
-        }
-        SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct proc boundary " + execName)
-        {
-            REQUIRE(meshPart.nBoundaryFaces() == 0);
-            REQUIRE(meshPart.nProcFaces() == 2);
-            REQUIRE(meshPart.procPatches().nPatches() == 2);
-        }
-        SECTION_IF(mpiEnviron.rank() == 2, "Rank == 2 has correct proc boundary " + execName)
-        {
-            REQUIRE(meshPart.nBoundaryFaces() == 1);
-            REQUIRE(meshPart.nProcFaces() == 1);
-            REQUIRE(meshPart.procPatches().nPatches() == 1);
-        }
+        REQUIRE(meshPart.nBoundaryFaces() == expected.nBoundaryFaces);
+        REQUIRE(meshPart.nProcFaces() == expected.neighbourRank.size());
+        REQUIRE(meshPart.procPatches().neighbourRank == expected.neighbourRank);
     }
 
     SECTION("Has consistent face geometry " + execName)
@@ -56,33 +76,8 @@ TEST_CASE("Distributed")
     SECTION("Can create correct communication pattern " + execName)
     {
         auto commPattern = computeCommunicationPattern(meshPart);
-        SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct proc boundary " + execName)
-        {
-            auto sendCountsExp = std::vector<int> {0, 1, 0, 1};
-            auto neighRanksExp = std::vector<localIdx> {1};
-            auto recvIdxExp = std::vector<int> {4};
-            REQUIRE(meshPart.procPatches().neighbourRank == neighRanksExp);
-            REQUIRE(commPattern.sendCounts == sendCountsExp);
-            REQUIRE(commPattern.recvIdx == recvIdxExp);
-        }
-        SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct proc boundary " + execName)
-        {
-            auto sendCountsExp = std::vector<int> {1, 0, 1, 2};
-            auto neighRanksExp = std::vector<localIdx> {0, 2};
-            auto recvIdxExp = std::vector<int> {3, 8};
-            REQUIRE(meshPart.procPatches().neighbourRank == neighRanksExp);
-            REQUIRE(commPattern.sendCounts == sendCountsExp);
-            REQUIRE(commPattern.recvIdx == recvIdxExp);
-        }
-        SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct proc boundary " + execName)
-        {
-            auto sendCountsExp = std::vector<int> {0, 1, 0, 1};
-            auto neighRanksExp = std::vector<localIdx> {1};
-            auto recvIdxExp = std::vector<int> {7};
-            REQUIRE(meshPart.procPatches().neighbourRank == neighRanksExp);
-            REQUIRE(commPattern.sendCounts == sendCountsExp);
-            REQUIRE(commPattern.recvIdx == recvIdxExp);
-        }
+        REQUIRE(commPattern.sendCounts == expected.sendCounts);
+        REQUIRE(commPattern.recvIdx == expected.recvIdx);
     }
 
     auto mesh = create1DUniformMesh(exec, nCells);
@@ -93,12 +88,8 @@ TEST_CASE("Distributed")
         exec, "U", mesh, Vector<scalar>(exec, uVals), volBCs
     );
     auto volVecBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Vec3>>(mesh);
-    auto o = one<Vec3>();
-    auto vecVals = std::vector<Vec3> {
-        1 * o, 2 * o, 3 * o, 4 * o, 5 * o, 6 * o, 7 * o, 8 * o, 9 * o, 10 * o, 11 * o, 12 * o
-    };
     auto vecU = finiteVolume::cellCentred::VolumeField<Vec3>(
-        exec, "U", mesh, Vector<Vec3>(exec, vecVals), volVecBCs
+        exec, "U", mesh, Vector<Vec3>(exec, equalComponents(uVals)), volVecBCs
     );
 
     auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
@@ -123,55 +114,15 @@ TEST_CASE("Distributed")
         );
         // only the physical patches remain boundaries
         REQUIRE(uPart.boundaryData().value().size() == meshPart.nBoundaryFaces());
-        SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct " + execName)
-        {
-            // the owned cells, then the ghost cell 5 behind the processor face
-            auto uPartExp = std::vector<scalar> {1.0, 2.0, 3.0, 4.0, 5.0};
-            auto uVecPartExp = std::vector<Vec3> {
-                1.0 * one<Vec3>(),
-                2.0 * one<Vec3>(),
-                3.0 * one<Vec3>(),
-                4.0 * one<Vec3>(),
-                5.0 * one<Vec3>()
-            };
-            REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
-            REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-            auto uPartBoundExp = std::vector<scalar> {0.0};
-            auto uVecPartBoundExp = std::vector<Vec3> {0.0 * one<Vec3>()};
-            REQUIRE_THAT(uPart.boundaryData().value(), Equals(uPartBoundExp));
-            REQUIRE_THAT(uVecPart.boundaryData().value(), Equals(uVecPartBoundExp, Approx {1e-32}));
-        }
-        SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct " + execName)
-        {
-            auto uPartExp = std::vector<scalar> {5.0, 6.0, 7.0, 8.0, 4.0, 9.0};
-            auto uVecPartExp = std::vector<Vec3> {
-                5.0 * one<Vec3>(),
-                6.0 * one<Vec3>(),
-                7.0 * one<Vec3>(),
-                8.0 * one<Vec3>(),
-                4.0 * one<Vec3>(),
-                9.0 * one<Vec3>()
-            };
-            REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
-            REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-        }
-        SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct " + execName)
-        {
-            auto uPartExp = std::vector<scalar> {9.0, 10.0, 11.0, 12.0, 8.0};
-            auto uVecPartExp = std::vector<Vec3> {
-                9.0 * one<Vec3>(),
-                10.0 * one<Vec3>(),
-                11.0 * one<Vec3>(),
-                12.0 * one<Vec3>(),
-                8.0 * one<Vec3>()
-            };
-            REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
-            REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-            auto uPartBoundExp = std::vector<scalar> {0.0};
-            auto uVecPartBoundExp = std::vector<Vec3> {0.0 * one<Vec3>()};
-            REQUIRE_THAT(uPart.boundaryData().value(), Equals(uPartBoundExp));
-            REQUIRE_THAT(uVecPart.boundaryData().value(), Equals(uVecPartBoundExp, Approx {1e-32}));
-        }
+        REQUIRE_THAT(uPart.internalVector(), Equals(expected.cellValues));
+        REQUIRE_THAT(
+            uVecPart.internalVector(), Equals(equalComponents(expected.cellValues), Approx {1e-32})
+        );
+        const std::vector<scalar> boundaryValues(expected.nBoundaryFaces, 0.0);
+        REQUIRE_THAT(uPart.boundaryData().value(), Equals(boundaryValues));
+        REQUIRE_THAT(
+            uVecPart.boundaryData().value(), Equals(equalComponents(boundaryValues), Approx {1e-32})
+        );
     }
 
     SECTION("An owned-only vector gets ghost cells that are not exchanged " + execName)
@@ -192,21 +143,7 @@ TEST_CASE("Distributed")
         // the internal faces, then the processor faces; a processor face points out of the rank, so
         // the flux of the global face on the left of a rank changes its sign
         REQUIRE(phiPart.boundaryData().value().size() == meshPart.nBoundaryFaces());
-        SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct proc boundary " + execName)
-        {
-            auto phiExp = std::vector<scalar> {1.0, 2.0, 3.0, 4.0};
-            REQUIRE_THAT(phiPart.internalVector(), Equals(phiExp));
-        }
-        SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct proc boundary " + execName)
-        {
-            auto phiExp = std::vector<scalar> {5.0, 6.0, 7.0, -4.0, 8.0};
-            REQUIRE_THAT(phiPart.internalVector(), Equals(phiExp));
-        }
-        SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct proc boundary " + execName)
-        {
-            auto phiExp = std::vector<scalar> {9.0, 10.0, 11.0, -8.0};
-            REQUIRE_THAT(phiPart.internalVector(), Equals(phiExp));
-        }
+        REQUIRE_THAT(phiPart.internalVector(), Equals(expected.faceFluxes));
     }
 
     SECTION("Can produce correct sparsity pattern and face-to-matrix address" + execName)
@@ -226,45 +163,15 @@ TEST_CASE("Distributed")
             REQUIRE_THAT(sp->colIdxs(), Equals(colIdxExp, EqualInt()));
         }
 
-        const auto& diagOffset = mi->diagOffset();
-        const auto& ownerOffset = mi->ownerOffset();
-        const auto& neighOffset = mi->neighbourOffset();
-
-        SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct offsets " + execName)
-        {
-            REQUIRE_THAT(diagOffset, Equals(I({0, 1, 1, 1}), EqualInt()));
-            REQUIRE_THAT(ownerOffset, Equals(I({1, 2, 2}), EqualInt()));
-            REQUIRE_THAT(neighOffset, Equals(I({0, 0, 0}), EqualInt()));
-        }
-        SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct offsets " + execName)
-        {
-            REQUIRE_THAT(diagOffset, Equals(I({0, 1, 1, 1}), EqualInt()));
-            REQUIRE_THAT(ownerOffset, Equals(I({1, 2, 2}), EqualInt()));
-            REQUIRE_THAT(neighOffset, Equals(I({0, 0, 0}), EqualInt()));
-        }
-        SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct offsets " + execName)
-        {
-            REQUIRE_THAT(diagOffset, Equals(I({0, 1, 1, 1}), EqualInt()));
-            REQUIRE_THAT(ownerOffset, Equals(I({1, 2, 2}), EqualInt()));
-            REQUIRE_THAT(neighOffset, Equals(I({0, 0, 0}), EqualInt()));
-        }
+        REQUIRE_THAT(mi->diagOffset(), Equals(I({0, 1, 1, 1}), EqualInt()));
+        REQUIRE_THAT(mi->ownerOffset(), Equals(I({1, 2, 2}), EqualInt()));
+        REQUIRE_THAT(mi->neighbourOffset(), Equals(I({0, 0, 0}), EqualInt()));
 
         // boundary sparsity now includes processor faces (layout [physical | processor]) so their
         // diagonal contribution can be reversed by removeBoundaryContributions. rowIdxs lists the
         // owner cell of each physical boundary face followed by each processor boundary face.
         auto bsp = NeoN::la::createBoundarySparsityPattern<CooSparsityType>(meshPart, *mi);
-        SECTION_IF(mpiEnviron.rank() == 0, "Rank 0 has correct boundary sparsity " + execName)
-        {
-            REQUIRE_THAT(bsp->rowIdxs(), Equals(I({0, 3}), EqualInt()));
-        }
-        SECTION_IF(mpiEnviron.rank() == 1, "Rank 1 has correct boundary sparsity " + execName)
-        {
-            REQUIRE_THAT(bsp->rowIdxs(), Equals(I({0, 3}), EqualInt()));
-        }
-        SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct boundary sparsity " + execName)
-        {
-            REQUIRE_THAT(bsp->rowIdxs(), Equals(I({3, 0}), EqualInt()));
-        }
+        REQUIRE_THAT(bsp->rowIdxs(), Equals(expected.boundaryRows, EqualInt()));
     }
 }
 
