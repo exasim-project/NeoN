@@ -2,9 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <catch2/catch_session.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators_adapters.hpp>
+#include "catch2_common.hpp"
 
 #include "NeoN/core/mpi/fullDuplexCommBuffer.hpp"
 #include "NeoN/core/mpi/environment.hpp"
@@ -15,6 +13,7 @@ using namespace NeoN::mpi;
 /* This test uses mpi initialized in the catch_mpi_main  */
 TEST_CASE("MPIEnvironment")
 {
+    skipUnlessRanks(3);
     Environment mpiEnviron;
 
     SECTION("mpiEnviron has 3 ranks")

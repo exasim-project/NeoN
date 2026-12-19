@@ -873,6 +873,47 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
         }
     }
 
+    SECTION("exchanges the ghost cells only " + execName)
+    {
+        uPart.internalVector() *= scalar(2);
+        fill(uPart.boundaryData().value(), 7 * one<TestType>());
+        auto cells = uPart.internalVector();
+        fill(cells, zero<TestType>(), {nCells, nCells + nGhost});
+
+        uPart.exchangeGhostCells();
+        exchangeGhostCells(part.mesh, cells);
+
+        const auto uH = u.internalVector().copyToHost();
+        const auto partH = uPart.internalVector().copyToHost();
+        for (localIdx g = 0; g < nGhost; ++g)
+        {
+            const auto serialCell = part.procNeiCells[static_cast<sizeType>(g)];
+            CHECK(partH.view()[nCells + g] == scalar(2) * uH.view()[serialCell]);
+        }
+        CHECK(equal(cells, uPart.internalVector()));
+        auto boundary = uPart.boundaryData().value();
+        CHECK(equal(boundary, 7 * one<TestType>()));
+    }
+
+    SECTION("the neighbour holds the same processor faces " + execName)
+    {
+        // each side numbers its faces itself, the value says which serial face it is
+        std::vector<TestType> faceValues;
+        std::vector<TestType> expected;
+        for (sizeType pf = 0; pf < part.procFaces.size(); ++pf)
+        {
+            const auto face = static_cast<scalar>(part.procFaces[pf]);
+            const scalar side = part.procIsOwner[pf] ? 1 : -1;
+            faceValues.push_back(side * sample<TestType>(face));
+            expected.push_back(-side * sample<TestType>(face));
+        }
+        const Vector<TestType> local(exec, faceValues);
+
+        const auto received = neighbourFaceValues(part.mesh, local.view());
+
+        REQUIRE_THAT(received, Equals(expected, EqualInt()));
+    }
+
     // reductions run over the owned cells, the ghost cells are owned by another rank
     SECTION("owned reductions match serial " + execName)
     {
@@ -902,17 +943,22 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
         const auto owned = take(uPart.internalVector(), {0, uPart.nOwned()});
         scalar sum = sumOf(owned, component);
         scalar sumSqr = sumOf(owned, magSqr);
-        mpi::allReduce(sum, mpi::ReduceOp::Sum, mpiEnviron.comm());
-        mpi::allReduce(sumSqr, mpi::ReduceOp::Sum, mpiEnviron.comm());
+        mpi::reduce(part.mesh, sum, mpi::ReduceOp::Sum);
+        mpi::reduce(part.mesh, sumSqr, mpi::ReduceOp::Sum);
         CHECK(sum == Catch::Approx(sumOf(u.internalVector(), component)).epsilon(1e-12));
         CHECK(
             std::sqrt(sumSqr)
             == Catch::Approx(std::sqrt(sumOf(u.internalVector(), magSqr))).epsilon(1e-12)
         );
 
+        // every rank holds the whole serial mesh, nothing to reduce
+        scalar serialSum = sum;
+        mpi::reduce(mesh, serialSum, mpi::ReduceOp::Sum);
+        CHECK(serialSum == sum);
+
         // the whole internal vector counts the ghost cells a second time
         scalar sumSqrAll = sumOf(uPart.internalVector(), magSqr);
-        mpi::allReduce(sumSqrAll, mpi::ReduceOp::Sum, mpiEnviron.comm());
+        mpi::reduce(part.mesh, sumSqrAll, mpi::ReduceOp::Sum);
         CHECK(sumSqrAll > sumSqr * (1 + 1e-6));
     }
 }

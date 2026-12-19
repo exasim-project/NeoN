@@ -6,35 +6,15 @@
 
 #include <type_traits>
 
-#include "NeoN/core/primitives/label.hpp"
-#include "NeoN/finiteVolume/cellCentred/boundary.hpp"
-#include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
+#include "catch2_common.hpp"
 
-#ifdef NF_WITH_MPI_SUPPORT
+#include "NeoN/NeoN.hpp"
 
 namespace NeoN
 {
 
 namespace detail
 {
-
-/** @brief Extract the rank-local slice from a global internal vector for a 1D uniform partition.
- *
- *  localSize = globalVector.size() / nRanks  (integer division; works for both cells and faces
- *              because proc-boundary faces between ranks are excluded from the global internal
- * count) firstIdx  = rank * localMesh.nCells()
- */
-template<typename ValueType>
-Vector<ValueType> partitionInternalVector(
-    const Vector<ValueType>& globalVector,
-    const UnstructuredMesh& localMesh,
-    NeoN::mpi::Environment mpiEnviron
-)
-{
-    const localIdx localSize = static_cast<localIdx>(globalVector.size()) / mpiEnviron.sizeRank();
-    const localIdx firstIdx = mpiEnviron.rank() * localMesh.nCells();
-    return take(globalVector, {firstIdx, firstIdx + localSize});
-}
 
 /** @brief Partition a field of a 1D uniform mesh into the rank-local part.
  *
@@ -56,8 +36,7 @@ FieldType oneDPartitionField(
     using ValueType = typename FieldType::VectorValueType;
     const auto globalInternalH = field.internalVector().copyToHost();
     const auto globalInternal = globalInternalH.view();
-    const localIdx localSize =
-        static_cast<localIdx>(globalInternal.size()) / mpiEnviron.sizeRank();
+    const localIdx localSize = static_cast<localIdx>(globalInternal.size()) / mpiEnviron.sizeRank();
     const localIdx firstIdx = mpiEnviron.rank() * mesh.nCells();
 
     FieldType ret(
@@ -111,10 +90,48 @@ FieldType oneDPartitionField(
     return ret;
 }
 
+/** @brief Check the geometry of the physical boundary and the processor faces of a part.
+ *
+ * Both point out of their owner, a cell of a uniform mesh with cellSize; the neighbour of a
+ * processor face is the ghost cell behind it.
+ */
+inline void requireConsistentPartGeometry(const UnstructuredMesh& meshPart, const scalar cellSize)
+{
+    const scalar tol = 100 * std::numeric_limits<scalar>::epsilon();
+    const auto cellCenters = meshPart.cellCenters().copyToHost();
+
+    const auto& bMesh = meshPart.boundaryMesh();
+    const auto bOwners = bMesh.faceOwners().copyToHost();
+    const auto bFaceCenters = bMesh.faceCenters().copyToHost();
+    const auto ownerCenters = bMesh.ownerCellCenters().copyToHost();
+    const auto bNormals = bMesh.faceNormals().copyToHost();
+    const auto delta = bMesh.delta().copyToHost();
+    const auto deltaCoeffs = bMesh.deltaCoeffs().copyToHost();
+    for (localIdx bfi = 0; bfi < static_cast<localIdx>(meshPart.nBoundaryFaces()); ++bfi)
+    {
+        const auto d = bFaceCenters.view()[bfi] - ownerCenters.view()[bfi];
+        REQUIRE(mag(ownerCenters.view()[bfi] - cellCenters.view()[bOwners.view()[bfi]]) < tol);
+        REQUIRE(mag(delta.view()[bfi] - d) < tol);
+        REQUIRE((d & bNormals.view()[bfi]) > 0);
+        REQUIRE(deltaCoeffs.view()[bfi] * mag(d) == Catch::Approx(1.0));
+    }
+
+    const auto owners = meshPart.faceOwners().copyToHost();
+    const auto neighbours = meshPart.faceNeighbors().copyToHost();
+    const auto faceCenters = meshPart.faceCenters().copyToHost();
+    const auto normals = meshPart.faceNormals().copyToHost();
+    REQUIRE(owners.size() == meshPart.nInternalAndProcFaces());
+    REQUIRE(neighbours.size() == meshPart.nInternalAndProcFaces());
+    for (localIdx g = 0; g < static_cast<localIdx>(meshPart.nProcFaces()); ++g)
+    {
+        const auto facei = static_cast<localIdx>(meshPart.nInternalFaces()) + g;
+        REQUIRE(neighbours.view()[facei] == static_cast<label>(meshPart.nCells()) + g);
+        const auto d = faceCenters.view()[facei] - cellCenters.view()[owners.view()[facei]];
+        REQUIRE((d & normals.view()[facei]) > 0);
+        REQUIRE(mag(d) == Catch::Approx(0.5 * cellSize));
+    }
+}
+
 } // namespace detail
 
-using detail::oneDPartitionField;
-
 } // namespace NeoN
-
-#endif

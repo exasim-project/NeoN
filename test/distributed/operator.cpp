@@ -5,6 +5,7 @@
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
+#include "partitioning.hpp"
 
 namespace dsl = NeoN::dsl;
 using Catch::randomizeVector;
@@ -34,6 +35,7 @@ auto GENERATE_INPUT = [](std::string scheme, std::string post)
 
 TEST_CASE("Distributed Operator - scalar")
 {
+    skipUnlessRanks(3);
     float epsilon = 1e-32;
 
     auto [execName, exec] = GENERATE(allAvailableExecutor());
@@ -203,6 +205,7 @@ TEST_CASE("Distributed Operator - scalar")
 
 TEST_CASE("Distributed Operator - vec3")
 {
+    skipUnlessRanks(3);
     float epsilon = 1e-32;
 
     auto [execName, exec] = GENERATE(allAvailableExecutor());
@@ -371,6 +374,7 @@ TEST_CASE("Distributed Operator - vec3")
 // solution and per-component convergence must match the serial solve of the same global system.
 TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     auto input = GENERATE_INPUT("upwind", "");
@@ -478,6 +482,7 @@ TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
 #if NF_WITH_GINKGO
 TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix values_")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     auto inputPart = GENERATE_INPUT("upwind", "Part");
 
@@ -596,6 +601,7 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
 // standard and the l1ScaledResidual stopping criteria.
 TEST_CASE("Distributed implicit transform diagonal solve")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     NeoN::mpi::Environment mpiEnviron;
 
@@ -671,6 +677,7 @@ TEST_CASE("Distributed implicit transform diagonal solve")
 // the global internal-face correction (a randomised field gives a non-trivial gradient).
 TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     const auto nCells = 12;
@@ -735,6 +742,7 @@ TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
 // decomposition.
 TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     const auto nCells = 12;
@@ -801,6 +809,7 @@ TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
 // rows positive; with the global sum every row is relaxed with the negative sign, as in serial.
 TEST_CASE("Distributed relaxation uses the global sign of the system")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     NeoN::mpi::Environment mpiEnviron;
     REQUIRE(mpiEnviron.sizeRank() > 1);

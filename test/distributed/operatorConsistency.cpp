@@ -5,6 +5,7 @@
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
+#include "partitioning.hpp"
 
 namespace dsl = NeoN::dsl;
 using Catch::randomizeVector;

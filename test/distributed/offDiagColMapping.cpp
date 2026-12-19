@@ -18,6 +18,7 @@ namespace NeoN
 // are swapped between patches. This test pins that.
 TEST_CASE("OffDiagonal column mapping (2x2 multi-patch)")
 {
+    skipUnlessRanks(4);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     const localIdx totalRanks = 4;
@@ -25,7 +26,6 @@ TEST_CASE("OffDiagonal column mapping (2x2 multi-patch)")
 
     NeoN::mpi::Environment mpiEnviron;
     const auto rank = static_cast<localIdx>(mpiEnviron.rank());
-    if (mpiEnviron.sizeRank() != totalRanks) return;
 
     auto meshPart = create2DUniformMeshPart(exec, nCells, totalRanks, rank);
 

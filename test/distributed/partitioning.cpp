@@ -2,11 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <cstdlib>
-
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
+#include "partitioning.hpp"
 
 namespace dsl = NeoN::dsl;
 
@@ -16,6 +15,7 @@ namespace NeoN
 
 TEST_CASE("Distributed")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     const auto nCells = 12;
@@ -48,49 +48,9 @@ TEST_CASE("Distributed")
         }
     }
 
-    SECTION("Has consistent local boundary geometry " + execName)
+    SECTION("Has consistent face geometry " + execName)
     {
-        const scalar tol = 100 * std::numeric_limits<scalar>::epsilon();
-        const auto& bMesh = meshPart.boundaryMesh();
-        const auto owners = bMesh.faceOwners().copyToHost();
-        const auto faceCenters = bMesh.faceCenters().copyToHost();
-        const auto ownerCenters = bMesh.ownerCellCenters().copyToHost();
-        const auto normals = bMesh.faceNormals().copyToHost();
-        const auto delta = bMesh.delta().copyToHost();
-        const auto deltaCoeffs = bMesh.deltaCoeffs().copyToHost();
-        const auto cellCenters = meshPart.cellCenters().copyToHost();
-
-        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces(); ++bfi)
-        {
-            const auto d = faceCenters.view()[bfi] - ownerCenters.view()[bfi];
-            REQUIRE(mag(ownerCenters.view()[bfi] - cellCenters.view()[owners.view()[bfi]]) < tol);
-            REQUIRE(mag(delta.view()[bfi] - d) < tol);
-            REQUIRE((d & normals.view()[bfi]) > 0);
-            REQUIRE(deltaCoeffs.view()[bfi] * mag(d) == Catch::Approx(1.0));
-        }
-    }
-
-    SECTION("Has consistent processor face geometry " + execName)
-    {
-        // a processor face points out of its owner, its neighbour is the ghost cell behind it
-        const scalar tol = 100 * std::numeric_limits<scalar>::epsilon();
-        const auto nInternal = meshPart.nInternalFaces();
-        const auto owners = meshPart.faceOwners().copyToHost();
-        const auto neighbours = meshPart.faceNeighbors().copyToHost();
-        const auto faceCenters = meshPart.faceCenters().copyToHost();
-        const auto normals = meshPart.faceNormals().copyToHost();
-        const auto cellCenters = meshPart.cellCenters().copyToHost();
-        REQUIRE(meshPart.faceOwners().size() == nInternal + meshPart.nProcFaces());
-        REQUIRE(neighbours.size() == nInternal + meshPart.nProcFaces());
-
-        for (localIdx g = 0; g < static_cast<localIdx>(meshPart.nProcFaces()); ++g)
-        {
-            const auto facei = static_cast<localIdx>(nInternal) + g;
-            REQUIRE(neighbours.view()[facei] == static_cast<label>(meshPart.nCells()) + g);
-            const auto d = faceCenters.view()[facei] - cellCenters.view()[owners.view()[facei]];
-            REQUIRE((d & normals.view()[facei]) > 0);
-            REQUIRE(mag(d) == Catch::Approx(0.5 / static_cast<scalar>(nCells)).margin(tol));
-        }
+        detail::requireConsistentPartGeometry(meshPart, 1.0 / nCells);
     }
 
     SECTION("Can create correct communication pattern " + execName)

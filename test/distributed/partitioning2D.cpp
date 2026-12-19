@@ -5,12 +5,14 @@
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
+#include "partitioning.hpp"
 
 namespace NeoN
 {
 
 TEST_CASE("Distributed2D")
 {
+    skipUnlessRanks(4);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     // 2 x 2 partitioning of the unit square: totalRanks == ranksXPart^2, ranksXPart == ranksYPart.
@@ -37,52 +39,17 @@ TEST_CASE("Distributed2D")
         REQUIRE(meshPart.nBoundaryFaces() == 2 * nCells);
     }
 
-    SECTION("Has consistent local boundary geometry " + execName)
+    SECTION("Has consistent face geometry " + execName)
     {
-        const scalar tol = 100 * std::numeric_limits<scalar>::epsilon();
-        const auto& bMesh = meshPart.boundaryMesh();
-        const auto owners = bMesh.faceOwners().copyToHost();
-        const auto faceCenters = bMesh.faceCenters().copyToHost();
-        const auto ownerCenters = bMesh.ownerCellCenters().copyToHost();
-        const auto normals = bMesh.faceNormals().copyToHost();
-        const auto delta = bMesh.delta().copyToHost();
-        const auto deltaCoeffs = bMesh.deltaCoeffs().copyToHost();
-        const auto cellCenters = meshPart.cellCenters().copyToHost();
+        detail::requireConsistentPartGeometry(meshPart, 0.5 / nCells);
 
-        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces(); ++bfi)
-        {
-            const auto d = faceCenters.view()[bfi] - ownerCenters.view()[bfi];
-            REQUIRE(mag(ownerCenters.view()[bfi] - cellCenters.view()[owners.view()[bfi]]) < tol);
-            REQUIRE(mag(delta.view()[bfi] - d) < tol);
-            REQUIRE((d & normals.view()[bfi]) > 0);
-            REQUIRE(deltaCoeffs.view()[bfi] * mag(d) == Catch::Approx(1.0));
-        }
-    }
-
-    SECTION("Has consistent processor face geometry " + execName)
-    {
-        // a processor face points out of its owner, its neighbour is the ghost cell behind it
-        const auto nInternal = static_cast<localIdx>(meshPart.nInternalFaces());
-        const auto owners = meshPart.faceOwners().copyToHost();
-        const auto neighbours = meshPart.faceNeighbors().copyToHost();
-        const auto faceCenters = meshPart.faceCenters().copyToHost();
-        const auto normals = meshPart.faceNormals().copyToHost();
-        const auto cellCenters = meshPart.cellCenters().copyToHost();
         // the part lies at its global position in the unit square
         const scalar x0 = static_cast<scalar>(rank % 2) * 0.5;
         const scalar y0 = static_cast<scalar>(rank / 2) * 0.5;
-
-        for (localIdx g = 0; g < static_cast<localIdx>(meshPart.nProcFaces()); ++g)
+        const auto cellCenters = meshPart.cellCenters().copyToHost();
+        for (const auto& c : cellCenters.view())
         {
-            const auto facei = nInternal + g;
-            REQUIRE(neighbours.view()[facei] == static_cast<label>(meshPart.nCells()) + g);
-            const auto d = faceCenters.view()[facei] - cellCenters.view()[owners.view()[facei]];
-            REQUIRE((d & normals.view()[facei]) > 0);
-            const auto cf = faceCenters.view()[facei];
-            REQUIRE(cf[0] >= x0 - 1e-12);
-            REQUIRE(cf[0] <= x0 + 0.5 + 1e-12);
-            REQUIRE(cf[1] >= y0 - 1e-12);
-            REQUIRE(cf[1] <= y0 + 0.5 + 1e-12);
+            REQUIRE((c[0] > x0 && c[0] < x0 + 0.5 && c[1] > y0 && c[1] < y0 + 0.5));
         }
     }
 

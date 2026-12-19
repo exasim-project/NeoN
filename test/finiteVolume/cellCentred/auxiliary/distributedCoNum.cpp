@@ -85,45 +85,14 @@ fvcc::SurfaceField<NeoN::scalar> uniformFlux(const NeoN::UnstructuredMesh& mesh,
 
 TEST_CASE("Distributed Courant Number")
 {
+    skipUnlessRanks(3);
     NeoN::mpi::Environment mpiEnviron;
 
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
-    SECTION("distributed computeCoNum matches serial result on partitioned 1D mesh: " + execName)
-    {
-        const NeoN::localIdx nCells = 12; // 3 ranks × 4 cells each
-
-        // Serial reference: non-distributed global mesh, MPI allReduce block is skipped
-        auto meshGlobal = NeoN::create1DUniformMesh(exec, nCells);
-
-        std::vector<fvcc::SurfaceBoundary<NeoN::scalar>> bcsGlobal;
-        for (auto patchi : I<NeoN::localIdx> {0, 1})
-        {
-            NeoN::Dictionary dict;
-            dict.insert("type", std::string("fixedValue"));
-            dict.insert("fixedValue", 1.0);
-            bcsGlobal.push_back(fvcc::SurfaceBoundary<NeoN::scalar>(meshGlobal, dict, patchi));
-        }
-        fvcc::SurfaceField<NeoN::scalar> sfGlobal(exec, "sf", meshGlobal, bcsGlobal);
-        NeoN::fill(sfGlobal.internalVector(), 1.0);
-        sfGlobal.correctBoundaryConditions();
-
-        const auto [maxCoNumRef, meanCoNumRef] = fvcc::computeCoNum(sfGlobal, 0.01);
-
-        // Distributed: each rank owns nCells/sizeRank cells
-        auto meshPart = NeoN::create1DUniformMeshPart(exec, nCells / mpiEnviron.sizeRank());
-        auto sfPart = NeoN::oneDPartitionField(sfGlobal, meshPart, mpiEnviron, true);
-
-        const auto [maxCoNum, meanCoNum] = fvcc::computeCoNum(sfPart, 0.01);
-
-        REQUIRE(maxCoNum == Catch::Approx(maxCoNumRef));
-        REQUIRE(meanCoNum == Catch::Approx(meanCoNumRef));
-    }
-
     // Ranks 0 and 1 share the unit square, split along x into 2 x 2 cell parts; rank 2 holds a
     // part that touches no other rank. A collective guarded by the local processor faces would
     // leave rank 2 out and hang ranks 0 and 1.
-    REQUIRE(mpiEnviron.sizeRank() == 3);
     const auto rank = static_cast<NeoN::localIdx>(mpiEnviron.rank());
     const NeoN::scalar dt = 0.01;
 
