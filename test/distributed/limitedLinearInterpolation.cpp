@@ -74,10 +74,7 @@ TEST_CASE("Distributed limitedLinearV interpolation and weights match serial")
         exec, "out", mesh, fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<Vec3>>(mesh)
     );
     fvcc::SurfaceField<Vec3> outPart(
-        exec,
-        "outPart",
-        meshPart,
-        fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<Vec3>>(meshPart)
+        exec, "outPart", meshPart, fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<Vec3>>(meshPart)
     );
     fvcc::SurfaceField<scalar> weights(
         exec, "weights", mesh, fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh)
@@ -104,14 +101,10 @@ TEST_CASE("Distributed limitedLinearV interpolation and weights match serial")
         INFO("internal face: " << i);
         for (sizeType c = 0; c < 3; ++c)
         {
-            CHECK(
-                parallel.view()[i][c]
-                == Catch::Approx(serial.view()[offset + i][c]).margin(tol)
-            );
+            CHECK(parallel.view()[i][c] == Catch::Approx(serial.view()[offset + i][c]).margin(tol));
         }
         CHECK(
-            parallelWeights.view()[i]
-            == Catch::Approx(serialWeights.view()[offset + i]).margin(tol)
+            parallelWeights.view()[i] == Catch::Approx(serialWeights.view()[offset + i]).margin(tol)
         );
     }
 

@@ -205,9 +205,8 @@ void computeLimitedLinearWeightsImpl(
             const auto nei = neighS[facei];
             // d points owner -> neighbour: (Cf - C_own) - (Cf - C_nei).
             const Vec3 d = dOwnS[facei] - dNeiS[facei];
-            const scalar r = ratio(
-                srcS[nei] - srcS[own], fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei], d
-            );
+            const scalar r =
+                ratio(srcS[nei] - srcS[own], fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei], d);
             const scalar limiter = Kokkos::max(Kokkos::min(twoByk * r, scalar(1)), scalar(0));
             const scalar upwindW = fluxS[facei] >= scalar(0) ? scalar(1) : scalar(0);
             wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
@@ -252,8 +251,7 @@ void computeLimitedLinearWeightsImpl(
                     outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei],
                     dProcV[procFacei]
                 );
-                const scalar limiter =
-                    Kokkos::max(Kokkos::min(twoByk * r, scalar(1)), scalar(0));
+                const scalar limiter = Kokkos::max(Kokkos::min(twoByk * r, scalar(1)), scalar(0));
                 const scalar upwindW = outwardFlux >= scalar(0) ? scalar(1) : scalar(0);
                 wB[bcfacei] = limiter * bCdV[bcfacei] + (scalar(1) - limiter) * upwindW;
             },
