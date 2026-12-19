@@ -66,15 +66,14 @@ void requireMatchingHaloMaps(const std::vector<UnstructuredMesh>& parts)
 
             const auto spb = static_cast<sizeType>(partnerBlock);
             const auto nSend = map.sendOffsets[sb + 1] - map.sendOffsets[sb];
-            REQUIRE(
-                partnerMap.recvOffsets[spb + 1] - partnerMap.recvOffsets[spb] == nSend
-            );
+            REQUIRE(partnerMap.recvOffsets[spb + 1] - partnerMap.recvOffsets[spb] == nSend);
             for (localIdx k = 0; k < nSend; ++k)
             {
                 const auto sendFace = nInternalFaces + map.sendOffsets[sb] + k;
                 const auto recvFace = partnerInternalFaces + partnerMap.recvOffsets[spb] + k;
                 REQUIRE(sendIdx.view()[map.sendOffsets[sb] + k] == owners.view()[sendFace]);
-                const auto diff = faceCenters.view()[sendFace] - partnerFaceCenters.view()[recvFace];
+                const auto diff =
+                    faceCenters.view()[sendFace] - partnerFaceCenters.view()[recvFace];
                 REQUIRE(mag(diff) < 1e-12);
             }
         }
@@ -168,20 +167,35 @@ TEST_CASE("UnstructuredMesh processor faces validate")
         REQUIRE(mesh.isDistributed());
     }
 
+    SECTION("lists the processor faces of a cell before its boundary faces " + execName)
+    {
+        const auto mesh = create({{0, 1}, {1}, true}, geometry(0.5, 2.0));
+        auto cellFaces =
+            finiteVolume::cellCentred::CellToFaceStencil(mesh).computeStencil().copyToHost();
+        const auto cellFacesView = cellFaces.view();
+        const auto cell0 = cellFacesView.view(0);
+        const auto cell1 = cellFacesView.view(1);
+        REQUIRE(cellFaces.numSegments() == 2); // no entry for the ghost cell
+        REQUIRE(std::vector<localIdx>(cell0.begin(), cell0.end()) == std::vector<localIdx> {0, 2});
+        REQUIRE(
+            std::vector<localIdx>(cell1.begin(), cell1.end()) == std::vector<localIdx> {0, 1, 3}
+        );
+    }
+
     SECTION("rejects inconsistent sizes " + execName)
     {
-        REQUIRE_THROWS(create({{0, 1}, {}, true}));                     // no neighbour rank
-        REQUIRE_THROWS(create({{0, 3}, {1}, true}));                    // more faces than neighbours
-        REQUIRE_THROWS(create({{0, 1}, {1}}));                          // not a decomposed mesh
+        REQUIRE_THROWS(create({{0, 1}, {}, true}));  // no neighbour rank
+        REQUIRE_THROWS(create({{0, 3}, {1}, true})); // more faces than neighbours
+        REQUIRE_THROWS(create({{0, 1}, {1}}));       // not a decomposed mesh
         REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.5, 2.0, 2))); // geometry size
     }
 
 #ifdef NF_DEBUG
     SECTION("rejects inconsistent processor face geometry " + execName)
     {
-        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.0, 2.0)));  // weight zero
-        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(1.5, 2.0)));  // weight above one
-        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.5, 0.0)));  // deltaCoeffs not positive
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.0, 2.0))); // weight zero
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(1.5, 2.0))); // weight above one
+        REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.5, 0.0))); // deltaCoeffs not positive
     }
 #endif
 }
