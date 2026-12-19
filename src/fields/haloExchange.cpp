@@ -154,5 +154,6 @@ Vector<ValueType> neighbourFaceValues(const UnstructuredMesh& mesh, View<const V
     neighbourFaceValues<TYPENAME>(const UnstructuredMesh&, View<const TYPENAME>)
 
 NN_FOR_ALL_VALUE_TYPES(NN_DECLARE_HALO_EXCHANGE);
+NN_DECLARE_HALO_EXCHANGE(int); // global cell ids
 
 } // namespace NeoN

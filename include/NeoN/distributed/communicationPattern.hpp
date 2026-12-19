@@ -33,9 +33,8 @@ struct CommunicationPattern
 
     /** @brief Global cell indices received from all neighbour ranks.
      *
-     *  Populated by an `MPI_Alltoallv` exchange.  Each entry is the global
-     *  index of the cell whose data must be written into the local halo after
-     *  communication completes.
+     *  One entry per processor face, in processor face order: the global index
+     *  of the cell on the other side of the face.
      */
     std::vector<int> recvIdx;
 
@@ -72,10 +71,9 @@ struct CommunicationPattern
 /**
  * @brief Computes the CommunicationPattern for a distributed mesh partition.
  *
- * For each processor boundary patch the function collects the global cell
- * indices of the owner cells and exchanges them with neighbouring ranks via
- * `MPI_Alltoall` / `MPI_Alltoallv` so that every rank knows which global
- * cells it will receive during a halo exchange.
+ * The function exchanges the global indices of the owner cells of the
+ * processor faces with the neighbouring ranks, so that every rank knows which
+ * global cells it will receive during a halo exchange.
  *
  * @param mesh  The local mesh partition.  Must be a distributed mesh
  *              (i.e. `mesh.isDistributed()` returns `true`);

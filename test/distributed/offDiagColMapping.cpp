@@ -12,10 +12,9 @@ namespace NeoN
 // On a 2x2 partition every rank owns TWO processor patches (to two different
 // neighbour ranks), ordered geometrically [xmin, xmax, ymin, ymax]. The off-diagonal
 // sparsity colIdx[pfacei] must reference a global cell that lives on the neighbour
-// rank that local processor face pfacei actually connects to. computeCommunicationPattern
-// returns recvIdx grouped by ascending SOURCE rank, while local proc faces are in
-// proc-patch (geometric) order; if the two orderings disagree the off-diagonal columns
-// are swapped between patches. This test pins that.
+// rank that local processor face pfacei actually connects to. The proc-patch (geometric)
+// order differs from the order of the neighbour ranks, so ids in rank order would swap the
+// off-diagonal columns between patches. This test pins that.
 TEST_CASE("OffDiagonal column mapping (2x2 multi-patch)")
 {
     skipUnlessRanks(4);

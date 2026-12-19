@@ -5,13 +5,14 @@
 #include <utility>
 #include <vector>
 
-#include "NeoN/core/mpi/operators.hpp"
 #include "NeoN/distributed/communicationPattern.hpp"
+#include "NeoN/fields/ghostCells.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/mpi/environment.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
@@ -263,140 +264,45 @@ UnstructuredMesh create2DUniformMeshPartX(
     );
 }
 
-/** @brief See declaration in communicationPattern.hpp for full documentation.
- *
- *  Implementation outline:
- *  1. Build `sendCounts[r]` = faces this rank sends to rank r.
- *  2. Build `buffer` of global cell indices (local owner cell + globalOffset)
- *     for every processor boundary face.
- *  3. Exchange `sendCounts` via `allToAll` to learn `recvCounts` per rank.
- *  4. Exchange the global cell index buffer via `allToAllV` to populate
- *     `recvIdx` — the list of global cells this rank will receive.
- *  5. Return a `CommunicationPattern` with the collected data.
- */
 CommunicationPattern computeCommunicationPattern(const UnstructuredMesh& mesh)
 {
-    mpi::Environment mpiEnviron;
     if (!mesh.isDistributed())
     {
         return {};
     }
 
-    auto sendCounts = std::vector<int>(static_cast<sizeType>(mpiEnviron.sizeRank() + 1), 0);
-
-    const auto& neighbourRanks = mesh.procPatches().neighbourRank;
-    const auto& offsets = mesh.procPatches().offset;
-
-    // Per-proc-patch face count (in fvBoundaryMesh proc-patch / offset order).
-    auto patchSizes = std::vector<int>(neighbourRanks.size(), 0);
-
-    // ACCUMULATE per target rank. A single rank may own more than one proc patch to the SAME
-    // neighbour rank (typical on the middle rank of a Y-split / sheared cut); the previous code
-    // assigned sendCounts[targetRank] = patchSize, silently overwriting the first patch's count
-    // with the second. allToAllV needs the TOTAL count per peer, so accumulate with +=.
-    for (int i = 0; i < static_cast<int>(neighbourRanks.size()); i++)
+    // one entry per rank and the total, so the counts are not empty on a rank without processor
+    // faces, which takes part in the distributed solve
+    const mpi::Environment mpiEnviron;
+    std::vector<int> sendCounts(static_cast<sizeType>(mpiEnviron.sizeRank()) + 1, 0);
+    const auto& patches = mesh.procPatches();
+    for (sizeType patchi = 0; patchi < patches.neighbourRank.size(); ++patchi)
     {
-        const auto targetRank = static_cast<int>(neighbourRanks[static_cast<sizeType>(i)]);
-        const auto patchSize = static_cast<int>(
-            offsets[static_cast<sizeType>(i + 1)] - offsets[static_cast<sizeType>(i)]
-        );
-        patchSizes[static_cast<sizeType>(i)] = patchSize;
-        sendCounts[static_cast<sizeType>(targetRank)] += patchSize;
-        sendCounts[static_cast<sizeType>(mpiEnviron.sizeRank())] += patchSize;
+        // several patches can share a neighbour rank
+        const auto patchSize =
+            static_cast<int>(patches.offset[patchi + 1] - patches.offset[patchi]);
+        sendCounts[static_cast<sizeType>(patches.neighbourRank[patchi])] += patchSize;
+        sendCounts.back() += patchSize;
     }
 
-    const auto globalOffset = mesh.globalOffset();
-    // the owners of the processor faces, the faces after the internal faces
-    const auto faceCellsH = mesh.faceOwners().copyToHost();
+    // the global ids of the cells behind the processor faces, in processor face order as the
+    // off-diagonal sparsity reads them
     const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
-
-    // Send-displacement = prefix sum of per-rank send counts. This defines a contiguous block per
-    // peer in the send buffer, so a peer that receives from two non-adjacent proc patches still
-    // gets a single contiguous run (allToAllV cannot express a gapped per-peer region).
-    auto sdispl = std::vector<int>(mpiEnviron.sizeRank(), 0);
-    const auto sizeRank = toLocalIdx(mpiEnviron.sizeRank());
-    for (int r = 1; r < sizeRank; ++r)
-    {
-        sdispl[static_cast<sizeType>(r)] =
-            sdispl[static_cast<sizeType>(r - 1)] + sendCounts[static_cast<sizeType>(r - 1)];
-    }
-
-    // Pack the send buffer GROUPED BY TARGET RANK, honouring sdispl. A per-rank write cursor lets
-    // multiple proc patches to the same neighbour land contiguously (in proc-patch order) within
-    // that rank's block.
-    auto writeCursor = sdispl; // copy: running write position per rank
-    std::vector<int> sendBuffer(static_cast<sizeType>(sendCounts[mpiEnviron.sizeRank()]));
-    const auto faceCellsView = faceCellsH.view();
-    for (int i = 0; i < static_cast<int>(neighbourRanks.size()); i++)
-    {
-        const auto targetRank = static_cast<sizeType>(neighbourRanks[static_cast<sizeType>(i)]);
-        const localIdx patchStart = nInternalFaces + offsets[static_cast<sizeType>(i)];
-        const int patchSize = patchSizes[static_cast<sizeType>(i)];
-        for (int k = 0; k < patchSize; ++k)
-        {
-            const auto globalCell = static_cast<int>(
-                faceCellsView[patchStart + static_cast<localIdx>(k)] + globalOffset
-            );
-            sendBuffer[static_cast<sizeType>(writeCursor[targetRank]++)] = globalCell;
-        }
-    }
-
-    auto recvCounts = std::vector<int>(mpiEnviron.sizeRank(), 0);
-    mpi::allToAll<int>(sendCounts.data(), 1, recvCounts.data(), 1, mpiEnviron.comm());
-
-    auto rdispl = std::vector<int>(mpiEnviron.sizeRank(), 0);
-    for (int r = 1; r < sizeRank; ++r)
-    {
-        rdispl[static_cast<sizeType>(r)] =
-            rdispl[static_cast<sizeType>(r - 1)] + recvCounts[static_cast<sizeType>(r - 1)];
-    }
-    int totalRecv = rdispl.back() + recvCounts.back();
-
-    auto recvRankGrouped = std::vector<int>(static_cast<sizeType>(totalRecv));
-
-    mpi::allToAllV<int>(
-        sendBuffer.data(),
-        sendCounts.data(),
-        sdispl.data(),
-        recvRankGrouped.data(),
-        recvCounts.data(),
-        rdispl.data(),
-        mpiEnviron.comm()
+    const auto globalOffset = mesh.globalOffset();
+    Vector<int> ownerIds(mesh.exec(), mesh.nProcFaces());
+    const auto [ids, owners] = views(ownerIds, mesh.faceOwners());
+    parallelFor(
+        mesh.exec(),
+        {0, static_cast<localIdx>(mesh.nProcFaces())},
+        NEON_LAMBDA(const localIdx i) {
+            ids[i] = static_cast<int>(owners[nInternalFaces + i] + globalOffset);
+        },
+        "packOwnerGlobalIds"
     );
+    const auto neighbourIds = neighbourFaceValues<int>(mesh, ownerIds.view()).copyToHost();
+    const auto received = neighbourIds.view();
 
-    // allToAllV delivers recvRankGrouped ordered by ASCENDING SOURCE RANK (one contiguous block
-    // per peer, at rdispl[r]). The off-diagonal sparsity, however, consumes recvIdx in LOCAL
-    // proc-FACE order: colIdx[pfacei] = recvIdx[pfacei], where pfacei runs over the local processor
-    // faces in proc-patch (offset) order. Those two orderings coincide only when the local
-    // proc-patch order equals ascending neighbour-rank order (e.g. a 1D strip, or rank 0/1 of a
-    // 2x2 grid). On a rank whose patch order differs (rank 2 of a 2x2 grid has patches to [3, 0],
-    // not [0, 3]), feeding the rank-grouped buffer directly swaps the off-diagonal columns between
-    // patches, mapping each processor face's coupling to the wrong remote cell. That corrupts the
-    // convective/diffusive proc-face off-diagonals (worst on the streamwise momentum component),
-    // which in turn corrupts hByA and inflates the pressure RHS on large multi-patch meshes.
-    //
-    // Scatter into proc-face order: walk the local proc patches in offset order and, for each,
-    // copy the next run of its neighbour's recv block (advancing a per-neighbour read cursor so
-    // multiple local patches sharing one neighbour consume that block sequentially). Within a
-    // shared patch both ranks enumerate the faces in the same physical order (the standard
-    // processor-patch ordering guarantee already relied upon elsewhere), so a contiguous run lines
-    // up face-by-face.
-    auto recvIdx = std::vector<int>(static_cast<sizeType>(totalRecv));
-    auto readCursor = rdispl; // per-source-rank running read position into recvRankGrouped
-    int writePos = 0;
-    for (int i = 0; i < static_cast<int>(neighbourRanks.size()); i++)
-    {
-        const auto srcRank = static_cast<sizeType>(neighbourRanks[static_cast<sizeType>(i)]);
-        const int patchSize = patchSizes[static_cast<sizeType>(i)];
-        for (int k = 0; k < patchSize; ++k)
-        {
-            recvIdx[static_cast<sizeType>(writePos++)] =
-                recvRankGrouped[static_cast<sizeType>(readCursor[srcRank]++)];
-        }
-    }
-
-    std::vector<localIdx> boundaryMapVector;
-    return CommunicationPattern {sendCounts, recvIdx, boundaryMapVector, mpiEnviron};
+    return {sendCounts, {received.begin(), received.end()}, {}, mpiEnviron};
 }
 
 } // namespace NeoN
