@@ -364,9 +364,8 @@ void computeLaplacianFacesImpl(
     const auto [gammaV, deltaCoeffs, magFaceArea] = views(
         gamma.internalVector(), faceNormalGradient.deltaCoeffs().internalVector(), mesh.faceAreas()
     );
-    auto [values, nonLocalValues, bndDiagValues] =
-        views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
-    const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
+    auto [values, bndDiagValues] = views(ls.matrix().values(), ls.boundaryMatrix().values());
+    const auto nonLocalCoeffs = la::procFaceCoeffs(ls, mesh);
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
     parallelFor(
@@ -386,7 +385,7 @@ void computeLaplacianFacesImpl(
 
             if (faces.isGhost(nei))
             {
-                nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += ownValue;
+                nonLocalCoeffs(facei - faces.nInternalFaces) += ownValue;
                 bndDiagValues[la::boundaryMatrixIdx(
                     faces.nInternalFaces, faces.nBoundaryFaces, facei
                 )] += ownValue;

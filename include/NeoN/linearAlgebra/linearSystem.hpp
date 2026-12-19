@@ -438,6 +438,29 @@ LinearSystem<ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType> crea
     return ls;
 }
 
+/* @brief The coefficients that couple the owner cells of the processor faces to their ghost cells,
+ * indexed by processor face. The off-diagonal matrix stores them sorted by row, see
+ * ProcFaceRowOrder.
+ */
+template<typename ValueType>
+struct ProcFaceCoeffs
+{
+    View<ValueType> values;
+    View<const localIdx> writeIndex;
+
+    NEON_INLINE_FUNCTION
+    ValueType& operator()(const localIdx procFacei) const { return values[writeIndex[procFacei]]; }
+};
+
+/* @brief The ProcFaceCoeffs of a linear system on mesh, read-only for a const system. */
+template<typename LinearSystemType>
+auto procFaceCoeffs(LinearSystemType& ls, const UnstructuredMesh& mesh)
+{
+    const auto values = ls.offDiagonalMatrix().values().view();
+    using ValueType = typename decltype(values)::element_type;
+    return ProcFaceCoeffs<ValueType> {values, procFaceRowOrder(mesh).writeIndex.view()};
+}
+
 /** @brief for testing purposes, this function reverses boundary contributions previously applied to
  * the matrix diagonal and RHS for some operators (e.g., div).
  *

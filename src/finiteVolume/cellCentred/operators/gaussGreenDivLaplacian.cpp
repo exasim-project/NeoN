@@ -76,9 +76,8 @@ void computeDivLaplacianFacesImpl(
         phi.internalVector(),
         mesh.faceAreas()
     );
-    auto [values, nonLocalValues, bndDiagValues] =
-        views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
-    const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
+    auto [values, bndDiagValues] = views(ls.matrix().values(), ls.boundaryMatrix().values());
+    const auto nonLocalCoeffs = la::procFaceCoeffs(ls, mesh);
 
     parallelFor(
         phi.exec(),
@@ -106,7 +105,7 @@ void computeDivLaplacianFacesImpl(
                 bndDiagValues[la::boundaryMatrixIdx(
                     faces.nInternalFaces, faces.nBoundaryFaces, facei
                 )] += diagValue;
-                nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += valueB;
+                nonLocalCoeffs(facei - faces.nInternalFaces) += valueB;
                 return;
             }
 

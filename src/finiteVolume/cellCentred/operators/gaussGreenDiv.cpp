@@ -249,9 +249,8 @@ void computeDivFacesImp(
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto [fluxV, weightsV] = views(faceFlux.internalVector(), weights.internalVector());
-    auto [values, nonLocalValues, bndDiagValues] =
-        views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
-    const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
+    auto [values, bndDiagValues] = views(ls.matrix().values(), ls.boundaryMatrix().values());
+    const auto nonLocalCoeffs = la::procFaceCoeffs(ls, mesh);
 
     parallelFor(
         phi.exec(),
@@ -278,7 +277,7 @@ void computeDivFacesImp(
 
             if (faces.isGhost(nei))
             {
-                nonLocalValues[rowOrder[facei - faces.nInternalFaces]] += neiFluxContrib * ownCoeff;
+                nonLocalCoeffs(facei - faces.nInternalFaces) += neiFluxContrib * ownCoeff;
                 bndDiagValues[la::boundaryMatrixIdx(
                     faces.nInternalFaces, faces.nBoundaryFaces, facei
                 )] += ownFluxContrib * ownCoeff;
