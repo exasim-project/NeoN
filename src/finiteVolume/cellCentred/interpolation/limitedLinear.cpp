@@ -20,6 +20,7 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
+#include "NeoN/core/primitives/tensor.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -52,11 +53,24 @@ scalar tvdRatio(const scalar gradf, const scalar gradcf)
     return scalar(2) * (gradcf / denom) - scalar(1);
 }
 
-NEON_INLINE_FUNCTION
-scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scalar gradcf)
+struct ScalarTvdRatio
 {
-    return Kokkos::max(Kokkos::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
-}
+    NEON_INLINE_FUNCTION
+    scalar operator()(const scalar difference, const Vec3& gradient, const Vec3& d) const
+    {
+        return tvdRatio(difference, d & gradient);
+    }
+};
+
+struct VectorTvdRatio
+{
+    NEON_INLINE_FUNCTION
+    scalar operator()(const Vec3& difference, const Tensor& gradient, const Vec3& d) const
+    {
+        // G(i,j) = dU_i/dx_j: G & d is the directional change of U.
+        return tvdRatio(difference & difference, difference & (gradient & d));
+    }
+};
 
 /* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.
  *
@@ -152,41 +166,21 @@ limitedLinearLimitedGrad(const Executor& exec, const UnstructuredMesh& mesh)
     return db.get<std::shared_ptr<CellLimitedGrad>>(key);
 }
 
-} // namespace
-
-void computeLimitedLinearWeights(
-    const VolumeField<scalar>& src,
+template<typename ValueType, typename GradientType, typename Ratio>
+void computeLimitedLinearWeightsImpl(
+    const VolumeField<ValueType>& src,
+    const VolumeField<GradientType>& gradPhi,
     const SurfaceField<scalar>& flux,
     const SurfaceField<scalar>& cdWeights,
     const SurfaceField<Vec3>& faceDeltaOwner,
     const SurfaceField<Vec3>& faceDeltaNeighbour,
     const scalar twoByk,
     SurfaceField<scalar>& weights,
-    const bool cellLimitedGradient
+    const Ratio ratio
 )
 {
     const auto exec = weights.exec();
     const auto& mesh = weights.mesh();
-
-    // Processor-aware calculated BCs so correctBoundaryConditions() fills the proc-face tail with
-    // the NEIGHBOUR cell gradient, which the limiter needs when the neighbour is upwind.
-    VolumeField<Vec3> gradPhi(
-        exec, "limitedLinearGrad", mesh, createCalculatedProcBCs<VolumeBoundary<Vec3>>(mesh)
-    );
-    fill(gradPhi.internalVector(), zero<Vec3>());
-    fill(gradPhi.boundaryData().value(), zero<Vec3>());
-    if (cellLimitedGradient)
-    {
-        // The limiter gradient follows the transported field's own gradient scheme; when that is
-        // a cell-limited one the clipped slope yields a smaller TVD ratio, so the blend leans
-        // further towards upwind than the unlimited gradient would suggest.
-        limitedLinearLimitedGrad(exec, mesh)->grad(src, dsl::Coeff {}, gradPhi.internalVector());
-    }
-    else
-    {
-        GaussGreenGrad(exec, mesh).grad(src, gradPhi);
-    }
-    gradPhi.correctBoundaryConditions();
 
     auto wS = weights.internalVector().view();
     auto wB = weights.boundaryData().value().view();
@@ -211,9 +205,9 @@ void computeLimitedLinearWeights(
             const auto nei = neighS[facei];
             // d points owner -> neighbour: (Cf - C_own) - (Cf - C_nei).
             const Vec3 d = dOwnS[facei] - dNeiS[facei];
-            const scalar gradf = srcS[nei] - srcS[own];
-            const scalar gradcf = d & (fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei]);
-            const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+            const scalar r =
+                ratio(srcS[nei] - srcS[own], fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei], d);
+            const scalar limiter = Kokkos::max(Kokkos::min(twoByk * r, scalar(1)), scalar(0));
             const scalar upwindW = fluxS[facei] >= scalar(0) ? scalar(1) : scalar(0);
             wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
         },
@@ -252,10 +246,12 @@ void computeLimitedLinearWeights(
                 // the upwind cell and the weight of the local cell follow the flux out of it
                 const scalar outwardFlux =
                     bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
-                const scalar gradf = bSrcV[bcfacei] - srcS[own];
-                const scalar gradcf =
-                    dProcV[procFacei] & (outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei]);
-                const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+                const scalar r = ratio(
+                    bSrcV[bcfacei] - srcS[own],
+                    outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei],
+                    dProcV[procFacei]
+                );
+                const scalar limiter = Kokkos::max(Kokkos::min(twoByk * r, scalar(1)), scalar(0));
                 const scalar upwindW = outwardFlux >= scalar(0) ? scalar(1) : scalar(0);
                 wB[bcfacei] = limiter * bCdV[bcfacei] + (scalar(1) - limiter) * upwindW;
             },
@@ -264,11 +260,128 @@ void computeLimitedLinearWeights(
     }
 }
 
+} // namespace
+
+scalar readLimitedLinearTwoByk(Input& input, const std::string& schemeName)
+{
+    scalar k = 0;
+    if (std::holds_alternative<TokenList>(input))
+    {
+        auto& tokens = std::get<TokenList>(input);
+        if (tokens.peekIs<scalar>())
+        {
+            k = tokens.next<scalar>();
+        }
+        else if (tokens.peekIs<label>())
+        {
+            k = static_cast<scalar>(tokens.next<label>());
+        }
+        else
+        {
+            NF_THROW(schemeName + " requires a numeric coefficient: '" + schemeName + " <k>'");
+        }
+    }
+    else
+    {
+        const auto& dict = std::get<Dictionary>(input);
+        if (!dict.contains("limitedLinearCoeff"))
+        {
+            NF_THROW(schemeName + " requires the dictionary entry 'limitedLinearCoeff'");
+        }
+        k = dict.get<scalar>("limitedLinearCoeff");
+    }
+
+    if (!(k >= scalar(0) && k <= scalar(1)))
+    {
+        NF_THROW(schemeName + " coefficient must be in [0, 1], got " + std::to_string(k));
+    }
+    return scalar(2) / Kokkos::max(k, ROOTVSMALL);
+}
+
+void computeLimitedLinearWeights(
+    const VolumeField<scalar>& src,
+    const SurfaceField<scalar>& flux,
+    const SurfaceField<scalar>& cdWeights,
+    const SurfaceField<Vec3>& faceDeltaOwner,
+    const SurfaceField<Vec3>& faceDeltaNeighbour,
+    const scalar twoByk,
+    SurfaceField<scalar>& weights,
+    const bool cellLimitedGradient
+)
+{
+    const auto exec = weights.exec();
+    const auto& mesh = weights.mesh();
+
+    // Processor BCs supply the neighbour gradient when that cell is upwind.
+    VolumeField<Vec3> gradPhi(
+        exec, "limitedLinearGrad", mesh, createCalculatedProcBCs<VolumeBoundary<Vec3>>(mesh)
+    );
+    fill(gradPhi.internalVector(), zero<Vec3>());
+    fill(gradPhi.boundaryData().value(), zero<Vec3>());
+    if (cellLimitedGradient)
+    {
+        limitedLinearLimitedGrad(exec, mesh)->grad(src, dsl::Coeff {}, gradPhi.internalVector());
+    }
+    else
+    {
+        GaussGreenGrad(exec, mesh).grad(src, gradPhi);
+    }
+    gradPhi.correctBoundaryConditions();
+
+    computeLimitedLinearWeightsImpl(
+        src,
+        gradPhi,
+        flux,
+        cdWeights,
+        faceDeltaOwner,
+        faceDeltaNeighbour,
+        twoByk,
+        weights,
+        ScalarTvdRatio {}
+    );
+}
+
+void computeLimitedLinearVWeights(
+    const VolumeField<Vec3>& src,
+    const SurfaceField<scalar>& flux,
+    const SurfaceField<scalar>& cdWeights,
+    const SurfaceField<Vec3>& faceDeltaOwner,
+    const SurfaceField<Vec3>& faceDeltaNeighbour,
+    const scalar twoByk,
+    SurfaceField<scalar>& weights
+)
+{
+    const auto exec = weights.exec();
+    const auto& mesh = weights.mesh();
+
+    // G(i,j) = dU_i/dx_j; VectorTvdRatio projects G & d onto the face difference.
+    VolumeField<Tensor> gradPhi(
+        exec, "limitedLinearVGrad", mesh, createCalculatedProcBCs<VolumeBoundary<Tensor>>(mesh)
+    );
+    fill(gradPhi.internalVector(), zero<Tensor>());
+    fill(gradPhi.boundaryData().value(), zero<Tensor>());
+    GaussGreenGrad(exec, mesh).gradTensor(src, gradPhi);
+    gradPhi.correctBoundaryConditions();
+
+    computeLimitedLinearWeightsImpl(
+        src,
+        gradPhi,
+        flux,
+        cdWeights,
+        faceDeltaOwner,
+        faceDeltaNeighbour,
+        twoByk,
+        weights,
+        VectorTvdRatio {}
+    );
+}
+
 } // namespace NeoN::finiteVolume::cellCentred
 
 namespace NeoN
 {
 
 template class fvcc::LimitedLinear<scalar>;
+template class fvcc::LimitedLinearV<Vec3>;
 
 }
