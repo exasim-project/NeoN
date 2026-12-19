@@ -2,11 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <memory>
-#include <type_traits>
-
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp"
-#include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -15,12 +11,10 @@
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/view.hpp"
-#include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
-#include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
@@ -30,10 +24,7 @@ namespace NeoN::finiteVolume::cellCentred
 namespace
 {
 
-/* @brief cell gradient of the field, a Vec3 for scalars and a Tensor for vectors
-**
-** correctBoundaryConditions() exchanges its ghost cells, the gradient of the neighbour cells.
-*/
+/* @brief cell gradient of the field, a Vec3 for scalars and a Tensor for vectors */
 VolumeField<Vec3> cellGradient(const VolumeField<scalar>& field)
 {
     return GaussGreenGrad(field.exec(), field.mesh()).grad(field);
@@ -44,132 +35,55 @@ VolumeField<Tensor> cellGradient(const VolumeField<Vec3>& field)
     return GaussGreenGrad(field.exec(), field.mesh()).gradTensor(field);
 }
 
-template<typename ValueType>
-using CellGradientType = std::conditional_t<std::is_same_v<ValueType, scalar>, Vec3, Tensor>;
-
 } // namespace
 
-template<typename ValueType>
-void computeCorrectedFaceNormalGrad(
+template<typename ValueType, typename Limiter>
+void addNonOrthCorrection(
     const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
+    const GeometryScheme& geometryScheme,
+    const Limiter limiter,
     SurfaceField<ValueType>& surfaceField
 )
 {
-    using GradType = CellGradientType<ValueType>;
-    const UnstructuredMesh& mesh = surfaceField.mesh();
-    const auto& exec = surfaceField.exec();
-    const auto faces = ghostFaceAddressing(mesh);
-
-    VolumeField<GradType> gradPhi = cellGradient(volField);
-    if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    requireGhostCells(gradPhi);
+    const auto faces = ghostFaceAddressing(surfaceField.mesh());
+    auto gradField = cellGradient(volField);
+    gradField.exchangeGhostCells();
     requireGhostCells(volField);
 
-    const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
-    const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
+    const auto [out, phi, grad, weights, deltaCoeffs, corrVec] = views(
         surfaceField.internalVector(),
-        surfaceField.boundaryData().value(),
         volField.internalVector(),
-        volField.boundaryData().value(),
-        geometryScheme->nonOrthDeltaCoeffs().internalVector(),
-        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
+        gradField.internalVector(),
+        geometryScheme.weights().internalVector(),
+        geometryScheme.nonOrthDeltaCoeffs().internalVector(),
+        geometryScheme.nonOrthCorrectionVec3s().internalVector()
     );
-    const auto [weights, corrVec, gradPhiV] = views(
-        geometryScheme->weights().internalVector(),
-        geometryScheme->nonOrthCorrectionVec3s().internalVector(),
-        gradPhi.internalVector()
-    );
-
-    // Internal and processor faces, full non-orthogonal correction:
-    //   snGrad = nonOrthDeltaCoeffs*(phiNei - phiOwn) + corrVec . interpolate(grad)
-    // A ghost cell has its exchanged value and cell gradient.
-    NeoN::parallelFor(
-        exec,
+    parallelFor(
+        surfaceField.exec(),
         {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = weights[facei];
-            const ValueType ortho = nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
-            const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
-            phif[facei] = ortho + (interpGrad & corrVec[facei]);
+            const ValueType ortho = deltaCoeffs[facei] * (phi[nei] - phi[own]);
+            const ValueType corr = (w * grad[own] + (scalar(1) - w) * grad[nei]) & corrVec[facei];
+            out[facei] += limiter(ortho, corr) * corr;
         },
-        "computeCorrectedFaceNormalGradInternal"
-    );
-
-    // corrVec is zero at boundaries — boundary snGrad reduces to the uncorrected form.
-    NeoN::parallelFor(
-        exec,
-        {0, faces.nBoundaryFaces},
-        NEON_LAMBDA(const localIdx bfi) {
-            auto own = boundaryFaceOwners[bfi];
-            phifB[bfi] = nonOrthDeltaCoeffsB[bfi] * (phiBCValue[bfi] - phi[own]);
-        },
-        "computeCorrectedFaceNormalGradBoundary"
+        "addNonOrthCorrection"
     );
 }
 
-template<typename ValueType>
-void computeCorrectionTerm(
-    const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    SurfaceField<ValueType>& corrField
-)
-{
-    using GradType = CellGradientType<ValueType>;
-    const UnstructuredMesh& mesh = corrField.mesh();
-    const auto& exec = corrField.exec();
-    const auto faces = ghostFaceAddressing(mesh);
+#define NF_DECLARE_ADD_NON_ORTH_CORRECTION(TYPENAME, LIMITER)                                      \
+    template void addNonOrthCorrection<                                                            \
+        TYPENAME,                                                                                  \
+        LIMITER>(const VolumeField<TYPENAME>&, const GeometryScheme&, LIMITER, SurfaceField<TYPENAME>&)
 
-    VolumeField<GradType> gradPhi = cellGradient(volField);
-    if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    requireGhostCells(gradPhi);
-
-    // no correction on physical boundaries, processor faces are treated like internal faces
-    NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
-
-    const auto [corrf, weights, corrVec, gradPhiV] = views(
-        corrField.internalVector(),
-        geometryScheme->weights().internalVector(),
-        geometryScheme->nonOrthCorrectionVec3s().internalVector(),
-        gradPhi.internalVector()
-    );
-
-    // internal and processor faces, a ghost cell has its exchanged cell gradient
-    NeoN::parallelFor(
-        exec,
-        {0, faces.nInternalAndProcFaces()},
-        NEON_LAMBDA(const localIdx facei) {
-            const scalar w = weights[facei];
-            const GradType interpGrad = w * gradPhiV[faces.owner(facei)]
-                                      + (scalar(1) - w) * gradPhiV[faces.neighbour(facei)];
-            corrf[facei] = interpGrad & corrVec[facei];
-        },
-        "computeCorrectionTermInternal"
-    );
-}
-
-#define NF_DECLARE_COMPUTE_CORRECTED_FNG(TYPENAME)                                                 \
-    template void computeCorrectedFaceNormalGrad<                                                  \
-        TYPENAME>(const VolumeField<TYPENAME>&, const std::shared_ptr<GeometryScheme>, SurfaceField<TYPENAME>&)
-
-NF_DECLARE_COMPUTE_CORRECTED_FNG(scalar);
-NF_DECLARE_COMPUTE_CORRECTED_FNG(Vec3);
-
-#define NF_DECLARE_COMPUTE_CORRECTION_TERM(TYPENAME)                                               \
-    template void computeCorrectionTerm<                                                           \
-        TYPENAME>(const VolumeField<TYPENAME>&, const std::shared_ptr<GeometryScheme>, SurfaceField<TYPENAME>&)
-
-NF_DECLARE_COMPUTE_CORRECTION_TERM(scalar);
-NF_DECLARE_COMPUTE_CORRECTION_TERM(Vec3);
-
-} // namespace NeoN
-
-namespace NeoN::finiteVolume::cellCentred
-{
+NF_DECLARE_ADD_NON_ORTH_CORRECTION(scalar, UnlimitedCorrection);
+NF_DECLARE_ADD_NON_ORTH_CORRECTION(Vec3, UnlimitedCorrection);
+NF_DECLARE_ADD_NON_ORTH_CORRECTION(scalar, LimitedCorrection);
+NF_DECLARE_ADD_NON_ORTH_CORRECTION(Vec3, LimitedCorrection);
 
 template class Corrected<scalar>;
 template class Corrected<Vec3>;
 
-}
+} // namespace NeoN::finiteVolume::cellCentred

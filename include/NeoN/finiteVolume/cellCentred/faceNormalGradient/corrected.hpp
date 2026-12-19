@@ -4,10 +4,13 @@
 
 #pragma once
 
+#include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/executor/executor.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/faceNormalGradient.hpp"
+#include "NeoN/finiteVolume/cellCentred/faceNormalGradient/uncorrected.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
-#include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
@@ -19,18 +22,44 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
-template<typename ValueType>
-void computeCorrectedFaceNormalGrad(
-    const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    SurfaceField<ValueType>& surfaceField
-);
+/* @brief limiter of the corrected scheme: the full non-orthogonal correction */
+struct UnlimitedCorrection
+{
+    template<typename ValueType>
+    NEON_INLINE_FUNCTION scalar operator()(const ValueType&, const ValueType&) const
+    {
+        return scalar(1);
+    }
+};
 
-template<typename ValueType>
-void computeCorrectionTerm(
+/* @brief limiter that bounds the correction relative to the orthogonal part, on magnitudes */
+struct LimitedCorrection
+{
+    scalar limitCoeff;
+
+    template<typename ValueType>
+    NEON_INLINE_FUNCTION scalar operator()(const ValueType& ortho, const ValueType& corr) const
+    {
+        const scalar absCorr = mag(corr);
+        return (absCorr > scalar(0)) ? Kokkos::min(
+                   limitCoeff * mag(ortho) / ((scalar(1) - limitCoeff) * absCorr + ROOTVSMALL),
+                   scalar(1)
+               )
+                                     : scalar(1);
+    }
+};
+
+/* @brief adds the non-orthogonal correction limiter(ortho, corr) * corr to the internal and
+ * processor faces, with corr = corrVec . interpolate(grad(volField)) and the uncorrected gradient
+ * ortho. The correction is zero on physical boundary faces. Instantiated for UnlimitedCorrection
+ * and LimitedCorrection.
+ */
+template<typename ValueType, typename Limiter>
+void addNonOrthCorrection(
     const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    SurfaceField<ValueType>& corrField
+    const GeometryScheme& geometryScheme,
+    const Limiter limiter,
+    SurfaceField<ValueType>& surfaceField
 );
 
 template<typename ValueType>
@@ -60,7 +89,8 @@ public:
         const VolumeField<ValueType>& volField, SurfaceField<ValueType>& surfaceField
     ) const override
     {
-        computeCorrectedFaceNormalGrad(volField, geometryScheme_, surfaceField);
+        computeFaceNormalGrad(volField, geometryScheme_, surfaceField);
+        addNonOrthCorrection(volField, *geometryScheme_, UnlimitedCorrection {}, surfaceField);
     }
 
     virtual const SurfaceField<scalar>& deltaCoeffs() const override
@@ -74,7 +104,9 @@ public:
         const VolumeField<ValueType>& phi, SurfaceField<ValueType>& corrField
     ) const override
     {
-        computeCorrectionTerm(phi, geometryScheme_, corrField);
+        fill(corrField.internalVector(), zero<ValueType>());
+        fill(corrField.boundaryData().value(), zero<ValueType>());
+        addNonOrthCorrection(phi, *geometryScheme_, UnlimitedCorrection {}, corrField);
     }
 
     std::unique_ptr<FaceNormalGradientFactory<ValueType>> clone() const override

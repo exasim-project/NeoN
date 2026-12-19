@@ -7,9 +7,10 @@
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/input.hpp"
+#include "NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp"
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/faceNormalGradient.hpp"
+#include "NeoN/finiteVolume/cellCentred/faceNormalGradient/uncorrected.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
-#include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
@@ -20,22 +21,6 @@
 
 namespace NeoN::finiteVolume::cellCentred
 {
-
-template<typename ValueType>
-void computeLimitedCorrectedFaceNormalGrad(
-    const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    scalar limitCoeff,
-    SurfaceField<ValueType>& surfaceField
-);
-
-template<typename ValueType>
-void computeLimitedCorrectionTerm(
-    const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    scalar limitCoeff,
-    SurfaceField<ValueType>& corrField
-);
 
 template<typename ValueType>
 class LimitedCorrected :
@@ -69,7 +54,10 @@ public:
         const VolumeField<ValueType>& volField, SurfaceField<ValueType>& surfaceField
     ) const override
     {
-        computeLimitedCorrectedFaceNormalGrad(volField, geometryScheme_, limitCoeff_, surfaceField);
+        computeFaceNormalGrad(volField, geometryScheme_, surfaceField);
+        addNonOrthCorrection(
+            volField, *geometryScheme_, LimitedCorrection {limitCoeff_}, surfaceField
+        );
     }
 
     virtual const SurfaceField<scalar>& deltaCoeffs() const override
@@ -83,7 +71,9 @@ public:
         const VolumeField<ValueType>& phi, SurfaceField<ValueType>& corrField
     ) const override
     {
-        computeLimitedCorrectionTerm(phi, geometryScheme_, limitCoeff_, corrField);
+        fill(corrField.internalVector(), zero<ValueType>());
+        fill(corrField.boundaryData().value(), zero<ValueType>());
+        addNonOrthCorrection(phi, *geometryScheme_, LimitedCorrection {limitCoeff_}, corrField);
     }
 
     std::unique_ptr<FaceNormalGradientFactory<ValueType>> clone() const override
