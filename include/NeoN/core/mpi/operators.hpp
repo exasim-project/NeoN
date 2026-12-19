@@ -38,6 +38,12 @@ enum class ReduceOp
     Maxloc,
     Minloc
 };
+}
+
+#ifdef NF_WITH_MPI_SUPPORT
+
+namespace mpi
+{
 
 namespace detail
 {

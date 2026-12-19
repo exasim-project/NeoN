@@ -22,7 +22,7 @@
 
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/linearAlgebra/solver.hpp"
-#include "NeoN/core/mpi/operators.hpp"
+#include "NeoN/distributed/reduce.hpp"
 
 
 namespace NeoN::dsl
@@ -292,19 +292,11 @@ void applyMatrixRelaxation(
     // sign, so the sign is taken from the summed diagonal rather than assumed, and every relaxed
     // row gets it; copying each row's own sign would keep such a negative row negative. The sum
     // is taken over all ranks, so the sign does not depend on the decomposition.
-    auto globalSum = [&](scalar& sum)
-    {
-#ifdef NF_WITH_MPI_SUPPORT
-        if (solution.mesh().isDistributed())
-        {
-            ls.allReduce(sum, mpi::ReduceOp::Sum);
-        }
-    };
     auto convention = one<MatrixValueType>();
     if constexpr (std::is_same_v<MatrixValueType, scalar>)
     {
         scalar sumDiag = detail::sumDiagonal(ls.exec(), matrix.values, ma, nCells);
-        globalSum(sumDiag);
+        mpi::reduce(solution.mesh(), sumDiag, mpi::ReduceOp::Sum);
         convention = sumDiag >= 0 ? scalar(1) : scalar(-1);
     }
     else
@@ -312,7 +304,7 @@ void applyMatrixRelaxation(
         for (int cmpt = 0; cmpt < 3; ++cmpt)
         {
             scalar sumDiag = detail::sumDiagonal(ls.exec(), matrix.values, ma, nCells, cmpt);
-            globalSum(sumDiag);
+            mpi::reduce(solution.mesh(), sumDiag, mpi::ReduceOp::Sum);
             convention[cmpt] = sumDiag >= 0 ? scalar(1) : scalar(-1);
         }
     }
