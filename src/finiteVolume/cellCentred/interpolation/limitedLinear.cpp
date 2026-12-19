@@ -85,12 +85,9 @@ template<typename Limiter>
 void computeTVDWeights(
     const VolumeField<scalar>& src,
     const SurfaceField<scalar>& flux,
-    const SurfaceField<scalar>& cdWeights,
-    const SurfaceField<Vec3>& faceDeltaOwner,
-    const SurfaceField<Vec3>& faceDeltaNeighbour,
+    const GeometryScheme& geometryScheme,
     const Limiter limiterFunction,
-    SurfaceField<scalar>& weights,
-    const bool cellLimitedGradient
+    SurfaceField<scalar>& weights
 )
 {
     const auto exec = weights.exec();
@@ -103,7 +100,7 @@ void computeTVDWeights(
     );
     fill(gradPhi.internalVector(), zero<Vec3>());
     fill(gradPhi.boundaryData().value(), zero<Vec3>());
-    if (cellLimitedGradient)
+    if (limiterFunction.cellLimitedGradient)
     {
         // The limiter gradient follows the transported field's own gradient scheme; when that is
         // a cell-limited one the clipped slope yields a smaller TVD ratio, so the blend leans
@@ -121,9 +118,9 @@ void computeTVDWeights(
     const auto [srcS, gradS, cdS, dOwnS, dNeiS, fluxS] = views(
         src.internalVector(),
         gradPhi.internalVector(),
-        cdWeights.internalVector(),
-        faceDeltaOwner.internalVector(),
-        faceDeltaNeighbour.internalVector(),
+        geometryScheme.weights().internalVector(),
+        geometryScheme.faceDeltaOwner().internalVector(),
+        geometryScheme.faceDeltaNeighbour().internalVector(),
         flux.internalVector()
     );
     const auto faces = ghostFaceAddressing(mesh);
@@ -160,16 +157,8 @@ void computeTVDWeights(
 }
 
 #define NF_DECLARE_COMPUTE_TVD_WEIGHTS(LIMITER)                                                    \
-    template void computeTVDWeights<LIMITER>(                                                      \
-        const VolumeField<scalar>&,                                                                \
-        const SurfaceField<scalar>&,                                                               \
-        const SurfaceField<scalar>&,                                                               \
-        const SurfaceField<Vec3>&,                                                                 \
-        const SurfaceField<Vec3>&,                                                                 \
-        LIMITER,                                                                                   \
-        SurfaceField<scalar>&,                                                                     \
-        bool                                                                                       \
-    )
+    template void computeTVDWeights<                                                               \
+        LIMITER>(const VolumeField<scalar>&, const SurfaceField<scalar>&, const GeometryScheme&, LIMITER, SurfaceField<scalar>&)
 
 NF_DECLARE_COMPUTE_TVD_WEIGHTS(LimitedLinearLimiter);
 NF_DECLARE_COMPUTE_TVD_WEIGHTS(VanLeerLimiter);
@@ -179,7 +168,7 @@ NF_DECLARE_COMPUTE_TVD_WEIGHTS(VanLeerLimiter);
 namespace NeoN
 {
 
-template class fvcc::LimitedLinear<scalar>;
-template class fvcc::VanLeer<scalar>;
+template class fvcc::TVDScheme<scalar, fvcc::LimitedLinearLimiter>;
+template class fvcc::TVDScheme<scalar, fvcc::VanLeerLimiter>;
 
 }
