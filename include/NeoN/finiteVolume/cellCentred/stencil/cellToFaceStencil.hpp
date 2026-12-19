@@ -32,6 +32,14 @@ public:
      */
     SegmentedVector<localIdx, localIdx> computeGhostFaceStencil() const;
 
+    /** @brief computes the mesh stencil with boundary faces
+     *
+     * Ie for each owned cell the faces of computeGhostFaceStencil(), then its physical boundary
+     * faces in order, stored as nInternalFaces + nProcFaces + index into the boundaryMesh. Ghost
+     * cells have no entry.
+     */
+    SegmentedVector<localIdx, localIdx> computeStencil() const;
+
 private:
 
     const UnstructuredMesh& mesh_;

@@ -53,12 +53,6 @@ scalar tvdRatio(const scalar gradf, const scalar gradcf)
     return scalar(2) * (gradcf / denom) - scalar(1);
 }
 
-NEON_INLINE_FUNCTION
-scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scalar gradcf)
-{
-    return Kokkos::max(Kokkos::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
-}
-
 /* @brief the cell-limited (minmod, k=1) gradient operator, cached per mesh.
  *
  * Constructing one builds a cell-to-face stencil, which is far too expensive to repeat on every
@@ -149,7 +143,7 @@ void computeTVDWeights(
             const scalar faceFlux = fluxS[facei];
             const scalar gradf = srcS[nei] - srcS[own];
             const scalar gradcf = d & (faceFlux > scalar(0) ? gradS[own] : gradS[nei]);
-            const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+            const scalar limiter = limiterFunction(tvdRatio(gradf, gradcf));
             const scalar upwindW = faceFlux >= scalar(0) ? scalar(1) : scalar(0);
             wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
         },

@@ -35,26 +35,6 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
-/* @brief returns the cell-to-face stencil of the internal and processor faces of the mesh, see
-** CellToFaceStencil::computeGhostFaceStencil, built once and cached in mesh.stencilDB()
-*/
-std::shared_ptr<const SegmentedVector<localIdx, localIdx>>
-readOrCreateCellFaces(const UnstructuredMesh& mesh)
-{
-    using CellFaces = SegmentedVector<localIdx, localIdx>;
-    auto& db = mesh.stencilDB();
-    if (!db.contains("GaussGreenGradCellFaces"))
-    {
-        db.insert(
-            std::string("GaussGreenGradCellFaces"),
-            std::shared_ptr<const CellFaces>(
-                std::make_shared<CellFaces>(CellToFaceStencil(mesh).computeGhostFaceStencil())
-            )
-        );
-    }
-    return db.get<std::shared_ptr<const CellFaces>>("GaussGreenGradCellFaces");
-}
-
 /* @brief free standing function implementation of the explicit gradient operator
 ** ie computes \sum_f \phi_f
 **
@@ -105,6 +85,7 @@ void computeGrad(
             for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
             {
                 const auto fi = cellFacesValues[i];
+                if (fi >= faces.nFaces()) break; // the boundary faces come last, added below
                 const Vec3 flux = faceNormals[fi] * surfPhif[fi];
                 if (faces.owner(fi) == celli)
                 {
