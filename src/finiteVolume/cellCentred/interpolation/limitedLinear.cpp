@@ -93,7 +93,7 @@ void computeTVDWeights(
     const auto exec = weights.exec();
     const auto& mesh = weights.mesh();
 
-    // correctBoundaryConditions() fills the ghost cells with the neighbour cell gradient, which the
+    // exchangeGhostCells() fills the ghost cells with the neighbour cell gradient, which the
     // limiter needs when the neighbour is upwind.
     VolumeField<Vec3> gradPhi(
         exec, "limitedLinearGrad", mesh, createCalculatedBCs<VolumeBoundary<Vec3>>(mesh)
@@ -111,7 +111,7 @@ void computeTVDWeights(
     {
         GaussGreenGrad(exec, mesh).grad(src, gradPhi);
     }
-    gradPhi.correctBoundaryConditions();
+    gradPhi.exchangeGhostCells();
 
     auto wS = weights.internalVector().view();
     auto wB = weights.boundaryData().value().view();
@@ -125,7 +125,6 @@ void computeTVDWeights(
     );
     const auto faces = ghostFaceAddressing(mesh);
     requireGhostCells(src);
-    requireGhostCells(gradPhi);
 
     // Internal and processor faces. On a processor face the ghost cell takes the halo value and
     // gradient, and the upwind cell and the weight of the local cell follow the flux out of it.

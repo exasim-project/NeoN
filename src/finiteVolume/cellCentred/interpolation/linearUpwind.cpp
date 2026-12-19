@@ -129,7 +129,6 @@ void applyLinearUpwind(
     );
     const auto faces = ghostFaceAddressing(mesh);
     requireGhostCells(src);
-    requireGhostCells(gradPhi);
 
     // internal and processor faces, a ghost cell has its exchanged value and gradient
     parallelFor(
@@ -227,7 +226,7 @@ void computeLinearUpwind(
         GaussGreenGrad gradOp(exec, mesh);
         VolumeField<GradType> gradPhi = gradOp.grad(src);
         // the ghost cells, for the correction of the processor faces
-        gradPhi.correctBoundaryConditions();
+        gradPhi.exchangeGhostCells();
         applyLinearUpwind<ValueType, GradType>(
             src,
             flux,
@@ -267,7 +266,7 @@ void computeLinearUpwind(
                 Kokkos::Profiling::ScopedRegion region("luw.gradCompute");
                 limitedGrad->gradTensor(src, gradPhi, dsl::Coeff {});
                 // the ghost cells, for the correction of the processor faces
-                gradPhi.correctBoundaryConditions();
+                gradPhi.exchangeGhostCells();
             }
             {
                 Kokkos::Profiling::ScopedRegion region("luw.applyCorr");
@@ -288,7 +287,7 @@ void computeLinearUpwind(
             GaussGreenGrad gradOp(exec, mesh);
             VolumeField<GradType> gradPhi = gradOp.gradTensor(src);
             // the ghost cells, for the correction of the processor faces
-            gradPhi.correctBoundaryConditions();
+            gradPhi.exchangeGhostCells();
             applyLinearUpwind<ValueType, GradType>(
                 src,
                 flux,

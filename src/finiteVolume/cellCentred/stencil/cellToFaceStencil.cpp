@@ -27,13 +27,14 @@ namespace
 ** physical boundary faces. Those have one owned cell only: ghost cells get no entry.
 */
 SegmentedVector<localIdx, localIdx>
-computeCellFaces(const UnstructuredMesh& mesh, const bool withBoundary)
+computeCellFaces(const UnstructuredMesh& mesh, const bool withProcAndBoundary)
 {
     const auto exec = mesh.exec();
     const auto nCells = mesh.nCells();
     const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nProcFaces = withBoundary ? toLocalIdx(mesh.nProcFaces()) : localIdx(0);
-    const auto nBoundaryFaces = withBoundary ? toLocalIdx(mesh.nBoundaryFaces()) : localIdx(0);
+    const auto nProcFaces = withProcAndBoundary ? toLocalIdx(mesh.nProcFaces()) : localIdx(0);
+    const auto nBoundaryFaces =
+        withProcAndBoundary ? toLocalIdx(mesh.nBoundaryFaces()) : localIdx(0);
 
     const SerialExecutor serialExec;
     Vector<localIdx> nFacesPerCell(serialExec, nCells, 0);

@@ -812,7 +812,6 @@ TEST_CASE("Distributed relaxation uses the global sign of the system")
     skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     NeoN::mpi::Environment mpiEnviron;
-    REQUIRE(mpiEnviron.sizeRank() > 1);
 
     const localIdx nCellsLocal = 4;
     auto meshPart = create1DUniformMeshPart(exec, nCellsLocal);

@@ -305,14 +305,13 @@ void CellLimitedGrad::grad(
 VolumeField<Vec3>
 CellLimitedGrad::grad(const VolumeField<scalar>& phi, const dsl::Coeff operatorScaling) const
 {
-    // correctBoundaryConditions() below exchanges the ghost cells.
     auto gradBCs = createCalculatedBCs<VolumeBoundary<Vec3>>(phi.mesh());
     VolumeField<Vec3> gradPhi(phi.exec(), "gradPhi", phi.mesh(), gradBCs);
     fill(gradPhi.internalVector(), zero<Vec3>());
     computeCellLimitedGrad(
         phi, *baseGradScheme_, *geometryScheme_, coeff_, operatorScaling, gradPhi.internalVector()
     );
-    gradPhi.correctBoundaryConditions();
+    gradPhi.exchangeGhostCells();
     return gradPhi;
 }
 
