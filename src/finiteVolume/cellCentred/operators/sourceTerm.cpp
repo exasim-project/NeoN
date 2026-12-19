@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
@@ -52,6 +53,14 @@ SourceTerm<ValueType>::SourceTerm(
 template<typename ValueType>
 void SourceTerm<ValueType>::explicitOperation(Vector<ValueType>& source) const
 {
+    // a field of another mesh would be read out of bounds below
+    if (this->field_.internalVector().size() != source.size()
+        || (spCoeff_ && spCoeff_->internalVector().size() != source.size()))
+    {
+        throw std::invalid_argument(
+            "sourceTerm: the source field must have one value per cell of the assembled system"
+        );
+    }
     auto operatorScaling = this->getCoefficient();
     if (spCoeff_)
     {

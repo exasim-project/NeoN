@@ -99,7 +99,7 @@ The executor defines the ``Kokkos::RangePolicy``, see  `Kokkos Programming Model
 Besides defining the RangePolicy, the executor also holds functions for allocating and deallocationg memory.
 See our `documentation  <https://exasim-project.com/NeoN/latest/basics/executor.html>`_ for more details on the executor model.
 
-Further `Details  <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1Vector.html>`_.
+Further :doxy:`Details <classNeoN_1_1Vector.html>`.
 
 Cell Centred Specific Vectors
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -114,6 +114,6 @@ The ``VolumeVector`` and the ``SurfaceVector`` hold a vector of boundary conditi
 
 The SurfaceVector implementation of ``internalVector`` also contains the boundary values, so no branches (if) are required when iterating over all cell faces.
 
-Further details `VolumeVector  <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeVector.html>`_ and `ScalarVector  <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1finiteVolume_1_1cellCentred_1_1ScalarVector.html>`_.
+Further details :doxy:`VolumeVector <classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeVector.html>` and :doxy:`ScalarVector <classNeoN_1_1finiteVolume_1_1cellCentred_1_1ScalarVector.html>`.
 
 .. _api_fields:
