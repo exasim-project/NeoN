@@ -35,7 +35,7 @@ public:
     HaloExchange(const HaloExchange&) = delete;
     HaloExchange& operator=(const HaloExchange&) = delete;
 
-    // messages are in flight here only if an exception skipped finish()
+    // messages are in flight here only if start() threw
     ~HaloExchange() { finish(); }
 
     /**

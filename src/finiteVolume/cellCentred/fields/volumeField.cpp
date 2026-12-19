@@ -140,7 +140,15 @@ template<typename UpdatePatches>
 void VolumeField<ValueType>::exchangeGhostCellsDuring(UpdatePatches updatePatches)
 {
     haloExchange_.start(this->mesh_, this->internalVector().view());
-    updatePatches();
+    try
+    {
+        updatePatches();
+    }
+    catch (...)
+    {
+        haloExchange_.finish(); // the messages in flight write into this field
+        throw;
+    }
     haloExchange_.finish();
     if (this->mesh_.isDistributed()) this->boundaryData().markGhostsExchanged(true);
 }

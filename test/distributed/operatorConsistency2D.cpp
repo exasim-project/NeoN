@@ -10,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <numeric>
+#include <stdexcept>
 
 #include "catch2_common.hpp"
 
@@ -813,6 +814,43 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
     }
 }
 
+/* Boundary condition whose update throws, as a Python closure can */
+template<typename ValueType>
+class ThrowingBoundary :
+    public fvcc::VolumeBoundaryFactory<ValueType>::template Register<ThrowingBoundary<ValueType>>
+{
+    using Base =
+        fvcc::VolumeBoundaryFactory<ValueType>::template Register<ThrowingBoundary<ValueType>>;
+
+public:
+
+    using Base::correctBoundaryCondition;
+
+    ThrowingBoundary(const UnstructuredMesh& mesh, const Dictionary& dict, localIdx patchID)
+        : Base(mesh, dict, patchID, {.assignable = true, .fixesValue = false})
+    {}
+
+    void correctBoundaryCondition(Field<ValueType>&) final
+    {
+        throw std::runtime_error("patch update failed");
+    }
+
+    static std::string name() { return "throwing"; }
+
+    std::string getName() const override { return name(); }
+
+    static std::string doc() { return "throws"; }
+
+    static std::string schema() { return "none"; }
+
+    std::unique_ptr<fvcc::VolumeBoundaryFactory<ValueType>> clone() const final
+    {
+        return std::make_unique<ThrowingBoundary>(*this);
+    }
+};
+
+template class ThrowingBoundary<scalar>;
+template class ThrowingBoundary<Vec3>;
 
 TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "", scalar, Vec3)
 {
@@ -871,6 +909,24 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
             uPart.internalVector() *= scalar(2);
             uPart.correctBoundaryConditions();
         }
+    }
+
+    SECTION("an exception of a patch update leaves the ghost cells received " + execName)
+    {
+        std::vector<fvcc::VolumeBoundary<TestType>> boundaries;
+        for (localIdx patchi = 0; patchi < part.mesh.nBoundaries(); ++patchi)
+        {
+            const Dictionary dict({{"type", std::string("throwing")}});
+            boundaries.emplace_back(part.mesh, dict, patchi);
+        }
+        REQUIRE(!boundaries.empty());
+        fvcc::VolumeField<TestType> field(exec, "field", part.mesh, boundaries);
+        field.internalVector() = uPart.internalVector();
+        fill(field.internalVector(), zero<TestType>(), {nCells, nCells + nGhost});
+
+        REQUIRE_THROWS_AS(field.correctBoundaryConditions(), std::runtime_error);
+
+        CHECK(equal(field.internalVector(), uPart.internalVector()));
     }
 
     SECTION("exchanges the ghost cells only " + execName)

@@ -152,6 +152,14 @@ TEST_CASE("UnstructuredMesh processor faces validate")
         REQUIRE_THROWS(create({{0, 1}, {1}, true}, geometry(0.5, 2.0, 2))); // geometry size
     }
 
+    // a mesh can be built for any rank, so only the exchange knows the own rank
+    SECTION("the exchange rejects a patch to the own rank " + execName)
+    {
+        const auto mesh = create({{0, 1}, {0}, true});
+        Vector<scalar> cells(exec, 3, 1.0);
+        REQUIRE_THROWS(exchangeGhostCells(mesh, cells));
+    }
+
 #ifdef NF_DEBUG
     SECTION("rejects inconsistent processor face geometry " + execName)
     {

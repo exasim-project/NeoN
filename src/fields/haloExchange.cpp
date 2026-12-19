@@ -49,7 +49,6 @@ void detail::HaloExchange<ValueType>::start(const UnstructuredMesh& mesh, View<V
         "the cell values do not cover the owned and ghost cells of the mesh"
     );
     if (mesh.nProcFaces() == 0) return;
-    finish();
     if (send_.size() != mesh.nProcFaces()) send_ = Vector<ValueType>(exec_, mesh.nProcFaces());
     packOwnerCells<ValueType>(mesh, cells, send_);
     start(mesh, send_.view(), cells.subview(mesh.nCells(), mesh.nGhostCells()));
@@ -70,11 +69,17 @@ void detail::HaloExchange<ValueType>::start(
         "the halo needs one value per processor face"
     );
     if (nProcFaces == 0) return;
+    const mpi::Environment mpiEnv;
+    const auto& patches = mesh.procPatches();
+    // messages to the own rank match by posting order only, a patch would receive its own values
+    NF_ASSERT_THROW(
+        std::ranges::count(patches.neighbourRank, static_cast<localIdx>(mpiEnv.rank())) == 0,
+        "a processor patch has the own rank " << mpiEnv.rank() << " as neighbour"
+    );
     // MPI is not ordered with kernels: the values to send have to be computed, and no kernel may
     // still use the halo the receive overwrites.
     fence(exec_);
 
-    const mpi::Environment mpiEnv;
     recv_ = neighbourFaces;
     staged_ = std::holds_alternative<GPUExecutor>(exec_) && !mpiEnv.gpuAwareMpi();
     const ValueType* send = procFaces.data();
@@ -90,18 +95,13 @@ void detail::HaloExchange<ValueType>::start(
         recv = hostRecv_.data();
     }
 
-    const auto& patches = mesh.procPatches();
-    const auto nRanks = static_cast<mpi_label_t>(mpiEnv.sizeRank());
-    const auto myRank = static_cast<mpi_label_t>(mpiEnv.rank());
+    constexpr mpi_label_t tag = 0; // patches to the same rank match in posting order
     for (sizeType patchi = 0; patchi < patches.neighbourRank.size(); ++patchi)
     {
         const auto rank = static_cast<mpi_label_t>(patches.neighbourRank[patchi]);
         const auto first = patches.offset[patchi];
         const auto bytes = static_cast<mpi_label_t>(patches.offset[patchi + 1] - first)
                          * static_cast<mpi_label_t>(sizeof(ValueType));
-        // one tag per unordered rank pair, the same on both sides; patches to the same rank
-        // match in posting order
-        const auto tag = std::min(myRank, rank) * nRanks + std::max(myRank, rank);
         auto* recvBytes = reinterpret_cast<char*>(recv + first);
         const auto* sendBytes = reinterpret_cast<const char*>(send + first);
         mpi::irecv(recvBytes, bytes, rank, tag, mpiEnv.comm(), &requests_.emplace_back());
