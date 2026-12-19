@@ -149,10 +149,7 @@ TEST_CASE("limitedLinearV limits along the vector face difference")
     // Thus r = 4*slope/5 - 1. The y-component alone would require a zero limiter,
     // whereas the directional limiter is nonzero (and reaches one for slope = 2).
     const std::vector<Vec3> u {
-        Vec3(2 - 2 * slope, 1, 0),
-        Vec3(0, 0, 0),
-        Vec3(2, 1, 0),
-        Vec3(2 * slope, 0, 0)
+        Vec3(2 - 2 * slope, 1, 0), Vec3(0, 0, 0), Vec3(2, 1, 0), Vec3(2 * slope, 0, 0)
     };
     const auto uf = interpolate1D<Vec3>(exec, u, zero<Vec3>(), k, fluxSign);
     REQUIRE(uf.size() == 3);

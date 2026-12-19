@@ -51,7 +51,7 @@ scalar readLimitedLinearTwoByk(Input& input, const std::string& schemeName);
  * differencing.
  *
  * Flux-limiter framework: P. K. Sweby (1984), "High Resolution Schemes Using Flux Limiters for
- * Hyperbolic Conservation Laws", SIAM J. Numer. Anal. 21(5), 995-1011,
+ * Hyperbolic Conservation Laws", SIAM J. Number. Anal. 21(5), 995-1011,
  * doi:10.1137/0721062. Unstructured-grid TVD framework: M. S. Darwish and F. Moukalled (2003),
  * "TVD schemes for unstructured grids", Int. J. Heat Mass Transfer 46(4), 599-611,
  * doi:10.1016/S0017-9310(02)00330-7.
