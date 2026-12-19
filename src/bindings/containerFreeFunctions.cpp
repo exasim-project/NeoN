@@ -20,18 +20,17 @@ using namespace nb::literals;
 namespace NeoN::bindings
 {
 
+// fill and equal of the owned values; a Vector converts to the handle with all its entries.
 template<typename T>
-void registerOwnedVectorFunctions(nb::module_& m, const std::string& name)
+void registerOwnedVectorFunctions(nb::module_& m)
 {
     m.def(
         "fill",
         [](NeoN::OwnedVector<T>& cont, const T& value) { NeoN::fill(*cont.vector, value); },
         "container"_a,
         "value"_a,
-        ("Fill a " + name
-         + " with a uniform value; a uniform value is also the value of the "
-           "ghost cells behind it, so they are filled too")
-            .c_str()
+        "Fill a vector or the internal vector of a field with a uniform value; a uniform value is "
+        "also the value of the ghost cells behind the owned cells, so they are filled too"
     );
     m.def(
         "equal",
@@ -42,23 +41,14 @@ void registerOwnedVectorFunctions(nb::module_& m, const std::string& name)
         },
         "container"_a,
         "value"_a,
-        ("Check if all owned values of a " + name + " are equal to a value").c_str()
+        "Check if all values of a vector or all owned values of a field are equal to a value"
     );
 }
 
 void registerContainerFreeFunctions(nb::module_& m)
 {
-    registerOwnedVectorFunctions<NeoN::scalar>(m, "ScalarOwnedVector");
-    registerOwnedVectorFunctions<NeoN::Vec3>(m, "VectorOwnedVector");
-
-    // fill for ScalarVector
-    m.def(
-        "fill",
-        [](NeoN::Vector<NeoN::scalar>& cont, NeoN::scalar value) { NeoN::fill(cont, value); },
-        "container"_a,
-        "value"_a,
-        "Fill a ScalarVector with a uniform scalar value"
-    );
+    registerOwnedVectorFunctions<NeoN::scalar>(m);
+    registerOwnedVectorFunctions<NeoN::Vec3>(m);
 
     m.def(
         "fill_range",
@@ -73,15 +63,6 @@ void registerContainerFreeFunctions(nb::module_& m)
         "start"_a,
         "end"_a,
         "Fill a range of a ScalarVector with a uniform scalar value"
-    );
-
-    // fill for VectorVector (Vec3)
-    m.def(
-        "fill",
-        [](NeoN::Vector<NeoN::Vec3>& cont, const NeoN::Vec3& value) { NeoN::fill(cont, value); },
-        "container"_a,
-        "value"_a,
-        "Fill a VectorVector with a uniform Vec3 value"
     );
 
     m.def(
@@ -126,15 +107,6 @@ void registerContainerFreeFunctions(nb::module_& m)
     // equal functions for ScalarVector
     m.def(
         "equal",
-        [](NeoN::Vector<NeoN::scalar>& cont, NeoN::scalar value)
-        { return NeoN::equal(cont, value); },
-        "container"_a,
-        "value"_a,
-        "Check if all elements in a ScalarVector are equal to a value"
-    );
-
-    m.def(
-        "equal",
         [](const NeoN::Vector<NeoN::scalar>& cont1, const NeoN::Vector<NeoN::scalar>& cont2)
         { return NeoN::equal(cont1, cont2); },
         "container1"_a,
@@ -143,15 +115,6 @@ void registerContainerFreeFunctions(nb::module_& m)
     );
 
     // equal functions for VectorVector
-    m.def(
-        "equal",
-        [](NeoN::Vector<NeoN::Vec3>& cont, const NeoN::Vec3& value)
-        { return NeoN::equal(cont, value); },
-        "container"_a,
-        "value"_a,
-        "Check if all elements in a VectorVector are equal to a Vec3 value"
-    );
-
     m.def(
         "equal",
         [](const NeoN::Vector<NeoN::Vec3>& cont1, const NeoN::Vector<NeoN::Vec3>& cont2)

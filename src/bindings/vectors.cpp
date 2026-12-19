@@ -69,6 +69,24 @@ struct VectorTraits<NeoN::Tensor>
     static constexpr sizeType components = 9;
 };
 
+// The values as a writable numpy array, (size,) for scalars and (size, components) otherwise.
+template<typename T>
+auto numpyView(const NeoN::Executor& exec, T* data, sizeType size)
+{
+    if (!onHost(exec))
+    {
+        throw std::runtime_error("numpy_array() only works for CPU vectors. "
+                                 "For GPU vectors, use copy_to_host() first.");
+    }
+    using Traits = VectorTraits<T>;
+    using ComponentType = typename Traits::ComponentType;
+    std::vector<sizeType> shape {size};
+    if constexpr (Traits::components > 1)
+    {
+        shape.push_back(Traits::components);
+    }
+    return nb::ndarray<ComponentType, nb::numpy, nb::c_contig>(data, shape.size(), shape.data());
+}
 
 template<typename T>
 nb::class_<NeoN::Vector<T>>
@@ -120,29 +138,7 @@ declare_vector(nb::module_& m, const std::string& name, const std::string& doc =
             .def(
                 "__array__",
                 [](NeoN::Vector<T>& self)
-                {
-                    if (!onHost(self.exec()))
-                    {
-                        throw std::runtime_error("numpy_array() only works for CPU vectors. "
-                                                 "For GPU vectors, use copy_to_host() first.");
-                    }
-
-                    using Traits = VectorTraits<T>;
-                    using ComponentType = typename Traits::ComponentType;
-
-                    std::vector<sizeType> shape;
-                    shape.push_back(self.size());
-                    if constexpr (Traits::components > 1)
-                    {
-                        shape.push_back(Traits::components);
-                    }
-
-                    return nb::ndarray<ComponentType, nb::numpy, nb::c_contig>(
-                        self.data(),
-                        shape.size(), // number of dimensions
-                        shape.data()  // shape array
-                    );
-                },
+                { return numpyView<T>(self.exec(), self.data(), self.size()); },
                 nb::rv_policy::reference_internal,
                 "Get numpy array interface (CPU vectors only)"
             );
@@ -156,6 +152,8 @@ void declareOwnedVector(nb::module_& m, const std::string& name, const std::stri
 {
     using Owned = NeoN::OwnedVector<T>;
     nb::class_<Owned>(m, name.c_str(), doc.c_str())
+        // lets a function bound for the owned handle take a plain vector too
+        .def(nb::init_implicit<NeoN::Vector<T>&>(), nb::keep_alive<1, 2>())
         .def(
             "size", [](const Owned& self) { return self.nOwned; }, "The number of owned cells"
         )
@@ -180,25 +178,12 @@ void declareOwnedVector(nb::module_& m, const std::string& name, const std::stri
             "__array__",
             [](Owned& self)
             {
-                if (!onHost(self.vector->exec()))
-                {
-                    throw std::runtime_error("numpy_array() only works for CPU vectors. "
-                                             "For GPU vectors, use copy_to_host() first.");
-                }
+                auto array = numpyView<T>(
+                    self.exec(), self.vector->data(), static_cast<sizeType>(self.nOwned)
+                );
                 // a writable view: an edit of the owned cells leaves the ghost cells behind
                 self.markGhostsStale();
-                using Traits = VectorTraits<T>;
-                using ComponentType = typename Traits::ComponentType;
-                std::vector<sizeType> shape {static_cast<sizeType>(self.nOwned)};
-                if constexpr (Traits::components > 1)
-                {
-                    shape.push_back(Traits::components);
-                }
-                return nb::ndarray<ComponentType, nb::numpy, nb::c_contig>(
-                    reinterpret_cast<ComponentType*>(self.vector->data()),
-                    shape.size(),
-                    shape.data()
-                );
+                return array;
             },
             nb::rv_policy::reference_internal,
             "The owned values as a writable numpy array (CPU vectors only); clears the field's "
