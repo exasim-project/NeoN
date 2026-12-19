@@ -945,10 +945,8 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
 
     SECTION("ghost values by global cell id " + execName)
     {
-        // the second pass checks the exchange after the owned values changed
-        for (int pass = 0; pass < 2; ++pass)
+        auto checkGhosts = [&]()
         {
-            INFO("pass " << pass);
             const auto uH = u.internalVector().copyToHost();
             const auto partH = uPart.internalVector().copyToHost();
             const auto bH = uPart.boundaryData().value().copyToHost();
@@ -960,10 +958,15 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
                 INFO("ghost " << g << " serial cell " << serialCell);
                 CHECK(partH.view()[nCells + g] == uH.view()[serialCell]);
             }
-            u.internalVector() *= scalar(2);
-            uPart.internalVector() *= scalar(2);
-            uPart.correctBoundaryConditions();
-        }
+        };
+        checkGhosts();
+
+        // the owned values change and the ghost cells are invalid, only an exchange restores them
+        u.internalVector() *= scalar(2);
+        uPart.internalVector() *= scalar(2);
+        fill(uPart.internalVector(), zero<TestType>(), {nCells, nCells + nGhost});
+        uPart.correctBoundaryConditions();
+        checkGhosts();
     }
 
     SECTION("an exception of a patch update leaves the ghost cells received " + execName)
@@ -988,8 +991,8 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
     {
         uPart.internalVector() *= scalar(2);
         fill(uPart.boundaryData().value(), 7 * one<TestType>());
+        fill(uPart.internalVector(), zero<TestType>(), {nCells, nCells + nGhost});
         auto cells = uPart.internalVector();
-        fill(cells, zero<TestType>(), {nCells, nCells + nGhost});
 
         uPart.exchangeGhostCells();
         exchangeGhostCells(part.mesh, cells);
