@@ -7,7 +7,6 @@
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
 
 namespace dsl = NeoN::dsl;
 
@@ -195,7 +194,6 @@ TEST_CASE("Distributed")
             };
             REQUIRE_THAT(uPart.internalVector(), Equals(uPartExp));
             REQUIRE_THAT(uVecPart.internalVector(), Equals(uVecPartExp, Approx {1e-32}));
-
         }
         SECTION_IF(mpiEnviron.rank() == 2, "Rank 2 has correct " + execName)
         {
@@ -227,31 +225,6 @@ TEST_CASE("Distributed")
 
         REQUIRE(uPart.boundaryData().ghostsExchanged());
         REQUIRE_FALSE(field.boundaryData().ghostsExchanged());
-    }
-
-    SECTION("A field built from a pending exchange copies its result " + execName)
-    {
-        // staged through host buffers, a GPU field's ghost cells change only when the exchange
-        // completes, so a copy taken before that keeps the old ones
-        setenv("NEON_FORCE_HOST_BUFFER", "1", 1);
-        const auto rank = static_cast<scalar>(mpiEnviron.rank());
-        fill(uPart.internalVector(), 100.0 + rank, {0, uPart.nOwned()});
-        uPart.boundaryData().startHaloExchange(
-            cellHaloMap(meshPart), uPart.internalVector().view(), uPart.ghostView()
-        );
-
-        const fvcc::VolumeField<scalar> field(
-            exec, "field", meshPart, uPart.internalVector(), uPart.boundaryData(), volBCs
-        );
-        unsetenv("NEON_FORCE_HOST_BUFFER");
-
-        // the owned cells, then one ghost per neighbour rank in rank order
-        std::vector<scalar> expected(static_cast<sizeType>(uPart.nOwned()), 100.0 + rank);
-        for (const auto neighbour : meshPart.procPatches().neighbourRank)
-        {
-            expected.push_back(100.0 + static_cast<scalar>(neighbour));
-        }
-        REQUIRE_THAT(field.internalVector(), Equals(expected));
     }
 
     SECTION("Has correct partitioned SurfaceField" + execName)

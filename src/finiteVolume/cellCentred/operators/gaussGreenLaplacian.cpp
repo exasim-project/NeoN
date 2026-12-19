@@ -94,10 +94,9 @@ void computeLaplacianExp(
     // This computes +∇·(γ∇φ) (positive Laplacian form).
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
-            ValueType flux = gammaV[i] * faceAreas[i]
-                           * fnGrad[i];
+            ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
             Kokkos::atomic_add(&result[faces.owner(i)], flux);
             const auto nei = faces.neighbour(i);
             if (!faces.isGhost(nei)) Kokkos::atomic_sub(&result[nei], flux);
@@ -300,7 +299,7 @@ void computeLaplacianNonOrthCorrImpl(
     // internal faces first, then the processor faces
     const bool storeFfc = ls.keepFaceFluxCorrection() && std::is_same_v<FieldValueType, scalar>;
     auto& ffcPtr = ls.faceFluxCorrection();
-    const auto ffcSize = storeFfc ? faces.nFaces() : localIdx {0};
+    const auto ffcSize = storeFfc ? faces.nInternalAndProcFaces() : localIdx {0};
     if (!ffcPtr || ffcPtr->size() != ffcSize)
     {
         ffcPtr = std::make_shared<Vector<FieldValueType>>(exec, ffcSize, zero<FieldValueType>());
@@ -320,7 +319,7 @@ void computeLaplacianNonOrthCorrImpl(
     // over the internal and processor faces, the ghost neighbour is not part of the system.
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
             const auto own = faces.owner(facei);
@@ -365,15 +364,14 @@ void computeLaplacianFacesImpl(
     const auto [gammaV, deltaCoeffs, magFaceArea] = views(
         gamma.internalVector(), faceNormalGradient.deltaCoeffs().internalVector(), mesh.faceAreas()
     );
-    auto [values, nonLocalValues, bndDiagValues] = views(
-        ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
-    );
+    auto [values, nonLocalValues, bndDiagValues] =
+        views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
     const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
     parallelFor(
         phi.exec(),
-        {firstFace, faces.nFaces()},
+        {firstFace, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
@@ -381,9 +379,8 @@ void computeLaplacianFacesImpl(
             // Laplacian face coefficient: δ_f · γ_f · |S_f|
             // The Laplacian is symmetric — the same flux value enters both owner and neighbour rows
             // with opposite signs (diffusion out of one cell = diffusion into the other).
-            const auto flux = deltaCoeffs[facei]
-                            * gammaV[facei]
-                            * magFaceArea[facei] * one<AssemblyType>();
+            const auto flux =
+                deltaCoeffs[facei] * gammaV[facei] * magFaceArea[facei] * one<AssemblyType>();
             const auto ownValue = flux * coeff[own];
             Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownValue);
 

@@ -63,8 +63,8 @@ void computeCorrectedFaceNormalGrad(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    requireGhostCells(gradPhi, faces);
-    requireGhostCells(volField, faces);
+    requireGhostCells(gradPhi);
+    requireGhostCells(volField);
 
     const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
     const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
@@ -86,16 +86,14 @@ void computeCorrectedFaceNormalGrad(
     // A ghost cell has its exchanged value and cell gradient.
     NeoN::parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = weights[facei];
-            const ValueType ortho =
-                nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
+            const ValueType ortho = nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
             const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
-            phif[facei] =
-                ortho + (interpGrad & corrVec[facei]);
+            phif[facei] = ortho + (interpGrad & corrVec[facei]);
         },
         "computeCorrectedFaceNormalGradInternal"
     );
@@ -126,7 +124,7 @@ void computeCorrectionTerm(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    requireGhostCells(gradPhi, faces);
+    requireGhostCells(gradPhi);
 
     // no correction on physical boundaries, processor faces are treated like internal faces
     NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
@@ -141,7 +139,7 @@ void computeCorrectionTerm(
     // internal and processor faces, a ghost cell has its exchanged cell gradient
     NeoN::parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const scalar w = weights[facei];
             const GradType interpGrad = w * gradPhiV[faces.owner(facei)]

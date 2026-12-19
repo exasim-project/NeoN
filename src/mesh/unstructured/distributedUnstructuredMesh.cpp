@@ -68,8 +68,12 @@ std::vector<Vec3> shifted(const Vector<Vec3>& v, const Vec3& shift)
  * a faithful decomposition shares one global coordinate system across ranks, as decomposePar
  * produces, which the exchange of ghost cell centres requires.
  */
-UnstructuredMesh
-splitBaseMesh(const Executor exec, const UnstructuredMesh& baseMesh, const std::vector<PartPatch>& patches, const Vec3 shift)
+UnstructuredMesh splitBaseMesh(
+    const Executor exec,
+    const UnstructuredMesh& baseMesh,
+    const std::vector<PartPatch>& patches,
+    const Vec3 shift
+)
 {
     const auto& bMesh = baseMesh.boundaryMesh();
     const auto& baseOffset = bMesh.offset();
@@ -111,10 +115,10 @@ splitBaseMesh(const Executor exec, const UnstructuredMesh& baseMesh, const std::
             {
                 faceCenters.push_back(bFaceCenters[static_cast<sizeType>(bfi)]);
                 faceNeighbours.push_back(
-                    nCells + static_cast<label>(procPatches.nFaces() + bfi - start)
+                    nCells + static_cast<label>(procPatches.nProcFaces() + bfi - start)
                 );
             }
-            procPatches.offset.push_back(procPatches.nFaces() + end - start);
+            procPatches.offset.push_back(procPatches.nProcFaces() + end - start);
             procPatches.neighbourRank.push_back(patches[patchi].neighbourRank);
             continue;
         }

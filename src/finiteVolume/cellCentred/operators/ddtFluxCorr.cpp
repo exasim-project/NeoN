@@ -52,14 +52,8 @@ void ddtFluxCorrBDF1Kernel(
     // internal and processor faces
     parallelFor(
         exec,
-        {0, faces.nFaces()},
-        NEON_LAMBDA(const localIdx i) {
-            outV[i] = correction(
-                flux0V[i],
-                SfV[i],
-                uf0V[i]
-            );
-        },
+        {0, faces.nInternalAndProcFaces()},
+        NEON_LAMBDA(const localIdx i) { outV[i] = correction(flux0V[i], SfV[i], uf0V[i]); },
         "ddtFluxCorr::BDF1::internal"
     );
 
@@ -118,15 +112,9 @@ void ddtFluxCorrBDF2Kernel(
     // internal and processor faces
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
-            outV[i] = correction(
-                flux0V[i],
-                flux00V[i],
-                SfV[i],
-                uf0V[i],
-                uf00V[i]
-            );
+            outV[i] = correction(flux0V[i], flux00V[i], SfV[i], uf0V[i], uf00V[i]);
         },
         "ddtFluxCorr::BDF2::internal"
     );

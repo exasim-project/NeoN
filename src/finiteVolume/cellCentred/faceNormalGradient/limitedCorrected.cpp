@@ -78,8 +78,8 @@ void computeLimitedCorrectedFaceNormalGrad(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    requireGhostCells(gradPhi, faces);
-    requireGhostCells(volField, faces);
+    requireGhostCells(gradPhi);
+    requireGhostCells(volField);
 
     const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
     const auto [phif, phifB, phi, phiBCValue, nonOrthDeltaCoeffs, nonOrthDeltaCoeffsB] = views(
@@ -101,17 +101,15 @@ void computeLimitedCorrectedFaceNormalGrad(
     // Internal and processor faces, a ghost cell has its exchanged value and cell gradient.
     NeoN::parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = weights[facei];
-            const ValueType ortho =
-                nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
+            const ValueType ortho = nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
             const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
             const ValueType corr = interpGrad & corrVec[facei];
-            phif[facei] =
-                ortho + correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
+            phif[facei] = ortho + correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
         },
         "computeLimitedCorrectedFaceNormalGradInternal"
     );
@@ -150,8 +148,8 @@ void computeLimitedCorrectionTerm(
 
     VolumeField<GradType> gradPhi = cellGradient(volField);
     if (faces.nProcFaces > 0) gradPhi.correctBoundaryConditions();
-    requireGhostCells(gradPhi, faces);
-    requireGhostCells(volField, faces);
+    requireGhostCells(gradPhi);
+    requireGhostCells(volField);
 
     // no correction on physical boundaries, processor faces are treated like internal faces
     NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
@@ -172,17 +170,15 @@ void computeLimitedCorrectionTerm(
     // internal and processor faces, as in computeLimitedCorrectedFaceNormalGrad
     NeoN::parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar w = weights[facei];
-            const ValueType ortho =
-                nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
+            const ValueType ortho = nonOrthDeltaCoeffs[facei] * (phi[nei] - phi[own]);
             const GradType interpGrad = w * gradPhiV[own] + (scalar(1) - w) * gradPhiV[nei];
             const ValueType corr = interpGrad & corrVec[facei];
-            corrf[facei] =
-                correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
+            corrf[facei] = correctionLimiter(ortho, corr, lc, oneMinusLc) * corr;
         },
         "computeLimitedCorrectionTermInternal"
     );

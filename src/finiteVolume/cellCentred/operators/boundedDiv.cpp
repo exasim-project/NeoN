@@ -45,7 +45,7 @@ void applyBoundedDiagFaces(
 
     parallelFor(
         ls.exec(),
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto ownRow = faces.owner(facei);
             const auto neiRow = faces.neighbour(facei);
@@ -126,7 +126,7 @@ void applyBoundedExplicit(
     // internal and processor faces, the ghost neighbour is not part of the result
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto phiF = fluxV[facei];
             Kokkos::atomic_add(&sumPhiV[faces.owner(facei)], phiF);

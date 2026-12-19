@@ -85,7 +85,8 @@ void computeGrad(
             for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
             {
                 const auto fi = cellFacesValues[i];
-                if (fi >= faces.nFaces()) break; // the boundary faces come last, added below
+                if (fi >= faces.nInternalAndProcFaces())
+                    break; // the boundary faces come last, added below
                 const Vec3 flux = faceNormals[fi] * surfPhif[fi];
                 if (faces.owner(fi) == celli)
                 {
@@ -273,7 +274,7 @@ void computeGradTensor(
     // internal and processor faces, the ghost neighbour is not part of the result
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx f) {
             const Vec3 sf = SfAll[f];
             const Vec3 faceU = ufInt[f];

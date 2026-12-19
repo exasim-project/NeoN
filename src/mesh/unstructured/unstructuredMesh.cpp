@@ -60,12 +60,12 @@ UnstructuredMesh::UnstructuredMesh(
     : exec_(exec), points_(points), cellVolumes_(cellVolumes), cellCenters_(cellCenters),
       faceNormals_(faceNormals), faceCenters_(faceCenters), faceAreas_(faceAreas),
       faceOwners_(faceOwners), faceNeighbors_(faceNeighbors), nCells_(cellVolumes.size()),
-      nInternalFaces_(faceNeighbors.size() - static_cast<sizeType>(procPatches.nFaces())),
+      nInternalFaces_(faceNeighbors.size() - static_cast<sizeType>(procPatches.nProcFaces())),
       boundaryMesh_(boundaryMesh), procPatches_(std::move(procPatches)),
       procGeometry_(std::move(procGeometry)),
       globalOffset_(computeGlobalOffset(procPatches_, cellVolumes.size())), stencilDataBase_()
 {
-    const auto nProc = static_cast<sizeType>(procPatches_.nFaces());
+    const auto nProc = static_cast<sizeType>(procPatches_.nProcFaces());
     NF_ASSERT_THROW(
         procPatches_.offset.size() == procPatches_.neighbourRank.size() + 1
             && procPatches_.offset.front() == 0
@@ -78,8 +78,7 @@ UnstructuredMesh::UnstructuredMesh(
     );
     NF_ASSERT_THROW(
         nProc <= faceNeighbors_.size() && faceOwners_.size() >= faceNeighbors_.size(),
-        "UnstructuredMesh: the face owners and neighbours need the " << nProc
-                                                                     << " processor faces"
+        "UnstructuredMesh: the face owners and neighbours need the " << nProc << " processor faces"
     );
     NF_ASSERT_THROW(
         !procGeometry_

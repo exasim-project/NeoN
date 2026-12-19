@@ -69,7 +69,7 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
     // out of the local owner; the ghost neighbour is skipped.
     NeoN::parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const NeoN::localIdx f) {
             const auto faceSf = sf[f];
             const auto faceMagSf = magSf[f];

@@ -53,9 +53,7 @@ public:
         const Vector<ValueType>& internalVector,
         const BoundaryData<ValueType>& boundaryData
     )
-        // internalVector may hold the ghost cells a pending exchange of boundaryData writes
-        : exec_(exec), internalVector_(exec, (boundaryData.waitAll(), internalVector)),
-          boundaryData_(exec, boundaryData)
+        : exec_(exec), internalVector_(exec, internalVector), boundaryData_(exec, boundaryData)
     {}
 
     Field(
@@ -67,42 +65,6 @@ public:
     Field(const Executor& exec, localIdx internalSize, localIdx boundarySize)
         : exec_(exec), internalVector_(exec, internalSize), boundaryData_(exec, boundarySize)
     {}
-
-
-    Field(const Field<ValueType>& rhs)
-        : exec_(rhs.exec_), internalVector_((rhs.boundaryData_.waitAll(), rhs.internalVector_)),
-          boundaryData_(rhs.boundaryData_), nGhost_(rhs.nGhost_)
-    {}
-
-
-    Field(Field<ValueType>&& rhs)
-        : exec_(std::move(rhs.exec_)), internalVector_(std::move(rhs.internalVector_)),
-          boundaryData_(std::move(rhs.boundaryData_)), nGhost_(rhs.nGhost_)
-    {}
-
-
-    Field<ValueType>& operator=(const Field<ValueType>& rhs)
-    {
-        // a pending exchange would write into the replaced internal vector, or miss the copy
-        boundaryData_.waitAll();
-        rhs.boundaryData_.waitAll();
-        internalVector_ = rhs.internalVector_;
-        boundaryData_ = rhs.boundaryData_;
-        nGhost_ = rhs.nGhost_;
-        return *this;
-    }
-
-
-    Field<ValueType>& operator=(Field<ValueType>&& rhs)
-    {
-        boundaryData_.waitAll();
-        rhs.boundaryData_.waitAll();
-        internalVector_ = std::move(rhs.internalVector_);
-        boundaryData_ = std::move(rhs.boundaryData_);
-        nGhost_ = rhs.nGhost_;
-        return *this;
-    }
-
 
     const Vector<ValueType>& internalVector() const { return internalVector_; }
 
@@ -126,7 +88,6 @@ public:
                 || internalVector_.size() == static_cast<sizeType>(nOwned + nGhost),
             "the internal vector has neither the owned nor the owned plus ghost size"
         );
-        boundaryData_.waitAll();
         if (internalVector_.size() != static_cast<sizeType>(nOwned + nGhost))
         {
             internalVector_.resize(static_cast<sizeType>(nOwned + nGhost));

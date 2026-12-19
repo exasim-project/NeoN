@@ -47,7 +47,7 @@ void BasicGeometryScheme::updateWeights(const Executor& exec, SurfaceField<scala
     const auto faceNormals = mesh_.faceNormals().view();
 
     const auto [weightS, weightB] = views(weights.internalVector(), weights.boundaryData().value());
-    const auto nFaces = mesh_.nInternalFaces() + mesh_.nProcFaces();
+    const auto nFaces = mesh_.nInternalAndProcFaces();
 
     // internal and processor faces, the neighbour of a processor face is a ghost cell
     parallelFor(
@@ -105,7 +105,7 @@ void BasicGeometryScheme::updateNonOrthDeltaCoeffs(
 
     parallelFor(
         exec,
-        {0, mesh_.nInternalFaces() + mesh_.nProcFaces()},
+        {0, mesh_.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             Vec3 cellToCellDist = cellCenters[neighbors[facei]] - cellCenters[owners[facei]];
             Vec3 faceUnitNormal = 1 / faceAreas[facei] * faceNormals[facei];
@@ -173,7 +173,7 @@ void BasicGeometryScheme::updateNonOrthCorrectionVec3s(
     // so on a non-orthogonal mesh the correction is non-zero there.
     parallelFor(
         exec,
-        {0, mesh_.nInternalFaces() + mesh_.nProcFaces()},
+        {0, mesh_.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             Vec3 delta = cellCenters[neighbors[facei]] - cellCenters[owners[facei]];
             Vec3 n = (1.0 / faceAreas[facei]) * faceNormals[facei];

@@ -82,16 +82,14 @@ void computeDivLaplacianFacesImpl(
 
     parallelFor(
         phi.exec(),
-        {firstFace, faces.nFaces()},
+        {firstFace, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
 
             const auto fluxDiv = phiV[facei];
             const auto weight = (fluxDiv >= 0) ? 1.0 : 0.0;
-            const auto fluxLap = deltaV[facei]
-                               * gammaV[facei]
-                               * magFaceAreaV[facei];
+            const auto fluxLap = deltaV[facei] * gammaV[facei] * magFaceAreaV[facei];
 
             auto coeffOwnA = coeffA[own];
             auto coeffOwnB = coeffB[own];

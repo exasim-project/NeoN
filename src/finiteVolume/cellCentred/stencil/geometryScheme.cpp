@@ -19,8 +19,7 @@
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/view.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/surfaceBoundaryFactory.hpp"
-#include "NeoN/fields/haloExchange.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
+#include "NeoN/fields/ghostCells.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -30,24 +29,9 @@ GeometrySchemeFactory::GeometrySchemeFactory() {}
 
 Vector<Vec3> cellCentresWithGhosts(const UnstructuredMesh& mesh)
 {
-    const auto nCells = static_cast<localIdx>(mesh.nCells());
-    const auto nGhost = static_cast<localIdx>(mesh.nGhostCells());
-    Vector<Vec3> centres(mesh.exec(), nCells + nGhost, zero<Vec3>());
-    auto [dst, src] = views(centres, mesh.cellCenters());
-    parallelFor(
-        mesh.exec(),
-        {0, nCells},
-        NEON_LAMBDA(const localIdx celli) { dst[celli] = src[celli]; },
-        "cellCentresWithGhosts"
-    );
-#ifdef NF_WITH_MPI_SUPPORT
-    if (nGhost > 0)
-    {
-        HaloExchange<Vec3> exchange(mesh.exec());
-        exchange.start(cellHaloMap(mesh), src, dst.subview(nCells, nGhost));
-        exchange.finish();
-    }
-#endif
+    Vector<Vec3> centres = mesh.cellCenters();
+    centres.resize(mesh.nCells() + mesh.nGhostCells());
+    exchangeGhostCells(mesh, centres);
     return centres;
 }
 
@@ -64,7 +48,7 @@ void computeFaceDeltaVectors(
     SurfaceField<Vec3>& faceDeltaNeighbour
 )
 {
-    const auto nFaces = mesh.nInternalFaces() + mesh.nProcFaces();
+    const auto nFaces = mesh.nInternalAndProcFaces();
     auto dOwn = faceDeltaOwner.internalVector().view();
     auto dNei = faceDeltaNeighbour.internalVector().view();
     const auto centres = cellCentresWithGhosts(mesh);
@@ -85,7 +69,9 @@ void computeFaceDeltaVectors(
 
 /* @brief copies the given values into the processor-face slots of a surface field */
 template<typename ValueType>
-void setProcFaces(const UnstructuredMesh& mesh, const Vector<ValueType>& values, SurfaceField<ValueType>& field)
+void setProcFaces(
+    const UnstructuredMesh& mesh, const Vector<ValueType>& values, SurfaceField<ValueType>& field
+)
 {
     const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
     auto [dst, src] = views(field.internalVector(), values);

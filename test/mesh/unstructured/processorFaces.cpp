@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
+
 #include "catch2_common.hpp"
 
 #include "NeoN/NeoN.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
 
 namespace NeoN
 {
@@ -13,68 +14,42 @@ namespace NeoN
 namespace
 {
 
-/* Every block a rank sends has a block of the same length on its partner that receives it, and
- * entry k of both belongs to the same face: the processor face whose owner sends is the processor
- * face of the partner whose ghost receives. Blocks between the same two ranks match in order.
- * The parts share the global coordinates, so both processor faces have the same face centre.
+/* Each processor patch of a part has a partner patch of the same size on the neighbour rank, whose
+ * face k is the same face: the parts share the global coordinates, so the face centres agree.
+ * Patches between the same two ranks match in order.
  */
-void requireMatchingHaloMaps(const std::vector<UnstructuredMesh>& parts)
+void requireMatchingPatches(const std::vector<UnstructuredMesh>& parts)
 {
-    const auto nRanks = static_cast<int>(parts.size());
-    std::vector<HaloMap> maps;
-    for (const auto& part : parts)
+    // the processor-face centres of the patches of part rank towards neighbour, in patch order
+    auto centresTowards = [&](sizeType rank, sizeType neighbour)
     {
-        maps.push_back(procFaceHaloMap(part, true));
-    }
-
-    for (int rank = 0; rank < nRanks; ++rank)
-    {
-        const auto& map = maps[static_cast<sizeType>(rank)];
-        const auto& part = parts[static_cast<sizeType>(rank)];
-        const auto nInternalFaces = static_cast<localIdx>(part.nInternalFaces());
-        const auto faceCenters = part.faceCenters().copyToHost();
-        const auto owners = part.faceOwners().copyToHost();
-        const auto sendIdx = map.sendIdx.copyToHost();
-        REQUIRE(map.nHalo() == static_cast<localIdx>(part.nProcFaces()));
-
-        std::vector<int> nthBlockTo(static_cast<sizeType>(nRanks), 0);
-        for (localIdx b = 0; b < map.nBlocks(); ++b)
+        const auto& part = parts[rank];
+        const auto& patches = part.procPatches();
+        const auto faceCentres = part.faceCenters().copyToHost();
+        std::vector<std::vector<Vec3>> centres;
+        for (sizeType patchi = 0; patchi < patches.neighbourRank.size(); ++patchi)
         {
-            const auto sb = static_cast<sizeType>(b);
-            const int partner = map.ranks[sb];
-            REQUIRE(partner != rank);
-            const auto& partnerMap = maps[static_cast<sizeType>(partner)];
-            const auto& partnerPart = parts[static_cast<sizeType>(partner)];
-            const auto partnerFaceCenters = partnerPart.faceCenters().copyToHost();
-            const auto partnerInternalFaces = static_cast<localIdx>(partnerPart.nInternalFaces());
+            if (static_cast<sizeType>(patches.neighbourRank[patchi]) != neighbour) continue;
+            const auto first = faceCentres.view().begin() + part.nInternalFaces();
+            centres.emplace_back(
+                first + patches.offset[patchi], first + patches.offset[patchi + 1]
+            );
+        }
+        return centres;
+    };
 
-            // the n-th block from rank to partner is received by the n-th block of partner
-            // from rank
-            int seen = 0;
-            int partnerBlock = -1;
-            for (localIdx pb = 0; pb < partnerMap.nBlocks(); ++pb)
+    for (sizeType rank = 0; rank < parts.size(); ++rank)
+    {
+        REQUIRE(parts[rank].nProcFaces() > 0);
+        REQUIRE(centresTowards(rank, rank).empty());
+        for (sizeType neighbour = 0; neighbour < rank; ++neighbour)
+        {
+            const auto here = centresTowards(rank, neighbour);
+            const auto there = centresTowards(neighbour, rank);
+            REQUIRE(here.size() == there.size());
+            for (sizeType patchi = 0; patchi < here.size(); ++patchi)
             {
-                if (partnerMap.ranks[static_cast<sizeType>(pb)] != rank) continue;
-                if (seen++ == nthBlockTo[static_cast<sizeType>(partner)])
-                {
-                    partnerBlock = static_cast<int>(pb);
-                    break;
-                }
-            }
-            nthBlockTo[static_cast<sizeType>(partner)]++;
-            REQUIRE(partnerBlock >= 0);
-
-            const auto spb = static_cast<sizeType>(partnerBlock);
-            const auto nSend = map.sendOffsets[sb + 1] - map.sendOffsets[sb];
-            REQUIRE(partnerMap.recvOffsets[spb + 1] - partnerMap.recvOffsets[spb] == nSend);
-            for (localIdx k = 0; k < nSend; ++k)
-            {
-                const auto sendFace = nInternalFaces + map.sendOffsets[sb] + k;
-                const auto recvFace = partnerInternalFaces + partnerMap.recvOffsets[spb] + k;
-                REQUIRE(sendIdx.view()[map.sendOffsets[sb] + k] == owners.view()[sendFace]);
-                const auto diff =
-                    faceCenters.view()[sendFace] - partnerFaceCenters.view()[recvFace];
-                REQUIRE(mag(diff) < 1e-12);
+                REQUIRE(std::ranges::equal(here[patchi], there[patchi], ::Approx {1e-12}));
             }
         }
     }
@@ -82,43 +57,30 @@ void requireMatchingHaloMaps(const std::vector<UnstructuredMesh>& parts)
 
 }
 
-TEST_CASE("HaloMap")
+TEST_CASE("Processor patches of neighbouring parts match")
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     const localIdx nCells = 3;
+    std::vector<UnstructuredMesh> parts;
 
-    SECTION("2 x 2 parts exchange matching blocks " + execName)
+    SECTION("2 x 2 parts " + execName)
     {
-        std::vector<UnstructuredMesh> parts;
         for (localIdx rank = 0; rank < 4; ++rank)
         {
             parts.push_back(create2DUniformMeshPart(exec, nCells, 4, rank));
         }
-        requireMatchingHaloMaps(parts);
     }
 
-    SECTION("3 x 1 parts exchange matching blocks " + execName)
+    SECTION("3 x 1 parts " + execName)
     {
-        std::vector<UnstructuredMesh> parts;
         for (localIdx rank = 0; rank < 3; ++rank)
         {
             parts.push_back(create2DUniformMeshPartX(exec, nCells, 3, rank));
         }
-        requireMatchingHaloMaps(parts);
     }
 
-    SECTION("the face map sends the processor faces themselves " + execName)
-    {
-        const auto part = create2DUniformMeshPart(exec, nCells, 4, 0);
-        const auto map = procFaceHaloMap(part, false);
-        const auto sendIdx = map.sendIdx.copyToHost();
-        for (localIdx i = 0; i < map.nHalo(); ++i)
-        {
-            REQUIRE(sendIdx.view()[i] == i);
-        }
-    }
+    requireMatchingPatches(parts);
 }
-
 
 TEST_CASE("UnstructuredMesh processor faces validate")
 {

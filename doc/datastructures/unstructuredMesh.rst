@@ -40,7 +40,7 @@ mesh (owners, neighbours, normals, centres, areas) hold the faces in the order
 - ``procPatches()`` groups the processor faces into one patch per neighbour rank
   (``offset``, ``neighbourRank``).
 - A volume field holds ``nCells() + nGhostCells()`` values, ``correctBoundaryConditions`` exchanges
-  the ghost cells. A surface field holds ``nInternalFaces() + nProcFaces()`` values, a face flux on
+  the ghost cells. A surface field holds ``nInternalAndProcFaces()`` values, a face flux on
   a processor face points out of the local cell.
 
 Operators therefore treat processor faces like internal faces and only skip writes to the ghost

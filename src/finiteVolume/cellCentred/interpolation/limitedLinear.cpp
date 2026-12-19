@@ -127,14 +127,14 @@ void computeTVDWeights(
         flux.internalVector()
     );
     const auto faces = ghostFaceAddressing(mesh);
-    requireGhostCells(src, faces);
-    requireGhostCells(gradPhi, faces);
+    requireGhostCells(src);
+    requireGhostCells(gradPhi);
 
     // Internal and processor faces. On a processor face the ghost cell takes the halo value and
     // gradient, and the upwind cell and the weight of the local cell follow the flux out of it.
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);

@@ -46,13 +46,13 @@ void computeLinearInterpolation(
         src.boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
-    requireGhostCells(src, faces);
+    requireGhostCells(src);
     auto dstI = dst.internalVector().view();
 
     // internal and processor faces, the neighbour of a processor face is a ghost cell
     NeoN::parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto& own = srcS[faces.owner(facei)];
             const auto& nei = srcS[faces.neighbour(facei)];

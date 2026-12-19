@@ -9,7 +9,9 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/boundaryContext.hpp"
 #include "NeoN/core/database/fieldDatabase.hpp"
+#include "NeoN/core/error.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/fields/haloExchange.hpp"
 
 #include <vector>
 
@@ -151,8 +153,9 @@ public:
 
 private:
 
-    /** @brief start the exchange of the ghost cells, waitAll() of the boundary data completes it */
-    void startHaloExchange();
+    /** @brief run updatePatches, which reads the owned cells only, while the ghost cells travel */
+    template<typename UpdatePatches>
+    void exchangeGhostCellsDuring(UpdatePatches updatePatches);
 
     /** @brief size the internal vector to the owned plus the ghost cells of the mesh */
     void addGhosts()
@@ -163,6 +166,7 @@ private:
         );
     }
 
+    detail::HaloExchange<ValueType> haloExchange_ {this->exec_}; // keeps its buffers, not copied
     std::vector<VolumeBoundary<ValueType>> boundaryConditions_; // The vector of boundary conditions
     std::optional<Database*> db_; // The optional pointer to the database
 
@@ -171,6 +175,24 @@ private:
     // correctBoundaryConditions() call.
     bool boundaryConditionsSet_ {false};
 };
+
+/**
+ * @brief Check that the internal vector of a volume field holds valid ghost cells, so kernels can
+ * index it with the owners and neighbours of the internal and processor faces.
+ */
+template<typename ValueType>
+void requireGhostCells(const VolumeField<ValueType>& field)
+{
+    // a throw, not an exit: a Python caller sees the missing exchange as an exception
+    NF_ASSERT_THROW(
+        field.mesh().nGhostCells() == 0 || field.boundaryData().ghostsExchanged(),
+        "the field has no ghost cells: correct its boundary conditions before reading them"
+    );
+    NF_ASSERT(
+        field.size() == field.mesh().nCells() + field.mesh().nGhostCells(),
+        "the field does not hold the owned and ghost cells of the mesh"
+    );
+}
 
 // Deliberately not called ``detail``: an inner ``detail`` here would shadow
 // ``NeoN::detail`` for every unqualified lookup inside this namespace, which

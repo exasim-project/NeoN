@@ -118,13 +118,13 @@ void computeCellLimitedGrad(
 
     const auto bOwner = mesh.boundaryMesh().faceOwners().view();
     const auto phiBValue = phi.boundaryData().value().view();
-    requireGhostCells(phi, faces);
+    requireGhostCells(phi);
 
     // Internal and processor faces, a ghost cell has its exchanged value. Only local cells get a
     // range.
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
@@ -187,7 +187,7 @@ void computeCellLimitedGrad(
 
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
@@ -374,7 +374,7 @@ void computeCellLimitedGradTensor(
     const auto cellFaces = cellInternalFaces.values().view();
     const auto cellFaceOffs = cellInternalFaces.segments().view();
     const auto uBoundary = u.boundaryData().value().view();
-    requireGhostCells(u, faces);
+    requireGhostCells(u);
 
     // 2a. Cell-based gather (atomic-free): component-wise neighbour deltas over internal and
     //     processor faces, a ghost cell has its exchanged value.

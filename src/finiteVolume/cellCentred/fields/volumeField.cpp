@@ -22,7 +22,6 @@
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/domain.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
-#include "NeoN/mesh/unstructured/haloMap.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -137,19 +136,13 @@ VolumeField<ValueType>& VolumeField<ValueType>::operator-=(const ValueType rhs)
 }
 
 template<typename ValueType>
-void VolumeField<ValueType>::startHaloExchange()
+template<typename UpdatePatches>
+void VolumeField<ValueType>::exchangeGhostCellsDuring(UpdatePatches updatePatches)
 {
-#ifdef NF_WITH_MPI_SUPPORT
-    if (!this->mesh_.isDistributed()) return;
-    NF_ASSERT(
-        this->field_.nOwned() == static_cast<localIdx>(this->mesh_.nCells())
-            && this->field_.nGhost() == static_cast<localIdx>(this->mesh_.nGhostCells()),
-        "the field does not hold the owned and ghost cells of its mesh"
-    );
-    this->field_.boundaryData().startHaloExchange(
-        cellHaloMap(this->mesh_), this->field_.internalVector().view(), this->field_.ghostView()
-    );
-#endif
+    haloExchange_.start(this->mesh_, this->internalVector().view());
+    updatePatches();
+    haloExchange_.finish();
+    if (this->mesh_.isDistributed()) this->boundaryData().markGhostsExchanged(true);
 }
 
 template<typename ValueType>
@@ -166,32 +159,36 @@ void VolumeField<ValueType>::correctBoundaryConditions()
         boundaryConditionsSet_ = true;
     }
 
-    // Per-iteration update(): the halo exchange of the ghost cells overlaps with the physical
-    // boundary conditions, which read the owned cells only.
-    startHaloExchange();
-    for (auto& boundaryCondition : boundaryConditions_)
-    {
-        boundaryCondition.update(this->field_);
-    }
-    this->field_.boundaryData().waitAll();
-}
-
-template<typename ValueType>
-void VolumeField<ValueType>::exchangeGhostCells()
-{
-    startHaloExchange();
-    this->field_.boundaryData().waitAll();
+    // Per-iteration update()
+    exchangeGhostCellsDuring(
+        [&]
+        {
+            for (auto& boundaryCondition : boundaryConditions_)
+            {
+                boundaryCondition.update(this->field_);
+            }
+        }
+    );
 }
 
 template<typename ValueType>
 void VolumeField<ValueType>::correctBoundaryConditions(const BoundaryContext& ctx)
 {
-    startHaloExchange();
-    for (auto& boundaryCondition : boundaryConditions_)
-    {
-        boundaryCondition.correctBoundaryCondition(this->field_, ctx);
-    }
-    this->field_.boundaryData().waitAll();
+    exchangeGhostCellsDuring(
+        [&]
+        {
+            for (auto& boundaryCondition : boundaryConditions_)
+            {
+                boundaryCondition.correctBoundaryCondition(this->field_, ctx);
+            }
+        }
+    );
+}
+
+template<typename ValueType>
+void VolumeField<ValueType>::exchangeGhostCells()
+{
+    exchangeGhostCellsDuring([] {});
 }
 
 #define NN_DECLARE_FIELD(TYPENAME) template class VolumeField<TYPENAME>

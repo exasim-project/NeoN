@@ -128,19 +128,20 @@ void applyLinearUpwind(
         src.boundaryData().value()
     );
     const auto faces = ghostFaceAddressing(mesh);
-    requireGhostCells(src, faces);
-    requireGhostCells(gradPhi, faces);
+    requireGhostCells(src);
+    requireGhostCells(gradPhi);
 
     // internal and processor faces, a ghost cell has its exchanged value and gradient
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             // Upwind cell follows the flux direction; S_f points owner -> neighbour.
             const bool ownerUpwind = fluxS[facei] >= 0;
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
-            ValueType corr = ownerUpwind ? (gradS[own] & dOwnS[facei]) : (gradS[nei] & dNeiS[facei]);
+            ValueType corr =
+                ownerUpwind ? (gradS[own] & dOwnS[facei]) : (gradS[nei] & dNeiS[facei]);
             const ValueType srcNei = srcS[nei];
             if (directional)
             {
@@ -172,8 +173,8 @@ void applyLinearUpwind(
 namespace
 {
 // Mesh-cached cell-limited gradient operator for the linearUpwindV deferred correction. The
-// operator is a function of the MESH only -- the GaussGreenGrad factory build, the GeometryScheme,
-// and the cell-to-face stencil (CellToFaceStencil::computeInternalStencil) -- yet constructing it
+// operator is a function of the MESH only -- the GaussGreenGrad factory build and the
+// GeometryScheme -- yet constructing it
 // inside the per-assemble correction rebuilt all of that on every timestep, which the profiler
 // attributed as luw.gradOpCtor (~90% of the momentum-assembly cost). Cache it in the per-mesh
 // stencil DB, exactly like GeometryScheme::readOrCreate, so it is built once and reused for every

@@ -8,7 +8,6 @@
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/vector/vector.hpp"
-#include "NeoN/fields/haloExchange.hpp"
 
 #include <vector>
 #include <utility>
@@ -37,49 +36,14 @@ public:
 
     using BoundaryDataType = ValueType;
 
-    /**
-     * @brief Copy constructor, completes the halo exchange of rhs first.
-     * @param rhs The boundaryVectors object to be copied.
-     */
-    BoundaryData(const BoundaryData<ValueType>& rhs)
-        : exec_((rhs.waitAll(), rhs.exec_)), value_(rhs.value_), refValue_(rhs.refValue_),
-          valueFraction_(rhs.valueFraction_), refGrad_(rhs.refGrad_),
-          boundaryTypes_(rhs.boundaryTypes_), offset_(rhs.offset_), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(rhs.haloExchange_),
-          ghostsExchanged_(rhs.ghostsExchanged_)
-    {}
-
-    /**
-     * @brief Move constructor.
-     * @note The user-declared destructor and copy constructor suppress the implicit move
-     * constructor, so without this every move (e.g. Field's move constructor) copied all
-     * boundary vectors. Completes any in-flight processor-halo exchange of rhs first, so no
-     * pending MPI request refers to the moved buffers.
-     * @param rhs The boundaryVectors object to be moved from.
-     */
-    BoundaryData(BoundaryData<ValueType>&& rhs)
-        : exec_((rhs.waitAll(), rhs.exec_)), value_(std::move(rhs.value_)),
-          refValue_(std::move(rhs.refValue_)), valueFraction_(std::move(rhs.valueFraction_)),
-          refGrad_(std::move(rhs.refGrad_)), boundaryTypes_(std::move(rhs.boundaryTypes_)),
-          offset_(std::move(rhs.offset_)), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(std::move(rhs.haloExchange_)),
-          ghostsExchanged_(rhs.ghostsExchanged_)
-    {}
-
-
-    /**
-     * @brief Copy constructor.
-     * @param rhs The boundaryVectors object to be copied.
-     */
+    /** @brief a copy of rhs on exec */
     BoundaryData(const Executor& exec, const BoundaryData<ValueType>& rhs)
-        : exec_((rhs.waitAll(), rhs.exec_)), value_(exec, rhs.value_),
-          refValue_(exec, rhs.refValue_), valueFraction_(exec, rhs.valueFraction_),
-          refGrad_(exec, rhs.refGrad_), boundaryTypes_(exec, rhs.boundaryTypes_),
-          offset_(SerialExecutor {}, rhs.offset_), nBoundaries_(rhs.nBoundaries_),
-          nBoundaryFaces_(rhs.nBoundaryFaces_), haloExchange_(exec, rhs.haloExchange_),
+        : exec_(exec), value_(exec, rhs.value_), refValue_(exec, rhs.refValue_),
+          valueFraction_(exec, rhs.valueFraction_), refGrad_(exec, rhs.refGrad_),
+          boundaryTypes_(exec, rhs.boundaryTypes_), offset_(SerialExecutor {}, rhs.offset_),
+          nBoundaries_(rhs.nBoundaries_), nBoundaryFaces_(rhs.nBoundaryFaces_),
           ghostsExchanged_(rhs.ghostsExchanged_)
     {}
-
 
     /**
      * @brief constructor with default initialized Vectors from sizes.
@@ -93,7 +57,7 @@ public:
           valueFraction_(exec, nBoundaryFaces, scalar(0)),
           refGrad_(exec, nBoundaryFaces, ValueType {}), boundaryTypes_(exec, nBoundaryTypes),
           offset_(SerialExecutor {}, nBoundaryTypes + 1), nBoundaries_(nBoundaryTypes),
-          nBoundaryFaces_(nBoundaryFaces), haloExchange_(exec)
+          nBoundaryFaces_(nBoundaryFaces)
     {}
 
     /**
@@ -110,23 +74,14 @@ public:
 
 
     /** @copydoc BoundaryData::value()*/
-    const Vector<ValueType>& value() const
-    {
-        waitAll();
-        return value_;
-    }
+    const Vector<ValueType>& value() const { return value_; }
 
     /**
      * @brief Get the view storing the computed values from the boundary
      * condition.
-     * @note calls waitAll to ensure all boundary data is updated.
      * @return The view storing the computed values.
      */
-    Vector<ValueType>& value()
-    {
-        waitAll();
-        return value_;
-    }
+    Vector<ValueType>& value() { return value_; }
 
     /** @copydoc BoundaryData::refValue()*/
     const Vector<ValueType>& refValue() const { return refValue_; }
@@ -190,71 +145,6 @@ public:
 
     const Executor& exec() { return exec_; }
 
-    BoundaryData<ValueType>& operator=(const BoundaryData<ValueType>& rhs)
-    {
-        // a pending exchange of ours would overwrite the assigned values, rhs's would be missed
-        waitAll();
-        rhs.waitAll();
-
-        // TODO maybe dont overwrite nBoundaries and nBoundaryFaces
-        // but use them for a sanity check
-        nBoundaries_ = rhs.nBoundaries_;
-        nBoundaryFaces_ = rhs.nBoundaryFaces_;
-
-        value_ = rhs.value_;
-        refValue_ = rhs.refValue_;
-        valueFraction_ = rhs.valueFraction_;
-        refGrad_ = rhs.refGrad_;
-        boundaryTypes_ = rhs.boundaryTypes_;
-        offset_ = rhs.offset_;
-        haloExchange_ = rhs.haloExchange_;
-        ghostsExchanged_ = rhs.ghostsExchanged_;
-        return *this;
-    }
-
-    // Non-const rvalue: with `const BoundaryData&&` the std::move calls below bound to the Vector
-    // copy assignments, so a move assignment copied every boundary vector.
-    BoundaryData<ValueType>& operator=(BoundaryData<ValueType>&& rhs)
-    {
-        // finish pending halo exchanges: ours would write into the replaced vectors, rhs's
-        // would refer to the moved buffers
-        waitAll();
-        rhs.waitAll();
-
-        // TODO maybe dont overwrite nBoundaries and nBoundaryFaces
-        // but use them for a sanity check
-        nBoundaries_ = rhs.nBoundaries_;
-        nBoundaryFaces_ = rhs.nBoundaryFaces_;
-
-        value_ = std::move(rhs.value_);
-        refValue_ = std::move(rhs.refValue_);
-        valueFraction_ = std::move(rhs.valueFraction_);
-        refGrad_ = std::move(rhs.refGrad_);
-        boundaryTypes_ = std::move(rhs.boundaryTypes_);
-        offset_ = std::move(rhs.offset_);
-        haloExchange_ = std::move(rhs.haloExchange_);
-        ghostsExchanged_ = rhs.ghostsExchanged_;
-        return *this;
-    }
-
-#ifdef NF_WITH_MPI_SUPPORT
-    /**
-     * @brief Start the halo exchange of a field: send source[map.sendIdx] to the neighbour
-     * ranks and receive into its ghost cells.
-     * @param ghosts the ghost cells at the end of the field's internal vector, written until
-     * waitAll() returns
-     */
-    void startHaloExchange(const HaloMap& map, View<const ValueType> source, View<ValueType> ghosts)
-    {
-        waitAll();
-        haloExchange_.start(map, source, ghosts);
-        ghostsExchanged_ = true;
-    }
-#endif
-
-    /** @brief whether a halo exchange is in flight */
-    bool haloExchangePending() const { return haloExchange_.pending(); }
-
     /** @brief whether a halo exchange filled the ghost cells of the field at least once */
     bool ghostsExchanged() const { return ghostsExchanged_; }
 
@@ -265,12 +155,6 @@ public:
      * same pointwise operation on the ghost cells gives the values an exchange would.
      */
     void markGhostsExchanged(bool exchanged) { ghostsExchanged_ = exchanged; }
-
-    /** @brief Complete the halo exchange in flight, if any. */
-    void waitAll() const
-    {
-        if (haloExchange_.pending()) haloExchange_.finish();
-    }
 
     /**
      * @brief Get the range for a given patchId
@@ -283,10 +167,10 @@ public:
 
 private:
 
-    Executor exec_;                   ///< The executor on which the field is stored
-    mutable Vector<ValueType> value_; ///< The Vector storing the computed values from the
-                                      ///< boundary condition.
-    Vector<ValueType> refValue_;      ///< The Vector storing the Dirichlet boundary values.
+    Executor exec_;              ///< The executor on which the field is stored
+    Vector<ValueType> value_;    ///< The Vector storing the computed values from the
+                                 ///< boundary condition.
+    Vector<ValueType> refValue_; ///< The Vector storing the Dirichlet boundary values.
     Vector<scalar>
         valueFraction_; ///< Fraction between Dirichlet (1.0) and Neuman (0.0) boundary value
     Vector<ValueType> refGrad_; ///< The Vector storing the Neumann boundary values.
@@ -295,8 +179,7 @@ private:
     sizeType nBoundaries_;      ///< The number of boundaries.
     sizeType nBoundaryFaces_;   ///< The number of boundary faces.
 
-    HaloExchange<ValueType> haloExchange_; ///< The messages of the field's halo exchange.
-    bool ghostsExchanged_ = false;         ///< Whether an exchange filled the ghost cells.
+    bool ghostsExchanged_ = false; ///< Whether an exchange filled the ghost cells.
 };
 
 

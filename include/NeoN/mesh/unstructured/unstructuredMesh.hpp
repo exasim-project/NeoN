@@ -42,7 +42,7 @@ struct ProcessorPatches
      */
     bool distributed {false};
 
-    localIdx nFaces() const { return offset.back(); }
+    localIdx nProcFaces() const { return offset.back(); }
 
     localIdx nPatches() const { return static_cast<localIdx>(neighbourRank.size()); }
 };
@@ -225,7 +225,13 @@ public:
      * @brief Get the number of processor faces, the faces after the internal faces whose
      * neighbour is a ghost cell. Returns 0 for single-process runs.
      */
-    sizeType nProcFaces() const { return static_cast<sizeType>(procPatches_.nFaces()); }
+    sizeType nProcFaces() const { return static_cast<sizeType>(procPatches_.nProcFaces()); }
+
+    /**
+     * @brief Get the number of internal plus processor faces: the faces with a neighbour, and the
+     * size of a surface field's internal vector.
+     */
+    sizeType nInternalAndProcFaces() const { return nInternalFaces() + nProcFaces(); }
 
     /** @brief Get the processor patches, see ProcessorPatches */
     const ProcessorPatches& procPatches() const { return procPatches_; }
@@ -251,7 +257,7 @@ public:
      *
      * @return The  total number of faces in the mesh.
      */
-    sizeType nTotalFaces() const { return nInternalFaces() + nProcFaces() + nBoundaryFaces(); }
+    sizeType nTotalFaces() const { return nInternalAndProcFaces() + nBoundaryFaces(); }
 
     /**
      * @brief Get the number of boundaries patches in the mesh.

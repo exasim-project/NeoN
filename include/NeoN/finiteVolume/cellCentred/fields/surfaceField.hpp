@@ -24,7 +24,7 @@ namespace NeoN::finiteVolume::cellCentred
  * boundary conditions.
  *
  * Its internal vector holds the mesh's internal faces followed by its processor faces,
- * nInternalFaces() + nProcFaces() entries; the boundary data holds the physical boundary faces.
+ * nInternalAndProcFaces() entries; the boundary data holds the physical boundary faces.
  *
  * @tparam ValueType The value type of the field.
  */
@@ -54,9 +54,7 @@ public:
             exec,
             fieldName,
             mesh,
-            Field<ValueType>(
-                exec, mesh.nInternalFaces() + mesh.nProcFaces(), mesh.boundaryMesh().offset()
-            )
+            Field<ValueType>(exec, mesh.nInternalAndProcFaces(), mesh.boundaryMesh().offset())
         ),
           FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
     {}

@@ -82,7 +82,7 @@ void computeDiv(
     const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = faceFlux[i] * phiF[i];
             Kokkos::atomic_add(&res[faces.owner(i)], flux);
@@ -249,14 +249,13 @@ void computeDivFacesImp(
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto [fluxV, weightsV] = views(faceFlux.internalVector(), weights.internalVector());
-    auto [values, nonLocalValues, bndDiagValues] = views(
-        ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values()
-    );
+    auto [values, nonLocalValues, bndDiagValues] =
+        views(ls.matrix().values(), ls.offDiagonalMatrix().values(), ls.boundaryMatrix().values());
     const auto rowOrder = la::procFaceRowOrder(mesh).writeIndex.view();
 
     parallelFor(
         phi.exec(),
-        {firstFace, faces.nFaces()},
+        {firstFace, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
@@ -436,7 +435,7 @@ void addDivCorrectionToRhs(
     // rank adds the matching contribution of its owner cell
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);

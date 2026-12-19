@@ -50,7 +50,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     // internal and processor faces, the ghost neighbour is not part of the result
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
             const scalar faceFluxValue = faceFluxes[i];
             const scalar flux = Kokkos::sqrt(faceFluxValue * faceFluxValue);

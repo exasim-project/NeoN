@@ -46,12 +46,12 @@ void computeUpwindInterpolation(
         flux.internalVector()
     );
     const auto faces = ghostFaceAddressing(dst.mesh());
-    requireGhostCells(src, faces);
+    requireGhostCells(src);
 
     // internal and processor faces, the ghost cell is upwind if the flux points into the owner
     parallelFor(
         exec,
-        {0, faces.nFaces()},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             dstI[facei] =
                 fluxS[facei] >= 0 ? srcS[faces.owner(facei)] : srcS[faces.neighbour(facei)];
@@ -78,7 +78,7 @@ void computeUpwindInterpolationWeights(
     const auto exec = src.exec();
     const auto [weightS, weightB, fluxS] =
         views(weights.internalVector(), weights.boundaryData().value(), flux.internalVector());
-    const auto nFaces = src.mesh().nInternalFaces() + src.mesh().nProcFaces();
+    const auto nFaces = src.mesh().nInternalAndProcFaces();
     auto nBoundaryFaces = src.mesh().nBoundaryFaces();
 
     // internal and processor faces
