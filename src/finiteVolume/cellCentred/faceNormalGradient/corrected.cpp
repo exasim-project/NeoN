@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp"
+#include "NeoN/finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -83,7 +84,9 @@ NF_DECLARE_ADD_NON_ORTH_CORRECTION(Vec3, UnlimitedCorrection);
 NF_DECLARE_ADD_NON_ORTH_CORRECTION(scalar, LimitedCorrection);
 NF_DECLARE_ADD_NON_ORTH_CORRECTION(Vec3, LimitedCorrection);
 
-template class Corrected<scalar>;
-template class Corrected<Vec3>;
+template class CorrectedScheme<scalar, UnlimitedCorrection>;
+template class CorrectedScheme<Vec3, UnlimitedCorrection>;
+template class CorrectedScheme<scalar, LimitedCorrection>;
+template class CorrectedScheme<Vec3, LimitedCorrection>;
 
 } // namespace NeoN::finiteVolume::cellCentred
