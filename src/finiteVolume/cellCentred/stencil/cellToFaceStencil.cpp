@@ -27,12 +27,12 @@ namespace
 ** physical boundary faces. Those have one owned cell only: ghost cells get no entry.
 */
 SegmentedVector<localIdx, localIdx>
-computeCellFaces(const UnstructuredMesh& mesh, const bool withProcFaces, const bool withBoundary)
+computeCellFaces(const UnstructuredMesh& mesh, const bool withBoundary)
 {
     const auto exec = mesh.exec();
     const auto nCells = mesh.nCells();
     const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nProcFaces = withProcFaces ? toLocalIdx(mesh.nProcFaces()) : localIdx(0);
+    const auto nProcFaces = withBoundary ? toLocalIdx(mesh.nProcFaces()) : localIdx(0);
     const auto nBoundaryFaces = withBoundary ? toLocalIdx(mesh.nBoundaryFaces()) : localIdx(0);
 
     const SerialExecutor serialExec;
@@ -105,17 +105,12 @@ CellToFaceStencil::CellToFaceStencil(const UnstructuredMesh& mesh) : mesh_(mesh)
 
 SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeInternalStencil() const
 {
-    return computeCellFaces(mesh_, false, false);
-}
-
-SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeGhostFaceStencil() const
-{
-    return computeCellFaces(mesh_, true, false);
+    return computeCellFaces(mesh_, false);
 }
 
 SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeStencil() const
 {
-    return computeCellFaces(mesh_, true, true);
+    return computeCellFaces(mesh_, true);
 }
 
 std::shared_ptr<const SegmentedVector<localIdx, localIdx>>
