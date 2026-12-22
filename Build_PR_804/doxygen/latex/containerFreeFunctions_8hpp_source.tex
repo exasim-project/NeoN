@@ -36,7 +36,7 @@
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00040}00040\ \};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00041}00041\ }
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00042}00042\ \textcolor{comment}{/*\ Kernels\ of\ map,\ fill\ and\ setContainer.\ Named\ functors\ rather\ than\ NEON\_LAMBDAs,\ see\ the\ note}}
-\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00043}00043\ \textcolor{comment}{\ *\ at\ NEON\_LAMBDA's\ definition\ in\ parallelAlgorithms.hpp.}}
+\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00043}00043\ \textcolor{comment}{\ *\ at\ NEON\_LAMBDA's\ definition\ in\ deviceFunctions.hpp.}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00044}00044\ \textcolor{comment}{\ */}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00045}00045\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ViewType,\ \textcolor{keyword}{typename}\ Inner>}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00046}\mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel}{00046}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel}{MapKernel}}}
@@ -44,7 +44,7 @@
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00048}\mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_a6ffd6bc41306a6c403a691dfc9b91eb7}{00048}}\ \ \ \ \ ViewType\ \mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_a6ffd6bc41306a6c403a691dfc9b91eb7}{view}};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00049}\mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_ac1ee794d24b8547441351aca13c9b944}{00049}}\ \ \ \ \ Inner\ \mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_ac1ee794d24b8547441351aca13c9b944}{inner}};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00050}00050\ }
-\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00051}00051\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00051}00051\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00052}\mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_ac3e4269d2303081bb67d10c6d2e23511}{00052}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_ac3e4269d2303081bb67d10c6d2e23511}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\textcolor{keyword}{\ const\ }\{\ \mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_a6ffd6bc41306a6c403a691dfc9b91eb7}{view}}[i]\ =\ \mbox{\hyperlink{structNeoN_1_1detail_1_1MapKernel_ac1ee794d24b8547441351aca13c9b944}{inner}}(i);\ \}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00053}00053\ \};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00054}00054\ }
@@ -54,7 +54,7 @@
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00058}\mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a591a388a3dc747ee338b1fa08706e175}{00058}}\ \ \ \ \ ViewType\ \mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a591a388a3dc747ee338b1fa08706e175}{view}};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00059}\mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a0b1be28b085c06403956a7f3abfcb99d}{00059}}\ \ \ \ \ ValueType\ \mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a0b1be28b085c06403956a7f3abfcb99d}{value}};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00060}00060\ }
-\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00061}00061\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00061}00061\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00062}\mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a64312f80f3f75e6db2f7725f3d294716}{00062}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a64312f80f3f75e6db2f7725f3d294716}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\textcolor{keyword}{\ const\ }\{\ \mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a591a388a3dc747ee338b1fa08706e175}{view}}[i]\ =\ \mbox{\hyperlink{structNeoN_1_1detail_1_1FillKernel_a0b1be28b085c06403956a7f3abfcb99d}{value}};\ \}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00063}00063\ \};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00064}00064\ }
@@ -64,7 +64,7 @@
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00068}\mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a1921a9d8b21cd81fb32a3df0c62278a3}{00068}}\ \ \ \ \ ViewType\ \mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a1921a9d8b21cd81fb32a3df0c62278a3}{view}};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00069}\mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a8dc2c830d59a3643a7b0c2ea57aa4094}{00069}}\ \ \ \ \ SrcViewType\ \mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a8dc2c830d59a3643a7b0c2ea57aa4094}{src}};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00070}00070\ }
-\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00071}00071\ \ \ \ \ \mbox{\hyperlink{parallelAlgorithms_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
+\DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00071}00071\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00072}\mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a48b03c105e058f53da25fea33beb11e1}{00072}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a48b03c105e058f53da25fea33beb11e1}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ i)\textcolor{keyword}{\ const\ }\{\ \mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a1921a9d8b21cd81fb32a3df0c62278a3}{view}}[i]\ =\ \mbox{\hyperlink{structNeoN_1_1detail_1_1SetContainerKernel_a8dc2c830d59a3643a7b0c2ea57aa4094}{src}}[i];\ \}}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00073}00073\ \};}
 \DoxyCodeLine{\Hypertarget{containerFreeFunctions_8hpp_source_l00074}00074\ }

@@ -1,0 +1,39 @@
+\doxysection{/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/core/atomic\+Ops.hpp File Reference}
+\hypertarget{atomicOps_8hpp}{}\label{atomicOps_8hpp}\index{/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp}}
+{\ttfamily \#include $<$variant$>$}\newline
+{\ttfamily \#include "{}Neo\+N/core/atomics.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/executor/executor.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/device\+Functions.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/parallel\+Algorithms.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/scalar.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/tensor.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/vec3.\+hpp"{}}\newline
+\doxysubsubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+class \mbox{\hyperlink{classNeoN_1_1AtomicRef}{Neo\+N\+::\+Atomic\+Ref$<$ T $>$}}
+\begin{DoxyCompactList}\small\item\em Write-\/only reference returned by Atomic\+Ops\+::operator(). \end{DoxyCompactList}\item 
+class \mbox{\hyperlink{classNeoN_1_1AtomicOps}{Neo\+N\+::\+Atomic\+Ops}}
+\begin{DoxyCompactList}\small\item\em Marks the updates that several iterations of a kernel may make to the same element. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Namespaces}
+\begin{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN}{NeoN}}
+\begin{DoxyCompactList}\small\item\em Integer types used throughout \doxylink{namespaceNeoN}{NeoN}. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} T \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{Neo\+N\+::max\+Of}} (const T \&a, const T \&b)
+\begin{DoxyCompactList}\small\item\em The larger of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} T \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{Neo\+N\+::min\+Of}} (const T \&a, const T \&b)
+\begin{DoxyCompactList}\small\item\em The smaller of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. \end{DoxyCompactList}\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \mbox{\hyperlink{namespaceNeoN_a046ca2040a2a2a9d0c0f1c71fa237381}{Neo\+N\+::max\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&a, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&b)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \mbox{\hyperlink{namespaceNeoN_aa74ab9acd9c1d00ae3883b4ada62443e}{Neo\+N\+::min\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&a, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&b)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \mbox{\hyperlink{namespaceNeoN_aa691c4e4346f30366f8cc1d8d0d6f536}{Neo\+N\+::max\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&a, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&b)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \mbox{\hyperlink{namespaceNeoN_a4c699511349f8b515c3b84cef70638bb}{Neo\+N\+::min\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&a, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&b)
+\item 
+\mbox{\hyperlink{classNeoN_1_1AtomicOps}{Atomic\+Ops}} \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{Neo\+N\+::atomic\+Ops}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec)
+\begin{DoxyCompactList}\small\item\em The atomic marker for a kernel that runs on exec. \end{DoxyCompactList}\end{DoxyCompactItemize}

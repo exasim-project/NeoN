@@ -60,6 +60,21 @@
     <member refid="classNeoN_1_1Array_1a4335763d7878a7e5887086d949c66b33" kind="function"><name>range</name></member>
     <member refid="classNeoN_1_1Array_1a4cac76fc6e4fa3e8faa7e07b0d789b20" kind="function"><name>validateOtherArray</name></member>
   </compound>
+  <compound refid="classNeoN_1_1AtomicOps" kind="class"><name>NeoN::AtomicOps</name>
+    <member refid="classNeoN_1_1AtomicOps_1ad5b3071ba4b19dc49a84be9208dcfe00" kind="variable"><name>isAtomic_</name></member>
+    <member refid="classNeoN_1_1AtomicOps_1a122cb6599ab64805bd4258fb6264a62f" kind="function"><name>AtomicOps</name></member>
+    <member refid="classNeoN_1_1AtomicOps_1ac63e5908ffbf9f991387216f3eeb9f65" kind="function"><name>operator()</name></member>
+  </compound>
+  <compound refid="classNeoN_1_1AtomicRef" kind="class"><name>NeoN::AtomicRef</name>
+    <member refid="classNeoN_1_1AtomicRef_1aa0acf7e63ade30aa24e6b7dda0676c15" kind="variable"><name>target_</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1a2af00442214a219622b053273253677d" kind="variable"><name>isAtomic_</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1a6a53974c0a812aaa38281a63175b2197" kind="function"><name>AtomicRef</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1a3f4f3f16a58c64e82ab5b027c9b1acaa" kind="function"><name>operator+=</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1a5ca1675ef59eb5fb08ea7f7e7b078e0d" kind="function"><name>operator-=</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1adac23afbdc2eff335bf552e8c5467186" kind="function"><name>max</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1a1bfb0102a5d637e5d8983112dccc59e7" kind="function"><name>min</name></member>
+    <member refid="classNeoN_1_1AtomicRef_1aa0087af2615e86b3480f554f7213dcfc" kind="function"><name>isAtomic</name></member>
+  </compound>
   <compound refid="classNeoN_1_1timeIntegration_1_1BackwardEuler" kind="class"><name>NeoN::timeIntegration::BackwardEuler</name>
     <member refid="classNeoN_1_1timeIntegration_1_1BackwardEuler_1aa0038f62edb303ff02cf8792e629cd4c" kind="typedef"><name>ValueType</name></member>
     <member refid="classNeoN_1_1timeIntegration_1_1BackwardEuler_1af4fa83d00ee970e39a491c1d41f40b2d" kind="typedef"><name>Base</name></member>
@@ -1483,8 +1498,8 @@
   <compound refid="classNeoN_1_1SegmentedVectorView" kind="class"><name>NeoN::SegmentedVectorView</name>
     <member refid="classNeoN_1_1SegmentedVectorView_1ac9d5ff1ed74531fe956a31da40b0565e" kind="variable"><name>values</name></member>
     <member refid="classNeoN_1_1SegmentedVectorView_1a0e101da590fc55027c7a0d0e986d27d3" kind="variable"><name>segments</name></member>
-    <member refid="classNeoN_1_1SegmentedVectorView_1ae951634d8f5ebd5fb95d7e165af78ccc" kind="function"><name>bounds</name></member>
-    <member refid="classNeoN_1_1SegmentedVectorView_1a5d4df24eed300290e90a89a5ee590826" kind="function"><name>range</name></member>
+    <member refid="classNeoN_1_1SegmentedVectorView_1a07a2c423059c5f1e9bdff54b6eee45d8" kind="function"><name>bounds</name></member>
+    <member refid="classNeoN_1_1SegmentedVectorView_1ad58ab0e236bd21f9ad2673616c4c5cd5" kind="function"><name>range</name></member>
     <member refid="classNeoN_1_1SegmentedVectorView_1a540204ab62d925577ce4792b1d67bf91" kind="function"><name>view</name></member>
     <member refid="classNeoN_1_1SegmentedVectorView_1a9313fe2ecf9d4a4e0b045294ae84f88e" kind="function"><name>operator[]</name></member>
   </compound>
@@ -2211,6 +2226,25 @@
     <member refid="namespaceNeoN_1aa2d88a1b21583ca5c103bd0c416947d0" kind="variable"><name>ROOTVSMALL</name></member>
     <member refid="namespaceNeoN_1aa3e6b9fdb2e5a37ff798f987d471344a" kind="variable"><name>RegisterDocumentation&lt; baseClass &gt;::REGISTERED</name></member>
     <member refid="namespaceNeoN_1ad317ae09c3e620e5b2f52ba24600874c" kind="variable"><name>RuntimeSelectionFactory&lt; Base, Parameters&lt; Args... &gt; &gt;::Register&lt; derivedClass &gt;::REGISTERED</name></member>
+    <member refid="namespaceNeoN_1a5e6198417a0a657afd38789be4fb0a7a" kind="function"><name>maxOf</name></member>
+    <member refid="namespaceNeoN_1a7fc5af74d5a4c5b47e55fed23256675c" kind="function"><name>minOf</name></member>
+    <member refid="namespaceNeoN_1a046ca2040a2a2a9d0c0f1c71fa237381" kind="function"><name>maxOf</name></member>
+    <member refid="namespaceNeoN_1aa74ab9acd9c1d00ae3883b4ada62443e" kind="function"><name>minOf</name></member>
+    <member refid="namespaceNeoN_1aa691c4e4346f30366f8cc1d8d0d6f536" kind="function"><name>maxOf</name></member>
+    <member refid="namespaceNeoN_1a4c699511349f8b515c3b84cef70638bb" kind="function"><name>minOf</name></member>
+    <member refid="namespaceNeoN_1aefe1021a946f69b0eaf1d350299e863c" kind="function"><name>atomicOps</name></member>
+    <member refid="namespaceNeoN_1a740610cc7e0c5e8414abb3efe702af4b" kind="function"><name>atomicAdd</name></member>
+    <member refid="namespaceNeoN_1a273ab8d8ec37933b65fc416afec7abb4" kind="function"><name>atomicSub</name></member>
+    <member refid="namespaceNeoN_1a00db359ef64e2497f6bbb2c4b30a58f5" kind="function"><name>atomicMax</name></member>
+    <member refid="namespaceNeoN_1ae13035beb3e496bcdef9ad53e1fd3c03" kind="function"><name>atomicMin</name></member>
+    <member refid="namespaceNeoN_1a098e40b37cc887b5768e9155068f44b3" kind="function"><name>atomicAdd</name></member>
+    <member refid="namespaceNeoN_1a190aab963c8e11cc43bc19a8c5e31d53" kind="function"><name>atomicSub</name></member>
+    <member refid="namespaceNeoN_1ae7f9c485ed0a706c089ce58f346c9554" kind="function"><name>atomicMax</name></member>
+    <member refid="namespaceNeoN_1a80b0d5afa5ada81249d5fc207fef01e7" kind="function"><name>atomicMin</name></member>
+    <member refid="namespaceNeoN_1af309377aaf4663368525b17b678a20f2" kind="function"><name>atomicAdd</name></member>
+    <member refid="namespaceNeoN_1a17563b56da929c0d6895d6fac1c0e159" kind="function"><name>atomicSub</name></member>
+    <member refid="namespaceNeoN_1a2a693e7f312f32ad63aefd2bb7aea40f" kind="function"><name>atomicMax</name></member>
+    <member refid="namespaceNeoN_1a436f69c5da57e3311acdf43bd6558464" kind="function"><name>atomicMin</name></member>
     <member refid="namespaceNeoN_1a7b5d79e36fa511f5ebd02b7e79b89779" kind="function"><name>hasSerialBackend</name></member>
     <member refid="namespaceNeoN_1a27661fe7623027e2ac6ba7f38b61952a" kind="function"><name>hasCpuBackend</name></member>
     <member refid="namespaceNeoN_1ab20832c5733e69df50d84b27fc9702a4" kind="function"><name>hasGpuBackend</name></member>
@@ -2227,6 +2261,12 @@
     <member refid="namespaceNeoN_1a508e5c2b8bf931a8a0921707f98b19e3" kind="function"><name>name</name></member>
     <member refid="namespaceNeoN_1a6ad7f4df2e8cf0dacc1c7262cc93f9e9" kind="function"><name>demangle</name></member>
     <member refid="namespaceNeoN_1af36e4b5b8ea30fdc52a7f31cff8136d1" kind="function"><name>logBadAnyCast</name></member>
+    <member refid="namespaceNeoN_1a68542b188ead99e7d05535a0d0390e1f" kind="function"><name>abs</name></member>
+    <member refid="namespaceNeoN_1a603c0f31aeb324f2b0b69e4045e9f361" kind="function"><name>fabs</name></member>
+    <member refid="namespaceNeoN_1a96a5f7cb7f46e50fd7b848a8efca3f31" kind="function"><name>fmin</name></member>
+    <member refid="namespaceNeoN_1a8080ac92b88af85df58bab4ec8aee4e0" kind="function"><name>pow</name></member>
+    <member refid="namespaceNeoN_1aafe58c7078fda39d0bb9edeb23986ae3" kind="function"><name>sqrt</name></member>
+    <member refid="namespaceNeoN_1a20b4942ffee9d36c7203c02f3d2a65cd" kind="function"><name>tanh</name></member>
     <member refid="namespaceNeoN_1ae6c3ff7eb69df45b568b04b852294339" kind="function"><name>logOutRange</name></member>
     <member refid="namespaceNeoN_1a217f8ac0be9056e594e2eb1bfd7caae7" kind="function"><name>operator&lt;&lt;</name></member>
     <member refid="namespaceNeoN_1a3457b41aba26d227a5cfa86d052abbfb" kind="function"><name>fence</name></member>
@@ -2563,6 +2603,10 @@
   </compound>
   <compound refid="array_8hpp" kind="file"><name>array.hpp</name>
   </compound>
+  <compound refid="atomicOps_8hpp" kind="file"><name>atomicOps.hpp</name>
+  </compound>
+  <compound refid="atomics_8hpp" kind="file"><name>atomics.hpp</name>
+  </compound>
   <compound refid="backendInfo_8hpp" kind="file"><name>backendInfo.hpp</name>
   </compound>
   <compound refid="containerFreeFunctions_8hpp" kind="file"><name>containerFreeFunctions.hpp</name>
@@ -2582,6 +2626,11 @@
   <compound refid="oldTimeCollection_8hpp" kind="file"><name>oldTimeCollection.hpp</name>
   </compound>
   <compound refid="demangle_8hpp" kind="file"><name>demangle.hpp</name>
+  </compound>
+  <compound refid="deviceFunctions_8hpp" kind="file"><name>deviceFunctions.hpp</name>
+    <member refid="deviceFunctions_8hpp_1a9498b53fd8bbd2ab12440cef550e6533" kind="define"><name>NEON_LAMBDA</name></member>
+    <member refid="deviceFunctions_8hpp_1a6302db3d60e73669493bcfacc2e80d5c" kind="define"><name>NEON_INLINE_FUNCTION</name></member>
+    <member refid="deviceFunctions_8hpp_1a70911afee022c6fe12056f9771ef7189" kind="define"><name>NEON_IF_ON_DEVICE</name></member>
   </compound>
   <compound refid="dictionary_8hpp" kind="file"><name>dictionary.hpp</name>
   </compound>
@@ -2636,8 +2685,6 @@
   <compound refid="operators_8hpp" kind="file"><name>operators.hpp</name>
   </compound>
   <compound refid="parallelAlgorithms_8hpp" kind="file"><name>parallelAlgorithms.hpp</name>
-    <member refid="parallelAlgorithms_8hpp_1a9498b53fd8bbd2ab12440cef550e6533" kind="define"><name>NEON_LAMBDA</name></member>
-    <member refid="parallelAlgorithms_8hpp_1a6302db3d60e73669493bcfacc2e80d5c" kind="define"><name>NEON_INLINE_FUNCTION</name></member>
   </compound>
   <compound refid="label_8hpp" kind="file"><name>label.hpp</name>
   </compound>

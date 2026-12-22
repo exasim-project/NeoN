@@ -19,5 +19,5 @@ var searchData=
   ['boundarytype_16',['boundaryType',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundaryPatchMixin.html#a6d1fb79ea149bcc59f86c1609d5681ac',1,'NeoN::finiteVolume::cellCentred::BoundaryPatchMixin']]],
   ['boundarytypes_17',['boundaryTypes',['../classNeoN_1_1BoundaryData.html#a246826e15ed742d091fddadac66a4c70',1,'NeoN::BoundaryData']]],
   ['boundeddiv_18',['BoundedDiv',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv.html#a7b1848ff0f9d74820b5f331a4f5e8927',1,'NeoN::finiteVolume::cellCentred::BoundedDiv']]],
-  ['bounds_19',['bounds',['../classNeoN_1_1SegmentedVectorView.html#ae951634d8f5ebd5fb95d7e165af78ccc',1,'NeoN::SegmentedVectorView']]]
+  ['bounds_19',['bounds',['../classNeoN_1_1SegmentedVectorView.html#a07a2c423059c5f1e9bdff54b6eee45d8',1,'NeoN::SegmentedVectorView']]]
 ];
