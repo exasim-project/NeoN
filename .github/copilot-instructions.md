@@ -24,6 +24,15 @@ Review every pull request with the review skill in
 Classify each finding as Block (derived from source), Rewrite (references source internals) or
 OK, as described in the skill.
 
+## DRY and concise code
+
+Also review every pull request for duplicated and verbose code (section "DRY and concise" of the
+skill): flag logic duplicated within the diff or copied from existing NeoN code, hand-written
+versions of existing helpers (`views`, `zero<T>()`, `faceGradTensor`, cached stencils,
+`atomicOps`, the `deviceFunctions.hpp` wrappers), near-identical overloads or branches that differ
+only in a type or sign, dead or leftover code, and needless verbosity. Name both places and the
+concrete change. Do not flag duplication that keeps a hot device kernel fast or readable.
+
 ## Code conventions
 
 - Inside kernels use the wrappers from `include/NeoN/core/deviceFunctions.hpp` (`NeoN::min`,
