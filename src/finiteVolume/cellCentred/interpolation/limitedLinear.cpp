@@ -41,21 +41,21 @@ scalar signOf(const scalar s) { return s >= scalar(0) ? scalar(1) : scalar(-1); 
 NEON_INLINE_FUNCTION
 scalar tvdRatio(const scalar gradf, const scalar gradcf)
 {
-    if (Kokkos::abs(gradcf) >= scalar(1000) * Kokkos::abs(gradf))
+    if (NeoN::abs(gradcf) >= scalar(1000) * NeoN::abs(gradf))
     {
         return scalar(2000) * signOf(gradcf) * signOf(gradf) - scalar(1);
     }
     // The floor keeps the magnitude away from zero but must keep gradf's SIGN: clamping a tiny
     // negative face gradient to +ROOTVSMALL would flip the sign of r and force upwind on a face
     // where both gradients agree in sign and central differencing is correct.
-    const scalar denom = Kokkos::abs(gradf) > ROOTVSMALL ? gradf : signOf(gradf) * ROOTVSMALL;
+    const scalar denom = NeoN::abs(gradf) > ROOTVSMALL ? gradf : signOf(gradf) * ROOTVSMALL;
     return scalar(2) * (gradcf / denom) - scalar(1);
 }
 
 NEON_INLINE_FUNCTION
 scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scalar gradcf)
 {
-    return Kokkos::max(Kokkos::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
+    return NeoN::max(NeoN::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
 }
 
 /* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.

@@ -6,6 +6,7 @@
 
 #include <Kokkos_Core.hpp>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
@@ -25,25 +26,25 @@ namespace NeoN
 template<typename T>
 NEON_INLINE_FUNCTION void atomicAdd(T* dest, const T& value)
 {
-    Kokkos::atomic_add(dest, value);
+    NeoN::atomic_add(dest, value);
 }
 
 template<typename T>
 NEON_INLINE_FUNCTION void atomicSub(T* dest, const T& value)
 {
-    Kokkos::atomic_sub(dest, value);
+    NeoN::atomic_sub(dest, value);
 }
 
 template<typename T>
 NEON_INLINE_FUNCTION void atomicMax(T* dest, const T& value)
 {
-    Kokkos::atomic_max(dest, value);
+    NeoN::atomic_max(dest, value);
 }
 
 template<typename T>
 NEON_INLINE_FUNCTION void atomicMin(T* dest, const T& value)
 {
-    Kokkos::atomic_min(dest, value);
+    NeoN::atomic_min(dest, value);
 }
 
 NEON_INLINE_FUNCTION void atomicAdd(Vec3* dest, const Vec3& value)

@@ -49,11 +49,11 @@ scalar cellLimiterRatio(const scalar extrapolate, const scalar maxDelta, const s
 {
     if (extrapolate > ROOTVSMALL)
     {
-        return Kokkos::min(maxDelta / Kokkos::max(extrapolate, scalar(ROOTVSMALL)), scalar(1));
+        return NeoN::min(maxDelta / NeoN::max(extrapolate, scalar(ROOTVSMALL)), scalar(1));
     }
     if (extrapolate < -ROOTVSMALL)
     {
-        return Kokkos::min(minDelta / Kokkos::min(extrapolate, -ROOTVSMALL), scalar(1));
+        return NeoN::min(minDelta / NeoN::min(extrapolate, -ROOTVSMALL), scalar(1));
     }
     return scalar(1);
 }
@@ -422,8 +422,8 @@ void computeCellLimitedGradTensor(
                 const Vec3 dU = uV[other] - uOwn;
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    mx[c] = Kokkos::max(mx[c], dU[c]);
-                    mn[c] = Kokkos::min(mn[c], dU[c]);
+                    mx[c] = NeoN::max(mx[c], dU[c]);
+                    mn[c] = NeoN::min(mn[c], dU[c]);
                 }
             }
             maxD[celli] = mx;
@@ -506,7 +506,7 @@ void computeCellLimitedGradTensor(
                 const Vec3 extrap = gc & d; // predicted delta of each U component at the face
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    l[c] = Kokkos::min(l[c], cellLimiterRatio(extrap[c], mx[c], mn[c]));
+                    l[c] = NeoN::min(l[c], cellLimiterRatio(extrap[c], mx[c], mn[c]));
                 }
             }
             lim[celli] = l;

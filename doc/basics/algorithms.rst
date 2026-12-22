@@ -49,6 +49,9 @@ Finally, a ``NEON_LAMBDA`` is dispatched assigning the result of the given kerne
 Here the view holds data pointers to the device data and defines the begin and end pointer of the data.
 Several overloads of the ``parallelFor`` functions exists to simplify running parallelFor on fields and views with and without an explicitly defined data range.
 
+Inside a kernel, use the functions from ``NeoN/core/deviceFunctions.hpp`` instead of their ``Kokkos::`` counterparts, e.g. ``NeoN::min``, ``NeoN::abs``, ``NeoN::sqrt`` or the reducers ``NeoN::Sum`` and ``NeoN::Max``; for concurrent updates of the same element use ``atomicOps``, see below.
+For now they are aliases of the Kokkos functions; keeping kernels free of ``Kokkos::`` lets NeoN replace them later without touching the call sites.
+
 
 If several iterations of a kernel update the same element, for example faces that add to their cells, mark each such update with the ``atomicOps`` object from ``include/NeoN/core/atomicOps.hpp``:
 

@@ -8,6 +8,7 @@
 
 #include "NeoN/core/atomics.hpp"
 #include "NeoN/core/executor/executor.hpp"
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/tensor.hpp"

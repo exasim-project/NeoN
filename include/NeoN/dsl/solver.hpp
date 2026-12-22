@@ -10,6 +10,7 @@
 #include <optional>
 
 #include "NeoN/fields/field.hpp"
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/logging.hpp"
@@ -147,27 +148,25 @@ KOKKOS_INLINE_FUNCTION Vec3 componentCopySign(const Vec3& mag, const Vec3& s)
 }
 
 //! @brief Componentwise magnitude (scalar overload).
-KOKKOS_INLINE_FUNCTION scalar componentMag(const scalar value) { return Kokkos::abs(value); }
+KOKKOS_INLINE_FUNCTION scalar componentMag(const scalar value) { return NeoN::abs(value); }
 
 //! @brief Componentwise magnitude (Vec3 overload — keeps all 3 components, does
 //!        NOT collapse to the L2 norm that the global mag(Vec3) returns).
 KOKKOS_INLINE_FUNCTION Vec3 componentMag(const Vec3& value)
 {
-    return Vec3(Kokkos::abs(value[0]), Kokkos::abs(value[1]), Kokkos::abs(value[2]));
+    return Vec3(NeoN::abs(value[0]), NeoN::abs(value[1]), NeoN::abs(value[2]));
 }
 
 //! @brief Componentwise max (scalar overload).
 KOKKOS_INLINE_FUNCTION scalar componentMax(const scalar lhs, const scalar rhs)
 {
-    return Kokkos::max(lhs, rhs);
+    return NeoN::max(lhs, rhs);
 }
 
 //! @brief Componentwise max (Vec3 overload — per component).
 KOKKOS_INLINE_FUNCTION Vec3 componentMax(const Vec3& lhs, const Vec3& rhs)
 {
-    return Vec3(
-        Kokkos::max(lhs[0], rhs[0]), Kokkos::max(lhs[1], rhs[1]), Kokkos::max(lhs[2], rhs[2])
-    );
+    return Vec3(NeoN::max(lhs[0], rhs[0]), NeoN::max(lhs[1], rhs[1]), NeoN::max(lhs[2], rhs[2]));
 }
 
 namespace detail

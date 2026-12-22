@@ -16,6 +16,7 @@ neon_unit_test(tokenList)
 neon_unit_test(input)
 neon_unit_test(executor)
 neon_unit_test(parallelAlgorithms)
+neon_unit_test(deviceFunctions)
 neon_unit_test(view)
 neon_unit_test(segmentedVector)
 

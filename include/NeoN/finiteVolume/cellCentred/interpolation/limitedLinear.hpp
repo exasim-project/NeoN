@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <variant>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/finiteVolume/cellCentred/interpolation/linear.hpp"
@@ -183,7 +184,7 @@ private:
                 std::string("limitedLinear coefficient must be in [0, 1], got ") + std::to_string(k)
             );
         }
-        return scalar(2) / Kokkos::max(k, ROOTVSMALL);
+        return scalar(2) / NeoN::max(k, ROOTVSMALL);
     }
 
     // Optional trailing marker "limitedLinear <k> cellLimited", which selects the cell-limited

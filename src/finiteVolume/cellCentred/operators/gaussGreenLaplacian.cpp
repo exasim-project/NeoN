@@ -260,7 +260,7 @@ void computeLaplacianImplicitTransformDiagImpl(
                         // per-component contribution scaled by |n_c| (a corner cell may own several
                         // boundary faces, hence the atomics)
                         atomic(diagCmptV[own]) +=
-                            w * Vec3(Kokkos::abs(n[0]), Kokkos::abs(n[1]), Kokkos::abs(n[2]));
+                            w * Vec3(NeoN::abs(n[0]), NeoN::abs(n[1]), NeoN::abs(n[2]));
                     },
                     "computeImplicitTransformDiag"
                 );
