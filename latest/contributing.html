@@ -350,6 +350,25 @@ i.e. a file <code class="docutils literal notranslate"><span class="pre">src/mod
 </ul>
 </div></blockquote>
 </section>
+<section id="clean-room-implementations">
+<h2>Clean-Room Implementations<a class="headerlink" href="#clean-room-implementations" title="Link to this heading">¶</a></h2>
+<p>NeoN is MIT licensed. Many of the algorithms it provides also exist in GPL-licensed codes, most notably OpenFOAM (GPL-3.0).
+Code that is copied, translated or paraphrased from GPL source is a derivative work and cannot be distributed under the MIT license.
+Every implementation in NeoN must therefore be written clean room:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p><strong>Do not implement from GPL source.</strong> Do not read, copy, translate or paraphrase OpenFOAM (or other GPL) source code while implementing a feature.
+If you have studied the OpenFOAM implementation of a feature, write down the mathematics as a specification and let someone else implement it.</p></li>
+<li><p><strong>Implement from the literature.</strong> Base the implementation on papers, textbooks, or published user documentation, and cite the reference in the Doxygen comment of the class or function, e.g. <code class="docutils literal notranslate"><span class="pre">Sweby,</span> <span class="pre">SIAM</span> <span class="pre">Journal</span> <span class="pre">on</span> <span class="pre">Numerical</span> <span class="pre">Analysis</span> <span class="pre">21(5),</span> <span class="pre">1984,</span> <span class="pre">doi:10.1137/0721062</span></code>.
+Write the formula in the comment instead of pointing to another code.</p></li>
+<li><p><strong>Do not reference GPL source internals.</strong> Code, comments, commit messages and PR descriptions must not cite OpenFOAM source files or line numbers (<code class="docutils literal notranslate"><span class="pre">linearUpwindV.C:90-125</span></code>), internal classes, functions or member variables (<code class="docutils literal notranslate"><span class="pre">fvMatrix::setValuesFromList</span></code>, <code class="docutils literal notranslate"><span class="pre">faceFluxCorrectionPtr_</span></code>), or internal constants (<code class="docutils literal notranslate"><span class="pre">VSMALL</span></code>), and must not reuse OpenFOAM’s local variable names.
+Phrases such as “mirrors OpenFOAM’s …”, “as OpenFOAM’s X does”, “ported from” or “reimplemented from” describe a derivation from source and are not accepted.</p></li>
+<li><p><strong>What is fine.</strong> User-facing names needed for interoperability (scheme names such as <code class="docutils literal notranslate"><span class="pre">linearUpwindV</span></code>, boundary condition names, dictionary keywords), and statements about black-box behaviour, e.g. “the results agree with OpenFOAM’s <code class="docutils literal notranslate"><span class="pre">linearUpwindV</span></code> scheme to 1e-12 on the test case in <code class="docutils literal notranslate"><span class="pre">test/...</span></code>”, obtained by running OpenFOAM, not by reading its source.</p></li>
+</ul>
+</div></blockquote>
+<p>Reviewers check every PR against these rules (see <code class="docutils literal notranslate"><span class="pre">.agents/skills/review/SKILL.md</span></code>); GitHub Copilot code review is pointed to it through <code class="docutils literal notranslate"><span class="pre">.github/copilot-instructions.md</span></code>.
+This section describes project policy; it is not legal advice.</p>
+</section>
 <section id="collaboration-via-pull-requests">
 <h2>Collaboration via Pull Requests<a class="headerlink" href="#collaboration-via-pull-requests" title="Link to this heading">¶</a></h2>
 <p>If you want to contribute a specific feature or fix, please don’t hesitate to open a PR. After creating the PR, the following process is applied.</p>
@@ -469,6 +488,7 @@ sphinx-build<span class="w"> </span>-b<span class="w"> </span>html<span class="w
 <li><a class="reference internal" href="#">Contributing</a><ul>
 <li><a class="reference internal" href="#reporting-issues-and-getting-help">Reporting Issues and Getting Help</a></li>
 <li><a class="reference internal" href="#neon-code-style-guide">NeoN Code Style Guide</a></li>
+<li><a class="reference internal" href="#clean-room-implementations">Clean-Room Implementations</a></li>
 <li><a class="reference internal" href="#collaboration-via-pull-requests">Collaboration via Pull Requests</a></li>
 <li><a class="reference internal" href="#github-workflows-and-labels">Github Workflows and Labels</a></li>
 <li><a class="reference internal" href="#building-the-documentation">Building the Documentation</a></li>
