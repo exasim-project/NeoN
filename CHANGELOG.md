@@ -1,5 +1,6 @@
 # Version 0.4.0 (unreleased)
 ## Features
+- Add `NeoN::io::VtkHdfWriter` and its Python face `neon.vtkhdf`: transient VTKHDF output of a static mesh (ParaView), written by every MPI rank into one file with parallel HDF5, with restarts, shuffle+deflate compression, f32/f64 fields, polyhedra (VTKHDF 2.8) and a file per process group; `NeoN_WITH_HDF5` (ON) finds a parallel HDF5 >= 1.14.4 or builds a static one
 ### Misc
 - Link the Doxygen API reference from the README, the docs landing page and a new API Reference page in the docs sidebar; per-class links in the user guide now point to the Doxygen pages of the same docs version [#787](https://github.com/exasim-project/NeoN/issues/787)
 - Add an fvm/fvc-style Python field API: in-place operators and `f[:] = ...` on volume and surface fields, `field.boundary_field[i]` live patch views (by patch index), `nn.sqr`/`nn.mag`/`nn.min`/`nn.max`, `nn.exp.interpolate`, `nn.exp.reconstruct`, `nn.imp.sp`, Vec3 volume-field subtraction and per-face Dirichlet values on a patch; `nn.exp.interpolate` raises `ValueError` for an unknown or flux-dependent scheme instead of exiting the process [#755](https://github.com/exasim-project/NeoN/pull/755)

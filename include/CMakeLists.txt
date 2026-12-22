@@ -47,6 +47,12 @@ else()
   target_compile_definitions(NeoN_public_api INTERFACE NF_WITH_GINKGO=0)
 endif()
 
+if(NeoN_WITH_HDF5)
+  target_compile_definitions(NeoN_public_api INTERFACE NF_WITH_HDF5=1)
+else()
+  target_compile_definitions(NeoN_public_api INTERFACE NF_WITH_HDF5=0)
+endif()
+
 if(NeoN_WITH_SUNDIALS)
   target_compile_definitions(NeoN_public_api INTERFACE NN_WITH_SUNDIALS=1)
   target_link_libraries(NeoN_public_api INTERFACE SUNDIALS::arkode SUNDIALS::nvecserial
