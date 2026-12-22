@@ -54,16 +54,16 @@ public:
     /**
      * @brief Creates a Vector with the given size from existing data on an executor.
      *
-     * @param exec Executor on which the vector data is allocated.
+     * @param dstExec Executor on which the vector data is allocated.
      * @param in Pointer to the source data.
      * @param size Number of elements to copy.
-     * @param hostExec Executor on which the source data is located.
+     * @param srcExec Executor on which the source data is located.
      */
     Vector(
-        const Executor& exec,
+        const Executor& dstExec,
         const ValueType* in,
         sizeType size,
-        Executor hostExec = SerialExecutor()
+        Executor srcExec = SerialExecutor()
     );
 
     /**

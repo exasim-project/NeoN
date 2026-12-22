@@ -61,18 +61,18 @@ public:
     /**
      * @brief Creates an Array from existing data on the given executor.
      *
-     * @param exec Executor on which the array data is allocated.
+     * @param dstExec Executor on which the array data is allocated.
      * @param in Pointer to the source data.
      * @param size Number of elements to copy.
-     * @param hostExec Executor on which the source data is located.
+     * @param srcExec Executor on which the source data is located.
      */
     Array(
-        const Executor& exec,
+        const Executor& dstExec,
         const ValueType* in,
         sizeType size,
-        Executor hostExec = SerialExecutor()
+        Executor srcExec = SerialExecutor()
     )
-        : size_(size), data_(nullptr), exec_(exec)
+        : size_(size), data_(nullptr), exec_(dstExec)
     {
         void* ptr = nullptr;
         std::visit(
@@ -81,7 +81,7 @@ public:
             exec_
         );
         data_ = static_cast<ValueType*>(ptr);
-        std::visit(detail::deepCopyVisitor<ValueType>(size_, in, data_), hostExec, exec_);
+        std::visit(detail::deepCopyVisitor<ValueType>(size_, in, data_), srcExec, exec_);
     }
 
 
