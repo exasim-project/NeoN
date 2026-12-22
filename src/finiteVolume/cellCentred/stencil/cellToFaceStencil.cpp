@@ -41,8 +41,8 @@ SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeInternalStencil() 
         serialExec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            Kokkos::atomic_inc(&nFacesPerCellView[hostFaceOwnersView[i]]);
-            Kokkos::atomic_inc(&nFacesPerCellView[hostFaceNeighborsView[i]]);
+            NeoN::atomic_inc(&nFacesPerCellView[hostFaceOwnersView[i]]);
+            NeoN::atomic_inc(&nFacesPerCellView[hostFaceNeighborsView[i]]);
         },
         "countFacesPerCellInternal"
     );
@@ -61,8 +61,8 @@ SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeInternalStencil() 
             localIdx owner = hostFaceOwnersView[facei];
             localIdx neigh = hostFaceNeighborsView[facei];
 
-            const auto segIdxOwn = Kokkos::atomic_fetch_inc(&nFacesPerCellView[owner]);
-            const auto segIdxNei = Kokkos::atomic_fetch_inc(&nFacesPerCellView[neigh]);
+            const auto segIdxOwn = NeoN::atomic_fetch_inc(&nFacesPerCellView[owner]);
+            const auto segIdxNei = NeoN::atomic_fetch_inc(&nFacesPerCellView[neigh]);
 
             auto segOwn = segment[owner] + segIdxOwn;
             auto segNei = segment[neigh] + segIdxNei;

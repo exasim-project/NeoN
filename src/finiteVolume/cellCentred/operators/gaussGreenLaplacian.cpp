@@ -95,10 +95,10 @@ void computeLaplacianExp(
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            Kokkos::atomic_add(
+            NeoN::atomic_add(
                 &result[owners[i]], flux
             ); // +γ_f|S_f| * fnGrad (outward gradient from owner)
-            Kokkos::atomic_sub(
+            NeoN::atomic_sub(
                 &result[neighbors[i]], flux
             ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
         },
@@ -116,7 +116,7 @@ void computeLaplacianExp(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
-            Kokkos::atomic_add(&result[own], valueOwn);
+            NeoN::atomic_add(&result[own], valueOwn);
         },
         "computeLaplacianExplicitBoundary"
     );
@@ -131,7 +131,7 @@ void computeLaplacianExp(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
-                Kokkos::atomic_add(
+                NeoN::atomic_add(
                     &result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]
                 );
             },
@@ -190,7 +190,7 @@ void computeLaplacianProcBoundImpl(
             auto flux = bGammaV[bcfacei] * bcMagSf[bcfacei] * bDeltaCoeffs[bcfacei];
             auto value = flux * ownCoeff * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], value);
+            NeoN::atomic_sub(&values[ma.diagIdx(cell)], value);
             bValues[rowOrderV[procFacei]] += value;
             bndDiagValues[bcfacei] += value;
         },
@@ -259,9 +259,9 @@ void computeLaplacianImplicitTransformDiagImpl(
                                        * bDeltaCoeffs[bfi];
                         // per-component contribution scaled by |n_c| (a corner cell may own several
                         // boundary faces, hence the atomics)
-                        Kokkos::atomic_add(&diagCmptV[own][0], w * Kokkos::abs(n[0]));
-                        Kokkos::atomic_add(&diagCmptV[own][1], w * Kokkos::abs(n[1]));
-                        Kokkos::atomic_add(&diagCmptV[own][2], w * Kokkos::abs(n[2]));
+                        NeoN::atomic_add(&diagCmptV[own][0], w * NeoN::abs(n[0]));
+                        NeoN::atomic_add(&diagCmptV[own][1], w * NeoN::abs(n[1]));
+                        NeoN::atomic_add(&diagCmptV[own][2], w * NeoN::abs(n[2]));
                     },
                     "computeImplicitTransformDiag"
                 );
@@ -320,12 +320,12 @@ void computeLaplacianBoundImpl(
                 flux * ownRowCoeff * refValFrac * bDeltaCoeffs[bfi] * one<AssemblyType>();
 
             bValues[bfi] += fluxContrib;
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], fluxContrib);
+            NeoN::atomic_sub(&values[ma.diagIdx(ownRow)], fluxContrib);
 
             auto valueRhs =
                 flux * ownRowCoeff
                 * (refValFrac * bDeltaCoeffs[bfi] * refValue[bfi] + refGradFrac * refGradient[bfi]);
-            Kokkos::atomic_sub(&rhs[ownRow], valueRhs);
+            NeoN::atomic_sub(&rhs[ownRow], valueRhs);
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceLaplacianCoefficients"
@@ -398,8 +398,8 @@ void computeLaplacianNonOrthCorrImpl(
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
             auto own = ownV[facei];
             auto nei = neiV[facei];
-            Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
-            Kokkos::atomic_add(&rhs[nei], corrFlux * coeff[nei]);
+            NeoN::atomic_sub(&rhs[own], corrFlux * coeff[own]);
+            NeoN::atomic_add(&rhs[nei], corrFlux * coeff[nei]);
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
@@ -429,7 +429,7 @@ void computeLaplacianNonOrthCorrImpl(
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwn[bcfacei];
                 auto corrFlux = corrB[bcfacei] * gammaB[bcfacei] * magFaceAreaB[bcfacei];
-                Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
+                NeoN::atomic_sub(&rhs[own], corrFlux * coeff[own]);
                 if (storeFfc)
                 {
                     ffc[nInternalFaces + procFacei] = corrFlux * coeff[own];
@@ -488,8 +488,8 @@ void computeLaplacianIntImpl(
             values[ma.upperIdx(ownRow, facei)] += flux * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
-            Kokkos::atomic_sub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
+            NeoN::atomic_sub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
+            NeoN::atomic_sub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
         },
         "computeLocalLaplacianCoefficients"
     );

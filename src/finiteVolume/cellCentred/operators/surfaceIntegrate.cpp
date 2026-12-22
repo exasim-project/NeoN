@@ -40,8 +40,8 @@ void surfaceIntegrate(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            Kokkos::atomic_add(&res[internalFaceOwners[i]], flux[i]);
-            Kokkos::atomic_sub(&res[internalFaceNeighbors[i]], flux[i]);
+            NeoN::atomic_add(&res[internalFaceOwners[i]], flux[i]);
+            NeoN::atomic_sub(&res[internalFaceNeighbors[i]], flux[i]);
         },
         "surfaceIntegrateInternalFaces"
     );
@@ -51,7 +51,7 @@ void surfaceIntegrate(
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
-            Kokkos::atomic_add(&res[own], bFlux[bfi]);
+            NeoN::atomic_add(&res[own], bFlux[bfi]);
         },
         "surfaceIntegrateBoundaryFaces"
     );

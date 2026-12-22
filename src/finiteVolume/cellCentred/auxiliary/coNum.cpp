@@ -57,9 +57,9 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            scalar flux = Kokkos::sqrt(faceFluxes[i] * faceFluxes[i]);
-            Kokkos::atomic_add(&volPhi[faceOwners[i]], flux);
-            Kokkos::atomic_add(&volPhi[faceNeighbors[i]], flux);
+            scalar flux = NeoN::sqrt(faceFluxes[i] * faceFluxes[i]);
+            NeoN::atomic_add(&volPhi[faceOwners[i]], flux);
+            NeoN::atomic_add(&volPhi[faceNeighbors[i]], flux);
         },
         "computeCoNum::fluxInternal"
     );
@@ -69,8 +69,8 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         {0, nBoundaryFaces + nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
-            scalar flux = Kokkos::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);
-            Kokkos::atomic_add(&volPhi[own], flux);
+            scalar flux = NeoN::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);
+            NeoN::atomic_add(&volPhi[own], flux);
         },
         "computeCoNum::fluxBoundary"
     );
@@ -78,7 +78,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     phi.correctBoundaryConditions();
 
     scalar maxValue {0.0};
-    Kokkos::Max<NeoN::scalar> maxReducer(maxValue);
+    NeoN::Max<NeoN::scalar> maxReducer(maxValue);
     parallelReduce(
         exec,
         {0, mesh.nCells()},
@@ -90,7 +90,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     );
 
     scalar totalPhi = 0.0;
-    Kokkos::Sum<NeoN::scalar> sumPhi(totalPhi);
+    NeoN::Sum<NeoN::scalar> sumPhi(totalPhi);
     parallelReduce(
         exec,
         {0, mesh.nCells()},
@@ -99,7 +99,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     );
 
     scalar totalVol = 0.0;
-    Kokkos::Sum<NeoN::scalar> sumVol(totalVol);
+    NeoN::Sum<NeoN::scalar> sumVol(totalVol);
     parallelReduce(
         exec,
         {0, mesh.nCells()},

@@ -88,13 +88,13 @@ static void computeDivLaplacianIntImpl(
             auto valueA =
                 (-weight * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
             values[ma.lowerIdx(nei, facei)] += valueA;
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], valueA);
+            NeoN::atomic_sub(&values[ma.diagIdx(own)], valueA);
 
             // upper triangular (own row, nei col)
             auto valueB =
                 ((1.0 - weight) * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
             values[ma.upperIdx(own, facei)] += valueB;
-            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], valueB);
+            NeoN::atomic_sub(&values[ma.diagIdx(nei)], valueB);
         },
         "computeLocalGaussGreenDivLaplacianCoefficients"
     );
@@ -246,7 +246,7 @@ static void computeDivLaplacianBoundImpl(
             auto valueLap = bDeltaV[bfi] * coeffBOwn * fluxLap * valFrac1;
             auto valueA = (valueDiv + valueLap) * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], valueA);
+            NeoN::atomic_sub(&values[ma.diagIdx(own)], valueA);
             bValues[bfi] += valueA;
 
             // div rhs
@@ -259,8 +259,8 @@ static void computeDivLaplacianBoundImpl(
                 fluxLap * coeffBOwn
                 * (valFrac1 * refValue[bfi] * bDeltaV[bfi] + valFrac2 * refGradient[bfi]);
 
-            Kokkos::atomic_sub(&rhs[own], valueRhsA);
-            Kokkos::atomic_sub(&rhs[own], valueRhsB);
+            NeoN::atomic_sub(&rhs[own], valueRhsA);
+            NeoN::atomic_sub(&rhs[own], valueRhsB);
             bRhs[bfi] += valueRhsA + valueRhsB;
         },
         "computeInterfaceGaussGreenDivLaplacianCoefficients"
@@ -326,7 +326,7 @@ static void computeDivLaplacianProcBoundImpl(
                 -sign * (scalar(1) - weight) * bFlux * ownCoeffA * one<AssemblyType>();
 
             auto diagValue = divDiag + lapValue;
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], diagValue);
+            NeoN::atomic_sub(&values[ma.diagIdx(cell)], diagValue);
             bndDiagValues[bcfacei] += diagValue;
             bOffValues[rowOrderV[procFacei]] += divOffDiag + lapValue;
         },

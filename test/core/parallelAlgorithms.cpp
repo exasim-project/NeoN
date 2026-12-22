@@ -103,7 +103,7 @@ TEST_CASE("parallelReduce")
         auto viewB = fieldB.view();
         NeoN::fill(fieldB, 1.0);
         auto max = std::numeric_limits<NeoN::scalar>::lowest();
-        Kokkos::Max<NeoN::scalar> reducer(max);
+        NeoN::Max<NeoN::scalar> reducer(max);
         NeoN::parallelReduce(
             exec,
             {0, 5},
@@ -139,7 +139,7 @@ TEST_CASE("parallelReduce")
         auto viewB = fieldB.view();
         NeoN::fill(fieldB, 1.0);
         auto max = std::numeric_limits<NeoN::scalar>::lowest();
-        Kokkos::Max<NeoN::scalar> reducer(max);
+        NeoN::Max<NeoN::scalar> reducer(max);
         NeoN::parallelReduce(
             fieldA,
             NEON_LAMBDA(const NeoN::localIdx i, NeoN::scalar& lmax) {

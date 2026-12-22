@@ -7,6 +7,7 @@
 #include <Kokkos_Core.hpp>
 #include <type_traits>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/logging.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/executor/executor.hpp"
@@ -22,20 +23,9 @@
 #ifdef NN_WITH_KOKKOS
 #define NEON_LAMBDA KOKKOS_LAMBDA
 #define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
-namespace NeoN
-{
-// just pull Kokkos::atomic_* functions into NeoN namespace
-using Kokkos::atomic_add;
-using Kokkos::atomic_sub;
-}
 #else
 #define NEON_LAMBDA [&]
 #define NEON_INLINE_FUNCTION inline
-namespace NeoN
-{
-// using atomic_add = [](auto& a, auto b){a+b;};
-// using atomic_sub = [](auto& a, auto b){a-b;};
-}
 #endif
 
 namespace NeoN

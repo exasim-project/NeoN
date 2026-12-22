@@ -52,11 +52,11 @@ void applyBoundedDiagInternal(
             const auto phiF = fluxV[facei];
 
             // diag[O] -= φ_f * scaling[O]
-            Kokkos::atomic_sub(
+            NeoN::atomic_sub(
                 &values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>()
             );
             // diag[N] += φ_f * scaling[N]  (φ_f is -outflow for N)
-            Kokkos::atomic_add(
+            NeoN::atomic_add(
                 &values[ma.diagIdx(neiRow)], phiF * scaling[neiRow] * one<AssemblyType>()
             );
         },
@@ -88,7 +88,7 @@ void applyBoundedDiagBoundary(
         NEON_LAMBDA(const localIdx bfi) {
             const auto ownRow = ownV[bfi];
             const auto phiF = bFluxV[bfi];
-            Kokkos::atomic_sub(
+            NeoN::atomic_sub(
                 &values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>()
             );
         },
@@ -128,7 +128,7 @@ void applyBoundedDiagProcBoundary(
             const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
             const auto phiF = bFluxV[bcfacei];
             const auto outflow = isOwnerFace ? phiF : -phiF;
-            Kokkos::atomic_sub(
+            NeoN::atomic_sub(
                 &values[ma.diagIdx(cell)], outflow * scaling[cell] * one<AssemblyType>()
             );
         },
@@ -168,8 +168,8 @@ void applyBoundedExplicit(
             {0, mesh.nInternalFaces()},
             NEON_LAMBDA(const localIdx facei) {
                 const auto phiF = fluxV[facei];
-                Kokkos::atomic_add(&sumPhiV[ownV[facei]], phiF);
-                Kokkos::atomic_sub(&sumPhiV[neiV[facei]], phiF);
+                NeoN::atomic_add(&sumPhiV[ownV[facei]], phiF);
+                NeoN::atomic_sub(&sumPhiV[neiV[facei]], phiF);
             },
             "BoundedDiv::accumulateSumPhiInternal"
         );
@@ -181,9 +181,7 @@ void applyBoundedExplicit(
         parallelFor(
             exec,
             {0, mesh.nBoundaryFaces()},
-            NEON_LAMBDA(const localIdx bfi) {
-                Kokkos::atomic_add(&sumPhiV[ownV[bfi]], bFluxV[bfi]);
-            },
+            NEON_LAMBDA(const localIdx bfi) { NeoN::atomic_add(&sumPhiV[ownV[bfi]], bFluxV[bfi]); },
             "BoundedDiv::accumulateSumPhiBoundary"
         );
     }
@@ -203,7 +201,7 @@ void applyBoundedExplicit(
                 const auto cell = ownV[bcfacei];
                 const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
                 const auto phiF = bFluxV[bcfacei];
-                Kokkos::atomic_add(&sumPhiV[cell], isOwnerFace ? phiF : -phiF);
+                NeoN::atomic_add(&sumPhiV[cell], isOwnerFace ? phiF : -phiF);
             },
             "BoundedDiv::accumulateSumPhiProc"
         );
