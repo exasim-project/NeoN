@@ -34,26 +34,6 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
-/* @brief returns the internal cell-to-face stencil of the mesh, built once and cached in
-** mesh.stencilDB()
-*/
-std::shared_ptr<const SegmentedVector<localIdx, localIdx>>
-readOrCreateCellFaces(const UnstructuredMesh& mesh)
-{
-    using CellFaces = SegmentedVector<localIdx, localIdx>;
-    auto& db = mesh.stencilDB();
-    if (!db.contains("GaussGreenGradCellFaces"))
-    {
-        db.insert(
-            std::string("GaussGreenGradCellFaces"),
-            std::shared_ptr<const CellFaces>(
-                std::make_shared<CellFaces>(CellToFaceStencil(mesh).computeInternalStencil())
-            )
-        );
-    }
-    return db.get<std::shared_ptr<const CellFaces>>("GaussGreenGradCellFaces");
-}
-
 /* @brief free standing function implementation of the explicit gradient operator
 ** ie computes \sum_f \phi_f
 **
@@ -82,6 +62,7 @@ void computeGrad(
     const auto surfPhif = phif.internalVector().view();
     const auto surfPhifB = phif.boundaryData().value().view();
 
+    const auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
 
     // Green-Gauss gradient theorem: ∇φ_C = (1/V_C) * sum_f S_f * φ_f
@@ -101,6 +82,7 @@ void computeGrad(
             for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
             {
                 const auto fi = cellFacesValues[i];
+                if (fi >= nInternalFaces) break; // the boundary faces come last, added below
                 const Vec3 flux = faceNormals[fi] * surfPhif[fi];
                 if (faceOwners[fi] == celli)
                 {

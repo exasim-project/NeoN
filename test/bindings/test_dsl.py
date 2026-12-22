@@ -541,7 +541,7 @@ def test_exp_interpolate_without_a_scheme_raises_value_error(executor):
         exp.interpolate(field, _interpolation_schemes({"interpolate(other)": ["linear"]}))
 
 
-@pytest.mark.parametrize("scheme", ["upwind", "linearUpwind", "linearUpwindV", "limitedLinear"])
+@pytest.mark.parametrize("scheme", ["upwind", "linearUpwind", "linearUpwindV", "limitedLinear", "vanLeer"])
 def test_exp_interpolate_with_a_flux_scheme_raises_value_error(executor, scheme):
     """These schemes need a face flux; without one NeoN would exit the process."""
     name, exec = executor

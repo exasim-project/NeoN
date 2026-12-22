@@ -155,12 +155,12 @@ TEST_CASE("gaussGreenGrad cell-based matches face-based sum")
     const Vector<Vec3> expectedField(exec, expected);
 
     fvcc::GaussGreenGrad gradOp(exec, mesh);
-    REQUIRE_FALSE(mesh.stencilDB().contains("GaussGreenGradCellFaces"));
+    REQUIRE_FALSE(mesh.stencilDB().contains("CellFaces"));
     for (int call = 0; call < 2; ++call) // the second call reuses the cached stencil
     {
         Vector<Vec3> out(exec, mesh.nCells(), zero<Vec3>());
         gradOp.grad(phi, coeff, out);
-        REQUIRE(mesh.stencilDB().contains("GaussGreenGradCellFaces"));
+        REQUIRE(mesh.stencilDB().contains("CellFaces"));
         REQUIRE_THAT(out, Equals(expectedField, Approx {1e-12}));
     }
 }

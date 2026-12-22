@@ -36,20 +36,44 @@ class Vec3;
 namespace NeoN::finiteVolume::cellCentred
 {
 
-/* @brief blended central/upwind weights of the limitedLinear scheme.
- *
- * w_f = limiter * w_CD + (1 - limiter) * w_upwind, with the limiter built from the TVD ratio r of
- * the upwind-cell gradient to the face gradient: limiter = max(min(twoByk * r, 1), 0), where
- * twoByk = 2/k: k = 1 limits most strongly (fully bounded), smaller k relaxes the blend towards
- * central differencing.
+/* @brief limitedLinear limiter of the TVD ratio r, max(min(twoByk * r, 1), 0) with twoByk = 2/k:
+ * k = 1 limits most strongly (fully bounded), smaller k relaxes the blend towards central
+ * differencing.
  */
-void computeLimitedLinearWeights(
+struct LimitedLinearLimiter
+{
+    scalar twoByk;
+
+    NEON_INLINE_FUNCTION
+    scalar operator()(const scalar r) const
+    {
+        return NeoN::max(NeoN::min(twoByk * r, scalar(1)), scalar(0));
+    }
+};
+
+/* @brief van Leer limiter of the TVD ratio r, (r + |r|) / (1 + |r|) */
+struct VanLeerLimiter
+{
+    NEON_INLINE_FUNCTION
+    scalar operator()(const scalar r) const
+    {
+        return (r + NeoN::abs(r)) / (scalar(1) + NeoN::abs(r));
+    }
+};
+
+/* @brief blended central/upwind weights of a TVD scheme.
+ *
+ * w_f = limiter(r) * w_CD + (1 - limiter(r)) * w_upwind, with the TVD ratio r of the upwind-cell
+ * gradient to the face gradient. Instantiated for LimitedLinearLimiter and VanLeerLimiter.
+ */
+template<typename Limiter>
+void computeTVDWeights(
     const VolumeField<scalar>& src,
     const SurfaceField<scalar>& flux,
     const SurfaceField<scalar>& cdWeights,
     const SurfaceField<Vec3>& faceDeltaOwner,
     const SurfaceField<Vec3>& faceDeltaNeighbour,
-    scalar twoByk,
+    const Limiter limiterFunction,
     SurfaceField<scalar>& weights,
     bool cellLimitedGradient = false
 );
@@ -126,13 +150,13 @@ public:
         SurfaceField<scalar>& weights
     ) const override
     {
-        computeLimitedLinearWeights(
+        computeTVDWeights(
             src,
             flux,
             geometryScheme_->weights(),
             geometryScheme_->faceDeltaOwner(),
             geometryScheme_->faceDeltaNeighbour(),
-            twoByk_,
+            LimitedLinearLimiter {twoByk_},
             weights,
             cellLimitedGradient_
         );
@@ -219,6 +243,84 @@ private:
     bool cellLimitedGradient_;
 };
 
+/* @brief vanLeer surface interpolation, the TVD blend of limitedLinear with the van Leer limiter.
+ *
+ * Registered for scalar fields only, for the same reason as LimitedLinear. The spec is the name
+ * alone; the TVD ratio is built from the unlimited Gauss-Green gradient.
+ */
+template<typename ValueType>
+class VanLeer : public SurfaceInterpolationFactory<ValueType>::template Register<VanLeer<ValueType>>
+{
+    using Base = SurfaceInterpolationFactory<ValueType>::template Register<VanLeer<ValueType>>;
+
+public:
+
+    VanLeer(const Executor& exec, const UnstructuredMesh& mesh, Input)
+        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh))
+    {
+        // see LimitedLinear
+        geometryScheme_->ensureFaceDeltas();
+    };
+
+    static std::string name() { return "vanLeer"; }
+
+    static std::string doc() { return "vanLeer interpolation (TVD limited blend)"; }
+
+    static std::string schema() { return "none"; }
+
+    void interpolate(const VolumeField<ValueType>&, SurfaceField<ValueType>&) const override
+    {
+        NF_ERROR_EXIT("vanLeer interpolation scheme requires a faceFlux");
+    }
+
+    void interpolate(
+        const SurfaceField<scalar>& flux,
+        const VolumeField<ValueType>& src,
+        SurfaceField<ValueType>& dst
+    ) const override
+    {
+        SurfaceField<scalar> blended(
+            src.exec(),
+            "vanLeerWeights",
+            src.mesh(),
+            createCalculatedBCs<SurfaceBoundary<scalar>>(src.mesh())
+        );
+        weight(flux, src, blended);
+        computeLinearInterpolation(src, blended, dst);
+    }
+
+    void weight(const VolumeField<ValueType>&, SurfaceField<scalar>&) const override
+    {
+        NF_ERROR_EXIT("vanLeer interpolation scheme requires a faceFlux");
+    }
+
+    void weight(
+        const SurfaceField<scalar>& flux,
+        const VolumeField<ValueType>& src,
+        SurfaceField<scalar>& weights
+    ) const override
+    {
+        computeTVDWeights(
+            src,
+            flux,
+            geometryScheme_->weights(),
+            geometryScheme_->faceDeltaOwner(),
+            geometryScheme_->faceDeltaNeighbour(),
+            VanLeerLimiter {},
+            weights
+        );
+    }
+
+    std::unique_ptr<SurfaceInterpolationFactory<ValueType>> clone() const override
+    {
+        return std::make_unique<VanLeer>(*this);
+    }
+
+private:
+
+    const std::shared_ptr<GeometryScheme> geometryScheme_;
+};
+
 } // namespace NeoN::finiteVolume::cellCentred
 
 namespace NeoN
@@ -228,5 +330,6 @@ namespace fvcc = finiteVolume::cellCentred;
 
 // Instantiated in limitedLinear.cpp, so includers do not compile the members again.
 extern template class fvcc::LimitedLinear<scalar>;
+extern template class fvcc::VanLeer<scalar>;
 
 }

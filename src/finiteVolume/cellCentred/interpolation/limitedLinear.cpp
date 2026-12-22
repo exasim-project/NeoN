@@ -52,12 +52,6 @@ scalar tvdRatio(const scalar gradf, const scalar gradcf)
     return scalar(2) * (gradcf / denom) - scalar(1);
 }
 
-NEON_INLINE_FUNCTION
-scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scalar gradcf)
-{
-    return NeoN::max(NeoN::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
-}
-
 /* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.
  *
  * The TVD ratio needs the full centre-to-centre vector, but each rank only knows its own half,
@@ -154,13 +148,14 @@ limitedLinearLimitedGrad(const Executor& exec, const UnstructuredMesh& mesh)
 
 } // namespace
 
-void computeLimitedLinearWeights(
+template<typename Limiter>
+void computeTVDWeights(
     const VolumeField<scalar>& src,
     const SurfaceField<scalar>& flux,
     const SurfaceField<scalar>& cdWeights,
     const SurfaceField<Vec3>& faceDeltaOwner,
     const SurfaceField<Vec3>& faceDeltaNeighbour,
-    const scalar twoByk,
+    const Limiter limiterFunction,
     SurfaceField<scalar>& weights,
     const bool cellLimitedGradient
 )
@@ -213,11 +208,11 @@ void computeLimitedLinearWeights(
             const Vec3 d = dOwnS[facei] - dNeiS[facei];
             const scalar gradf = srcS[nei] - srcS[own];
             const scalar gradcf = d & (fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei]);
-            const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+            const scalar limiter = limiterFunction(tvdRatio(gradf, gradcf));
             const scalar upwindW = fluxS[facei] >= scalar(0) ? scalar(1) : scalar(0);
             wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
         },
-        "computeLimitedLinearWeightsInternal"
+        "computeTVDWeightsInternal"
     );
 
     // Physical boundary faces take the patch value, as for the linear and upwind schemes.
@@ -225,7 +220,7 @@ void computeLimitedLinearWeights(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) { wB[bfi] = scalar(1); },
-        "computeLimitedLinearWeightsBoundary"
+        "computeTVDWeightsBoundary"
     );
 
     const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
@@ -255,14 +250,29 @@ void computeLimitedLinearWeights(
                 const scalar gradf = bSrcV[bcfacei] - srcS[own];
                 const scalar gradcf =
                     dProcV[procFacei] & (outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei]);
-                const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+                const scalar limiter = limiterFunction(tvdRatio(gradf, gradcf));
                 const scalar upwindW = outwardFlux >= scalar(0) ? scalar(1) : scalar(0);
                 wB[bcfacei] = limiter * bCdV[bcfacei] + (scalar(1) - limiter) * upwindW;
             },
-            "computeLimitedLinearWeightsProcBoundary"
+            "computeTVDWeightsProcBoundary"
         );
     }
 }
+
+#define NF_DECLARE_COMPUTE_TVD_WEIGHTS(LIMITER)                                                    \
+    template void computeTVDWeights<LIMITER>(                                                      \
+        const VolumeField<scalar>&,                                                                \
+        const SurfaceField<scalar>&,                                                               \
+        const SurfaceField<scalar>&,                                                               \
+        const SurfaceField<Vec3>&,                                                                 \
+        const SurfaceField<Vec3>&,                                                                 \
+        LIMITER,                                                                                   \
+        SurfaceField<scalar>&,                                                                     \
+        bool                                                                                       \
+    )
+
+NF_DECLARE_COMPUTE_TVD_WEIGHTS(LimitedLinearLimiter);
+NF_DECLARE_COMPUTE_TVD_WEIGHTS(VanLeerLimiter);
 
 } // namespace NeoN::finiteVolume::cellCentred
 
@@ -270,5 +280,6 @@ namespace NeoN
 {
 
 template class fvcc::LimitedLinear<scalar>;
+template class fvcc::VanLeer<scalar>;
 
 }

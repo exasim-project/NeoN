@@ -189,7 +189,8 @@ void requireKnownFluxFreeScheme(const TokenList& scheme)
         );
     }
     const std::string& name = tokens.get<std::string>(0);
-    for (const char* fluxScheme : {"upwind", "linearUpwind", "linearUpwindV", "limitedLinear"})
+    for (const char* fluxScheme :
+         {"upwind", "linearUpwind", "linearUpwindV", "limitedLinear", "vanLeer"})
     {
         if (name == fluxScheme)
         {

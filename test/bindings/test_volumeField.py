@@ -431,3 +431,41 @@ def test_vec3_field_velocity_corrector(executor):
         np.asarray(result.boundary_data_value().copy_to_host()),
         np.tile([8.0, 18.0, 28.0], (2, 1)),
     )
+
+
+@pytest.mark.parametrize(
+    "bc_type, value_key, fixed_sign",
+    [("inletOutlet", "inletValue", -1.0), ("outletInlet", "outletValue", 1.0)],
+)
+def test_correct_boundary_conditions_with_a_flux(executor, bc_type, value_key, fixed_sign):
+    """The sign of phi selects the fixed value or zero gradient on each patch."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    phi = neon.ScalarSurfaceField(exec, "flux", mesh)
+    d = neon.Dictionary()
+    d.insert_string("type", bc_type)
+    d.insert_double(value_key, 5.0)
+    bcs = [neon.ScalarVolumeBoundary(mesh, d, patch) for patch in range(2)]
+    alpha = neon.ScalarVolumeField(exec, "alpha", mesh, bcs)
+    neon.fill(alpha.internal_vector(), 2.0)
+    d.insert_vec3(value_key, neon.Vec3(5.0, 5.0, 5.0))
+    bcs = [neon.VectorVolumeBoundary(mesh, d, patch) for patch in range(2)]
+    U = neon.VectorVolumeField(exec, "U", mesh, bcs)
+    neon.fill(U.internal_vector(), neon.Vec3(2.0, 2.0, 2.0))
+
+    for sign, expected in [(fixed_sign, 5.0), (-fixed_sign, 2.0)]:
+        neon.fill(phi.boundary_data_value(), sign)
+        for field in (alpha, U):
+            field.correct_boundary_conditions(phi)
+            boundary = np.asarray(field.boundary_data_value().copy_to_host())
+            np.testing.assert_array_equal(boundary, expected)
+
+
+def test_correct_boundary_conditions_rejects_a_flux_of_another_mesh(executor):
+    name, exec = executor
+    field = neon.ScalarVolumeField(exec, "T", neon.create_1d_uniform_mesh(exec, 4))
+    phi = neon.ScalarSurfaceField(exec, "phi", neon.create_1d_uniform_mesh(exec, 4))
+
+    with pytest.raises(ValueError, match="same mesh"):
+        field.correct_boundary_conditions(phi)
