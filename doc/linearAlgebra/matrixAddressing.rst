@@ -288,8 +288,9 @@ The Laplacian kernel illustrates the canonical addressing pattern (symmetric ope
     // values[upperIdx(own, facei)] += flux;   // equivalent via matrixIterator
 
     // Diagonal — flux leaves each cell (symmetric → same magnitude for own and nei):
-    Kokkos::atomic_sub(&values[rowOffs[own] + diagOffset[own]], flux);
-    Kokkos::atomic_sub(&values[rowOffs[nei] + diagOffset[nei]], flux);
+    // (atomic = atomicOps(exec): several faces update the same diagonal entry)
+    atomic(values[rowOffs[own] + diagOffset[own]]) -= flux;
+    atomic(values[rowOffs[nei] + diagOffset[nei]]) -= flux;
 
 The divergence operator uses the same addressing but different signs on the
 off-diagonals and diagonal (asymmetric); see :doc:`operatorAssembly` for details.

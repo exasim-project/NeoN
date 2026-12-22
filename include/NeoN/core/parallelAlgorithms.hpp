@@ -7,44 +7,17 @@
 #include <Kokkos_Core.hpp>
 #include <type_traits>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/logging.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 
-// Do not use NEON_LAMBDA or KOKKOS_LAMBDA in headers. Define the kernel in a source file, where a
-// lambda is safe, or, for a template that must stay in a header because it takes arbitrary types,
-// use a named functor (see detail::ContainerAssignKernel). Under nvcc the host-side call slots of
-// an extended lambda are TU-local (anonymous namespace), while the surrounding template code is
-// weak and merged once per DSO; if the copy that builds the lambda and the copy that calls it come
-// from different TUs, the call goes through an unset slot to 0x0.
-// The pre-commit hook no-lambda-kernels-in-headers enforces this rule (for KOKKOS_LAMBDA too).
-#ifdef NN_WITH_KOKKOS
-#define NEON_LAMBDA KOKKOS_LAMBDA
-#define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
 namespace NeoN
 {
-// just pull Kokkos::atomic_* functions into NeoN namespace
-using Kokkos::atomic_add;
-using Kokkos::atomic_sub;
-}
-#else
-#define NEON_LAMBDA [&]
-#define NEON_INLINE_FUNCTION inline
-namespace NeoN
-{
-// using atomic_add = [](auto& a, auto b){a+b;};
-// using atomic_sub = [](auto& a, auto b){a-b;};
-}
-#endif
-
-namespace NeoN
-{
-
 
 template<typename ValueType>
 class Vector;
-
 
 // Concept to check if a callable is compatible with void(const NeoN::sizeType)
 template<typename Kernel>
@@ -53,7 +26,6 @@ concept parallelForKernel = requires(Kernel t, sizeType i) {
         t(i)
     } -> std::same_as<void>;
 };
-
 
 namespace detail
 {
@@ -137,7 +109,6 @@ void parallelFor(
         );
     }
 }
-
 
 /* @brief dispatch parallelFor based on executor variant type */
 template<parallelForKernel Kernel>
@@ -241,7 +212,6 @@ void parallelReduce(
 {
     detail::visitExecutor(exec, [&](const auto& e) { parallelReduce(e, range, kernel, value); });
 }
-
 
 template<typename Executor, typename ValueType, typename Kernel, typename T>
 void parallelReduce(

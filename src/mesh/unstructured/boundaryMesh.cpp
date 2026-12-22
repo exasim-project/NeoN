@@ -53,14 +53,14 @@ void BoundaryMesh::validate() const
     const auto w = weights_.view();
     const auto dc = deltaCoeffs_.view();
     localIdx firstBad = end;
-    Kokkos::Min<localIdx> firstBadReducer(firstBad);
+    NeoN::Min<localIdx> firstBadReducer(firstBad);
     parallelReduce(
         exec_,
         {start, end},
         NEON_LAMBDA(const localIdx i, localIdx& bad) {
             const scalar nd = n[i] & d[i];
             const scalar tol = 1e-6;
-            const bool ok = w[i] != 0 && Kokkos::abs(w[i]) <= 1 + tol && nd > 0
+            const bool ok = w[i] != 0 && NeoN::abs(w[i]) <= 1 + tol && nd > 0
                          && dc[i] * mag(d[i]) >= 1 - tol && dc[i] * nd <= 1 + tol;
             if (!ok && i < bad) bad = i;
         },
