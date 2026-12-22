@@ -204,7 +204,7 @@ void powVecScalar(const NeoN::Executor& exec, ScalarVec& r, NeoN::scalar e, std:
     NeoN::parallelFor(
         exec,
         {0, r.size()},
-        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = Kokkos::pow(rv[i], e); },
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = NeoN::pow(rv[i], e); },
         std::move(label)
     );
 }
@@ -226,7 +226,7 @@ void tanhVec(const NeoN::Executor& exec, ScalarVec& r, std::string label)
     NeoN::parallelFor(
         exec,
         {0, r.size()},
-        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = Kokkos::tanh(rv[i]); },
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = NeoN::tanh(rv[i]); },
         std::move(label)
     );
 }
@@ -237,7 +237,7 @@ void sqrtVec(const NeoN::Executor& exec, ScalarVec& r, std::string label)
     NeoN::parallelFor(
         exec,
         {0, r.size()},
-        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = Kokkos::sqrt(rv[i]); },
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = NeoN::sqrt(rv[i]); },
         std::move(label)
     );
 }

@@ -48,11 +48,11 @@ scalar cellLimiterRatio(const scalar extrapolate, const scalar maxDelta, const s
 {
     if (extrapolate > ROOTVSMALL)
     {
-        return Kokkos::min(maxDelta / Kokkos::max(extrapolate, scalar(ROOTVSMALL)), scalar(1));
+        return NeoN::min(maxDelta / NeoN::max(extrapolate, scalar(ROOTVSMALL)), scalar(1));
     }
     if (extrapolate < -ROOTVSMALL)
     {
-        return Kokkos::min(minDelta / Kokkos::min(extrapolate, -ROOTVSMALL), scalar(1));
+        return NeoN::min(minDelta / NeoN::min(extrapolate, -ROOTVSMALL), scalar(1));
     }
     return scalar(1);
 }
@@ -126,10 +126,10 @@ void computeCellLimitedGrad(
             const auto nei = neighbour[facei];
             const scalar vOwn = phiV[own];
             const scalar vNei = phiV[nei];
-            Kokkos::atomic_max(&maxV[own], vNei);
-            Kokkos::atomic_min(&minV[own], vNei);
-            Kokkos::atomic_max(&maxV[nei], vOwn);
-            Kokkos::atomic_min(&minV[nei], vOwn);
+            NeoN::atomic_max(&maxV[own], vNei);
+            NeoN::atomic_min(&minV[own], vNei);
+            NeoN::atomic_max(&maxV[nei], vOwn);
+            NeoN::atomic_min(&minV[nei], vOwn);
         },
         "cellLimitedRangeInternal"
     );
@@ -141,8 +141,8 @@ void computeCellLimitedGrad(
         NEON_LAMBDA(const localIdx bfi) {
             const auto own = bOwner[bfi];
             const scalar vb = phiBValue[bfi];
-            Kokkos::atomic_max(&maxV[own], vb);
-            Kokkos::atomic_min(&minV[own], vb);
+            NeoN::atomic_max(&maxV[own], vb);
+            NeoN::atomic_min(&minV[own], vb);
         },
         "cellLimitedRangeBoundary"
     );
@@ -159,8 +159,8 @@ void computeCellLimitedGrad(
                 const auto bfi = nBoundaryFaces + procFacei;
                 const auto own = bOwner[bfi];
                 const scalar vb = phiBValue[bfi];
-                Kokkos::atomic_max(&maxV[own], vb);
-                Kokkos::atomic_min(&minV[own], vb);
+                NeoN::atomic_max(&maxV[own], vb);
+                NeoN::atomic_min(&minV[own], vb);
             },
             "cellLimitedRangeProcBoundary"
         );
@@ -206,8 +206,8 @@ void computeCellLimitedGrad(
             const auto nei = neighbour[facei];
             const scalar extrapOwn = ownerToFace[facei] & g[own];
             const scalar extrapNei = neighbourToFace[facei] & g[nei];
-            Kokkos::atomic_min(&lim[own], cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
-            Kokkos::atomic_min(&lim[nei], cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
+            NeoN::atomic_min(&lim[own], cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
+            NeoN::atomic_min(&lim[nei], cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
         },
         "cellLimitedLimiterInternal"
     );
@@ -220,7 +220,7 @@ void computeCellLimitedGrad(
         NEON_LAMBDA(const localIdx bfi) {
             const auto own = bOwner[bfi];
             const scalar extrap = (bFaceC[bfi] - bOwnerC[bfi]) & g[own];
-            Kokkos::atomic_min(&lim[own], cellLimiterRatio(extrap, maxV[own], minV[own]));
+            NeoN::atomic_min(&lim[own], cellLimiterRatio(extrap, maxV[own], minV[own]));
         },
         "cellLimitedLimiterBoundary"
     );
@@ -234,7 +234,7 @@ void computeCellLimitedGrad(
                 const auto bfi = nBoundaryFaces + procFacei;
                 const auto own = bOwner[bfi];
                 const scalar extrap = (bFaceC[bfi] - bOwnerC[bfi]) & g[own];
-                Kokkos::atomic_min(&lim[own], cellLimiterRatio(extrap, maxV[own], minV[own]));
+                NeoN::atomic_min(&lim[own], cellLimiterRatio(extrap, maxV[own], minV[own]));
             },
             "cellLimitedLimiterProcBoundary"
         );
@@ -420,8 +420,8 @@ void computeCellLimitedGradTensor(
                 const Vec3 dU = uV[other] - uOwn;
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    mx[c] = Kokkos::max(mx[c], dU[c]);
-                    mn[c] = Kokkos::min(mn[c], dU[c]);
+                    mx[c] = NeoN::max(mx[c], dU[c]);
+                    mn[c] = NeoN::min(mn[c], dU[c]);
                 }
             }
             maxD[celli] = mx;
@@ -440,8 +440,8 @@ void computeCellLimitedGradTensor(
             const Vec3 dU = uBoundary[bfi] - uV[own];
             for (sizeType c = 0; c < 3; ++c)
             {
-                Kokkos::atomic_max(&maxD[own][c], dU[c]);
-                Kokkos::atomic_min(&minD[own][c], dU[c]);
+                NeoN::atomic_max(&maxD[own][c], dU[c]);
+                NeoN::atomic_min(&minD[own][c], dU[c]);
             }
         },
         "cellLimitedTensorRangeBoundary"
@@ -458,8 +458,8 @@ void computeCellLimitedGradTensor(
                 const Vec3 dU = uBoundary[bfi] - uV[own];
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    Kokkos::atomic_max(&maxD[own][c], dU[c]);
-                    Kokkos::atomic_min(&minD[own][c], dU[c]);
+                    NeoN::atomic_max(&maxD[own][c], dU[c]);
+                    NeoN::atomic_min(&minD[own][c], dU[c]);
                 }
             },
             "cellLimitedTensorRangeProcBoundary"
@@ -509,7 +509,7 @@ void computeCellLimitedGradTensor(
                 const Vec3 extrap = gc & d; // predicted delta of each U component at the face
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    l[c] = Kokkos::min(l[c], cellLimiterRatio(extrap[c], mx[c], mn[c]));
+                    l[c] = NeoN::min(l[c], cellLimiterRatio(extrap[c], mx[c], mn[c]));
                 }
             }
             lim[celli] = l;
@@ -528,7 +528,7 @@ void computeCellLimitedGradTensor(
             const Vec3 extrap = g[own] & (bFaceC[bfi] - bOwnerC[bfi]);
             for (sizeType c = 0; c < 3; ++c)
             {
-                Kokkos::atomic_min(
+                NeoN::atomic_min(
                     &lim[own][c], cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c])
                 );
             }
@@ -547,7 +547,7 @@ void computeCellLimitedGradTensor(
                 const Vec3 extrap = g[own] & (bFaceC[bfi] - bOwnerC[bfi]);
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    Kokkos::atomic_min(
+                    NeoN::atomic_min(
                         &lim[own][c], cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c])
                     );
                 }

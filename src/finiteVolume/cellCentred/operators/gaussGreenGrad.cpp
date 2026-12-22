@@ -123,7 +123,7 @@ void computeGrad(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
-            Kokkos::atomic_add(&surfGradPhi[own], valueOwn);
+            NeoN::atomic_add(&surfGradPhi[own], valueOwn);
         },
         "computeGradBoundary"
     );
@@ -139,7 +139,7 @@ void computeGrad(
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
                 Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                Kokkos::atomic_add(&surfGradPhi[own], flux);
+                NeoN::atomic_add(&surfGradPhi[own], flux);
             },
             "computeProcGradBoundary"
         );
@@ -263,13 +263,13 @@ GaussGreenGrad::grad(const VolumeField<scalar>& phi, const dsl::Coeff operatorSc
 KOKKOS_INLINE_FUNCTION
 void atomicAddTensor(Tensor* target, sizeType row, sizeType col, scalar value)
 {
-    Kokkos::atomic_add(&(*target)(row, col), value);
+    NeoN::atomic_add(&(*target)(row, col), value);
 }
 
 KOKKOS_INLINE_FUNCTION
 void atomicSubTensor(Tensor* target, sizeType row, sizeType col, scalar value)
 {
-    Kokkos::atomic_sub(&(*target)(row, col), value);
+    NeoN::atomic_sub(&(*target)(row, col), value);
 }
 
 void computeGradTensor(

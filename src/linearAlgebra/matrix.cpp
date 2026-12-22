@@ -101,7 +101,7 @@ Vector<ValueType> upper(const CSRMatrix<ValueType, IndexType>& mtx)
             {
                 if (colIdxV[i] > rowi)
                 {
-                    Kokkos::atomic_inc(&countV[rowi]);
+                    NeoN::atomic_inc(&countV[rowi]);
                 }
             }
         },

@@ -28,8 +28,8 @@ void addBoundaryContributions(
         {0, boundaryValues.size()},
         NEON_LAMBDA(const localIdx facei) {
             const auto celli = boundaryCells[facei];
-            Kokkos::atomic_add(&matrixValues[ma.diagIdx(celli)], boundaryValues[facei]);
-            Kokkos::atomic_add(&rhs[celli], boundaryRhs[facei]);
+            NeoN::atomic_add(&matrixValues[ma.diagIdx(celli)], boundaryValues[facei]);
+            NeoN::atomic_add(&rhs[celli], boundaryRhs[facei]);
         },
         "removeBoundaryContributions"
     );

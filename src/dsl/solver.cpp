@@ -57,7 +57,7 @@ void sumOffProcMagnitudes(
         exec,
         {0, nOffDiag},
         NEON_LAMBDA(const localIdx i) {
-            Kokkos::atomic_add(&sumOffProc[offRowIdxs[i]], componentMag(offValues[i]));
+            NeoN::atomic_add(&sumOffProc[offRowIdxs[i]], componentMag(offValues[i]));
         },
         "applyMatrixRelaxation::sumOffProc"
     );

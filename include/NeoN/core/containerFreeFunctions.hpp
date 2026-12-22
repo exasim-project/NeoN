@@ -40,7 +40,7 @@ auto deepCopyVisitor(sizeType size, const ValueType* srcPtr, ValueType* dstPtr)
 };
 
 /* Kernels of map, fill and setContainer. Named functors rather than NEON_LAMBDAs, see the note
- * at NEON_LAMBDA's definition in parallelAlgorithms.hpp.
+ * at NEON_LAMBDA's definition in deviceFunctions.hpp.
  */
 template<typename ViewType, typename Inner>
 struct MapKernel
