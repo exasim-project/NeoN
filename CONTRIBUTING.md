@@ -30,5 +30,5 @@ cannot be distributed under the MIT license, so every implementation in NeoN mus
   "the results agree with OpenFOAM's `linearUpwindV` scheme to 1e-12 on the case in `test/...`",
   obtained by running OpenFOAM, not by reading its source.
 
-Reviewers check every PR against these rules, see [the review skill](.agents/skills/review/SKILL.md).
+Reviewers check every PR against these rules, see [the review skill](.agents/skills/review/SKILL.md); GitHub Copilot code review is pointed to it through [`.github/copilot-instructions.md`](.github/copilot-instructions.md).
 This section describes project policy; it is not legal advice.

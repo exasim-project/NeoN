@@ -83,7 +83,7 @@ Every implementation in NeoN must therefore be written clean room:
    Phrases such as "mirrors OpenFOAM's ...", "as OpenFOAM's X does", "ported from" or "reimplemented from" describe a derivation from source and are not accepted.
  * **What is fine.** User-facing names needed for interoperability (scheme names such as ``linearUpwindV``, boundary condition names, dictionary keywords), and statements about black-box behaviour, e.g. "the results agree with OpenFOAM's ``linearUpwindV`` scheme to 1e-12 on the test case in ``test/...``", obtained by running OpenFOAM, not by reading its source.
 
-Reviewers check every PR against these rules (see ``.agents/skills/review/SKILL.md``).
+Reviewers check every PR against these rules (see ``.agents/skills/review/SKILL.md``); GitHub Copilot code review is pointed to it through ``.github/copilot-instructions.md``.
 This section describes project policy; it is not legal advice.
 
 Collaboration via Pull Requests

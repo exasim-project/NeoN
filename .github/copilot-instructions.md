@@ -1,0 +1,32 @@
+# Copilot instructions for NeoN
+
+## Reviewing pull requests
+
+Review every pull request with the review skill in
+[`.agents/skills/review/SKILL.md`](../.agents/skills/review/SKILL.md); the rules are in
+`CONTRIBUTING.md` ("Clean-room implementations"). The key points:
+
+- NeoN is MIT licensed; OpenFOAM is GPL-3.0. Flag any code, comment, commit message or PR
+  description that states or suggests the code was copied, translated or paraphrased from
+  OpenFOAM or other GPL source: citations of source files or line numbers (e.g.
+  `linearUpwindV.C:90-125`), "reimplemented / ported / mirrors OpenFOAM's ...", references to
+  internal classes, functions, members or constants (`fvMatrix::setValuesFromList`,
+  `faceFluxCorrectionPtr_`, `VSMALL`), or local variable names and control flow identical to
+  OpenFOAM's.
+- Comments that explain NeoN code through OpenFOAM internals should be rewritten to state the
+  formula and cite a paper or textbook.
+- New numerical methods should cite a reference (author, title, journal, year, DOI) in their
+  Doxygen comment. Never suggest a reference you cannot verify.
+- Fine: user-facing names needed for interoperability (scheme names such as `linearUpwindV`,
+  boundary condition names, dictionary keywords) and black-box comparisons of results with
+  OpenFOAM.
+
+Classify each finding as Block (derived from source), Rewrite (references source internals) or
+OK, as described in the skill.
+
+## Code conventions
+
+- Inside kernels use the wrappers from `include/NeoN/core/deviceFunctions.hpp` (`NeoN::min`,
+  `NeoN::sqrt`, the reducers, ...) instead of `Kokkos::`, and `atomicOps` for concurrent updates
+  of the same element.
+- Do not use `NEON_LAMBDA` or `KOKKOS_LAMBDA` in headers.
