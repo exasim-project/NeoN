@@ -95,11 +95,23 @@ public:
 
 
     /**
-     * @brief Get the list of labels of owner cells of boundary faces.
+     * @brief Get the list of read-only labels of owner cells of boundary faces.
      *
      * @return A constant reference to the field of owner cells.
      */
-    const labelVector& faceOwners() const;
+    const labelVector& faceOwners() const { return faceOwners_; }
+
+    /**
+     * @brief Get a mutable reference to the owner cells of boundary faces.
+     *
+     * @warning rowSortPerm_ and rowOrderWriteIndex_ are derived from the processor-boundary
+     *          entries of these owners in the constructor and are NOT recomputed here.
+     *          Modifying the processor-face owners of a distributed mesh through this
+     *          reference leaves them stale. Only modify owners of non-distributed meshes.
+     *          TODO: replace with a setter that recomputes the derived orderings once
+     *          reordering supports distributed meshes.
+     */
+    labelVector& faceOwners() { return faceOwners_; }
 
     // TODO either dont mix return types, ie dont use view and Vector
     // for functions with same name

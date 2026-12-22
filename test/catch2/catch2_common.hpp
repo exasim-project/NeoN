@@ -16,17 +16,27 @@
 
 using NeoN::toLocalIdx;
 
+/**
+ * @brief True for NeoN containers that may hold device memory (NeoN::Vector, NeoN::Array).
+ *
+ * Selects the NeoN-specific @c Catch::StringMaker, which copies to host before printing.
+ */
+template<typename T>
+inline constexpr bool isNeoNContainer = false;
+
+template<typename T>
+inline constexpr bool isNeoNContainer<NeoN::Vector<T>> = true;
+
+template<typename T>
+inline constexpr bool isNeoNContainer<NeoN::Array<T>> = true;
+
 /** @brief a shortcut for  std::initializer_list */
 template<typename T>
 using I = std::initializer_list<T>;
 
-/** @brief Detects whether T has a copyToHost() member function. */
-template<typename T, typename = void>
-inline constexpr bool hasCopyToHost = false;
-
+/*** @brief Satisfied if T has a copyToHost() member function. */
 template<typename T>
-inline constexpr bool
-    hasCopyToHost<T, std::void_t<decltype(std::declval<const T&>().copyToHost())>> = true;
+concept HasCopyToHost = requires(T& t) { t.copyToHost(); };
 
 /**
  * @brief Conditionally enters a Catch2 SECTION if the given condition is true.
@@ -166,7 +176,7 @@ struct EqualsMatcher : Catch::Matchers::MatcherGenericBase
 
         auto actualHost = actual.copyToHost();
 
-        if constexpr (hasCopyToHost<Expected>)
+        if constexpr (HasCopyToHost<Expected>)
         {
             auto expectedHost = expected_.copyToHost();
             return std::equal(
@@ -196,7 +206,18 @@ struct EqualsMatcher : Catch::Matchers::MatcherGenericBase
      *
      * @return Description of the expected values.
      */
-    std::string describe() const override { return "equals " + Catch::rangeToString(expected_); }
+    std::string describe() const override
+    {
+        if constexpr (HasCopyToHost<Expected>)
+        {
+            auto expectedHost = expected_.copyToHost();
+            return "equals " + Catch::rangeToString(expectedHost.view());
+        }
+        else
+        {
+            return "equals " + Catch::rangeToString(expected_);
+        }
+    }
 
 private:
 
@@ -239,33 +260,17 @@ auto Equals(Expected expected, Predicate pred = Predicate {1e-32})
 
 namespace Catch
 {
-
 /**
- * @brief Disable Catch2's built-in range StringMaker for NeoN::Vector.
- *
- * NeoN::Vector exposes @c begin()/@c end() and is therefore detected as a range
- * by Catch2's @ref is_range trait. Without this specialization, both Catch2's
- * generic range StringMaker and the NeoN-specific one below match, producing
- * an "ambiguous partial specializations" error. Disabling the range trait lets
- * the NeoN-specific specialization win unambiguously and ensures
- * device-resident vectors are copied to host before stringification.
- */
-template<typename T>
-struct is_range<NeoN::Vector<T>> : std::false_type
-{
-};
-
-/**
- * @brief Catch2 string conversion for NeoN::Vector.
+ * @brief Catch2 string conversion for NeoN containers (NeoN::Vector and NeoN::Array).
  *
  * This specialization of @c Catch::StringMaker enables Catch2 to print
- * @c NeoN::Vector objects in assertion messages. Without this, Catch2
- * falls back to a placeholder ("{?}") because it does not know how to
- * convert the type to a string.
+ * any type for which @ref isNeoNContainer is true in assertion messages.
+ * Without this, Catch2 falls back to a placeholder ("{?}") because it does
+ * not know how to convert the type to a string.
  *
- * The vector is first copied from device to host memory (if applicable)
+ * The container is first copied from device to host memory (if applicable)
  * using @c copyToHost(), and then converted to a string using
- * @c Catch::rangeToString.
+ * @c Catch::rangeToString on its host view.
  *
  * This allows assertions such as:
  * @code
@@ -276,20 +281,21 @@ struct is_range<NeoN::Vector<T>> : std::false_type
  * { 1.0, 5.0, 6.999999, 8.0 } is equal to { 1.0, 5.0, 7.0, 8.0 }
  * @endcode
  *
- * @tparam T Value type stored in the NeoN::Vector.
+ * @tparam T Container type, e.g. NeoN::Vector<scalar> or NeoN::Array<localIdx>.
  */
 template<typename T>
-struct StringMaker<NeoN::Vector<T>>
+    requires isNeoNContainer<T>
+struct StringMaker<T>
 {
     /**
-     * @brief Converts a NeoN::Vector into a human-readable string.
+     * @brief Converts a NeoN container into a human-readable string.
      *
-     * @param v The vector to convert (possibly device-resident).
-     * @return A string representation of the vector contents.
+     * @param c The container to convert (possibly device-resident).
+     * @return A string representation of the container contents.
      */
-    static std::string convert(const NeoN::Vector<T>& v)
+    static std::string convert(const T& c)
     {
-        auto host = v.copyToHost();
+        auto host = c.copyToHost();
         return rangeToString(host.view());
     }
 };

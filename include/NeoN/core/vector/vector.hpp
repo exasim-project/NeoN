@@ -54,16 +54,16 @@ public:
     /**
      * @brief Creates a Vector with the given size from existing data on an executor.
      *
-     * @param exec Executor on which the vector data is allocated.
+     * @param dstExec Executor on which the vector data is allocated.
      * @param in Pointer to the source data.
      * @param size Number of elements to copy.
-     * @param hostExec Executor on which the source data is located.
+     * @param srcExec Executor on which the source data is located.
      */
     Vector(
-        const Executor& exec,
+        const Executor& dstExec,
         const ValueType* in,
         sizeType size,
-        Executor hostExec = SerialExecutor()
+        Executor srcExec = SerialExecutor()
     );
 
     /**
@@ -288,34 +288,6 @@ public:
      * @return Const pointer to the first element of the Vector.
      */
     [[nodiscard]] const ValueType* data() const { return data_; }
-
-    /**
-     * @brief Returns a pointer to the first element of the Vector.
-     *
-     * @return Pointer to the first element.
-     */
-    [[nodiscard]] ValueType* begin() { return data_; }
-
-    /**
-     * @brief Returns a const pointer to the first element of the Vector.
-     *
-     * @return Const pointer to the first element.
-     */
-    [[nodiscard]] const ValueType* begin() const { return data_; }
-
-    /**
-     * @brief Returns a pointer one past the last element of the Vector.
-     *
-     * @return Pointer one past the last element.
-     */
-    [[nodiscard]] ValueType* end() { return data_ + size(); }
-
-    /**
-     * @brief Returns a const pointer one past the last element of the Vector.
-     *
-     * @return Const pointer one past the last element.
-     */
-    [[nodiscard]] const ValueType* end() const { return data_ + size(); }
 
     /**
      * @brief Returns the executor associated with the Vector.

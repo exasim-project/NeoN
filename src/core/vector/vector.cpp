@@ -33,9 +33,9 @@ Vector<ValueType>::Vector(const Executor& exec, sizeType size)
 
 template<typename ValueType>
 Vector<ValueType>::Vector(
-    const Executor& exec, const ValueType* in, sizeType size, Executor hostExec
+    const Executor& dstExec, const ValueType* in, sizeType size, Executor srcExec
 )
-    : size_(size), data_(nullptr), exec_(exec)
+    : size_(size), data_(nullptr), exec_(dstExec)
 {
     void* ptr = nullptr;
     std::visit(
@@ -44,7 +44,7 @@ Vector<ValueType>::Vector(
         exec_
     );
     data_ = static_cast<ValueType*>(ptr);
-    std::visit(detail::deepCopyVisitor<ValueType>(size_, in, data_), hostExec, exec_);
+    std::visit(detail::deepCopyVisitor<ValueType>(size_, in, data_), srcExec, exec_);
 }
 
 template<typename ValueType>
