@@ -4,6 +4,9 @@
 
 if(NeoN_WITH_MPI)
   add_subdirectory(mpi)
+  neon_unit_test(allReduce MPI_SIZE 3)
+else()
+  neon_unit_test(allReduce)
 endif()
 
 add_subdirectory(database)
