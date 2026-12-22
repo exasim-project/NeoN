@@ -1,5 +1,6 @@
 # Version 0.4.0 (unreleased)
 ## Features
+- Add the `subsonicSupersonicPressureOutlet` volume boundary condition from hybridCentralSolvers: per face, the compressible total pressure p0/(1 + 0.5 psi magSqr(U) (1 - pos(phi))) where the flow is subsonic (|U| < c, c = sqrt(gamma/psi)) and zero gradient where it is supersonic, with phi, U, psi and gamma taken from the BoundaryContext
 ### Misc
 - Document the clean-room rule for implementations (no code derived from OpenFOAM or other GPL source, cite a paper instead) in `CONTRIBUTING.md` and the contributing guide, and add a review skill (`.agents/skills/review`) that checks PRs against it, referenced from `.github/copilot-instructions.md` for Copilot code review
 - Add `atomicOps(exec)`: `atomic(res[i]) += value` in a kernel (also `-=`, `max` and `min`, per component for `Vec3` and `Tensor`) is atomic on the GPU and on several CPU threads and a plain update on the `SerialExecutor`. The face loops of the operators, `coNum`, `reconstruct`, the cellLimited gradients and the linear-system boundary and relaxation kernels use it; the explicit Gauss `div` is 28 % (scalar) and 53 % (`Vec3`) faster on the `SerialExecutor` [#790](https://github.com/exasim-project/NeoN/pull/790)
