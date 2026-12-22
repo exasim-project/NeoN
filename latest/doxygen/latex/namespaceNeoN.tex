@@ -25,6 +25,10 @@ namespace \mbox{\hyperlink{namespaceNeoN_1_1timeIntegration}{time\+Integration}}
 \item 
 class \mbox{\hyperlink{classNeoN_1_1Array}{Array}}
 \begin{DoxyCompactList}\small\item\em An executor-\/aware contiguous container for structural and indexing data. \end{DoxyCompactList}\item 
+class \mbox{\hyperlink{classNeoN_1_1AtomicRef}{Atomic\+Ref}}
+\begin{DoxyCompactList}\small\item\em Write-\/only reference returned by Atomic\+Ops\+::operator(). \end{DoxyCompactList}\item 
+class \mbox{\hyperlink{classNeoN_1_1AtomicOps}{Atomic\+Ops}}
+\begin{DoxyCompactList}\small\item\em Marks the updates that several iterations of a kernel may make to the same element. \end{DoxyCompactList}\item 
 class \mbox{\hyperlink{classNeoN_1_1SupportsCopyTo}{Supports\+Copy\+To}}
 \begin{DoxyCompactList}\small\item\em Mixin\+Class signaling copy\+To is supported. \end{DoxyCompactList}\item 
 class \mbox{\hyperlink{classNeoN_1_1Collection}{Collection}}
@@ -163,6 +167,44 @@ enum class \mbox{\hyperlink{namespaceNeoN_abad01face12f9693da8be65752f00b4b}{Tra
 \begin{DoxyCompactList}\small\item\em What happens to a point that leaves a cell through a face. \end{DoxyCompactList}\end{DoxyCompactItemize}
 \doxysubsubsection*{Functions}
 \begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} T \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{max\+Of}} (const T \&a, const T \&b)
+\begin{DoxyCompactList}\small\item\em The larger of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} T \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{min\+Of}} (const T \&a, const T \&b)
+\begin{DoxyCompactList}\small\item\em The smaller of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. \end{DoxyCompactList}\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \mbox{\hyperlink{namespaceNeoN_a046ca2040a2a2a9d0c0f1c71fa237381}{max\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&a, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&b)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \mbox{\hyperlink{namespaceNeoN_aa74ab9acd9c1d00ae3883b4ada62443e}{min\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&a, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&b)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \mbox{\hyperlink{namespaceNeoN_aa691c4e4346f30366f8cc1d8d0d6f536}{max\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&a, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&b)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \mbox{\hyperlink{namespaceNeoN_a4c699511349f8b515c3b84cef70638bb}{min\+Of}} (const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&a, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&b)
+\item 
+\mbox{\hyperlink{classNeoN_1_1AtomicOps}{Atomic\+Ops}} \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{atomic\+Ops}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec)
+\begin{DoxyCompactList}\small\item\em The atomic marker for a kernel that runs on exec. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a740610cc7e0c5e8414abb3efe702af4b}{atomic\+Add}} (T \texorpdfstring{$\ast$}{*}dest, const T \&value)
+\begin{DoxyCompactList}\small\item\em Atomic accumulation into a value of a templated kernel. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a273ab8d8ec37933b65fc416afec7abb4}{atomic\+Sub}} (T \texorpdfstring{$\ast$}{*}dest, const T \&value)
+\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a00db359ef64e2497f6bbb2c4b30a58f5}{atomic\+Max}} (T \texorpdfstring{$\ast$}{*}dest, const T \&value)
+\item 
+{\footnotesize template$<$typename T$>$ }\\\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_ae13035beb3e496bcdef9ad53e1fd3c03}{atomic\+Min}} (T \texorpdfstring{$\ast$}{*}dest, const T \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a098e40b37cc887b5768e9155068f44b3}{atomic\+Add}} (\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a190aab963c8e11cc43bc19a8c5e31d53}{atomic\+Sub}} (\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_ae7f9c485ed0a706c089ce58f346c9554}{atomic\+Max}} (\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a80b0d5afa5ada81249d5fc207fef01e7}{atomic\+Min}} (\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_af309377aaf4663368525b17b678a20f2}{atomic\+Add}} (\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a17563b56da929c0d6895d6fac1c0e159}{atomic\+Sub}} (\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a2a693e7f312f32ad63aefd2bb7aea40f}{atomic\+Max}} (\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&value)
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void \mbox{\hyperlink{namespaceNeoN_a436f69c5da57e3311acdf43bd6558464}{atomic\+Min}} (\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}dest, const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&value)
 \item 
 bool \mbox{\hyperlink{namespaceNeoN_a7b5d79e36fa511f5ebd02b7e79b89779}{has\+Serial\+Backend}} () noexcept
 \item 
@@ -656,7 +698,7 @@ template$<$typename T$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00037}{37}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
+Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00040}{40}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_a3d9148833016bbd426f887c34a25d527}\index{NeoN@{NeoN}!add@{add}}
 \index{add@{add}!NeoN@{NeoN}}
@@ -671,6 +713,148 @@ void Neo\+N\+::add (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_
 {\footnotesize\ttfamily \label{namespaceNeoN_ae255d4cb51b4cf5413b9aa3dff5c3f41} 
 template$<$typename Value\+Type$>$ \\
 void Neo\+N\+::add (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&}]{vect1}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ std\+::type\+\_\+identity\+\_\+t$<$ Value\+Type $>$ $>$ \&}]{vect2}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespaceNeoN_a740610cc7e0c5e8414abb3efe702af4b}\index{NeoN@{NeoN}!atomicAdd@{atomicAdd}}
+\index{atomicAdd@{atomicAdd}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicAdd()}{atomicAdd()}\hspace{0.1cm}{\footnotesize\ttfamily [1/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a740610cc7e0c5e8414abb3efe702af4b} 
+template$<$typename T$>$ \\
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Add (\begin{DoxyParamCaption}\item[{T \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const T \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Atomic accumulation into a value of a templated kernel. 
+
+Kokkos\+::atomic\+\_\+add on a \doxylink{classNeoN_1_1Vec3}{Vec3} (24 bytes) has no lock-\/free form\+: on a GPU it takes a lock per update, which makes a face loop that scatters \doxylink{classNeoN_1_1Vec3}{Vec3} values to cells many times slower than the same loop on scalars. The \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor} overloads update the components separately, each lock-\/free; atomic\+Max and atomic\+Min also act per component. The sum per component is the same; a reader that runs concurrently could see a partly updated vector, which no accumulation loop does. 
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00027}{27}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_af309377aaf4663368525b17b678a20f2}\index{NeoN@{NeoN}!atomicAdd@{atomicAdd}}
+\index{atomicAdd@{atomicAdd}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicAdd()}{atomicAdd()}\hspace{0.1cm}{\footnotesize\ttfamily [2/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_af309377aaf4663368525b17b678a20f2} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Add (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00078}{78}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a098e40b37cc887b5768e9155068f44b3}\index{NeoN@{NeoN}!atomicAdd@{atomicAdd}}
+\index{atomicAdd@{atomicAdd}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicAdd()}{atomicAdd()}\hspace{0.1cm}{\footnotesize\ttfamily [3/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a098e40b37cc887b5768e9155068f44b3} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Add (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00050}{50}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a00db359ef64e2497f6bbb2c4b30a58f5}\index{NeoN@{NeoN}!atomicMax@{atomicMax}}
+\index{atomicMax@{atomicMax}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicMax()}{atomicMax()}\hspace{0.1cm}{\footnotesize\ttfamily [1/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a00db359ef64e2497f6bbb2c4b30a58f5} 
+template$<$typename T$>$ \\
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Max (\begin{DoxyParamCaption}\item[{T \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const T \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00039}{39}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a2a693e7f312f32ad63aefd2bb7aea40f}\index{NeoN@{NeoN}!atomicMax@{atomicMax}}
+\index{atomicMax@{atomicMax}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicMax()}{atomicMax()}\hspace{0.1cm}{\footnotesize\ttfamily [2/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a2a693e7f312f32ad63aefd2bb7aea40f} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Max (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00094}{94}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_ae7f9c485ed0a706c089ce58f346c9554}\index{NeoN@{NeoN}!atomicMax@{atomicMax}}
+\index{atomicMax@{atomicMax}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicMax()}{atomicMax()}\hspace{0.1cm}{\footnotesize\ttfamily [3/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_ae7f9c485ed0a706c089ce58f346c9554} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Max (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00064}{64}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_ae13035beb3e496bcdef9ad53e1fd3c03}\index{NeoN@{NeoN}!atomicMin@{atomicMin}}
+\index{atomicMin@{atomicMin}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicMin()}{atomicMin()}\hspace{0.1cm}{\footnotesize\ttfamily [1/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_ae13035beb3e496bcdef9ad53e1fd3c03} 
+template$<$typename T$>$ \\
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Min (\begin{DoxyParamCaption}\item[{T \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const T \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00045}{45}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a436f69c5da57e3311acdf43bd6558464}\index{NeoN@{NeoN}!atomicMin@{atomicMin}}
+\index{atomicMin@{atomicMin}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicMin()}{atomicMin()}\hspace{0.1cm}{\footnotesize\ttfamily [2/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a436f69c5da57e3311acdf43bd6558464} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Min (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00102}{102}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a80b0d5afa5ada81249d5fc207fef01e7}\index{NeoN@{NeoN}!atomicMin@{atomicMin}}
+\index{atomicMin@{atomicMin}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicMin()}{atomicMin()}\hspace{0.1cm}{\footnotesize\ttfamily [3/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a80b0d5afa5ada81249d5fc207fef01e7} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Min (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00071}{71}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}\index{NeoN@{NeoN}!atomicOps@{atomicOps}}
+\index{atomicOps@{atomicOps}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicOps()}{atomicOps()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c} 
+\mbox{\hyperlink{classNeoN_1_1AtomicOps}{Atomic\+Ops}} Neo\+N\+::atomic\+Ops (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+The atomic marker for a kernel that runs on exec. 
+
+Updates are plain on the \doxylink{classNeoN_1_1SerialExecutor}{Serial\+Executor} and on a \doxylink{classNeoN_1_1CPUExecutor}{CPUExecutor} with one thread. 
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00177}{177}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a273ab8d8ec37933b65fc416afec7abb4}\index{NeoN@{NeoN}!atomicSub@{atomicSub}}
+\index{atomicSub@{atomicSub}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicSub()}{atomicSub()}\hspace{0.1cm}{\footnotesize\ttfamily [1/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a273ab8d8ec37933b65fc416afec7abb4} 
+template$<$typename T$>$ \\
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Sub (\begin{DoxyParamCaption}\item[{T \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const T \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00033}{33}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a17563b56da929c0d6895d6fac1c0e159}\index{NeoN@{NeoN}!atomicSub@{atomicSub}}
+\index{atomicSub@{atomicSub}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicSub()}{atomicSub()}\hspace{0.1cm}{\footnotesize\ttfamily [2/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a17563b56da929c0d6895d6fac1c0e159} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Sub (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00086}{86}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a190aab963c8e11cc43bc19a8c5e31d53}\index{NeoN@{NeoN}!atomicSub@{atomicSub}}
+\index{atomicSub@{atomicSub}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{atomicSub()}{atomicSub()}\hspace{0.1cm}{\footnotesize\ttfamily [3/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a190aab963c8e11cc43bc19a8c5e31d53} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} void Neo\+N\+::atomic\+Sub (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \texorpdfstring{$\ast$}{*}}]{dest}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{value}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomics_8hpp_source_l00057}{57}} of file \mbox{\hyperlink{atomics_8hpp_source}{atomics.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_a811ed2574204e6c20fde99a7f7d6fa52}\index{NeoN@{NeoN}!copyToHosts@{copyToHosts}}
 \index{copyToHosts@{copyToHosts}!NeoN@{NeoN}}
@@ -819,7 +1003,7 @@ template$<$typename T$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00043}{43}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
+Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00046}{46}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_a3457b41aba26d227a5cfa86d052abbfb}\index{NeoN@{NeoN}!fence@{fence}}
 \index{fence@{fence}!NeoN@{NeoN}}
@@ -885,7 +1069,7 @@ template$<$typename T, typename U$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00049}{49}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
+Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00052}{52}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_ac687cbbc59fcd44df919c83894149aec}\index{NeoN@{NeoN}!getComponent@{getComponent}}
 \index{getComponent@{getComponent}!NeoN@{NeoN}}
@@ -1182,6 +1366,41 @@ Map a field using a specific executor.
 
 Definition at line \mbox{\hyperlink{containerFreeFunctions_8hpp_source_l00086}{86}} of file \mbox{\hyperlink{containerFreeFunctions_8hpp_source}{container\+Free\+Functions.\+hpp}}.
 
+\Hypertarget{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}\index{NeoN@{NeoN}!maxOf@{maxOf}}
+\index{maxOf@{maxOf}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{maxOf()}{maxOf()}\hspace{0.1cm}{\footnotesize\ttfamily [1/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a} 
+template$<$typename T$>$ \\
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} T Neo\+N\+::max\+Of (\begin{DoxyParamCaption}\item[{const T \&}]{a}{, }\item[{const T \&}]{b}{}\end{DoxyParamCaption})}
+
+
+
+The larger of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. 
+
+
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00022}{22}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_aa691c4e4346f30366f8cc1d8d0d6f536}\index{NeoN@{NeoN}!maxOf@{maxOf}}
+\index{maxOf@{maxOf}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{maxOf()}{maxOf()}\hspace{0.1cm}{\footnotesize\ttfamily [2/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_aa691c4e4346f30366f8cc1d8d0d6f536} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} Neo\+N\+::max\+Of (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{a}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{b}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00044}{44}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a046ca2040a2a2a9d0c0f1c71fa237381}\index{NeoN@{NeoN}!maxOf@{maxOf}}
+\index{maxOf@{maxOf}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{maxOf()}{maxOf()}\hspace{0.1cm}{\footnotesize\ttfamily [3/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a046ca2040a2a2a9d0c0f1c71fa237381} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} Neo\+N\+::max\+Of (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{a}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{b}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00034}{34}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
+
 \Hypertarget{namespaceNeoN_a0603524240432a339081d64d485ad587}\index{NeoN@{NeoN}!memorySpace@{memorySpace}}
 \index{memorySpace@{memorySpace}!NeoN@{NeoN}}
 \doxysubsubsection{\texorpdfstring{memorySpace()}{memorySpace()}}
@@ -1191,6 +1410,41 @@ Definition at line \mbox{\hyperlink{containerFreeFunctions_8hpp_source_l00086}{8
 
 
 Definition at line \mbox{\hyperlink{executor_8hpp_source_l00064}{64}} of file \mbox{\hyperlink{executor_8hpp_source}{executor.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}\index{NeoN@{NeoN}!minOf@{minOf}}
+\index{minOf@{minOf}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{minOf()}{minOf()}\hspace{0.1cm}{\footnotesize\ttfamily [1/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c} 
+template$<$typename T$>$ \\
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} T Neo\+N\+::min\+Of (\begin{DoxyParamCaption}\item[{const T \&}]{a}{, }\item[{const T \&}]{b}{}\end{DoxyParamCaption})}
+
+
+
+The smaller of two values, per component for \doxylink{classNeoN_1_1Vec3}{Vec3} and \doxylink{classNeoN_1_1Tensor}{Tensor}. 
+
+
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00029}{29}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_a4c699511349f8b515c3b84cef70638bb}\index{NeoN@{NeoN}!minOf@{minOf}}
+\index{minOf@{minOf}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{minOf()}{minOf()}\hspace{0.1cm}{\footnotesize\ttfamily [2/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_a4c699511349f8b515c3b84cef70638bb} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} Neo\+N\+::min\+Of (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{a}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} \&}]{b}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00054}{54}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_aa74ab9acd9c1d00ae3883b4ada62443e}\index{NeoN@{NeoN}!minOf@{minOf}}
+\index{minOf@{minOf}!NeoN@{NeoN}}
+\doxysubsubsection{\texorpdfstring{minOf()}{minOf()}\hspace{0.1cm}{\footnotesize\ttfamily [3/3]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_aa74ab9acd9c1d00ae3883b4ada62443e} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} Neo\+N\+::min\+Of (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{a}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} \&}]{b}{}\end{DoxyParamCaption})}
+
+
+
+Definition at line \mbox{\hyperlink{atomicOps_8hpp_source_l00039}{39}} of file \mbox{\hyperlink{atomicOps_8hpp_source}{atomic\+Ops.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_a4c2ec1eca1c5dc5f7756d47e9baad38c}\index{NeoN@{NeoN}!mul@{mul}}
 \index{mul@{mul}!NeoN@{NeoN}}
@@ -1722,7 +1976,7 @@ template$<$typename T, typename U$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00055}{55}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
+Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00058}{58}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_ae925f6aa90689fd77bdefea5cc28a5ce}\index{NeoN@{NeoN}!read@{read}}
 \index{read@{read}!NeoN@{NeoN}}
@@ -1824,7 +2078,7 @@ template$<$typename T$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00061}{61}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
+Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00064}{64}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_a037265804e35c82302cc863186ac1f29}\index{NeoN@{NeoN}!sub@{sub}}
 \index{sub@{sub}!NeoN@{NeoN}}
@@ -1877,7 +2131,7 @@ template$<$typename T$>$ \\
 
 
 
-Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00067}{67}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
+Definition at line \mbox{\hyperlink{deviceFunctions_8hpp_source_l00070}{70}} of file \mbox{\hyperlink{deviceFunctions_8hpp_source}{device\+Functions.\+hpp}}.
 
 \Hypertarget{namespaceNeoN_a36ddf31a207ee99bcbae033086b44b9c}\index{NeoN@{NeoN}!toLocalIdx@{toLocalIdx}}
 \index{toLocalIdx@{toLocalIdx}!NeoN@{NeoN}}
