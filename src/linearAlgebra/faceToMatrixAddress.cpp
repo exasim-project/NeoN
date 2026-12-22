@@ -201,19 +201,14 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     // accumulate number non-zeros per row
     // only the internalfaces define the sparsity pattern
     // get the number of faces per cell to allocate the correct size
-    parallelFor(
-        SerialExecutor {},
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            // hit on performance on serial
-            auto own = faceOwnHV[facei];
-            auto nei = faceNeiHV[facei];
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        auto own = faceOwnHV[facei];
+        auto nei = faceNeiHV[facei];
 
-            NeoN::atomic_inc(&nFacesPerCellHV[own]);
-            NeoN::atomic_inc(&nFacesPerCellHV[nei]);
-        },
-        "setSparsityPatternFaceToMatrixAddress::accumulateNonZeros"
-    );
+        ++nFacesPerCellHV[own];
+        ++nFacesPerCellHV[nei];
+    }
 
     // get number of total non-zeros
     auto rowOffsH = rowOffs.copyToHost();
@@ -224,26 +219,19 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     fill(nFacesPerCellH, 0); // reset nFacesPerCell
 
     // compute the lower triangular part of the matrix
-    parallelFor(
-        SerialExecutor {},
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            auto nei = faceNeiHV[facei];
-            auto own = faceOwnHV[facei];
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        auto nei = faceNeiHV[facei];
+        auto own = faceOwnHV[facei];
 
-            // TODO this is probably inherently serial
-            // return the oldValues
-            // hit on performance on serial
-            auto segIdxNei = NeoN::atomic_fetch_add(&nFacesPerCellHV[nei], 1);
-            neiOffsetHV[facei] = static_cast<uint8_t>(segIdxNei);
+        auto segIdxNei = nFacesPerCellHV[nei]++;
+        neiOffsetHV[facei] = static_cast<uint8_t>(segIdxNei);
 
-            auto startSegNei = rowOffsHV[nei];
-            // neighbour --> current cell
-            // colIdx for row[neighbour] stores owner as a column entry
-            NeoN::atomic_store(&colIdxHV[startSegNei + segIdxNei], own);
-        },
-        "setSparsityPatternFaceToMatrixAddress::computeLowerTriangular"
-    );
+        auto startSegNei = rowOffsHV[nei];
+        // neighbour --> current cell
+        // colIdx for row[neighbour] stores owner as a column entry
+        colIdxHV[startSegNei + segIdxNei] = own;
+    }
 
     map(
         nFacesPerCellH,
@@ -257,25 +245,19 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     );
 
     // compute the upper triangular part of the matrix
-    parallelFor(
-        SerialExecutor {},
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            auto nei = faceNeiHV[facei];
-            auto own = faceOwnHV[facei];
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        auto nei = faceNeiHV[facei];
+        auto own = faceOwnHV[facei];
 
-            // return the oldValues
-            // hit on performance on serial
-            auto segIdxOwn = static_cast<uint8_t>(NeoN::atomic_fetch_add(&nFacesPerCellHV[own], 1));
-            ownOffsetHV[facei] = segIdxOwn;
+        auto segIdxOwn = static_cast<uint8_t>(nFacesPerCellHV[own]++);
+        ownOffsetHV[facei] = segIdxOwn;
 
-            auto startSegOwn = rowOffsHV[own];
-            // owner --> current cell
-            // colIdx --> needs to be store the neighbour
-            NeoN::atomic_store(&colIdxHV[startSegOwn + segIdxOwn], nei);
-        },
-        "setSparsityPatternFaceToMatrixAddress::computeUpperTriangular"
-    );
+        auto startSegOwn = rowOffsHV[own];
+        // owner --> current cell
+        // colIdx --> needs to be store the neighbour
+        colIdxHV[startSegOwn + segIdxOwn] = nei;
+    }
 
     // NOTE copy back to device
     const auto exec = mesh.exec();

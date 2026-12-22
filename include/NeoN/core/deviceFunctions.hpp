@@ -16,9 +16,12 @@
 #ifdef NN_WITH_KOKKOS
 #define NEON_LAMBDA KOKKOS_LAMBDA
 #define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
+// NEON_IF_ON_DEVICE((code)) compiles code only into device (GPU) functions.
+#define NEON_IF_ON_DEVICE(CODE) KOKKOS_IF_ON_DEVICE(CODE)
 #else
 #define NEON_LAMBDA [&]
 #define NEON_INLINE_FUNCTION inline
+#define NEON_IF_ON_DEVICE(CODE)
 #endif
 
 // Functions and types callable inside kernels. Use these instead of the Kokkos:: names, so that
@@ -75,12 +78,8 @@ using Kokkos::min;
 
 // atomics
 using Kokkos::atomic_add;
-using Kokkos::atomic_fetch_add;
-using Kokkos::atomic_fetch_inc;
-using Kokkos::atomic_inc;
 using Kokkos::atomic_max;
 using Kokkos::atomic_min;
-using Kokkos::atomic_store;
 using Kokkos::atomic_sub;
 
 // reducers for parallelReduce

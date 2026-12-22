@@ -10,7 +10,6 @@
 #include "NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/executor/serialExecutor.hpp"
-#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/segmentedVector.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -37,41 +36,32 @@ SegmentedVector<localIdx, localIdx> CellToFaceStencil::computeInternalStencil() 
     const auto [hostFaceOwnersView, hostFaceNeighborsView] =
         views(hostFaceOwners, hostFaceNeighbors);
 
-    parallelFor(
-        serialExec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx i) {
-            NeoN::atomic_inc(&nFacesPerCellView[hostFaceOwnersView[i]]);
-            NeoN::atomic_inc(&nFacesPerCellView[hostFaceNeighborsView[i]]);
-        },
-        "countFacesPerCellInternal"
-    );
+    for (localIdx i = 0; i < nInternalFaces; ++i)
+    {
+        ++nFacesPerCellView[hostFaceOwnersView[i]];
+        ++nFacesPerCellView[hostFaceNeighborsView[i]];
+    }
 
     SegmentedVector<localIdx, localIdx> stencil(nFacesPerCell);
     auto [stencilValues, segment] = stencil.views();
 
     fill(nFacesPerCell, 0); // reset nFacesPerCell
 
-    // TODO on GPU this might lead to undefined order
-    // find an implementation that guarantees the correct order
-    parallelFor(
-        serialExec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            localIdx owner = hostFaceOwnersView[facei];
-            localIdx neigh = hostFaceNeighborsView[facei];
+    // a serial loop over the faces keeps the faces of each cell in face order
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        localIdx owner = hostFaceOwnersView[facei];
+        localIdx neigh = hostFaceNeighborsView[facei];
 
-            const auto segIdxOwn = NeoN::atomic_fetch_inc(&nFacesPerCellView[owner]);
-            const auto segIdxNei = NeoN::atomic_fetch_inc(&nFacesPerCellView[neigh]);
+        const auto segIdxOwn = nFacesPerCellView[owner]++;
+        const auto segIdxNei = nFacesPerCellView[neigh]++;
 
-            auto segOwn = segment[owner] + segIdxOwn;
-            auto segNei = segment[neigh] + segIdxNei;
+        auto segOwn = segment[owner] + segIdxOwn;
+        auto segNei = segment[neigh] + segIdxNei;
 
-            stencilValues[segOwn] = facei;
-            stencilValues[segNei] = facei;
-        },
-        "computeStencilInternal"
-    );
+        stencilValues[segOwn] = facei;
+        stencilValues[segNei] = facei;
+    }
 
     return stencil.copyToExecutor(exec);
 }

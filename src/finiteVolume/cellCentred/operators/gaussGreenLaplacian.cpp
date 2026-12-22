@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
@@ -90,17 +91,16 @@ void computeLaplacianExp(
     //
     // This computes +∇·(γ∇φ) (positive Laplacian form).
     // TODO use NeoN::add and sub
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            NeoN::atomic_add(
-                &result[owners[i]], flux
-            ); // +γ_f|S_f| * fnGrad (outward gradient from owner)
-            NeoN::atomic_sub(
-                &result[neighbors[i]], flux
-            ); // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
+            // +γ_f|S_f| * fnGrad (outward gradient from owner)
+            atomic(result[owners[i]]) += flux;
+            // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
+            atomic(result[neighbors[i]]) -= flux;
         },
         "computeLaplacianExplicitInternal"
     );
@@ -116,7 +116,7 @@ void computeLaplacianExp(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             ValueType valueOwn = gammaB[bfi] * bFaceAreas[bfi] * fnGradB[bfi];
-            NeoN::atomic_add(&result[own], valueOwn);
+            atomic(result[own]) += valueOwn;
         },
         "computeLaplacianExplicitBoundary"
     );
@@ -131,9 +131,7 @@ void computeLaplacianExp(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
-                NeoN::atomic_add(
-                    &result[own], gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei]
-                );
+                atomic(result[own]) += gammaB[bcfacei] * bFaceAreas[bcfacei] * fnGradB[bcfacei];
             },
             "computeLaplacianExplicitProc"
         );
@@ -176,6 +174,7 @@ void computeLaplacianProcBoundImpl(
     // it (proc slots live at [nBoundaryFaces, nBoundaryFaces + nProcBoundaryFaces)).
     auto bndDiagValues = ls.boundaryMatrix().values().view();
 
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
     const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
@@ -190,7 +189,7 @@ void computeLaplacianProcBoundImpl(
             auto flux = bGammaV[bcfacei] * bcMagSf[bcfacei] * bDeltaCoeffs[bcfacei];
             auto value = flux * ownCoeff * one<AssemblyType>();
 
-            NeoN::atomic_sub(&values[ma.diagIdx(cell)], value);
+            atomic(values[ma.diagIdx(cell)]) -= value;
             bValues[rowOrderV[procFacei]] += value;
             bndDiagValues[bcfacei] += value;
         },
@@ -237,6 +236,7 @@ void computeLaplacianImplicitTransformDiagImpl(
             const auto bDeltaCoeffs =
                 faceNormalGradient.deltaCoeffs().boundaryData().value().view();
             const auto bFaceAreas = mesh.boundaryMesh().faceAreas().view();
+            const auto atomic = atomicOps(exec);
             auto diagCmptV = ls.ensureDiagCmpt().view();
             const auto bUnitNormals = mesh.boundaryMesh().faceUnitNormals().view();
             const auto nBoundaries = toLocalIdx(mesh.nBoundaries());
@@ -259,9 +259,8 @@ void computeLaplacianImplicitTransformDiagImpl(
                                        * bDeltaCoeffs[bfi];
                         // per-component contribution scaled by |n_c| (a corner cell may own several
                         // boundary faces, hence the atomics)
-                        NeoN::atomic_add(&diagCmptV[own][0], w * NeoN::abs(n[0]));
-                        NeoN::atomic_add(&diagCmptV[own][1], w * NeoN::abs(n[1]));
-                        NeoN::atomic_add(&diagCmptV[own][2], w * NeoN::abs(n[2]));
+                        atomic(diagCmptV[own]) +=
+                            w * Vec3(NeoN::abs(n[0]), NeoN::abs(n[1]), NeoN::abs(n[2]));
                     },
                     "computeImplicitTransformDiag"
                 );
@@ -290,6 +289,7 @@ void computeLaplacianBoundImpl(
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
 
     auto [refGradient, valueFraction, refValue] = views(
@@ -320,12 +320,12 @@ void computeLaplacianBoundImpl(
                 flux * ownRowCoeff * refValFrac * bDeltaCoeffs[bfi] * one<AssemblyType>();
 
             bValues[bfi] += fluxContrib;
-            NeoN::atomic_sub(&values[ma.diagIdx(ownRow)], fluxContrib);
+            atomic(values[ma.diagIdx(ownRow)]) -= fluxContrib;
 
             auto valueRhs =
                 flux * ownRowCoeff
                 * (refValFrac * bDeltaCoeffs[bfi] * refValue[bfi] + refGradFrac * refGradient[bfi]);
-            NeoN::atomic_sub(&rhs[ownRow], valueRhs);
+            atomic(rhs[ownRow]) -= valueRhs;
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceLaplacianCoefficients"
@@ -357,6 +357,7 @@ void computeLaplacianNonOrthCorrImpl(
     faceNormalGradient.implicitCorrection(phi, corrField);
 
     const auto corrV = corrField.internalVector().view();
+    const auto atomic = atomicOps(exec);
     auto rhs = ls.rhs().view();
 
     // Persist the per-internal-face correction flux (OpenFOAM faceFluxCorrectionPtr_ analogue)
@@ -383,7 +384,7 @@ void computeLaplacianNonOrthCorrImpl(
 
     // Non-orthogonal correction (deferred correction) for corrected / limitedCorrected snGrad.
     // Sign convention: NeoN's Laplacian matrix is the *negative-definite* form (diag<0,
-    // off-diag>0; see the atomic_sub on the diagonal in computeLaplacianIntImpl). The deferred
+    // off-diag>0; see the subtraction from the diagonal in computeLaplacianIntImpl). The deferred
     // correction must enter the RHS with the matching (negative-of-OpenFOAM) sign so the whole
     // assembly stays internally consistent; otherwise the correction is applied with reversed
     // sign relative to the rest of the system, which on snappy/non-orthogonal meshes (motorBike,
@@ -398,8 +399,8 @@ void computeLaplacianNonOrthCorrImpl(
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
             auto own = ownV[facei];
             auto nei = neiV[facei];
-            NeoN::atomic_sub(&rhs[own], corrFlux * coeff[own]);
-            NeoN::atomic_add(&rhs[nei], corrFlux * coeff[nei]);
+            atomic(rhs[own]) -= FieldValueType(corrFlux * coeff[own]);
+            atomic(rhs[nei]) += FieldValueType(corrFlux * coeff[nei]);
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
@@ -429,7 +430,7 @@ void computeLaplacianNonOrthCorrImpl(
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwn[bcfacei];
                 auto corrFlux = corrB[bcfacei] * gammaB[bcfacei] * magFaceAreaB[bcfacei];
-                NeoN::atomic_sub(&rhs[own], corrFlux * coeff[own]);
+                atomic(rhs[own]) -= FieldValueType(corrFlux * coeff[own]);
                 if (storeFfc)
                 {
                     ffc[nInternalFaces + procFacei] = corrFlux * coeff[own];
@@ -460,6 +461,7 @@ void computeLaplacianIntImpl(
     );
 
     auto values = ls.matrix().values().view();
+    const auto atomic = atomicOps(exec);
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
@@ -488,8 +490,8 @@ void computeLaplacianIntImpl(
             values[ma.upperIdx(ownRow, facei)] += flux * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            NeoN::atomic_sub(&values[ma.diagIdx(ownRow)], flux * ownCoeff);
-            NeoN::atomic_sub(&values[ma.diagIdx(neiRow)], flux * neiCoeff);
+            atomic(values[ma.diagIdx(ownRow)]) -= flux * ownCoeff;
+            atomic(values[ma.diagIdx(neiRow)]) -= flux * neiCoeff;
         },
         "computeLocalLaplacianCoefficients"
     );

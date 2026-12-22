@@ -12,6 +12,7 @@
 
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp"
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/view.hpp"
@@ -118,6 +119,7 @@ void computeCellLimitedGrad(
     const auto [owner, neighbour, bOwner] =
         views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
 
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nInternalFaces},
@@ -126,10 +128,10 @@ void computeCellLimitedGrad(
             const auto nei = neighbour[facei];
             const scalar vOwn = phiV[own];
             const scalar vNei = phiV[nei];
-            NeoN::atomic_max(&maxV[own], vNei);
-            NeoN::atomic_min(&minV[own], vNei);
-            NeoN::atomic_max(&maxV[nei], vOwn);
-            NeoN::atomic_min(&minV[nei], vOwn);
+            atomic(maxV[own]).max(vNei);
+            atomic(minV[own]).min(vNei);
+            atomic(maxV[nei]).max(vOwn);
+            atomic(minV[nei]).min(vOwn);
         },
         "cellLimitedRangeInternal"
     );
@@ -141,8 +143,8 @@ void computeCellLimitedGrad(
         NEON_LAMBDA(const localIdx bfi) {
             const auto own = bOwner[bfi];
             const scalar vb = phiBValue[bfi];
-            NeoN::atomic_max(&maxV[own], vb);
-            NeoN::atomic_min(&minV[own], vb);
+            atomic(maxV[own]).max(vb);
+            atomic(minV[own]).min(vb);
         },
         "cellLimitedRangeBoundary"
     );
@@ -159,8 +161,8 @@ void computeCellLimitedGrad(
                 const auto bfi = nBoundaryFaces + procFacei;
                 const auto own = bOwner[bfi];
                 const scalar vb = phiBValue[bfi];
-                NeoN::atomic_max(&maxV[own], vb);
-                NeoN::atomic_min(&minV[own], vb);
+                atomic(maxV[own]).max(vb);
+                atomic(minV[own]).min(vb);
             },
             "cellLimitedRangeProcBoundary"
         );
@@ -206,8 +208,8 @@ void computeCellLimitedGrad(
             const auto nei = neighbour[facei];
             const scalar extrapOwn = ownerToFace[facei] & g[own];
             const scalar extrapNei = neighbourToFace[facei] & g[nei];
-            NeoN::atomic_min(&lim[own], cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
-            NeoN::atomic_min(&lim[nei], cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
+            atomic(lim[own]).min(cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
+            atomic(lim[nei]).min(cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
         },
         "cellLimitedLimiterInternal"
     );
@@ -220,7 +222,7 @@ void computeCellLimitedGrad(
         NEON_LAMBDA(const localIdx bfi) {
             const auto own = bOwner[bfi];
             const scalar extrap = (bFaceC[bfi] - bOwnerC[bfi]) & g[own];
-            NeoN::atomic_min(&lim[own], cellLimiterRatio(extrap, maxV[own], minV[own]));
+            atomic(lim[own]).min(cellLimiterRatio(extrap, maxV[own], minV[own]));
         },
         "cellLimitedLimiterBoundary"
     );
@@ -234,7 +236,7 @@ void computeCellLimitedGrad(
                 const auto bfi = nBoundaryFaces + procFacei;
                 const auto own = bOwner[bfi];
                 const scalar extrap = (bFaceC[bfi] - bOwnerC[bfi]) & g[own];
-                NeoN::atomic_min(&lim[own], cellLimiterRatio(extrap, maxV[own], minV[own]));
+                atomic(lim[own]).min(cellLimiterRatio(extrap, maxV[own], minV[own]));
             },
             "cellLimitedLimiterProcBoundary"
         );
@@ -432,17 +434,15 @@ void computeCellLimitedGradTensor(
 
     // 2b. Boundary scatter (atomics, small): fold boundary-face values into the owner range.
     const auto uBoundary = u.boundaryData().value().view();
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             const auto own = bOwner[bfi];
             const Vec3 dU = uBoundary[bfi] - uV[own];
-            for (sizeType c = 0; c < 3; ++c)
-            {
-                NeoN::atomic_max(&maxD[own][c], dU[c]);
-                NeoN::atomic_min(&minD[own][c], dU[c]);
-            }
+            atomic(maxD[own]).max(dU);
+            atomic(minD[own]).min(dU);
         },
         "cellLimitedTensorRangeBoundary"
     );
@@ -456,11 +456,8 @@ void computeCellLimitedGradTensor(
                 const auto bfi = nBoundaryFaces + procFacei;
                 const auto own = bOwner[bfi];
                 const Vec3 dU = uBoundary[bfi] - uV[own];
-                for (sizeType c = 0; c < 3; ++c)
-                {
-                    NeoN::atomic_max(&maxD[own][c], dU[c]);
-                    NeoN::atomic_min(&minD[own][c], dU[c]);
-                }
+                atomic(maxD[own]).max(dU);
+                atomic(minD[own]).min(dU);
             },
             "cellLimitedTensorRangeProcBoundary"
         );
@@ -528,9 +525,7 @@ void computeCellLimitedGradTensor(
             const Vec3 extrap = g[own] & (bFaceC[bfi] - bOwnerC[bfi]);
             for (sizeType c = 0; c < 3; ++c)
             {
-                NeoN::atomic_min(
-                    &lim[own][c], cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c])
-                );
+                atomic(lim[own][c]).min(cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c]));
             }
         },
         "cellLimitedTensorLimiterBoundary"
@@ -547,9 +542,8 @@ void computeCellLimitedGradTensor(
                 const Vec3 extrap = g[own] & (bFaceC[bfi] - bOwnerC[bfi]);
                 for (sizeType c = 0; c < 3; ++c)
                 {
-                    NeoN::atomic_min(
-                        &lim[own][c], cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c])
-                    );
+                    atomic(lim[own][c])
+                        .min(cellLimiterRatio(extrap[c], maxD[own][c], minD[own][c]));
                 }
             },
             "cellLimitedTensorLimiterProcBoundary"
