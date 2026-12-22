@@ -10,40 +10,91 @@
 \DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00006}00006\ }
 \DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ <Kokkos\_Core.hpp>}}
 \DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00008}00008\ }
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00009}00009\ \textcolor{comment}{//\ Functions\ and\ types\ callable\ inside\ kernels.\ Use\ these\ instead\ of\ the\ Kokkos::\ names,\ so\ that}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00010}00010\ \textcolor{comment}{//\ NeoN\ code\ does\ not\ depend\ on\ the\ backend\ directly.\ For\ now\ they\ are\ aliases\ of\ the\ Kokkos}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00011}00011\ \textcolor{comment}{//\ versions;\ a\ NeoN\ implementation\ can\ replace\ an\ alias\ without\ touching\ the\ call\ sites.}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00012}00012\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00013}00013\ \{}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00014}00014\ }
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00015}00015\ \textcolor{comment}{//\ math}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00016}00016\ \textcolor{keyword}{using\ }Kokkos::abs;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00017}00017\ \textcolor{keyword}{using\ }Kokkos::fabs;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00018}00018\ \textcolor{keyword}{using\ }Kokkos::fmin;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00019}00019\ \textcolor{keyword}{using\ }Kokkos::max;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00020}00020\ \textcolor{keyword}{using\ }Kokkos::min;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00021}00021\ \textcolor{keyword}{using\ }Kokkos::pow;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00022}00022\ \textcolor{keyword}{using\ }Kokkos::sqrt;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00023}00023\ \textcolor{keyword}{using\ }Kokkos::tanh;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00024}00024\ }
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00025}00025\ \textcolor{comment}{//\ atomics}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00026}00026\ \textcolor{keyword}{using\ }Kokkos::atomic\_add;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00027}00027\ \textcolor{keyword}{using\ }Kokkos::atomic\_fetch\_add;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00028}00028\ \textcolor{keyword}{using\ }Kokkos::atomic\_fetch\_inc;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00029}00029\ \textcolor{keyword}{using\ }Kokkos::atomic\_inc;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00030}00030\ \textcolor{keyword}{using\ }Kokkos::atomic\_max;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00031}00031\ \textcolor{keyword}{using\ }Kokkos::atomic\_min;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00032}00032\ \textcolor{keyword}{using\ }Kokkos::atomic\_store;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00033}00033\ \textcolor{keyword}{using\ }Kokkos::atomic\_sub;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00034}00034\ }
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00035}00035\ \textcolor{comment}{//\ reducers\ for\ parallelReduce}}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00036}00036\ \textcolor{keyword}{using\ }Kokkos::Max;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00037}00037\ \textcolor{keyword}{using\ }Kokkos::Min;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00038}00038\ \textcolor{keyword}{using\ }Kokkos::Sum;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00039}00039\ }
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00040}00040\ \textcolor{keyword}{using\ }Kokkos::abort;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00041}00041\ \textcolor{keyword}{using\ }Kokkos::pair;}
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00042}00042\ }
-\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00043}00043\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00009}00009\ \textcolor{comment}{//\ Do\ not\ use\ NEON\_LAMBDA\ or\ KOKKOS\_LAMBDA\ in\ headers.\ Define\ the\ kernel\ in\ a\ source\ file,\ where\ a}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00010}00010\ \textcolor{comment}{//\ lambda\ is\ safe,\ or,\ for\ a\ template\ that\ must\ stay\ in\ a\ header\ because\ it\ takes\ arbitrary\ types,}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00011}00011\ \textcolor{comment}{//\ use\ a\ named\ functor\ (see\ detail::ContainerAssignKernel).\ Under\ nvcc\ the\ host-\/side\ call\ slots\ of}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00012}00012\ \textcolor{comment}{//\ an\ extended\ lambda\ are\ TU-\/local\ (anonymous\ namespace),\ while\ the\ surrounding\ template\ code\ is}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00013}00013\ \textcolor{comment}{//\ weak\ and\ merged\ once\ per\ DSO;\ if\ the\ copy\ that\ builds\ the\ lambda\ and\ the\ copy\ that\ calls\ it\ come}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00014}00014\ \textcolor{comment}{//\ from\ different\ TUs,\ the\ call\ goes\ through\ an\ unset\ slot\ to\ 0x0.}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00015}00015\ \textcolor{comment}{//\ The\ pre-\/commit\ hook\ no-\/lambda-\/kernels-\/in-\/headers\ enforces\ this\ rule\ (for\ KOKKOS\_LAMBDA\ too).}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00016}00016\ \textcolor{preprocessor}{\#ifdef\ NN\_WITH\_KOKKOS}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00017}00017\ \textcolor{preprocessor}{\#define\ NEON\_LAMBDA\ KOKKOS\_LAMBDA}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00018}00018\ \textcolor{preprocessor}{\#define\ NEON\_INLINE\_FUNCTION\ KOKKOS\_INLINE\_FUNCTION}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00019}00019\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00020}\mbox{\hyperlink{deviceFunctions_8hpp_a9498b53fd8bbd2ab12440cef550e6533}{00020}}\ \textcolor{preprocessor}{\#define\ NEON\_LAMBDA\ [\&]}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00021}\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{00021}}\ \textcolor{preprocessor}{\#define\ NEON\_INLINE\_FUNCTION\ inline}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00022}00022\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00023}00023\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00024}00024\ \textcolor{comment}{//\ Functions\ and\ types\ callable\ inside\ kernels.\ Use\ these\ instead\ of\ the\ Kokkos::\ names,\ so\ that}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00025}00025\ \textcolor{comment}{//\ NeoN\ code\ does\ not\ depend\ on\ the\ backend\ directly.\ For\ now\ they\ are\ aliases\ of,\ or\ thin}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00026}00026\ \textcolor{comment}{//\ forwarders\ to,\ the\ Kokkos\ versions;\ a\ NeoN\ implementation\ can\ replace\ one\ without\ touching\ the}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00027}00027\ \textcolor{comment}{//\ call\ sites.}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00028}00028\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00029}00029\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00030}00030\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00031}00031\ \textcolor{comment}{//\ math}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00032}00032\ \textcolor{comment}{//\ Kokkos\ declares\ these\ as\ non-\/template\ overloads\ (sqrt(double),\ ...).\ Pulled\ in\ with\ a\ using}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00033}00033\ \textcolor{comment}{//\ declaration,\ they\ would\ collide\ with\ ::sqrt(double)\ etc.\ in\ any\ code\ that\ writes}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00034}00034\ \textcolor{comment}{//\ \`{}using\ namespace\ NeoN;`\ at\ global\ scope,\ including\ the\ host\ stub\ nvcc\ generates\ for\ such\ a}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00035}00035\ \textcolor{comment}{//\ file.\ Forwarding\ templates\ lose\ overload\ resolution\ against\ those\ non-\/templates\ instead.}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00036}00036\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00037}\mbox{\hyperlink{namespaceNeoN_a68542b188ead99e7d05535a0d0390e1f}{00037}}\ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_a68542b188ead99e7d05535a0d0390e1f}{abs}}(T\ x)\ -\/>\ \textcolor{keyword}{decltype}(Kokkos::abs(x))}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00038}00038\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00039}00039\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::abs(x);}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00040}00040\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00041}00041\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00042}00042\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00043}\mbox{\hyperlink{namespaceNeoN_a603c0f31aeb324f2b0b69e4045e9f361}{00043}}\ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_a603c0f31aeb324f2b0b69e4045e9f361}{fabs}}(T\ x)\ -\/>\ \textcolor{keyword}{decltype}(Kokkos::fabs(x))}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00044}00044\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00045}00045\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::fabs(x);}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00046}00046\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00047}00047\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00048}00048\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T,\ \textcolor{keyword}{typename}\ U>}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00049}\mbox{\hyperlink{namespaceNeoN_a96a5f7cb7f46e50fd7b848a8efca3f31}{00049}}\ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_a96a5f7cb7f46e50fd7b848a8efca3f31}{fmin}}(T\ x,\ U\ y)\ -\/>\ \textcolor{keyword}{decltype}(Kokkos::fmin(x,\ y))}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00050}00050\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00051}00051\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::fmin(x,\ y);}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00052}00052\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00053}00053\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00054}00054\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T,\ \textcolor{keyword}{typename}\ U>}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00055}\mbox{\hyperlink{namespaceNeoN_a8080ac92b88af85df58bab4ec8aee4e0}{00055}}\ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_a8080ac92b88af85df58bab4ec8aee4e0}{pow}}(T\ x,\ U\ y)\ -\/>\ \textcolor{keyword}{decltype}(Kokkos::pow(x,\ y))}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00056}00056\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00057}00057\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::pow(x,\ y);}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00058}00058\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00059}00059\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00060}00060\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00061}\mbox{\hyperlink{namespaceNeoN_aafe58c7078fda39d0bb9edeb23986ae3}{00061}}\ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_aafe58c7078fda39d0bb9edeb23986ae3}{sqrt}}(T\ x)\ -\/>\ \textcolor{keyword}{decltype}(Kokkos::sqrt(x))}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00062}00062\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00063}00063\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::sqrt(x);}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00064}00064\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00065}00065\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00066}00066\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00067}\mbox{\hyperlink{namespaceNeoN_a20b4942ffee9d36c7203c02f3d2a65cd}{00067}}\ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}\ \mbox{\hyperlink{namespaceNeoN_a20b4942ffee9d36c7203c02f3d2a65cd}{tanh}}(T\ x)\ -\/>\ \textcolor{keyword}{decltype}(Kokkos::tanh(x))}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00068}00068\ \{}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00069}00069\ \ \ \ \ \textcolor{keywordflow}{return}\ Kokkos::tanh(x);}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00070}00070\ \}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00071}00071\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00072}00072\ \textcolor{comment}{//\ Kokkos::min\ and\ Kokkos::max\ are\ templates\ already}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00073}00073\ \textcolor{keyword}{using\ }Kokkos::max;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00074}00074\ \textcolor{keyword}{using\ }Kokkos::min;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00075}00075\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00076}00076\ \textcolor{comment}{//\ atomics}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00077}00077\ \textcolor{keyword}{using\ }Kokkos::atomic\_add;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00078}00078\ \textcolor{keyword}{using\ }Kokkos::atomic\_fetch\_add;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00079}00079\ \textcolor{keyword}{using\ }Kokkos::atomic\_fetch\_inc;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00080}00080\ \textcolor{keyword}{using\ }Kokkos::atomic\_inc;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00081}00081\ \textcolor{keyword}{using\ }Kokkos::atomic\_max;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00082}00082\ \textcolor{keyword}{using\ }Kokkos::atomic\_min;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00083}00083\ \textcolor{keyword}{using\ }Kokkos::atomic\_store;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00084}00084\ \textcolor{keyword}{using\ }Kokkos::atomic\_sub;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00085}00085\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00086}00086\ \textcolor{comment}{//\ reducers\ for\ parallelReduce}}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00087}00087\ \textcolor{keyword}{using\ }Kokkos::Max;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00088}00088\ \textcolor{keyword}{using\ }Kokkos::Min;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00089}00089\ \textcolor{keyword}{using\ }Kokkos::Sum;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00090}00090\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00091}00091\ \textcolor{keyword}{using\ }Kokkos::abort;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00092}00092\ \textcolor{keyword}{using\ }Kokkos::pair;}
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00093}00093\ }
+\DoxyCodeLine{\Hypertarget{deviceFunctions_8hpp_source_l00094}00094\ \}}
 
 \end{DoxyCode}

@@ -1,8 +1,8 @@
 var searchData=
 [
   ['neon_5fassert_5fequal_5flength_0',['NeoN_ASSERT_EQUAL_LENGTH',['../exceptions_8hpp.html#ad5d4e37fe86567a1b588532e3d6f94e1',1,'exceptions.hpp']]],
-  ['neon_5finline_5ffunction_1',['NEON_INLINE_FUNCTION',['../parallelAlgorithms_8hpp.html#a6302db3d60e73669493bcfacc2e80d5c',1,'parallelAlgorithms.hpp']]],
-  ['neon_5flambda_2',['NEON_LAMBDA',['../parallelAlgorithms_8hpp.html#a9498b53fd8bbd2ab12440cef550e6533',1,'parallelAlgorithms.hpp']]],
+  ['neon_5finline_5ffunction_1',['NEON_INLINE_FUNCTION',['../deviceFunctions_8hpp.html#a6302db3d60e73669493bcfacc2e80d5c',1,'deviceFunctions.hpp']]],
+  ['neon_5flambda_2',['NEON_LAMBDA',['../deviceFunctions_8hpp.html#a9498b53fd8bbd2ab12440cef550e6533',1,'deviceFunctions.hpp']]],
   ['neon_5ftype_5fvisible_3',['NEON_TYPE_VISIBLE',['../visibility_8hpp.html#a60bad5cfbd7e984c3cea1bfd6f45c06a',1,'visibility.hpp']]],
   ['nf_5fassert_4',['NF_ASSERT',['../error_8hpp.html#aecc669a189db22f652ffb9788f01a99b',1,'error.hpp']]],
   ['nf_5fassert_5fequal_5',['NF_ASSERT_EQUAL',['../error_8hpp.html#a40409dec4da3178309a1b0f662496159',1,'error.hpp']]],
