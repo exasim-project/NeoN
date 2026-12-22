@@ -8,19 +8,20 @@
 #ifdef NF_WITH_MPI_SUPPORT
 #include <mpi.h>
 #endif
+#include <span>
 #include <type_traits>
 #include <vector>
 
 #include "NeoN/core/error.hpp"
+#include "NeoN/core/mpi/environment.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 
 namespace NeoN
 {
 
-#ifdef NF_WITH_MPI_SUPPORT
-
 namespace mpi
 {
+
 /**
  * @brief Enumeration of MPI reduction operations
  */
@@ -37,6 +38,8 @@ enum class ReduceOp
     Maxloc,
     Minloc
 };
+
+#ifdef NF_WITH_MPI_SUPPORT
 
 /**
  * @brief Returns the corresponding MPI_Op for a given ReduceOp
@@ -318,8 +321,56 @@ void allToAllV(
     NF_DEBUG_ASSERT(err == MPI_SUCCESS, "MPI_Alltoallv failed.");
 }
 
-} // namespace mpi
+#endif // NF_WITH_MPI_SUPPORT
 
+/**
+ * @brief Performs a blocking all-reduce operation in place on a span of values across all ranks
+ * of MPI_COMM_WORLD.
+ *
+ * Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI
+ * is not initialized, the values are left unchanged.
+ *
+ * @tparam valueType The type of the values.
+ * @param values The values to be all-reduced, element by element.
+ * @param op The reduction operation to be performed.
+ * @note Blocking MPI operation: every rank of MPI_COMM_WORLD has to call it.
+ */
+template<typename valueType, std::size_t extent>
+void allReduce([[maybe_unused]] std::span<valueType, extent> values, [[maybe_unused]] ReduceOp op)
+{
+#ifdef NF_WITH_MPI_SUPPORT
+    Environment env;
+    if (!env.isInitialized()) return;
+    MPI_Allreduce(
+        MPI_IN_PLACE,
+        reinterpret_cast<void*>(values.data()),
+        static_cast<mpi_label_t>(values.size()),
+        getType<valueType>(),
+        getOp(op),
+        env.comm()
+    );
 #endif
+}
+
+/**
+ * @brief Performs a blocking all-reduce operation in place on a single value across all ranks of
+ * MPI_COMM_WORLD.
+ *
+ * Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI
+ * is not initialized, the value is left unchanged.
+ *
+ * @tparam valueType The type of the value; pass arrays as a std::span.
+ * @param value The value to be all-reduced.
+ * @param op The reduction operation to be performed.
+ * @note Blocking MPI operation: every rank of MPI_COMM_WORLD has to call it.
+ */
+template<typename valueType>
+void allReduce(valueType& value, ReduceOp op)
+{
+    static_assert(!std::is_array_v<valueType>, "pass an array to allReduce as a std::span");
+    allReduce(std::span<valueType, 1>(&value, 1), op);
+}
+
+} // namespace mpi
 
 }

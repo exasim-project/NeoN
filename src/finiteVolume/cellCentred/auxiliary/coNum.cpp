@@ -6,6 +6,7 @@
 #include <limits>
 #include <algorithm>
 #include <memory>
+#include <span>
 #include <unordered_map>
 #include <utility>
 
@@ -24,10 +25,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
-#ifdef NF_WITH_MPI_SUPPORT
-#include "NeoN/core/mpi/environment.hpp"
 #include "NeoN/core/mpi/operators.hpp"
-#endif
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -109,17 +107,14 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         sumVol
     );
 
-#ifdef NF_WITH_MPI_SUPPORT
     if (mesh.boundaryMesh().isDistributed())
     {
-        mpi::Environment env;
-        mpi::allReduce(maxValue, mpi::ReduceOp::Max, env.comm());
+        mpi::allReduce(maxValue, mpi::ReduceOp::Max);
         scalar sums[2] = {totalPhi, totalVol};
-        MPI_Allreduce(MPI_IN_PLACE, sums, 2, mpi::getType<scalar>(), MPI_SUM, env.comm());
+        mpi::allReduce(std::span(sums), mpi::ReduceOp::Sum);
         totalPhi = sums[0];
         totalVol = sums[1];
     }
-#endif
 
     maxCoNum = maxValue * 0.5 * dt;
     meanCoNum = 0.5 * (totalPhi / totalVol) * dt;
