@@ -149,7 +149,6 @@ public:
      */
     void copyToHost(Vector<ValueType>& result);
 
-
     /**
      * @brief Host-side element access is intentionally disabled.
      *

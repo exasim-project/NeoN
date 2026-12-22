@@ -34,13 +34,9 @@ inline constexpr bool isNeoNContainer<NeoN::Array<T>> = true;
 template<typename T>
 using I = std::initializer_list<T>;
 
-/** @brief Detects whether T has a copyToHost() member function. */
-template<typename T, typename = void>
-inline constexpr bool hasCopyToHost = false;
-
+/*** @brief Satisfied if T has a copyToHost() member function. */
 template<typename T>
-inline constexpr bool
-    hasCopyToHost<T, std::void_t<decltype(std::declval<const T&>().copyToHost())>> = true;
+concept HasCopyToHost = requires(T& t) { t.copyToHost(); };
 
 /**
  * @brief Conditionally enters a Catch2 SECTION if the given condition is true.
@@ -180,7 +176,7 @@ struct EqualsMatcher : Catch::Matchers::MatcherGenericBase
 
         auto actualHost = actual.copyToHost();
 
-        if constexpr (hasCopyToHost<Expected>)
+        if constexpr (HasCopyToHost<Expected>)
         {
             auto expectedHost = expected_.copyToHost();
             return std::equal(
@@ -212,7 +208,7 @@ struct EqualsMatcher : Catch::Matchers::MatcherGenericBase
      */
     std::string describe() const override
     {
-        if constexpr (hasCopyToHost<Expected>)
+        if constexpr (HasCopyToHost<Expected>)
         {
             auto expectedHost = expected_.copyToHost();
             return "equals " + Catch::rangeToString(expectedHost.view());

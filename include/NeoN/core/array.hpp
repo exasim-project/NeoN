@@ -202,7 +202,6 @@ public:
         result = copyToExecutor(SerialExecutor());
     }
 
-
     // ensures no return of device address on host --> invalid memory access
     Array& operator[](const localIdx i) = delete;
 
