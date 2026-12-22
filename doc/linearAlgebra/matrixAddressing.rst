@@ -21,8 +21,8 @@ that map every mesh face to a position inside the flat ``values`` array of the c
 
 Further details:
 
-* `FaceToMatrixAddress <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1la_1_1FaceToMatrixAddress.html>`_
-* `LinearSystem <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1la_1_1LinearSystem.html>`_
+* :doxy:`FaceToMatrixAddress <classNeoN_1_1la_1_1FaceToMatrixAddress.html>`
+* :doxy:`LinearSystem <classNeoN_1_1la_1_1LinearSystem.html>`
 
 Currently, only two matrix formats are supported: CSR and COO. These are hardcoded, with the system matrix stored in CSR format and the boundary matrix stored in COO format.
 
