@@ -23,7 +23,10 @@
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrected" prot="public">NeoN::finiteVolume::cellCentred::LimitedCorrected</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1Uncorrected" prot="public">NeoN::finiteVolume::cellCentred::Uncorrected</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin" prot="public">NeoN::finiteVolume::cellCentred::DomainMixin</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedLinearLimiter" prot="public">NeoN::finiteVolume::cellCentred::LimitedLinearLimiter</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1VanLeerLimiter" prot="public">NeoN::finiteVolume::cellCentred::VanLeerLimiter</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedLinear" prot="public">NeoN::finiteVolume::cellCentred::LimitedLinear</innerclass>
+    <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VanLeer" prot="public">NeoN::finiteVolume::cellCentred::VanLeer</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1Linear" prot="public">NeoN::finiteVolume::cellCentred::Linear</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LinearUpwind" prot="public">NeoN::finiteVolume::cellCentred::LinearUpwind</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceInterpolationFactory" prot="public">NeoN::finiteVolume::cellCentred::SurfaceInterpolationFactory</innerclass>
@@ -870,12 +873,17 @@
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/fields/volumeField.hpp" line="168" column="20" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/fields/volumeField.hpp" bodystart="168" bodyend="176"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a67a1dc393fd4a960923840050d51ee27" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a797ea48797d094736e09aaca7fd3d90f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename Limiter</type>
+          </param>
+        </templateparamlist>
         <type>void</type>
-        <definition>void NeoN::finiteVolume::cellCentred::computeLimitedLinearWeights</definition>
-        <argsstring>(const VolumeField&lt; scalar &gt; &amp;src, const SurfaceField&lt; scalar &gt; &amp;flux, const SurfaceField&lt; scalar &gt; &amp;cdWeights, const SurfaceField&lt; Vec3 &gt; &amp;faceDeltaOwner, const SurfaceField&lt; Vec3 &gt; &amp;faceDeltaNeighbour, scalar twoByk, SurfaceField&lt; scalar &gt; &amp;weights, bool cellLimitedGradient=false)</argsstring>
-        <name>computeLimitedLinearWeights</name>
-        <qualifiedname>NeoN::finiteVolume::cellCentred::computeLimitedLinearWeights</qualifiedname>
+        <definition>void NeoN::finiteVolume::cellCentred::computeTVDWeights</definition>
+        <argsstring>(const VolumeField&lt; scalar &gt; &amp;src, const SurfaceField&lt; scalar &gt; &amp;flux, const SurfaceField&lt; scalar &gt; &amp;cdWeights, const SurfaceField&lt; Vec3 &gt; &amp;faceDeltaOwner, const SurfaceField&lt; Vec3 &gt; &amp;faceDeltaNeighbour, const Limiter limiterFunction, SurfaceField&lt; scalar &gt; &amp;weights, bool cellLimitedGradient=false)</argsstring>
+        <name>computeTVDWeights</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::computeTVDWeights</qualifiedname>
         <param>
           <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField</ref>&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt; &amp;</type>
           <declname>src</declname>
@@ -897,8 +905,8 @@
           <declname>faceDeltaNeighbour</declname>
         </param>
         <param>
-          <type><ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref></type>
-          <declname>twoByk</declname>
+          <type>const Limiter</type>
+          <declname>limiterFunction</declname>
         </param>
         <param>
           <type><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt; &amp;</type>
@@ -915,7 +923,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/limitedLinear.hpp" line="46" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/limitedLinear.hpp" declline="46" declcolumn="6"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/limitedLinear.hpp" line="70" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/limitedLinear.hpp" declline="70" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a5ee2b2f0634716198d36459918063de3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1459,6 +1467,25 @@
         <inbodydescription>
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" line="18" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" declline="18" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a80e0eca94695c87a941e550bb85c7cc7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>std::shared_ptr&lt; const <ref refid="classNeoN_1_1SegmentedVector" kindref="compound">SegmentedVector</ref>&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref>, <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt; &gt;</type>
+        <definition>std::shared_ptr&lt; const SegmentedVector&lt; localIdx, localIdx &gt; &gt; NeoN::finiteVolume::cellCentred::readOrCreateCellFaces</definition>
+        <argsstring>(const UnstructuredMesh &amp;mesh)</argsstring>
+        <name>readOrCreateCellFaces</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::readOrCreateCellFaces</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
+          <declname>mesh</declname>
+        </param>
+        <briefdescription>
+<para>returns <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1ac3a576e59b32387b75930f284df174ef" kindref="member">CellToFaceStencil::computeStencil()</ref> of the mesh, built once and cached in mesh.stencilDB() </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" line="44" column="1" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" declline="44" declcolumn="1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
