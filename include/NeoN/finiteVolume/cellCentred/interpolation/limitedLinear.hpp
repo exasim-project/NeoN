@@ -47,7 +47,7 @@ struct LimitedLinearLimiter
     NEON_INLINE_FUNCTION
     scalar operator()(const scalar r) const
     {
-        return Kokkos::max(Kokkos::min(twoByk * r, scalar(1)), scalar(0));
+        return NeoN::max(NeoN::min(twoByk * r, scalar(1)), scalar(0));
     }
 };
 
@@ -57,7 +57,7 @@ struct VanLeerLimiter
     NEON_INLINE_FUNCTION
     scalar operator()(const scalar r) const
     {
-        return (r + Kokkos::abs(r)) / (scalar(1) + Kokkos::abs(r));
+        return (r + NeoN::abs(r)) / (scalar(1) + NeoN::abs(r));
     }
 };
 
