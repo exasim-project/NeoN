@@ -1,11 +1,12 @@
 ---
 name: review
-description: Review a NeoN pull request, branch or diff for clean-room provenance (code, comments, commit messages and PR text that derive from or reference OpenFOAM or other GPL source; asks for a literature citation instead) and for DRY, concise code (duplicated logic, existing helpers not reused, needless verbosity). Use when reviewing any PR or change set in NeoN.
+description: Review a NeoN pull request, branch or diff for clean-room provenance (code, comments, commit messages and PR text that derive from or reference OpenFOAM or other GPL source; asks for a literature citation instead) for DRY, concise code (duplicated logic, existing helpers not reused, needless verbosity) and for isolation of third-party components (MPI, Kokkos, Ginkgo, PETSc, SUNDIALS, ...) behind NeoN wrappers. Use when reviewing any PR or change set in NeoN.
 ---
 
-# NeoN review: clean-room provenance, DRY and concise code
+# NeoN review: clean-room provenance, DRY and concise code, third-party isolation
 
-A review covers two checks, clean-room provenance and DRY, concise code. Report both.
+A review covers three checks: clean-room provenance, DRY and concise code, and isolation of
+third-party components. Report all three.
 
 ## Scope
 
@@ -103,9 +104,42 @@ For each finding name both places (`file:line` and the existing code it duplicat
 concrete change, e.g. "use `faceGradTensor(sf, u)` from `gaussGreenGrad.cpp:267` instead of the
 inline double loop".
 
+## Third-party isolation
+
+Every third-party component (MPI, Kokkos, Ginkgo, PETSc, SUNDIALS, Umpire, ADIOS2, spdlog, ...)
+is isolated behind a NeoN wrapper, so that disabling or replacing it touches only its wrapper
+layer and as little core and library code as possible. Flag:
+
+- **Direct use outside the wrapper layer.** Kokkos belongs in the executors, memory,
+  `parallelAlgorithms.hpp`, `atomics.hpp` and `deviceFunctions.hpp`; MPI in `core/mpi/` and the
+  communication layer (`distributed/`, `mesh/unstructured/communicator.hpp`); Ginkgo and PETSc in
+  the `linearAlgebra` backends; SUNDIALS in `timeIntegration/sundials.hpp`. A `Kokkos::`, `MPI_*`,
+  `gko::` or `Petsc*` call, type or header in an operator, field, scheme or DSL file is a finding:
+  ask for a NeoN wrapper, or for adding the missing function to the existing one.
+- **Third-party types in NeoN interfaces.** Public signatures and members should take NeoN types
+  (`Executor`, `View`, `mpi::ReduceOp`, ...), not `MPI_Comm`, `Kokkos::View` or `gko::` types,
+  unless the header itself is the wrapper.
+- **Build-option guards at call sites.** `#ifdef NF_WITH_MPI_SUPPORT` (or another `NeoN_WITH_*`
+  guard) in core or library code means the wrapper is missing: the wrapper should be declared in
+  every build and be a no-op or fallback when the component is off, so the caller compiles
+  unchanged (e.g. `mpi::allReduce(value, op)`). Guards belong inside the wrapper.
+- **New dependencies.** A new third-party library comes with its own wrapper and a CMake option,
+  and NeoN builds and its tests pass with the option off.
+
+Search the added lines:
+
+```bash
+git diff <base>...<head> -- include src | grep -nE '^\+' | grep -nE \
+  'Kokkos::|KOKKOS_|MPI_|<mpi\.h>|gko::|Petsc|PETSC|SUNDIALS|N_Vector|umpire::|adios2::|spdlog::|#if(def)? *(NF|NeoN)_WITH'
+```
+
+Ignore hits inside the wrapper layers listed above. For each finding name the file and line, the
+third-party symbol and the wrapper to use or extend.
+
 ## Report
 
-Two parts, provenance first. Provenance: one line per finding with `file:line` (or commit hash),
+Three parts, provenance first. Provenance: one line per finding with `file:line` (or commit hash),
 class (Block / Rewrite / OK-but-note), the quoted text and the requested change; Block findings
-first. DRY and concise: one line per finding with both places and the concrete change. If a part
-has no findings, say so.
+first. DRY and concise: one line per finding with both places and the concrete change.
+Third-party isolation: one line per finding with `file:line`, the third-party symbol and the
+wrapper to use or extend. If a part has no findings, say so.

@@ -33,6 +33,15 @@ versions of existing helpers (`views`, `zero<T>()`, `faceGradTensor`, cached ste
 only in a type or sign, dead or leftover code, and needless verbosity. Name both places and the
 concrete change. Do not flag duplication that keeps a hot device kernel fast or readable.
 
+## Third-party isolation
+
+Every third-party component (MPI, Kokkos, Ginkgo, PETSc, SUNDIALS, ...) is isolated behind a NeoN
+wrapper (section "Third-party isolation" of the skill), so disabling or replacing it touches as
+little core and library code as possible. Flag `Kokkos::`, `MPI_*`, `gko::` or PETSc symbols,
+third-party types in NeoN interfaces, and `#ifdef NF_WITH_*` guards outside the wrapper layers;
+ask for a wrapper that is declared in every build and a no-op or fallback when the component is
+off.
+
 ## Code conventions
 
 - Inside kernels use the wrappers from `include/NeoN/core/deviceFunctions.hpp` (`NeoN::min`,
