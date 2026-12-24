@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <Kokkos_Core.hpp>
+#include <array>
 #include <limits>
 #include <algorithm>
 #include <memory>
@@ -110,7 +111,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     if (mesh.boundaryMesh().isDistributed())
     {
         mpi::allReduce(maxValue, mpi::ReduceOp::Max);
-        scalar sums[2] = {totalPhi, totalVol};
+        std::array<scalar, 2> sums {totalPhi, totalVol};
         mpi::allReduce(std::span(sums), mpi::ReduceOp::Sum);
         totalPhi = sums[0];
         totalVol = sums[1];

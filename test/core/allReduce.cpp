@@ -5,11 +5,11 @@
 #include <array>
 #include <span>
 
-#include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "NeoN/core/mpi/operators.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
+#include "NeoN/core/primitives/vec3.hpp"
 
 using namespace NeoN;
 
@@ -46,6 +46,13 @@ TEST_CASE("allReduce")
         int value = static_cast<int>(rank) + 1;
         mpi::allReduce(value, mpi::ReduceOp::Sum);
         REQUIRE(value == static_cast<int>(sum));
+    }
+
+    SECTION("Vec3 per component")
+    {
+        Vec3 value {rank + 1.0, -(rank + 1.0), 2.0};
+        mpi::allReduce(value, mpi::ReduceOp::Max);
+        REQUIRE(value == Vec3 {nRanks, -1.0, 2.0});
     }
 
     SECTION("span of values")
