@@ -12,6 +12,7 @@
 #include "NeoN/linearAlgebra/csrSparsityPattern.hpp"
 #include "NeoN/linearAlgebra/meshIterationStrategies.hpp"
 #include "NeoN/linearAlgebra/faceToMatrixAddress.hpp"
+#include "NeoN/core/mpi/operators.hpp"
 #ifdef NF_WITH_MPI_SUPPORT
 #include "NeoN/distributed/communicationPattern.hpp"
 #endif
@@ -275,6 +276,23 @@ public:
     [[nodiscard]] const CommunicationPattern& commPattern() const { return commPattern_; }
     [[nodiscard]] CommunicationPattern& commPattern() { return commPattern_; }
 #endif
+
+    /**
+     * @brief All-reduces a value in place over the ranks of this system's communicator.
+     *
+     * Declared in every build. With MPI the reduction uses the communicator of commPattern(),
+     * the one the distributed solver uses; without MPI, or if MPI is not initialized, the value is
+     * left unchanged.
+     *
+     * @note Blocking MPI operation: every rank of the communicator has to call it.
+     */
+    template<typename valueType>
+    void allReduce([[maybe_unused]] valueType& value, [[maybe_unused]] mpi::ReduceOp op) const
+    {
+#ifdef NF_WITH_MPI_SUPPORT
+        if (commPattern_.env.isInitialized()) mpi::allReduce(value, op, commPattern_.env.comm());
+#endif
+    }
 
     [[nodiscard]] LinearSystemView<
         const RHSValueType,

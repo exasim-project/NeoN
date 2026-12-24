@@ -295,7 +295,7 @@ void applyMatrixRelaxation(
     {
         if (solution.mesh().boundaryMesh().isDistributed())
         {
-            mpi::allReduce(sum, mpi::ReduceOp::Sum);
+            ls.allReduce(sum, mpi::ReduceOp::Sum);
         }
     };
     auto convention = one<MatrixValueType>();
