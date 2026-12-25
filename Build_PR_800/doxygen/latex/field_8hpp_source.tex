@@ -1,0 +1,114 @@
+\doxysection{field.\+hpp}
+\hypertarget{field_8hpp_source}{}\label{field_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/fields/field.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/fields/field.hpp}}
+\mbox{\hyperlink{field_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2024\ -\/\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ <iostream>}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00008}00008\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{error_8hpp}{NeoN/core/error.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{executor_8hpp}{NeoN/core/executor/executor.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{label_8hpp}{NeoN/core/primitives/label.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{scalar_8hpp}{NeoN/core/primitives/scalar.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vector_8hpp}{NeoN/core/vector/vector.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00014}00014\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{containerFreeFunctions_8hpp}{NeoN/core/containerFreeFunctions.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00015}00015\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00016}00016\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{boundaryData_8hpp}{NeoN/fields/boundaryData.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00017}00017\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00018}00018\ \textcolor{preprocessor}{\#include\ <vector>}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00019}00019\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00020}00020\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00021}00021\ \{}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00022}00022\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00039}00039\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00040}\mbox{\hyperlink{classNeoN_1_1Field}{00040}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1Field_a3bb608304e07a85682d20ee28e1abc5e}{Field}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00041}00041\ \{}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00042}00042\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00043}00043\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00044}\mbox{\hyperlink{classNeoN_1_1Field_a3bb608304e07a85682d20ee28e1abc5e}{00044}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field_a3bb608304e07a85682d20ee28e1abc5e}{Field}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}})\ :\ exec\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}),\ internalVector\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ 0),\ boundaryData\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ 0,\ 0)}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00045}00045\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00046}00046\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00047}\mbox{\hyperlink{classNeoN_1_1Field_ace248ecfc5b7ae374937d4e5da0bf018}{00047}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field_ace248ecfc5b7ae374937d4e5da0bf018}{Field}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ nCells,\ \textcolor{keyword}{const}\ std::vector<localIdx>\&\ offsets)}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00048}00048\ \ \ \ \ \ \ \ \ :\ exec\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}),\ internalVector\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ nCells),\ boundaryData\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ offsets)}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00049}00049\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00050}00050\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00051}\mbox{\hyperlink{classNeoN_1_1Field_a858ccf9a420f5496813b957ec342124e}{00051}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field_a858ccf9a420f5496813b957ec342124e}{Field}}(}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00052}00052\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00053}00053\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internalVector}},}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00054}00054\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1BoundaryData}{BoundaryData<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00055}00055\ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00056}00056\ \ \ \ \ \ \ \ \ :\ exec\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}),\ internalVector\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ \mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internalVector}}),\ boundaryData\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ \mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}})}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00057}00057\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00058}00058\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00059}\mbox{\hyperlink{classNeoN_1_1Field_a96bb6d7affd958ddb90c8b5b9e577c39}{00059}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field_a96bb6d7affd958ddb90c8b5b9e577c39}{Field}}(}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00060}00060\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internalVector}},\ std::vector<localIdx>\ offsets}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00061}00061\ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00062}00062\ \ \ \ \ \ \ \ \ :\ exec\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}),\ internalVector\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ \mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internalVector}}),\ boundaryData\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ offsets)}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00063}00063\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00064}00064\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00065}\mbox{\hyperlink{classNeoN_1_1Field_a0113dddf913944387408d119b5209d94}{00065}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field_a0113dddf913944387408d119b5209d94}{Field}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ internalSize,\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ boundarySize)}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ :\ exec\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}),\ internalVector\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ internalSize),\ boundaryData\_(\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}},\ boundarySize)}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00067}00067\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00068}00068\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00069}\mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{00069}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internalVector}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ internalVector\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00070}00070\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00071}00071\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00072}\mbox{\hyperlink{classNeoN_1_1Field_af20b0aa1af0c2611fed2417f7e853ea5}{00072}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_af20b0aa1af0c2611fed2417f7e853ea5}{internalVector}}()\ \{\ \textcolor{keywordflow}{return}\ internalVector\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00073}00073\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00075}\mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{00075}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ nGhost\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00076}00076\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00078}\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{00078}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(internalVector\_.size())\ -\/\ nGhost\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00079}00079\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00084}\mbox{\hyperlink{classNeoN_1_1Field_ad110ae6cc71012b688b477c8009be960}{00084}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1Field_ad110ae6cc71012b688b477c8009be960}{setGhosts}}(\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}},\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}})}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00085}00085\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00086}00086\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{error_8hpp_aecc669a189db22f652ffb9788f01a99b}{NF\_ASSERT}}(}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00087}00087\ \ \ \ \ \ \ \ \ \ \ \ \ internalVector\_.size()\ ==\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\textcolor{keyword}{>}(\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}})}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00088}00088\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ ||\ internalVector\_.size()\ ==\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\textcolor{keyword}{>}(\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}\ +\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}}),}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00089}00089\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{stringliteral}{"{}the\ internal\ vector\ has\ neither\ the\ owned\ nor\ the\ owned\ plus\ ghost\ size"{}}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00090}00090\ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00091}00091\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (internalVector\_.size()\ !=\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\textcolor{keyword}{>}(\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}\ +\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}}))}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00092}00092\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00093}00093\ \ \ \ \ \ \ \ \ \ \ \ \ internalVector\_.resize(\textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\textcolor{keyword}{>}(\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}\ +\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}}));}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00094}00094\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ zero\ (the\ value-\/initialised\ ValueType)\ until\ the\ first\ halo\ exchange,\ so}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00095}00095\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ whole-\/vector\ operations\ stay\ finite}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00096}00096\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aef3e2dce49fdf45c689e6718112c258c}{fill}}(internalVector\_,\ ValueType\ \{\},\ \{\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}},\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}\ +\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}}\});}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00097}00097\ \ \ \ \ \ \ \ \ \ \ \ \ boundaryData\_.markGhostsExchanged(\textcolor{keyword}{false});}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00098}00098\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00099}00099\ \ \ \ \ \ \ \ \ nGhost\_\ =\ \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{nGhost}};}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00100}00100\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00101}00101\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00103}\mbox{\hyperlink{classNeoN_1_1Field_afd30c079f4940147344a7f9206873ada}{00103}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ ValueType>}}\ \mbox{\hyperlink{classNeoN_1_1Field_afd30c079f4940147344a7f9206873ada}{ownedView}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ internalVector\_.view(\{0,\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}()\});\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00104}00104\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00106}\mbox{\hyperlink{classNeoN_1_1Field_a39aedf48677d219de30e880725b0a678}{00106}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ \mbox{\hyperlink{classNeoN_1_1Field_a39aedf48677d219de30e880725b0a678}{ownedView}}()\ \{\ \textcolor{keywordflow}{return}\ internalVector\_.view(\{0,\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}()\});\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00107}00107\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00109}\mbox{\hyperlink{classNeoN_1_1Field_a1b79299a20a2d9bb0074a68e1d484e7d}{00109}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ ValueType>}}\ \mbox{\hyperlink{classNeoN_1_1Field_a1b79299a20a2d9bb0074a68e1d484e7d}{ghostView}}()\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00110}00110\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00111}00111\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ internalVector\_.view(\{\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}(),\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}()\ +\ nGhost\_\});}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00112}00112\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00113}00113\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00115}\mbox{\hyperlink{classNeoN_1_1Field_a702d1a86c93c9cdcdcc1f2da98fc744c}{00115}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ \mbox{\hyperlink{classNeoN_1_1Field_a702d1a86c93c9cdcdcc1f2da98fc744c}{ghostView}}()\ \{\ \textcolor{keywordflow}{return}\ internalVector\_.view(\{\mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}(),\ \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{nOwned}}()\ +\ nGhost\_\});\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00116}00116\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00117}00117\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00118}\mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{00118}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1BoundaryData}{BoundaryData<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundaryData}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ boundaryData\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00119}00119\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00120}00120\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00121}\mbox{\hyperlink{classNeoN_1_1Field_aff6f0cb23f293015b67e32a5c386c10d}{00121}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1BoundaryData}{BoundaryData<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_aff6f0cb23f293015b67e32a5c386c10d}{boundaryData}}()\ \{\ \textcolor{keywordflow}{return}\ boundaryData\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00122}00122\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00123}\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{00123}}\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ exec\_;\ \}}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00124}00124\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00125}00125\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00126}00126\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00127}00127\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\ exec\_;\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00128}00128\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\ internalVector\_;}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00129}00129\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1BoundaryData}{BoundaryData<ValueType>}}\ boundaryData\_;}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00130}00130\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ nGhost\_\ =\ 0;\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00131}00131\ \};}
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00132}00132\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00133}00133\ }
+\DoxyCodeLine{\Hypertarget{field_8hpp_source_l00134}00134\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+
+\end{DoxyCode}

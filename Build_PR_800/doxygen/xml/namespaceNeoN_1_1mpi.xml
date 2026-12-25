@@ -1,0 +1,220 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="namespaceNeoN_1_1mpi" kind="namespace" language="C++">
+    <compoundname>NeoN::mpi</compoundname>
+    <innernamespace refid="namespaceNeoN_1_1mpi_1_1detail">NeoN::mpi::detail</innernamespace>
+    <sectiondef kind="enum">
+      <memberdef kind="enum" id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383a" prot="public" static="no" strong="yes">
+        <type></type>
+        <name>ReduceOp</name>
+        <qualifiedname>NeoN::mpi::ReduceOp</qualifiedname>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa6a061313d22e51e0f25b7cd4dc065233" prot="public">
+          <name>Max</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa78d811e98514cd165dda532286610fd2" prot="public">
+          <name>Min</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aaa0ec87054b5e5b7847d0d8780a01a3d5" prot="public">
+          <name>Sum</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa362a33c23b08e4a32a4ec53fbb82cccd" prot="public">
+          <name>Prod</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa512ef7c688a2c8572d5e16f44e17e869" prot="public">
+          <name>Land</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa67fd95fc1e88f15b3efb9feef0fc0dc9" prot="public">
+          <name>Band</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5" prot="public">
+          <name>Lor</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa2fc3e7b551bc67be82d33717e22f43df" prot="public">
+          <name>Bor</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aaba589477cc8a0f3e2863ca6f0c2459d8" prot="public">
+          <name>Maxloc</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383aa5425939f10e63fc722bb5fc0d8da7a84" prot="public">
+          <name>Minloc</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <briefdescription>
+<para>Enumeration of MPI reduction operations. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" line="28" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" bodystart="29" bodyend="40"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="func">
+      <memberdef kind="function" id="namespaceNeoN_1_1mpi_1ae8a8f6cf6e2f987d0008406857df1eec" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename valueType</type>
+          </param>
+          <param>
+            <type>std::size_t</type>
+            <declname>extent</declname>
+            <defname>extent</defname>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::mpi::allReduce</definition>
+        <argsstring>(std::span&lt; valueType, extent &gt; values, ReduceOp op)</argsstring>
+        <name>allReduce</name>
+        <qualifiedname>NeoN::mpi::allReduce</qualifiedname>
+        <param>
+          <type>std::span&lt; valueType, extent &gt;</type>
+          <declname>values</declname>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383a" kindref="member">ReduceOp</ref></type>
+          <declname>op</declname>
+        </param>
+        <briefdescription>
+<para>Performs a blocking all-reduce operation in place on a span of values across all ranks of MPI_COMM_WORLD. </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI is not initialized, the values are left unchanged; a distributed run has to initialize MPI before it reduces. The reduction is always over MPI_COMM_WORLD, use the overload taking an MPI_Comm for another communicator. Each call queries a default Environment, which is cheap next to the reduction but not meant for inner loops.</para>
+<para><parameterlist kind="templateparam"><parameteritem>
+<parameternamelist>
+<parametername>valueType</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>The type of the values. </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+<parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>values</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>The values to be all-reduced, element by element. </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>op</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>The reduction operation to be performed. </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+<simplesect kind="note"><para>Blocking MPI operation: every rank of MPI_COMM_WORLD has to call it. </para>
+</simplesect>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" line="297" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" bodystart="297" bodyend="303"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1mpi_1a02cbc3df1524e313c1ae4b63763acb85" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename valueType</type>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::mpi::allReduce</definition>
+        <argsstring>(valueType &amp;value, ReduceOp op)</argsstring>
+        <name>allReduce</name>
+        <qualifiedname>NeoN::mpi::allReduce</qualifiedname>
+        <param>
+          <type>valueType &amp;</type>
+          <declname>value</declname>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1mpi_1ab6f22bad62bfdb5baf3e55f11e5d383a" kindref="member">ReduceOp</ref></type>
+          <declname>op</declname>
+        </param>
+        <briefdescription>
+<para>Performs a blocking all-reduce operation in place on a single value across all ranks of MPI_COMM_WORLD. </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI is not initialized, the value is left unchanged. <ref refid="classA" kindref="compound">A</ref> <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> is reduced per component. See the span overload for the communicator.</para>
+<para><parameterlist kind="templateparam"><parameteritem>
+<parameternamelist>
+<parametername>valueType</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>The type of the value; pass arrays as a std::span. </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+<parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>value</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>The value to be all-reduced. </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>op</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>The reduction operation to be performed. </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+<simplesect kind="note"><para>Blocking MPI operation: every rank of MPI_COMM_WORLD has to call it. </para>
+</simplesect>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" line="319" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" bodystart="319" bodyend="322"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp" line="22" column="1"/>
+  </compounddef>
+</doxygen>

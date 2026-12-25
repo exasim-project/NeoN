@@ -1,0 +1,84 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structNeoN_1_1ProcessorFaceGeometry" kind="struct" language="C++" prot="public">
+    <compoundname>NeoN::ProcessorFaceGeometry</compoundname>
+    <includes refid="unstructuredMesh_8hpp" local="no">unstructuredMesh.hpp</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structNeoN_1_1ProcessorFaceGeometry_1ac92f9450d904f263ae7af123a86a3c6b" prot="public" static="no" mutable="no">
+        <type><ref refid="namespaceNeoN_1abb94d1c1fff0b696d76dd35c7e2b7f9a" kindref="member">scalarVector</ref></type>
+        <definition>scalarVector NeoN::ProcessorFaceGeometry::weights</definition>
+        <argsstring></argsstring>
+        <name>weights</name>
+        <qualifiedname>NeoN::ProcessorFaceGeometry::weights</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="59" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="59" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structNeoN_1_1ProcessorFaceGeometry_1a386fe2e8cf7027e6d46a55ae0633f4fe" prot="public" static="no" mutable="no">
+        <type><ref refid="namespaceNeoN_1abb94d1c1fff0b696d76dd35c7e2b7f9a" kindref="member">scalarVector</ref></type>
+        <definition>scalarVector NeoN::ProcessorFaceGeometry::nonOrthDeltaCoeffs</definition>
+        <argsstring></argsstring>
+        <name>nonOrthDeltaCoeffs</name>
+        <qualifiedname>NeoN::ProcessorFaceGeometry::nonOrthDeltaCoeffs</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="60" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="60" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structNeoN_1_1ProcessorFaceGeometry_1a3de24c849d357174f4b39201343010a7" prot="public" static="no" mutable="no">
+        <type><ref refid="namespaceNeoN_1aa666e59c6354ed9a8afd09b40235af22" kindref="member">vectorVector</ref></type>
+        <definition>vectorVector NeoN::ProcessorFaceGeometry::nonOrthCorrectionVectors</definition>
+        <argsstring></argsstring>
+        <name>nonOrthCorrectionVectors</name>
+        <qualifiedname>NeoN::ProcessorFaceGeometry::nonOrthCorrectionVectors</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="61" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="61" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>Interpolation and snGrad geometry of the processor faces, nProcFaces() entries each. </para>
+    </briefdescription>
+    <detaileddescription>
+<para>Optional: given, the geometry scheme takes these values for the processor faces, e.g. the values of OpenFOAM&apos;s processorFvPatch; otherwise it computes them from the ghost cell centres like on the internal faces. </para>
+    </detaileddescription>
+    <collaborationgraph>
+      <node id="1">
+        <label>NeoN::ProcessorFaceGeometry</label>
+        <link refid="structNeoN_1_1ProcessorFaceGeometry"/>
+        <childnode refid="2" relation="usage">
+          <edgelabel>nonOrthDeltaCoeffs</edgelabel>
+          <edgelabel>weights</edgelabel>
+        </childnode>
+        <childnode refid="3" relation="usage">
+          <edgelabel>nonOrthCorrectionVectors</edgelabel>
+        </childnode>
+      </node>
+      <node id="3">
+        <label>NeoN::Vector&lt; Vec3 &gt;</label>
+        <link refid="classNeoN_1_1Vector"/>
+      </node>
+      <node id="2">
+        <label>NeoN::Vector&lt; scalar &gt;</label>
+        <link refid="classNeoN_1_1Vector"/>
+      </node>
+    </collaborationgraph>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="57" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="58" bodyend="62"/>
+    <listofallmembers>
+      <member refid="structNeoN_1_1ProcessorFaceGeometry_1a3de24c849d357174f4b39201343010a7" prot="public" virt="non-virtual"><scope>NeoN::ProcessorFaceGeometry</scope><name>nonOrthCorrectionVectors</name></member>
+      <member refid="structNeoN_1_1ProcessorFaceGeometry_1a386fe2e8cf7027e6d46a55ae0633f4fe" prot="public" virt="non-virtual"><scope>NeoN::ProcessorFaceGeometry</scope><name>nonOrthDeltaCoeffs</name></member>
+      <member refid="structNeoN_1_1ProcessorFaceGeometry_1ac92f9450d904f263ae7af123a86a3c6b" prot="public" virt="non-virtual"><scope>NeoN::ProcessorFaceGeometry</scope><name>weights</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

@@ -1,0 +1,60 @@
+\doxysection{ghost\+Face\+Addressing.\+hpp}
+\hypertarget{ghostFaceAddressing_8hpp_source}{}\label{ghostFaceAddressing_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/ghostFaceAddressing.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/ghostFaceAddressing.hpp}}
+\mbox{\hyperlink{ghostFaceAddressing_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{parallelAlgorithms_8hpp}{NeoN/core/parallelAlgorithms.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{label_8hpp}{NeoN/core/primitives/label.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{view_8hpp}{NeoN/core/view.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{unstructuredMesh_8hpp}{NeoN/mesh/unstructured/unstructuredMesh.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00011}00011\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00012}00012\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00013}00013\ \{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00014}00014\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00029}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing}{00029}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing}{GhostFaceAddressing}}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00030}00030\ \{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00031}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a245eed474106f2b56437277c3bd9c8bf}{00031}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a245eed474106f2b56437277c3bd9c8bf}{nCells}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00032}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aaab3e1cd567f940dc76d355558c0e678}{00032}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aaab3e1cd567f940dc76d355558c0e678}{nInternalFaces}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00033}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a1d1b325a1c27aff3a82a3c82a7c65080}{00033}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a1d1b325a1c27aff3a82a3c82a7c65080}{nBoundaryFaces}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00034}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a5f175e13398ba928c9f201f2c86ffb67}{00034}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a5f175e13398ba928c9f201f2c86ffb67}{nProcFaces}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00035}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_af06685beb212a94500365f5df7faf888}{00035}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_af06685beb212a94500365f5df7faf888}{owners}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00036}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_ade29728b6d11282fa0552e3284a1170d}{00036}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_ade29728b6d11282fa0552e3284a1170d}{neighbours}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00037}00037\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00039}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f}{00039}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f}{nInternalAndProcFaces}}()\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00040}00040\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00041}00041\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aaab3e1cd567f940dc76d355558c0e678}{nInternalFaces}}\ +\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a5f175e13398ba928c9f201f2c86ffb67}{nProcFaces}};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00042}00042\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00043}00043\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00044}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a8e729b630c851d793ddd5a54ea041623}{00044}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a8e729b630c851d793ddd5a54ea041623}{owner}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ facei)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00045}00045\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00046}00046\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_af06685beb212a94500365f5df7faf888}{owners}}[facei]);}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00047}00047\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00048}00048\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00050}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a525d4d06020005b9ef2af45c2c01eb82}{00050}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a525d4d06020005b9ef2af45c2c01eb82}{neighbour}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ facei)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00051}00051\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00052}00052\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_ade29728b6d11282fa0552e3284a1170d}{neighbours}}[facei]);}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00053}00053\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00054}00054\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00055}\mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aec4f6c0cb45b5814e5c3517cef3ea2ab}{00055}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keywordtype}{bool}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aec4f6c0cb45b5814e5c3517cef3ea2ab}{isGhost}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ celli)\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ celli\ >=\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a245eed474106f2b56437277c3bd9c8bf}{nCells}};\ \}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00056}00056\ \};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00057}00057\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00058}\mbox{\hyperlink{namespaceNeoN_a345c57cb2e670a84d70f7b3971a21a16}{00058}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing}{GhostFaceAddressing}}\ \mbox{\hyperlink{namespaceNeoN_a345c57cb2e670a84d70f7b3971a21a16}{ghostFaceAddressing}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh)}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00059}00059\ \{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00060}00060\ \ \ \ \ \textcolor{keywordflow}{return}\ \{}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00061}00061\ \ \ \ \ \ \ \ \ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_ab10b7e2c515721710cd3f6d18c186ce7}{nCells}}()),}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00062}00062\ \ \ \ \ \ \ \ \ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_af23ef0b16d15934b7c1191328cb10116}{nInternalFaces}}()),}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00063}00063\ \ \ \ \ \ \ \ \ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a9f69e61ca158dd244d5e088c803c580b}{nBoundaryFaces}}()),}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00064}00064\ \ \ \ \ \ \ \ \ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a325d9405bd2b4d36f50523cebf82642a}{nProcFaces}}()),}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00065}00065\ \ \ \ \ \ \ \ \ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a071d4e601f493874249b7eda90596f02}{faceOwners}}().\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}(),}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a726c447190ba78ecc64f380813ad95a1}{faceNeighbors}}().\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}()}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00067}00067\ \ \ \ \ \};}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00068}00068\ \}}
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00069}00069\ }
+\DoxyCodeLine{\Hypertarget{ghostFaceAddressing_8hpp_source_l00070}00070\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+
+\end{DoxyCode}

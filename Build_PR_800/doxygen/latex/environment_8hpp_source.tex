@@ -1,0 +1,111 @@
+\doxysection{environment.\+hpp}
+\hypertarget{environment_8hpp_source}{}\label{environment_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/environment.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/environment.hpp}}
+\mbox{\hyperlink{environment_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2023\ -\/\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#ifdef\ NF\_WITH\_MPI\_SUPPORT}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ <mpi.h>}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#if\ \_\_has\_include(<mpi-\/ext.h>)}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ <mpi-\/ext.h>}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00013}00013\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00014}00014\ \textcolor{preprocessor}{\#include\ <cstdlib>}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00015}00015\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00016}00016\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{error_8hpp}{NeoN/core/error.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00017}00017\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{info_8hpp}{NeoN/core/info.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00018}00018\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{label_8hpp}{NeoN/core/primitives/label.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00019}00019\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00020}00020\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00021}00021\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN}{NeoN}}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00022}00022\ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00023}00023\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00024}00024\ \textcolor{preprocessor}{\#ifdef\ NF\_WITH\_MPI\_SUPPORT}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00025}00025\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00026}00026\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1mpi}{mpi}}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00027}00027\ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00028}00028\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00033}00033\ \textcolor{keyword}{struct\ }Init}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00034}00034\ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00041}00041\ \ \ \ \ Init(\textcolor{keywordtype}{int}\ argc,\ \textcolor{keywordtype}{char}**\ argv)}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00042}00042\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00043}00043\ \textcolor{preprocessor}{\#ifdef\ NF\_REQUIRE\_MPI\_THREAD\_SUPPORT}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00044}00044\ \ \ \ \ \ \ \ \ \textcolor{keywordtype}{int}\ provided;}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00045}00045\ \ \ \ \ \ \ \ \ MPI\_Init\_thread(\&argc,\ \&argv,\ MPI\_THREAD\_MULTIPLE,\ \&provided);}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00046}00046\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{error_8hpp_aecc669a189db22f652ffb9788f01a99b}{NF\_ASSERT}}(}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00047}00047\ \ \ \ \ \ \ \ \ \ \ \ \ provided\ ==\ MPI\_THREAD\_MULTIPLE,\ \textcolor{stringliteral}{"{}The\ MPI\ library\ does\ not\ have\ full\ thread\ support"{}}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00048}00048\ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00049}00049\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00050}00050\ \ \ \ \ \ \ \ \ MPI\_Init(\&argc,\ \&argv);}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00051}00051\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00052}00052\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00053}00053\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00057}00057\ \ \ \ \ \string~Init()\ \{\ MPI\_Finalize();\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00058}00058\ \};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00059}00059\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00060}00060\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00067}00067\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{bool}\ mpiSupportsCudaBuffers()}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00068}00068\ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00069}00069\ \textcolor{preprocessor}{\#if\ defined(MPIX\_CUDA\_AWARE\_SUPPORT)\ \&\&\ MPIX\_CUDA\_AWARE\_SUPPORT}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00070}00070\ \ \ \ \ \textcolor{keywordflow}{return}\ MPIX\_Query\_cuda\_support()\ ==\ 1;}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00071}00071\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00072}00072\ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{false};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00073}00073\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00074}00074\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00075}00075\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00080}00080\ \textcolor{keyword}{class\ }Environment}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00081}00081\ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00082}00082\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00083}00083\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00089}00089\ \ \ \ \ Environment(MPI\_Comm\ commGroup\ =\ MPI\_COMM\_WORLD)\ :\ communicator(commGroup)}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00090}00090\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00091}00091\ \ \ \ \ \ \ \ \ MPI\_Initialized(\&mpiInitialized);}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00092}00092\ \ \ \ \ \ \ \ \ updateRankData();}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00093}00093\ \ \ \ \ \ \ \ \ gpuAwareMpi\_\ =}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00094}00094\ \ \ \ \ \ \ \ \ \ \ \ \ mpiSupportsCudaBuffers()\ \&\&\ std::getenv(\textcolor{stringliteral}{"{}NEON\_FORCE\_HOST\_BUFFER"{}})\ ==\ \textcolor{keyword}{nullptr};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00095}00095\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00096}00096\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00100}00100\ \ \ \ \ \string~Environment()\ =\ \textcolor{keywordflow}{default};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00101}00101\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00107}00107\ \ \ \ \ \textcolor{keywordtype}{bool}\ isInitialized()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ mpiInitialized\ ==\ 1;\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00108}00108\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00114}00114\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ sizeRank()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\textcolor{keyword}{>}(mpiSize);\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00115}00115\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00121}00121\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\ rank()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_aa1d29fb98b572a2872575e1dc7d7856a}{sizeType}}\textcolor{keyword}{>}(mpiRank);\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00122}00122\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00128}00128\ \ \ \ \ MPI\_Comm\ comm()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ communicator;\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00129}00129\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00137}00137\ \ \ \ \ \textcolor{keywordtype}{bool}\ gpuAwareMpi()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ gpuAwareMpi\_;\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00138}00138\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00142}00142\ \ \ \ \ \textcolor{keywordtype}{bool}\&\ gpuAwareMpi()\ \{\ \textcolor{keywordflow}{return}\ gpuAwareMpi\_;\ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00143}00143\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00144}00144\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00145}00145\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00146}00146\ \ \ \ \ MPI\_Comm\ communicator\ \{MPI\_COMM\_NULL\};\ \textcolor{comment}{//\ MPI\ communicator}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00147}00147\ \ \ \ \ \textcolor{keywordtype}{int}\ mpiInitialized\ \{0\};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00148}00148\ \ \ \ \ \textcolor{keywordtype}{int}\ mpiRank\ \{-\/1\};\ \textcolor{comment}{//\ Index\ of\ this\ rank}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00149}00149\ \ \ \ \ \textcolor{keywordtype}{int}\ mpiSize\ \{-\/1\};\ \textcolor{comment}{//\ Number\ of\ ranks\ in\ this\ communicator\ group.}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00150}00150\ \ \ \ \ \textcolor{keywordtype}{bool}\ gpuAwareMpi\_\ \{\textcolor{keyword}{false}\};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00151}00151\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00155}00155\ \ \ \ \ \textcolor{keywordtype}{void}\ updateRankData()}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00156}00156\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00157}00157\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (mpiInitialized)}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00158}00158\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00159}00159\ \ \ \ \ \ \ \ \ \ \ \ \ MPI\_Comm\_rank(communicator,\ \&mpiRank);}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00160}00160\ \ \ \ \ \ \ \ \ \ \ \ \ MPI\_Comm\_size(communicator,\ \&mpiSize);}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00161}00161\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00162}00162\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00163}00163\ \};}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00164}00164\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00165}00165\ \}\ \textcolor{comment}{//\ namespace\ mpi}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00166}00166\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00167}00167\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00168}00168\ }
+\DoxyCodeLine{\Hypertarget{environment_8hpp_source_l00169}00169\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+
+\end{DoxyCode}

@@ -1,0 +1,53 @@
+\doxysection{/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/finite\+Volume/cell\+Centred/interpolation/limited\+Linear.hpp File Reference}
+\hypertarget{limitedLinear_8hpp}{}\label{limitedLinear_8hpp}\index{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/limitedLinear.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/limitedLinear.hpp}}
+{\ttfamily \#include $<$Kokkos\+\_\+\+Core.\+hpp$>$}\newline
+{\ttfamily \#include $<$algorithm$>$}\newline
+{\ttfamily \#include $<$memory$>$}\newline
+{\ttfamily \#include $<$string$>$}\newline
+{\ttfamily \#include $<$unordered\+\_\+map$>$}\newline
+{\ttfamily \#include $<$variant$>$}\newline
+{\ttfamily \#include "{}Neo\+N/core/device\+Functions.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/error.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/executor/executor.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/interpolation/linear.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/interpolation/surface\+Interpolation.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/stencil/geometry\+Scheme.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/dictionary.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/input.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/label.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/scalar.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/token\+List.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/boundary.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/boundary/surface\+Boundary\+Factory.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/fields/surface\+Field.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/finite\+Volume/cell\+Centred/fields/volume\+Field.\+hpp"{}}\newline
+\doxysubsubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+struct \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedLinearLimiter}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+Limited\+Linear\+Limiter}}
+\item 
+struct \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1VanLeerLimiter}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+Van\+Leer\+Limiter}}
+\item 
+class \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1TVDScheme}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+TVDScheme$<$ Value\+Type, Limiter $>$}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Namespaces}
+\begin{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN}{NeoN}}
+\begin{DoxyCompactList}\small\item\em Integer types used throughout \doxylink{namespaceNeoN}{NeoN}. \end{DoxyCompactList}\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume}{Neo\+N\+::finite\+Volume}}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred}{Neo\+N\+::finite\+Volume\+::cell\+Centred}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Typedefs}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename Value\+Type$>$ }\\using \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ac8aeb3f173b21fb44139e33740004f4d}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+Limited\+Linear}} = \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1TVDScheme}{TVDScheme}}$<$Value\+Type, \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedLinearLimiter}{Limited\+Linear\+Limiter}}$>$
+\item 
+{\footnotesize template$<$typename Value\+Type$>$ }\\using \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ae0a9d09eca571147e4aaa53534b5218b}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+Van\+Leer}} = \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1TVDScheme}{TVDScheme}}$<$Value\+Type, \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1VanLeerLimiter}{Van\+Leer\+Limiter}}$>$
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename Limiter$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a20f15d3276516719fa7409a5363dc115}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::compute\+TVDWeights}} (const \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField}{Volume\+Field}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&src, const \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{Surface\+Field}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&flux, const \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GeometryScheme}{Geometry\+Scheme}} \&geometry\+Scheme, const Limiter limiter\+Function, \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{Surface\+Field}}$<$ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}} $>$ \&weights)
+\end{DoxyCompactItemize}

@@ -1,0 +1,128 @@
+\doxysection{NeoN\+::detail\+::Halo\+Exchange\texorpdfstring{$<$}{<} Value\+Type \texorpdfstring{$>$}{>} Class Template Reference}
+\hypertarget{classNeoN_1_1detail_1_1HaloExchange}{}\label{classNeoN_1_1detail_1_1HaloExchange}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+
+
+The messages and buffers of an exchange over the processor faces, one value per face.  
+
+
+
+
+{\ttfamily \#include $<$halo\+Exchange.\+hpp$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{Halo\+Exchange}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec)
+\item 
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_af1735ccefe873c69d4d803bf968acdc0}{Halo\+Exchange}} (const Halo\+Exchange \&)=delete
+\item 
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{Halo\+Exchange}} \& \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_aec38e00d16480c895aaa2acce0de1b69}{operator=}} (const \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{Halo\+Exchange}} \&)=delete
+\item 
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ac4f66a75ef17161ee0bcf9f84deac681}{\texorpdfstring{$\sim$}{\string~}\+Halo\+Exchange}} ()
+\item 
+void \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a623b1bb03dd48997641154a3f68e28f4}{start}} (const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&mesh, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ cells)
+\begin{DoxyCompactList}\small\item\em send the owner-\/cell value of each processor face, receive into the ghost cells \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_abe5cd2599b889d096a40cfd77fa7fd64}{start}} (const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&mesh, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ proc\+Faces, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ neighbour\+Faces)
+\begin{DoxyCompactList}\small\item\em send proc\+Faces, receive into neighbour\+Faces, both with n\+Proc\+Faces() entries \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803}{finish}} ()
+\begin{DoxyCompactList}\small\item\em wait for the messages, the halo then holds the received values \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+\subsubsection*{template$<$typename Value\+Type$>$\newline
+class Neo\+N\+::detail\+::\+Halo\+Exchange$<$ Value\+Type $>$}
+The messages and buffers of an exchange over the processor faces, one value per face. 
+
+Every \doxylink{classNeoN_1_1detail_1_1HaloExchange_a623b1bb03dd48997641154a3f68e28f4}{start()} is followed by \doxylink{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803}{finish()} in the same function; work that does not touch the exchanged values can run in between. On a GPU executor without GPU-\/aware MPI the messages go through host buffers of the size of the halo. An owner keeps the buffers between exchanges. 
+
+Definition at line \mbox{\hyperlink{haloExchange_8hpp_source_l00029}{29}} of file \mbox{\hyperlink{haloExchange_8hpp_source}{halo\+Exchange.\+hpp}}.
+
+
+
+\label{doc-constructors}
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_doc-constructors}
+\doxysubsection{Constructor \& Destructor Documentation}
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!HaloExchange@{HaloExchange}}
+\index{HaloExchange@{HaloExchange}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{HaloExchange()}{HaloExchange()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::\+Halo\+Exchange (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [explicit]}}
+
+
+
+Definition at line \mbox{\hyperlink{haloExchange_8hpp_source_l00033}{33}} of file \mbox{\hyperlink{haloExchange_8hpp_source}{halo\+Exchange.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_af1735ccefe873c69d4d803bf968acdc0}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!HaloExchange@{HaloExchange}}
+\index{HaloExchange@{HaloExchange}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{HaloExchange()}{HaloExchange()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_af1735ccefe873c69d4d803bf968acdc0} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::\+Halo\+Exchange (\begin{DoxyParamCaption}\item[{const Halo\+Exchange$<$ Value\+Type $>$ \&}]{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [delete]}}
+
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_ac4f66a75ef17161ee0bcf9f84deac681}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!````~HaloExchange@{\texorpdfstring{$\sim$}{\string~}HaloExchange}}
+\index{````~HaloExchange@{\texorpdfstring{$\sim$}{\string~}HaloExchange}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{\texorpdfstring{$\sim$}{\string~}HaloExchange()}{\string~HaloExchange()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_ac4f66a75ef17161ee0bcf9f84deac681} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::\texorpdfstring{$\sim$}{\string~}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{Halo\+Exchange}} (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{haloExchange_8hpp_source_l00039}{39}} of file \mbox{\hyperlink{haloExchange_8hpp_source}{halo\+Exchange.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!finish@{finish}}
+\index{finish@{finish}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{finish()}{finish()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803} 
+template$<$typename Value\+Type$>$ \\
+void \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::finish (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+wait for the messages, the halo then holds the received values 
+
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_aec38e00d16480c895aaa2acce0de1b69}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!operator=@{operator=}}
+\index{operator=@{operator=}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{operator=()}{operator=()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_aec38e00d16480c895aaa2acce0de1b69} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{Halo\+Exchange}} \& \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::operator= (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{Halo\+Exchange}}$<$ Value\+Type $>$ \&}]{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [delete]}}
+
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_abe5cd2599b889d096a40cfd77fa7fd64}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!start@{start}}
+\index{start@{start}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{start()}{start()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_abe5cd2599b889d096a40cfd77fa7fd64} 
+template$<$typename Value\+Type$>$ \\
+void \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::start (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&}]{mesh}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$}]{proc\+Faces}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{neighbour\+Faces}{}\end{DoxyParamCaption})}
+
+
+
+send proc\+Faces, receive into neighbour\+Faces, both with n\+Proc\+Faces() entries 
+
+\Hypertarget{classNeoN_1_1detail_1_1HaloExchange_a623b1bb03dd48997641154a3f68e28f4}\index{NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}!start@{start}}
+\index{start@{start}!NeoN::detail::HaloExchange$<$ ValueType $>$@{NeoN::detail::HaloExchange$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{start()}{start()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1detail_1_1HaloExchange_a623b1bb03dd48997641154a3f68e28f4} 
+template$<$typename Value\+Type$>$ \\
+void \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{Neo\+N\+::detail\+::\+Halo\+Exchange}}$<$ Value\+Type $>$\+::start (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&}]{mesh}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$}]{cells}{}\end{DoxyParamCaption})}
+
+
+
+send the owner-\/cell value of each processor face, receive into the ghost cells 
+
+
+\begin{DoxyParams}{Parameters}
+{\em cells} & the n\+Cells() owned cells, then the n\+Ghost\+Cells() ghost cells \\
+\hline
+\end{DoxyParams}
+
+
+The documentation for this class was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/fields/\mbox{\hyperlink{haloExchange_8hpp}{halo\+Exchange.\+hpp}}\end{DoxyCompactItemize}

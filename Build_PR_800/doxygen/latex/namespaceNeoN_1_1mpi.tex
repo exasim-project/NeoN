@@ -1,0 +1,162 @@
+\doxysection{NeoN\+::mpi Namespace Reference}
+\hypertarget{namespaceNeoN_1_1mpi}{}\label{namespaceNeoN_1_1mpi}\index{NeoN::mpi@{NeoN::mpi}}
+\doxysubsubsection*{Namespaces}
+\begin{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1mpi_1_1detail}{detail}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Enumerations}
+\begin{DoxyCompactItemize}
+\item 
+enum class \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}} \{ \newline
+\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa6a061313d22e51e0f25b7cd4dc065233}{Max}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa78d811e98514cd165dda532286610fd2}{Min}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaa0ec87054b5e5b7847d0d8780a01a3d5}{Sum}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa362a33c23b08e4a32a4ec53fbb82cccd}{Prod}}
+, \newline
+\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa512ef7c688a2c8572d5e16f44e17e869}{Land}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa67fd95fc1e88f15b3efb9feef0fc0dc9}{Band}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5}{Lor}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa2fc3e7b551bc67be82d33717e22f43df}{Bor}}
+, \newline
+\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaba589477cc8a0f3e2863ca6f0c2459d8}{Maxloc}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa5425939f10e63fc722bb5fc0d8da7a84}{Minloc}}
+ \}
+\begin{DoxyCompactList}\small\item\em Enumeration of MPI reduction operations. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename value\+Type, std\+::size\+\_\+t extent$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1mpi_ae8a8f6cf6e2f987d0008406857df1eec}{all\+Reduce}} (std\+::span$<$ value\+Type, extent $>$ values, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}} op)
+\begin{DoxyCompactList}\small\item\em Performs a blocking all-\/reduce operation in place on a span of values across all ranks of MPI\+\_\+\+COMM\+\_\+\+WORLD. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1mpi_a02cbc3df1524e313c1ae4b63763acb85}{all\+Reduce}} (value\+Type \&value, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}} op)
+\begin{DoxyCompactList}\small\item\em Performs a blocking all-\/reduce operation in place on a single value across all ranks of MPI\+\_\+\+COMM\+\_\+\+WORLD. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\label{doc-enum-members}
+\Hypertarget{namespaceNeoN_1_1mpi_doc-enum-members}
+\doxysubsection{Enumeration Type Documentation}
+\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}\index{NeoN::mpi@{NeoN::mpi}!ReduceOp@{ReduceOp}}
+\index{ReduceOp@{ReduceOp}!NeoN::mpi@{NeoN::mpi}}
+\doxysubsubsection{\texorpdfstring{ReduceOp}{ReduceOp}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a} 
+enum class \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Neo\+N\+::mpi\+::\+Reduce\+Op}}\hspace{0.3cm}{\ttfamily [strong]}}
+
+
+
+Enumeration of MPI reduction operations. 
+
+\begin{DoxyEnumFields}[2]{Enumerator}
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Max@{Max}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Max@{Max}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa6a061313d22e51e0f25b7cd4dc065233}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa6a061313d22e51e0f25b7cd4dc065233} 
+Max&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Min@{Min}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Min@{Min}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa78d811e98514cd165dda532286610fd2}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa78d811e98514cd165dda532286610fd2} 
+Min&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Sum@{Sum}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Sum@{Sum}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaa0ec87054b5e5b7847d0d8780a01a3d5}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaa0ec87054b5e5b7847d0d8780a01a3d5} 
+Sum&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Prod@{Prod}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Prod@{Prod}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa362a33c23b08e4a32a4ec53fbb82cccd}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa362a33c23b08e4a32a4ec53fbb82cccd} 
+Prod&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Land@{Land}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Land@{Land}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa512ef7c688a2c8572d5e16f44e17e869}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa512ef7c688a2c8572d5e16f44e17e869} 
+Land&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Band@{Band}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Band@{Band}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa67fd95fc1e88f15b3efb9feef0fc0dc9}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa67fd95fc1e88f15b3efb9feef0fc0dc9} 
+Band&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Lor@{Lor}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Lor@{Lor}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5} 
+Lor&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Bor@{Bor}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Bor@{Bor}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa2fc3e7b551bc67be82d33717e22f43df}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa2fc3e7b551bc67be82d33717e22f43df} 
+Bor&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Maxloc@{Maxloc}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Maxloc@{Maxloc}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaba589477cc8a0f3e2863ca6f0c2459d8}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaba589477cc8a0f3e2863ca6f0c2459d8} 
+Maxloc&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{Minloc@{Minloc}!NeoN::mpi@{NeoN::mpi}}\index{NeoN::mpi@{NeoN::mpi}!Minloc@{Minloc}}}\Hypertarget{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa5425939f10e63fc722bb5fc0d8da7a84}\label{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa5425939f10e63fc722bb5fc0d8da7a84} 
+Minloc&\\
+\hline
+
+\end{DoxyEnumFields}
+
+
+Definition at line \mbox{\hyperlink{operators_8hpp_source_l00028}{28}} of file \mbox{\hyperlink{operators_8hpp_source}{operators.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{namespaceNeoN_1_1mpi_doc-func-members}
+\doxysubsection{Function Documentation}
+\Hypertarget{namespaceNeoN_1_1mpi_ae8a8f6cf6e2f987d0008406857df1eec}\index{NeoN::mpi@{NeoN::mpi}!allReduce@{allReduce}}
+\index{allReduce@{allReduce}!NeoN::mpi@{NeoN::mpi}}
+\doxysubsubsection{\texorpdfstring{allReduce()}{allReduce()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1mpi_ae8a8f6cf6e2f987d0008406857df1eec} 
+template$<$typename value\+Type, std\+::size\+\_\+t extent$>$ \\
+void Neo\+N\+::mpi\+::all\+Reduce (\begin{DoxyParamCaption}\item[{std\+::span$<$ value\+Type, extent $>$}]{values}{, }\item[{\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}}}]{op}{}\end{DoxyParamCaption})}
+
+
+
+Performs a blocking all-\/reduce operation in place on a span of values across all ranks of MPI\+\_\+\+COMM\+\_\+\+WORLD. 
+
+Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI is not initialized, the values are left unchanged; a distributed run has to initialize MPI before it reduces. The reduction is always over MPI\+\_\+\+COMM\+\_\+\+WORLD, use the overload taking an MPI\+\_\+\+Comm for another communicator. Each call queries a default Environment, which is cheap next to the reduction but not meant for inner loops.
+
+
+\begin{DoxyTemplParams}{Template Parameters}
+{\em value\+Type} & The type of the values. \\
+\hline
+\end{DoxyTemplParams}
+
+\begin{DoxyParams}{Parameters}
+{\em values} & The values to be all-\/reduced, element by element. \\
+\hline
+{\em op} & The reduction operation to be performed. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyNote}{Note}
+Blocking MPI operation\+: every rank of MPI\+\_\+\+COMM\+\_\+\+WORLD has to call it. 
+\end{DoxyNote}
+
+
+Definition at line \mbox{\hyperlink{operators_8hpp_source_l00297}{297}} of file \mbox{\hyperlink{operators_8hpp_source}{operators.\+hpp}}.
+
+\Hypertarget{namespaceNeoN_1_1mpi_a02cbc3df1524e313c1ae4b63763acb85}\index{NeoN::mpi@{NeoN::mpi}!allReduce@{allReduce}}
+\index{allReduce@{allReduce}!NeoN::mpi@{NeoN::mpi}}
+\doxysubsubsection{\texorpdfstring{allReduce()}{allReduce()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1mpi_a02cbc3df1524e313c1ae4b63763acb85} 
+template$<$typename value\+Type$>$ \\
+void Neo\+N\+::mpi\+::all\+Reduce (\begin{DoxyParamCaption}\item[{value\+Type \&}]{value}{, }\item[{\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}}}]{op}{}\end{DoxyParamCaption})}
+
+
+
+Performs a blocking all-\/reduce operation in place on a single value across all ranks of MPI\+\_\+\+COMM\+\_\+\+WORLD. 
+
+Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI is not initialized, the value is left unchanged. \doxylink{classA}{A} \doxylink{classNeoN_1_1Vec3}{Vec3} is reduced per component. See the span overload for the communicator.
+
+
+\begin{DoxyTemplParams}{Template Parameters}
+{\em value\+Type} & The type of the value; pass arrays as a std\+::span. \\
+\hline
+\end{DoxyTemplParams}
+
+\begin{DoxyParams}{Parameters}
+{\em value} & The value to be all-\/reduced. \\
+\hline
+{\em op} & The reduction operation to be performed. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyNote}{Note}
+Blocking MPI operation\+: every rank of MPI\+\_\+\+COMM\+\_\+\+WORLD has to call it. 
+\end{DoxyNote}
+
+
+Definition at line \mbox{\hyperlink{operators_8hpp_source_l00319}{319}} of file \mbox{\hyperlink{operators_8hpp_source}{operators.\+hpp}}.
+

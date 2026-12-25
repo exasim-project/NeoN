@@ -1,0 +1,171 @@
+\doxysection{NeoN\+::Ghost\+Face\+Addressing Class Reference}
+\hypertarget{structNeoN_1_1GhostFaceAddressing}{}\label{structNeoN_1_1GhostFaceAddressing}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+
+
+Device-\/side addressing of the internal and processor faces, see \href{https://github.com/exasim-project/NeoN/issues/770}{\texttt{https\+://github.\+com/exasim-\/project/\+Neo\+N/issues/770}}.  
+
+
+
+
+{\ttfamily \#include $<$ghost\+Face\+Addressing.\+hpp$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f}{n\+Internal\+And\+Proc\+Faces}} () const
+\begin{DoxyCompactList}\small\item\em internal plus processor faces \end{DoxyCompactList}\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a8e729b630c851d793ddd5a54ea041623}{owner}} (const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} facei) const
+\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a525d4d06020005b9ef2af45c2c01eb82}{neighbour}} (const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} facei) const
+\begin{DoxyCompactList}\small\item\em neighbour cell, a ghost cell \texorpdfstring{$>$}{>}= n\+Cells for processor faces \end{DoxyCompactList}\item 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} bool \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aec4f6c0cb45b5814e5c3517cef3ea2ab}{is\+Ghost}} (const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} celli) const
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a245eed474106f2b56437277c3bd9c8bf}{n\+Cells}}
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_aaab3e1cd567f940dc76d355558c0e678}{n\+Internal\+Faces}}
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a1d1b325a1c27aff3a82a3c82a7c65080}{n\+Boundary\+Faces}}
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_a5f175e13398ba928c9f201f2c86ffb67}{n\+Proc\+Faces}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_af43ac68faeeef4c3a36fd9eaf0849ab8}{label}} $>$ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_af06685beb212a94500365f5df7faf888}{owners}}
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_af43ac68faeeef4c3a36fd9eaf0849ab8}{label}} $>$ \mbox{\hyperlink{structNeoN_1_1GhostFaceAddressing_ade29728b6d11282fa0552e3284a1170d}{neighbours}}
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Device-\/side addressing of the internal and processor faces, see \href{https://github.com/exasim-project/NeoN/issues/770}{\texttt{https\+://github.\+com/exasim-\/project/\+Neo\+N/issues/770}}. 
+
+Faces \mbox{[}0, n\+Internal\+Faces) are the internal faces, faces \mbox{[}n\+Internal\+Faces, \doxylink{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f}{n\+Internal\+And\+Proc\+Faces()}) the processor faces, see \doxylink{structNeoN_1_1ProcessorPatches}{Processor\+Patches}\+: the owner is the local cell and the neighbour the ghost cell n\+Cells + i of processor face n\+Internal\+Faces + i, whose value a volume field stores behind its owned cells, see Volume\+Field. Surface fields store both in their internal vector, so a single kernel over \mbox{[}0, \doxylink{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f}{n\+Internal\+And\+Proc\+Faces()}) handles a processor face like an internal face.
+
+Writes to the neighbour have to be skipped for ghost cells (neighbour \texorpdfstring{$>$}{>}= n\+Cells). The branches are coherent, the processor faces form one contiguous block at the end of the range. 
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00029}{29}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_aec4f6c0cb45b5814e5c3517cef3ea2ab}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!isGhost@{isGhost}}
+\index{isGhost@{isGhost}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{isGhost()}{isGhost()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_aec4f6c0cb45b5814e5c3517cef3ea2ab} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} bool Neo\+N\+::\+Ghost\+Face\+Addressing\+::is\+Ghost (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{celli}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00055}{55}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_a525d4d06020005b9ef2af45c2c01eb82}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!neighbour@{neighbour}}
+\index{neighbour@{neighbour}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{neighbour()}{neighbour()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_a525d4d06020005b9ef2af45c2c01eb82} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::neighbour (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{facei}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+neighbour cell, a ghost cell \texorpdfstring{$>$}{>}= n\+Cells for processor faces 
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00050}{50}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!nInternalAndProcFaces@{nInternalAndProcFaces}}
+\index{nInternalAndProcFaces@{nInternalAndProcFaces}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{nInternalAndProcFaces()}{nInternalAndProcFaces()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_a1dffa3e23ba0a8e94989955aff11f94f} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::n\+Internal\+And\+Proc\+Faces (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+internal plus processor faces 
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00039}{39}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_a8e729b630c851d793ddd5a54ea041623}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!owner@{owner}}
+\index{owner@{owner}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{owner()}{owner()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_a8e729b630c851d793ddd5a54ea041623} 
+\mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\+\_\+\+INLINE\+\_\+\+FUNCTION}} \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::owner (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{facei}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00044}{44}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+
+
+\label{doc-variable-members}
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_doc-variable-members}
+\doxysubsection{Member Data Documentation}
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_a1d1b325a1c27aff3a82a3c82a7c65080}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!nBoundaryFaces@{nBoundaryFaces}}
+\index{nBoundaryFaces@{nBoundaryFaces}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{nBoundaryFaces}{nBoundaryFaces}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_a1d1b325a1c27aff3a82a3c82a7c65080} 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::n\+Boundary\+Faces}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00033}{33}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_a245eed474106f2b56437277c3bd9c8bf}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!nCells@{nCells}}
+\index{nCells@{nCells}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{nCells}{nCells}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_a245eed474106f2b56437277c3bd9c8bf} 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::n\+Cells}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00031}{31}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_ade29728b6d11282fa0552e3284a1170d}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!neighbours@{neighbours}}
+\index{neighbours@{neighbours}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{neighbours}{neighbours}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_ade29728b6d11282fa0552e3284a1170d} 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const \mbox{\hyperlink{namespaceNeoN_af43ac68faeeef4c3a36fd9eaf0849ab8}{label}}$>$ Neo\+N\+::\+Ghost\+Face\+Addressing\+::neighbours}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00036}{36}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_aaab3e1cd567f940dc76d355558c0e678}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!nInternalFaces@{nInternalFaces}}
+\index{nInternalFaces@{nInternalFaces}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{nInternalFaces}{nInternalFaces}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_aaab3e1cd567f940dc76d355558c0e678} 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::n\+Internal\+Faces}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00032}{32}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_a5f175e13398ba928c9f201f2c86ffb67}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!nProcFaces@{nProcFaces}}
+\index{nProcFaces@{nProcFaces}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{nProcFaces}{nProcFaces}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_a5f175e13398ba928c9f201f2c86ffb67} 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Ghost\+Face\+Addressing\+::n\+Proc\+Faces}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00034}{34}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1GhostFaceAddressing_af06685beb212a94500365f5df7faf888}\index{NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}!owners@{owners}}
+\index{owners@{owners}!NeoN::GhostFaceAddressing@{NeoN::GhostFaceAddressing}}
+\doxysubsubsection{\texorpdfstring{owners}{owners}}
+{\footnotesize\ttfamily \label{structNeoN_1_1GhostFaceAddressing_af06685beb212a94500365f5df7faf888} 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$const \mbox{\hyperlink{namespaceNeoN_af43ac68faeeef4c3a36fd9eaf0849ab8}{label}}$>$ Neo\+N\+::\+Ghost\+Face\+Addressing\+::owners}
+
+
+
+Definition at line \mbox{\hyperlink{ghostFaceAddressing_8hpp_source_l00035}{35}} of file \mbox{\hyperlink{ghostFaceAddressing_8hpp_source}{ghost\+Face\+Addressing.\+hpp}}.
+
+
+
+The documentation for this class was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/mesh/unstructured/\mbox{\hyperlink{ghostFaceAddressing_8hpp}{ghost\+Face\+Addressing.\+hpp}}\end{DoxyCompactItemize}

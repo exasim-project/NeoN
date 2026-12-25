@@ -1,0 +1,102 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structNeoN_1_1ProcessorPatches" kind="struct" language="C++" prot="public">
+    <compoundname>NeoN::ProcessorPatches</compoundname>
+    <includes refid="unstructuredMesh_8hpp" local="no">unstructuredMesh.hpp</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structNeoN_1_1ProcessorPatches_1ac82a3ee747d39e860e20c044b6230e23" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
+        <definition>std::vector&lt;localIdx&gt; NeoN::ProcessorPatches::offset</definition>
+        <argsstring></argsstring>
+        <name>offset</name>
+        <qualifiedname>NeoN::ProcessorPatches::offset</qualifiedname>
+        <initializer>{0}</initializer>
+        <briefdescription>
+<para>patch p holds the processor faces [offset[p], offset[p + 1]) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="32" column="17" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="32" bodyend="32"/>
+      </memberdef>
+      <memberdef kind="variable" id="structNeoN_1_1ProcessorPatches_1a52be6d10e30a2d794dee1443c4b6b15e" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
+        <definition>std::vector&lt;localIdx&gt; NeoN::ProcessorPatches::neighbourRank</definition>
+        <argsstring></argsstring>
+        <name>neighbourRank</name>
+        <qualifiedname>NeoN::ProcessorPatches::neighbourRank</qualifiedname>
+        <initializer>{}</initializer>
+        <briefdescription>
+<para>the MPI rank of the neighbour of each patch </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="35" column="17" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="35" bodyend="35"/>
+      </memberdef>
+      <memberdef kind="variable" id="structNeoN_1_1ProcessorPatches_1a730e0267145e0a363f7044bd8c128f59" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool NeoN::ProcessorPatches::distributed</definition>
+        <argsstring></argsstring>
+        <name>distributed</name>
+        <qualifiedname>NeoN::ProcessorPatches::distributed</qualifiedname>
+        <initializer>{false}</initializer>
+        <briefdescription>
+<para>whether the mesh is one part of a mesh decomposed over the ranks of the communicator </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Every part takes part in the collective calls, also one without processor faces or cells, so this is set where the decomposition is known, not derived from the local faces. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="43" column="10" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="43" bodyend="43"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structNeoN_1_1ProcessorPatches_1ae3de66cc27b3f4868f72978b3a116529" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref></type>
+        <definition>localIdx NeoN::ProcessorPatches::nProcFaces</definition>
+        <argsstring>() const</argsstring>
+        <name>nProcFaces</name>
+        <qualifiedname>NeoN::ProcessorPatches::nProcFaces</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="45" column="14" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="45" bodyend="45"/>
+      </memberdef>
+      <memberdef kind="function" id="structNeoN_1_1ProcessorPatches_1ac602223a7ba92c6eceef669d527c1931" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref></type>
+        <definition>localIdx NeoN::ProcessorPatches::nPatches</definition>
+        <argsstring>() const</argsstring>
+        <name>nPatches</name>
+        <qualifiedname>NeoN::ProcessorPatches::nPatches</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="47" column="14" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="47" bodyend="47"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>The processor faces of a rank-local mesh, one patch per neighbour rank. </para>
+    </briefdescription>
+    <detaileddescription>
+<para><ref refid="classA" kindref="compound">A</ref> processor face is an internal face of the global mesh cut by the partitioning. The rank-local mesh stores it as an internal face whose neighbour is a ghost cell: processor face g is the face nInternalFaces + g, its owner the local cell and its neighbour the ghost cell nCells + g. The face normal points out of the owner, so a face flux on it is oriented from the owner to the ghost cell like on any internal face. </para>
+    </detaileddescription>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" line="29" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/mesh/unstructured/unstructuredMesh.hpp" bodystart="30" bodyend="48"/>
+    <listofallmembers>
+      <member refid="structNeoN_1_1ProcessorPatches_1a730e0267145e0a363f7044bd8c128f59" prot="public" virt="non-virtual"><scope>NeoN::ProcessorPatches</scope><name>distributed</name></member>
+      <member refid="structNeoN_1_1ProcessorPatches_1a52be6d10e30a2d794dee1443c4b6b15e" prot="public" virt="non-virtual"><scope>NeoN::ProcessorPatches</scope><name>neighbourRank</name></member>
+      <member refid="structNeoN_1_1ProcessorPatches_1ac602223a7ba92c6eceef669d527c1931" prot="public" virt="non-virtual"><scope>NeoN::ProcessorPatches</scope><name>nPatches</name></member>
+      <member refid="structNeoN_1_1ProcessorPatches_1ae3de66cc27b3f4868f72978b3a116529" prot="public" virt="non-virtual"><scope>NeoN::ProcessorPatches</scope><name>nProcFaces</name></member>
+      <member refid="structNeoN_1_1ProcessorPatches_1ac82a3ee747d39e860e20c044b6230e23" prot="public" virt="non-virtual"><scope>NeoN::ProcessorPatches</scope><name>offset</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

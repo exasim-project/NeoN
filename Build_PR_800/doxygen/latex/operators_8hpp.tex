@@ -1,0 +1,45 @@
+\doxysection{/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/core/mpi/operators.hpp File Reference}
+\hypertarget{operators_8hpp}{}\label{operators_8hpp}\index{/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/core/mpi/operators.hpp}}
+{\ttfamily \#include $<$complex$>$}\newline
+{\ttfamily \#include $<$span$>$}\newline
+{\ttfamily \#include $<$type\+\_\+traits$>$}\newline
+{\ttfamily \#include $<$vector$>$}\newline
+{\ttfamily \#include "{}Neo\+N/core/error.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/mpi/environment.\+hpp"{}}\newline
+{\ttfamily \#include "{}Neo\+N/core/primitives/vec3.\+hpp"{}}\newline
+\doxysubsubsection*{Namespaces}
+\begin{DoxyCompactItemize}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN}{NeoN}}
+\begin{DoxyCompactList}\small\item\em Integer types used throughout \doxylink{namespaceNeoN}{NeoN}. \end{DoxyCompactList}\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1mpi}{Neo\+N\+::mpi}}
+\item 
+namespace \mbox{\hyperlink{namespaceNeoN_1_1mpi_1_1detail}{Neo\+N\+::mpi\+::detail}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Enumerations}
+\begin{DoxyCompactItemize}
+\item 
+enum class \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Neo\+N\+::mpi\+::\+Reduce\+Op}} \{ \newline
+\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa6a061313d22e51e0f25b7cd4dc065233}{Neo\+N\+::mpi\+::\+Max}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa78d811e98514cd165dda532286610fd2}{Neo\+N\+::mpi\+::\+Min}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaa0ec87054b5e5b7847d0d8780a01a3d5}{Neo\+N\+::mpi\+::\+Sum}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa362a33c23b08e4a32a4ec53fbb82cccd}{Neo\+N\+::mpi\+::\+Prod}}
+, \newline
+\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa512ef7c688a2c8572d5e16f44e17e869}{Neo\+N\+::mpi\+::\+Land}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa67fd95fc1e88f15b3efb9feef0fc0dc9}{Neo\+N\+::mpi\+::\+Band}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5}{Neo\+N\+::mpi\+::\+Lor}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa2fc3e7b551bc67be82d33717e22f43df}{Neo\+N\+::mpi\+::\+Bor}}
+, \newline
+\mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aaba589477cc8a0f3e2863ca6f0c2459d8}{Neo\+N\+::mpi\+::\+Maxloc}}
+, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383aa5425939f10e63fc722bb5fc0d8da7a84}{Neo\+N\+::mpi\+::\+Minloc}}
+ \}
+\begin{DoxyCompactList}\small\item\em Enumeration of MPI reduction operations. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename value\+Type$>$ }\\auto \mbox{\hyperlink{namespaceNeoN_1_1mpi_1_1detail_aecfc8c08dc784499eaee77f4dbf6e34b}{Neo\+N\+::mpi\+::detail\+::components}} (value\+Type \&value)
+\begin{DoxyCompactList}\small\item\em Returns the scalar components of a value as a span\+: one element, or three for a \doxylink{classNeoN_1_1Vec3}{Vec3}. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename value\+Type, std\+::size\+\_\+t extent$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1mpi_ae8a8f6cf6e2f987d0008406857df1eec}{Neo\+N\+::mpi\+::all\+Reduce}} (std\+::span$<$ value\+Type, extent $>$ values, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}} op)
+\begin{DoxyCompactList}\small\item\em Performs a blocking all-\/reduce operation in place on a span of values across all ranks of MPI\+\_\+\+COMM\+\_\+\+WORLD. \end{DoxyCompactList}\item 
+{\footnotesize template$<$typename value\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1mpi_a02cbc3df1524e313c1ae4b63763acb85}{Neo\+N\+::mpi\+::all\+Reduce}} (value\+Type \&value, \mbox{\hyperlink{namespaceNeoN_1_1mpi_ab6f22bad62bfdb5baf3e55f11e5d383a}{Reduce\+Op}} op)
+\begin{DoxyCompactList}\small\item\em Performs a blocking all-\/reduce operation in place on a single value across all ranks of MPI\+\_\+\+COMM\+\_\+\+WORLD. \end{DoxyCompactList}\end{DoxyCompactItemize}

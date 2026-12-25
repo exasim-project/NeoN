@@ -1,0 +1,298 @@
+\doxysection{NeoN\+::Field\texorpdfstring{$<$}{<} Value\+Type \texorpdfstring{$>$}{>} Class Template Reference}
+\hypertarget{classNeoN_1_1Field}{}\label{classNeoN_1_1Field}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+
+
+Represents the domain fields for a computational domain.  
+
+
+
+
+{\ttfamily \#include $<$field.\+hpp$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{classNeoN_1_1Field_a3bb608304e07a85682d20ee28e1abc5e}{Field}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}})
+\item 
+\mbox{\hyperlink{classNeoN_1_1Field_ace248ecfc5b7ae374937d4e5da0bf018}{Field}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} n\+Cells, const std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&offsets)
+\item 
+\mbox{\hyperlink{classNeoN_1_1Field_a858ccf9a420f5496813b957ec342124e}{Field}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&\mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internal\+Vector}}, const \mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \&\mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundary\+Data}})
+\item 
+\mbox{\hyperlink{classNeoN_1_1Field_a96bb6d7affd958ddb90c8b5b9e577c39}{Field}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}, const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&\mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internal\+Vector}}, std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ offsets)
+\item 
+\mbox{\hyperlink{classNeoN_1_1Field_a0113dddf913944387408d119b5209d94}{Field}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&\mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}}, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} internal\+Size, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} boundary\+Size)
+\item 
+const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}{internal\+Vector}} () const
+\item 
+\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field_af20b0aa1af0c2611fed2417f7e853ea5}{internal\+Vector}} ()
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{n\+Ghost}} () const
+\begin{DoxyCompactList}\small\item\em the number of ghost cells at the end of the internal vector \end{DoxyCompactList}\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned}} () const
+\begin{DoxyCompactList}\small\item\em the number of owned entries, the internal vector without its ghost cells \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classNeoN_1_1Field_ad110ae6cc71012b688b477c8009be960}{set\+Ghosts}} (\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned}}, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{n\+Ghost}})
+\begin{DoxyCompactList}\small\item\em Set the number of ghost cells\+: resizes the internal vector to n\+Owned + n\+Ghost, keeping the owned values. Added ghost cells are not exchanged until the next halo exchange. \end{DoxyCompactList}\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field_afd30c079f4940147344a7f9206873ada}{owned\+View}} () const
+\begin{DoxyCompactList}\small\item\em the owned entries, \mbox{[}0, \doxylink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned()}) of the internal vector \end{DoxyCompactList}\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field_a39aedf48677d219de30e880725b0a678}{owned\+View}} ()
+\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field_a1b79299a20a2d9bb0074a68e1d484e7d}{ghost\+View}} () const
+\begin{DoxyCompactList}\small\item\em the ghost cells, \mbox{[}\doxylink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned()}, \doxylink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned()} + \doxylink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{n\+Ghost()}) of the internal vector \end{DoxyCompactList}\item 
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field_a702d1a86c93c9cdcdcc1f2da98fc744c}{ghost\+View}} ()
+\item 
+const \mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}{boundary\+Data}} () const
+\item 
+\mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field_aff6f0cb23f293015b67e32a5c386c10d}{boundary\+Data}} ()
+\item 
+const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \& \mbox{\hyperlink{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}{exec}} () const
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+\subsubsection*{template$<$typename Value\+Type$>$\newline
+class Neo\+N\+::\+Field$<$ Value\+Type $>$}
+Represents the domain fields for a computational domain. 
+
+The \doxylink{classNeoN_1_1Field}{Field} class stores the internal fields and boundary information for a computational domain. It provides access to the computed values, reference values, value fractions, reference gradients, boundary types, offsets, and the number of boundaries and boundary faces.
+
+The internal vector of a volume field is \mbox{[}owned cells \texorpdfstring{$\vert$}{|} ghost cells\mbox{]}\+: its last \doxylink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{n\+Ghost()} entries are the values of cells owned by other ranks, filled by the halo exchange. Every owned-\/only operation (reductions, norms, IO, the linear solve) uses \doxylink{classNeoN_1_1Field_a39aedf48677d219de30e880725b0a678}{owned\+View()}. Fields without ghosts, e.\+g. surface fields and all serial fields, have \doxylink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{n\+Ghost()} == 0.
+
+
+\begin{DoxyTemplParams}{Template Parameters}
+{\em Value\+Type} & The type of the underlying field values \\
+\hline
+\end{DoxyTemplParams}
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00040}{40}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+
+
+\label{doc-constructors}
+\Hypertarget{classNeoN_1_1Field_doc-constructors}
+\doxysubsection{Constructor \& Destructor Documentation}
+\Hypertarget{classNeoN_1_1Field_a3bb608304e07a85682d20ee28e1abc5e}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!Field@{Field}}
+\index{Field@{Field}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{Field()}{Field()}\hspace{0.1cm}{\footnotesize\ttfamily [1/5]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a3bb608304e07a85682d20ee28e1abc5e} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::\+Field (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00044}{44}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_ace248ecfc5b7ae374937d4e5da0bf018}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!Field@{Field}}
+\index{Field@{Field}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{Field()}{Field()}\hspace{0.1cm}{\footnotesize\ttfamily [2/5]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_ace248ecfc5b7ae374937d4e5da0bf018} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::\+Field (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Cells}{, }\item[{const std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \&}]{offsets}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00047}{47}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a858ccf9a420f5496813b957ec342124e}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!Field@{Field}}
+\index{Field@{Field}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{Field()}{Field()}\hspace{0.1cm}{\footnotesize\ttfamily [3/5]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a858ccf9a420f5496813b957ec342124e} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::\+Field (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&}]{internal\+Vector}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \&}]{boundary\+Data}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00051}{51}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a96bb6d7affd958ddb90c8b5b9e577c39}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!Field@{Field}}
+\index{Field@{Field}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{Field()}{Field()}\hspace{0.1cm}{\footnotesize\ttfamily [4/5]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a96bb6d7affd958ddb90c8b5b9e577c39} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::\+Field (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&}]{internal\+Vector}{, }\item[{std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{offsets}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00059}{59}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a0113dddf913944387408d119b5209d94}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!Field@{Field}}
+\index{Field@{Field}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{Field()}{Field()}\hspace{0.1cm}{\footnotesize\ttfamily [5/5]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a0113dddf913944387408d119b5209d94} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::\+Field (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{internal\+Size}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{boundary\+Size}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00065}{65}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{classNeoN_1_1Field_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{classNeoN_1_1Field_aff6f0cb23f293015b67e32a5c386c10d}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!boundaryData@{boundaryData}}
+\index{boundaryData@{boundaryData}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{boundaryData()}{boundaryData()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_aff6f0cb23f293015b67e32a5c386c10d} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::boundary\+Data (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00121}{121}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!boundaryData@{boundaryData}}
+\index{boundaryData@{boundaryData}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{boundaryData()}{boundaryData()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a8c00a2ea0c20ced11a5c88d803fbe01c} 
+template$<$typename Value\+Type$>$ \\
+const \mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::boundary\+Data (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00118}{118}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!exec@{exec}}
+\index{exec@{exec}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{exec()}{exec()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_abd0575e5cec90d4f66844df33f5dfd90} 
+template$<$typename Value\+Type$>$ \\
+const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \& \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::exec (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00123}{123}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a702d1a86c93c9cdcdcc1f2da98fc744c}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!ghostView@{ghostView}}
+\index{ghostView@{ghostView}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{ghostView()}{ghostView()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a702d1a86c93c9cdcdcc1f2da98fc744c} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::ghost\+View (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00115}{115}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a1b79299a20a2d9bb0074a68e1d484e7d}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!ghostView@{ghostView}}
+\index{ghostView@{ghostView}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{ghostView()}{ghostView()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a1b79299a20a2d9bb0074a68e1d484e7d} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::ghost\+View (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+the ghost cells, \mbox{[}\doxylink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned()}, \doxylink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned()} + \doxylink{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}{n\+Ghost()}) of the internal vector 
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00109}{109}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_af20b0aa1af0c2611fed2417f7e853ea5}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!internalVector@{internalVector}}
+\index{internalVector@{internalVector}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{internalVector()}{internalVector()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_af20b0aa1af0c2611fed2417f7e853ea5} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::internal\+Vector (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00072}{72}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!internalVector@{internalVector}}
+\index{internalVector@{internalVector}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{internalVector()}{internalVector()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_ae32413ec190aa482b0cc96fb4a391b5e} 
+template$<$typename Value\+Type$>$ \\
+const \mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \& \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::internal\+Vector (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00069}{69}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!nGhost@{nGhost}}
+\index{nGhost@{nGhost}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{nGhost()}{nGhost()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_aa799a64f258d43c70444e4f74841f096} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::n\+Ghost (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+the number of ghost cells at the end of the internal vector 
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00075}{75}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!nOwned@{nOwned}}
+\index{nOwned@{nOwned}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{nOwned()}{nOwned()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::n\+Owned (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+the number of owned entries, the internal vector without its ghost cells 
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00078}{78}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_a39aedf48677d219de30e880725b0a678}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!ownedView@{ownedView}}
+\index{ownedView@{ownedView}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{ownedView()}{ownedView()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_a39aedf48677d219de30e880725b0a678} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::owned\+View (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00106}{106}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_afd30c079f4940147344a7f9206873ada}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!ownedView@{ownedView}}
+\index{ownedView@{ownedView}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{ownedView()}{ownedView()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_afd30c079f4940147344a7f9206873ada} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Value\+Type $>$ \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::owned\+View (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+the owned entries, \mbox{[}0, \doxylink{classNeoN_1_1Field_aa4830969fe88674dd5d64531ce6cde5f}{n\+Owned()}) of the internal vector 
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00103}{103}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1Field_ad110ae6cc71012b688b477c8009be960}\index{NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}!setGhosts@{setGhosts}}
+\index{setGhosts@{setGhosts}!NeoN::Field$<$ ValueType $>$@{NeoN::Field$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{setGhosts()}{setGhosts()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1Field_ad110ae6cc71012b688b477c8009be960} 
+template$<$typename Value\+Type$>$ \\
+void \mbox{\hyperlink{classNeoN_1_1Field}{Neo\+N\+::\+Field}}$<$ Value\+Type $>$\+::set\+Ghosts (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Owned}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{n\+Ghost}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Set the number of ghost cells\+: resizes the internal vector to n\+Owned + n\+Ghost, keeping the owned values. Added ghost cells are not exchanged until the next halo exchange. 
+
+
+
+Definition at line \mbox{\hyperlink{field_8hpp_source_l00084}{84}} of file \mbox{\hyperlink{field_8hpp_source}{field.\+hpp}}.
+
+
+
+The documentation for this class was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/fields/\mbox{\hyperlink{field_8hpp}{field.\+hpp}}\end{DoxyCompactItemize}

@@ -1,0 +1,113 @@
+\doxysection{NeoN\+::Processor\+Patches Struct Reference}
+\hypertarget{structNeoN_1_1ProcessorPatches}{}\label{structNeoN_1_1ProcessorPatches}\index{NeoN::ProcessorPatches@{NeoN::ProcessorPatches}}
+
+
+The processor faces of a rank-\/local mesh, one patch per neighbour rank.  
+
+
+
+
+{\ttfamily \#include $<$unstructured\+Mesh.\+hpp$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1ProcessorPatches_ae3de66cc27b3f4868f72978b3a116529}{n\+Proc\+Faces}} () const
+\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1ProcessorPatches_ac602223a7ba92c6eceef669d527c1931}{n\+Patches}} () const
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{structNeoN_1_1ProcessorPatches_ac82a3ee747d39e860e20c044b6230e23}{offset}} \{0\}
+\begin{DoxyCompactList}\small\item\em patch p holds the processor faces \mbox{[}offset\mbox{[}p\mbox{]}, offset\mbox{[}p + 1\mbox{]}) \end{DoxyCompactList}\item 
+std\+::vector$<$ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ \mbox{\hyperlink{structNeoN_1_1ProcessorPatches_a52be6d10e30a2d794dee1443c4b6b15e}{neighbour\+Rank}} \{\}
+\begin{DoxyCompactList}\small\item\em the MPI rank of the neighbour of each patch \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{structNeoN_1_1ProcessorPatches_a730e0267145e0a363f7044bd8c128f59}{distributed}} \{false\}
+\begin{DoxyCompactList}\small\item\em whether the mesh is one part of a mesh decomposed over the ranks of the communicator \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+The processor faces of a rank-\/local mesh, one patch per neighbour rank. 
+
+\doxylink{classA}{A} processor face is an internal face of the global mesh cut by the partitioning. The rank-\/local mesh stores it as an internal face whose neighbour is a ghost cell\+: processor face g is the face n\+Internal\+Faces + g, its owner the local cell and its neighbour the ghost cell n\+Cells + g. The face normal points out of the owner, so a face flux on it is oriented from the owner to the ghost cell like on any internal face. 
+
+Definition at line \mbox{\hyperlink{unstructuredMesh_8hpp_source_l00029}{29}} of file \mbox{\hyperlink{unstructuredMesh_8hpp_source}{unstructured\+Mesh.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{structNeoN_1_1ProcessorPatches_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{structNeoN_1_1ProcessorPatches_ac602223a7ba92c6eceef669d527c1931}\index{NeoN::ProcessorPatches@{NeoN::ProcessorPatches}!nPatches@{nPatches}}
+\index{nPatches@{nPatches}!NeoN::ProcessorPatches@{NeoN::ProcessorPatches}}
+\doxysubsubsection{\texorpdfstring{nPatches()}{nPatches()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1ProcessorPatches_ac602223a7ba92c6eceef669d527c1931} 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Processor\+Patches\+::n\+Patches (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{unstructuredMesh_8hpp_source_l00047}{47}} of file \mbox{\hyperlink{unstructuredMesh_8hpp_source}{unstructured\+Mesh.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1ProcessorPatches_ae3de66cc27b3f4868f72978b3a116529}\index{NeoN::ProcessorPatches@{NeoN::ProcessorPatches}!nProcFaces@{nProcFaces}}
+\index{nProcFaces@{nProcFaces}!NeoN::ProcessorPatches@{NeoN::ProcessorPatches}}
+\doxysubsubsection{\texorpdfstring{nProcFaces()}{nProcFaces()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1ProcessorPatches_ae3de66cc27b3f4868f72978b3a116529} 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} Neo\+N\+::\+Processor\+Patches\+::n\+Proc\+Faces (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Definition at line \mbox{\hyperlink{unstructuredMesh_8hpp_source_l00045}{45}} of file \mbox{\hyperlink{unstructuredMesh_8hpp_source}{unstructured\+Mesh.\+hpp}}.
+
+
+
+\label{doc-variable-members}
+\Hypertarget{structNeoN_1_1ProcessorPatches_doc-variable-members}
+\doxysubsection{Member Data Documentation}
+\Hypertarget{structNeoN_1_1ProcessorPatches_a730e0267145e0a363f7044bd8c128f59}\index{NeoN::ProcessorPatches@{NeoN::ProcessorPatches}!distributed@{distributed}}
+\index{distributed@{distributed}!NeoN::ProcessorPatches@{NeoN::ProcessorPatches}}
+\doxysubsubsection{\texorpdfstring{distributed}{distributed}}
+{\footnotesize\ttfamily \label{structNeoN_1_1ProcessorPatches_a730e0267145e0a363f7044bd8c128f59} 
+bool Neo\+N\+::\+Processor\+Patches\+::distributed \{false\}}
+
+
+
+whether the mesh is one part of a mesh decomposed over the ranks of the communicator 
+
+Every part takes part in the collective calls, also one without processor faces or cells, so this is set where the decomposition is known, not derived from the local faces. 
+
+Definition at line \mbox{\hyperlink{unstructuredMesh_8hpp_source_l00043}{43}} of file \mbox{\hyperlink{unstructuredMesh_8hpp_source}{unstructured\+Mesh.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1ProcessorPatches_a52be6d10e30a2d794dee1443c4b6b15e}\index{NeoN::ProcessorPatches@{NeoN::ProcessorPatches}!neighbourRank@{neighbourRank}}
+\index{neighbourRank@{neighbourRank}!NeoN::ProcessorPatches@{NeoN::ProcessorPatches}}
+\doxysubsubsection{\texorpdfstring{neighbourRank}{neighbourRank}}
+{\footnotesize\ttfamily \label{structNeoN_1_1ProcessorPatches_a52be6d10e30a2d794dee1443c4b6b15e} 
+std\+::vector$<$\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}$>$ Neo\+N\+::\+Processor\+Patches\+::neighbour\+Rank \{\}}
+
+
+
+the MPI rank of the neighbour of each patch 
+
+
+
+Definition at line \mbox{\hyperlink{unstructuredMesh_8hpp_source_l00035}{35}} of file \mbox{\hyperlink{unstructuredMesh_8hpp_source}{unstructured\+Mesh.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1ProcessorPatches_ac82a3ee747d39e860e20c044b6230e23}\index{NeoN::ProcessorPatches@{NeoN::ProcessorPatches}!offset@{offset}}
+\index{offset@{offset}!NeoN::ProcessorPatches@{NeoN::ProcessorPatches}}
+\doxysubsubsection{\texorpdfstring{offset}{offset}}
+{\footnotesize\ttfamily \label{structNeoN_1_1ProcessorPatches_ac82a3ee747d39e860e20c044b6230e23} 
+std\+::vector$<$\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}$>$ Neo\+N\+::\+Processor\+Patches\+::offset \{0\}}
+
+
+
+patch p holds the processor faces \mbox{[}offset\mbox{[}p\mbox{]}, offset\mbox{[}p + 1\mbox{]}) 
+
+
+
+Definition at line \mbox{\hyperlink{unstructuredMesh_8hpp_source_l00032}{32}} of file \mbox{\hyperlink{unstructuredMesh_8hpp_source}{unstructured\+Mesh.\+hpp}}.
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/mesh/unstructured/\mbox{\hyperlink{unstructuredMesh_8hpp}{unstructured\+Mesh.\+hpp}}\end{DoxyCompactItemize}

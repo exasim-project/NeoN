@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil" kind="class" language="C++" prot="public">
+    <compoundname>NeoN::finiteVolume::cellCentred::CellToFaceStencil</compoundname>
+    <includes refid="cellToFaceStencil_8hpp" local="no">cellToFaceStencil.hpp</includes>
+    <sectiondef kind="private-attrib">
+      <memberdef kind="variable" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1aa37e64c1d4482028e8dbb6119a1dbe1a" prot="private" static="no" mutable="no">
+        <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
+        <definition>const UnstructuredMesh&amp; NeoN::finiteVolume::cellCentred::CellToFaceStencil::mesh_</definition>
+        <argsstring></argsstring>
+        <name>mesh_</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::CellToFaceStencil::mesh_</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" line="38" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" bodystart="38" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1a5640b4ef0ad384a66d6541017a2d575e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>NeoN::finiteVolume::cellCentred::CellToFaceStencil::CellToFaceStencil</definition>
+        <argsstring>(const UnstructuredMesh &amp;mesh)</argsstring>
+        <name>CellToFaceStencil</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::CellToFaceStencil::CellToFaceStencil</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
+          <declname>mesh</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" line="20" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1a160f7f76fd578b0e70b8afe362c2f2be" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="classNeoN_1_1SegmentedVector" kindref="compound">SegmentedVector</ref>&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref>, <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
+        <definition>SegmentedVector&lt; localIdx, localIdx &gt; NeoN::finiteVolume::cellCentred::CellToFaceStencil::computeInternalStencil</definition>
+        <argsstring>() const</argsstring>
+        <name>computeInternalStencil</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::CellToFaceStencil::computeInternalStencil</qualifiedname>
+        <briefdescription>
+<para>computes the internal mesh stencil </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Ie for each cell the faceIdxs of the internal faceIdxs are stored in order </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" line="26" column="21"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1ac3a576e59b32387b75930f284df174ef" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="classNeoN_1_1SegmentedVector" kindref="compound">SegmentedVector</ref>&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref>, <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt;</type>
+        <definition>SegmentedVector&lt; localIdx, localIdx &gt; NeoN::finiteVolume::cellCentred::CellToFaceStencil::computeStencil</definition>
+        <argsstring>() const</argsstring>
+        <name>computeStencil</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::CellToFaceStencil::computeStencil</qualifiedname>
+        <briefdescription>
+<para>computes the mesh stencil with processor and boundary faces </para>
+        </briefdescription>
+        <detaileddescription>
+<para>Ie for each owned cell its internal, then its processor, then its physical boundary faces, each in order. Processor faces are numbered as in <ref refid="structNeoN_1_1GhostFaceAddressing" kindref="compound">GhostFaceAddressing</ref>, boundary faces as nInternalFaces + nProcFaces + index into the boundaryMesh. Ghost cells have no entry. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" line="34" column="21"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" line="16" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp" bodystart="17" bodyend="39"/>
+    <listofallmembers>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1a5640b4ef0ad384a66d6541017a2d575e" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::CellToFaceStencil</scope><name>CellToFaceStencil</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1a160f7f76fd578b0e70b8afe362c2f2be" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::CellToFaceStencil</scope><name>computeInternalStencil</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1ac3a576e59b32387b75930f284df174ef" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::CellToFaceStencil</scope><name>computeStencil</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil_1aa37e64c1d4482028e8dbb6119a1dbe1a" prot="private" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::CellToFaceStencil</scope><name>mesh_</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

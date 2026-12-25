@@ -1,0 +1,62 @@
+\doxysection{halo\+Exchange.\+hpp}
+\hypertarget{haloExchange_8hpp_source}{}\label{haloExchange_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/fields/haloExchange.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/fields/haloExchange.hpp}}
+\mbox{\hyperlink{haloExchange_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#ifdef\ NF\_WITH\_MPI\_SUPPORT}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ <mpi.h>}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ <vector>}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00011}00011\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{executor_8hpp}{NeoN/core/executor/executor.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vector_8hpp}{NeoN/core/vector/vector.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00014}00014\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{view_8hpp}{NeoN/core/view.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00015}00015\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{unstructuredMesh_8hpp}{NeoN/mesh/unstructured/unstructuredMesh.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00016}00016\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00017}00017\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1detail}{NeoN::detail}}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00018}00018\ \{}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00019}00019\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00028}00028\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00029}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange}{00029}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{HaloExchange}}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00030}00030\ \{}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00031}00031\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00032}00032\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00033}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{00033}}\ \ \ \ \ \textcolor{keyword}{explicit}\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{HaloExchange}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec)\ :\ exec\_(exec),\ send\_(exec,\ 0)\ \{\}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00034}00034\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00035}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_af1735ccefe873c69d4d803bf968acdc0}{00035}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_af1735ccefe873c69d4d803bf968acdc0}{HaloExchange}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{HaloExchange}}\&)\ =\ \textcolor{keyword}{delete};}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00036}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_aec38e00d16480c895aaa2acce0de1b69}{00036}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{HaloExchange}}\&\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_aec38e00d16480c895aaa2acce0de1b69}{operator=}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ae8556751574b3afc776025c470eab2ce}{HaloExchange}}\&)\ =\ \textcolor{keyword}{delete};}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00037}00037\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00038}00038\ \ \ \ \ \textcolor{comment}{//\ messages\ are\ in\ flight\ here\ only\ if\ start()\ threw}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00039}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ac4f66a75ef17161ee0bcf9f84deac681}{00039}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_ac4f66a75ef17161ee0bcf9f84deac681}{\string~HaloExchange}}()\ \{\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803}{finish}}();\ \}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00040}00040\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00045}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a623b1bb03dd48997641154a3f68e28f4}{00045}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a623b1bb03dd48997641154a3f68e28f4}{start}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,\ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ cells);}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00046}00046\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00048}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_abe5cd2599b889d096a40cfd77fa7fd64}{00048}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_abe5cd2599b889d096a40cfd77fa7fd64}{start}}(}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00049}00049\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00050}00050\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ ValueType>}}\ procFaces,}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00051}00051\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ neighbourFaces}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00052}00052\ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00053}00053\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00055}\mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803}{00055}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1detail_1_1HaloExchange_a70d7333aafc2a97e50de836493dcb803}{finish}}();}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00056}00056\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00057}00057\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00058}00058\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00059}00059\ \textcolor{preprocessor}{\#ifdef\ NF\_WITH\_MPI\_SUPPORT}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00060}00060\ \ \ \ \ std::vector<MPI\_Request>\ requests\_;}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00061}00061\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00062}00062\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\ exec\_;}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00063}00063\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\ send\_;}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00064}00064\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ recv\_;\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00065}00065\ \ \ \ \ std::vector<ValueType>\ hostSend\_;}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00066}00066\ \ \ \ \ std::vector<ValueType>\ hostRecv\_;}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00067}00067\ \ \ \ \ \textcolor{keywordtype}{bool}\ staged\_\ =\ \textcolor{keyword}{false};}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00068}00068\ \};}
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00069}00069\ }
+\DoxyCodeLine{\Hypertarget{haloExchange_8hpp_source_l00070}00070\ \}\ \textcolor{comment}{//\ namespace\ NeoN::detail}}
+
+\end{DoxyCode}

@@ -1,0 +1,220 @@
+\doxysection{surface\+Field.\+hpp}
+\hypertarget{surfaceField_8hpp_source}{}\label{surfaceField_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp}}
+\mbox{\hyperlink{surfaceField_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2024\ -\/\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ <vector>}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{database_8hpp}{NeoN/core/database/database.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{parallelAlgorithms_8hpp}{NeoN/core/parallelAlgorithms.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vec3_8hpp}{NeoN/core/primitives/vec3.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{domain_8hpp}{NeoN/finiteVolume/cellCentred/fields/domain.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{surfaceBoundaryFactory_8hpp}{NeoN/finiteVolume/cellCentred/boundary/surfaceBoundaryFactory.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{fieldDatabase_8hpp}{NeoN/core/database/fieldDatabase.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00014}00014\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00015}00015\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred}{NeoN::finiteVolume::cellCentred}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00016}00016\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00017}00017\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00031}00031\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00032}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{00032}}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a8e8bb4ca52f680de416bb96ddd0e8e64}{SurfaceField}}\ :\ \textcolor{keyword}{public}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>,\ \textcolor{keyword}{public}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00033}00033\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00034}00034\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00035}00035\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00036}00036\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00037}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a26585947c635a1578271e8d11b1cf9e3}{00037}}\ \ \ \ \ \textcolor{keyword}{using\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a26585947c635a1578271e8d11b1cf9e3}{VectorValueType}}\ =\ ValueType;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00038}00038\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00047}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a8e8bb4ca52f680de416bb96ddd0e8e64}{00047}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a8e8bb4ca52f680de416bb96ddd0e8e64}{SurfaceField}}(}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00048}00048\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00049}00049\ \ \ \ \ \ \ \ \ std::string\ fieldName,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00050}00050\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00051}00051\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ std::vector<\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceBoundary}{SurfaceBoundary<ValueType>}}>\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00052}00052\ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00053}00053\ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>(}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00054}00054\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00055}00055\ \ \ \ \ \ \ \ \ \ \ \ \ fieldName,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00056}00056\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00057}00057\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field}{Field}}<ValueType>(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}}.nInternalAndProcFaces(),\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}}.boundaryMesh().offset())}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ ),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00059}00059\ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}(),\ boundaryConditions\_(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}})}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00060}00060\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00061}00061\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00062}00062\ \ \ \ \ \textcolor{comment}{/*\ @brief\ Constructor\ for\ a\ surfaceVector\ with\ a\ given\ internal\ field}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00063}00063\ \textcolor{comment}{\ \ \ \ \ *}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00064}00064\ \textcolor{comment}{\ \ \ \ \ *\ @param\ exec\ The\ executor}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00065}00065\ \textcolor{comment}{\ \ \ \ \ *\ @param\ mesh\ The\ underlying\ mesh}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00066}00066\ \textcolor{comment}{\ \ \ \ \ *\ @param\ internalVector\ the\ underlying\ internal\ field}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00067}00067\ \textcolor{comment}{\ \ \ \ \ *\ @param\ boundaryConditions\ a\ vector\ of\ boundary\ conditions}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00068}00068\ \textcolor{comment}{\ \ \ \ \ */}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00069}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_ab4824ca4d836eb971d7020c0d74c576a}{00069}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_ab4824ca4d836eb971d7020c0d74c576a}{SurfaceField}}(}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00070}00070\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00071}00071\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00072}00072\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Field}{Field<ValueType>}}\&\ domainVector,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00073}00073\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ std::vector<\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceBoundary}{SurfaceBoundary<ValueType>}}>\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00074}00074\ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00075}00075\ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},\ domainVector),\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}(),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00076}00076\ \ \ \ \ \ \ \ \ \ \ boundaryConditions\_(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}})}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00077}00077\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00078}00078\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00079}00079\ \ \ \ \ \textcolor{comment}{/*\ @brief\ Constructor\ for\ a\ surfaceVector\ with\ a\ given\ internal\ field}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00080}00080\ \textcolor{comment}{\ \ \ \ \ *}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00081}00081\ \textcolor{comment}{\ \ \ \ \ *\ @param\ exec\ The\ executor}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00082}00082\ \textcolor{comment}{\ \ \ \ \ *\ @param\ mesh\ The\ underlying\ mesh}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00083}00083\ \textcolor{comment}{\ \ \ \ \ *\ @param\ internalVector\ the\ underlying\ internal\ field}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00084}00084\ \textcolor{comment}{\ \ \ \ \ *\ @param\ boundaryVectors\ the\ underlying\ boundary\ data\ fields}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00085}00085\ \textcolor{comment}{\ \ \ \ \ *\ @param\ boundaryConditions\ a\ vector\ of\ boundary\ conditions}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00086}00086\ \textcolor{comment}{\ \ \ \ \ */}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00087}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_aeb32a1a639211bfc28b5f5726a491a6e}{00087}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_aeb32a1a639211bfc28b5f5726a491a6e}{SurfaceField}}(}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00088}00088\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00089}00089\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00090}00090\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<ValueType>}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00091}00091\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1BoundaryData}{BoundaryData<ValueType>}}\&\ boundaryVectors,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00092}00092\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ std::vector<\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceBoundary}{SurfaceBoundary<ValueType>}}>\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00093}00093\ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00094}00094\ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},\ \{\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}},\ boundaryVectors\}),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00095}00095\ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}(),\ boundaryConditions\_(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}})}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00096}00096\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00097}00097\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00098}00098\ \ \ \ \ \textcolor{comment}{/*\ @brief\ Constructor\ for\ a\ surface\ field\ with\ a\ given\ internal\ field\ and\ database\ registration.}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00099}00099\ \textcolor{comment}{\ \ \ \ \ *}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00100}00100\ \textcolor{comment}{\ \ \ \ \ *\ Mirrors\ the\ VolumeField\ db-\/registering\ constructor.}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00101}00101\ \textcolor{comment}{\ \ \ \ \ *}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00102}00102\ \textcolor{comment}{\ \ \ \ \ *\ @param\ exec\ The\ executor}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00103}00103\ \textcolor{comment}{\ \ \ \ \ *\ @param\ fieldName\ The\ name\ of\ the\ field}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00104}00104\ \textcolor{comment}{\ \ \ \ \ *\ @param\ mesh\ The\ underlying\ mesh}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00105}00105\ \textcolor{comment}{\ \ \ \ \ *\ @param\ domainVector\ the\ underlying\ domain\ field\ (internal\ +\ boundary\ laid\ out\ as\ Field)}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00106}00106\ \textcolor{comment}{\ \ \ \ \ *\ @param\ boundaryConditions\ a\ vector\ of\ boundary\ conditions}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00107}00107\ \textcolor{comment}{\ \ \ \ \ *\ @param\ db\ The\ database\ to\ register\ with}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00108}00108\ \textcolor{comment}{\ \ \ \ \ *\ @param\ dbKey\ The\ key\ of\ the\ field\ in\ the\ database}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00109}00109\ \textcolor{comment}{\ \ \ \ \ *\ @param\ collectionName\ The\ name\ of\ the\ field\ collection\ in\ the\ database}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00110}00110\ \textcolor{comment}{\ \ \ \ \ */}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00111}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6a0db9d13c81218a360a2be8dd0d3412}{00111}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6a0db9d13c81218a360a2be8dd0d3412}{SurfaceField}}(}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00112}00112\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00113}00113\ \ \ \ \ \ \ \ \ std::string\ fieldName,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00114}00114\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00115}00115\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Field}{Field<ValueType>}}\ domainVector,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00116}00116\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ std::vector<\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceBoundary}{SurfaceBoundary<ValueType>}}>\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00117}00117\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Database}{Database}}\&\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_ad29aea2f363666ef9a9f69b1af643e56}{db}},}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00118}00118\ \ \ \ \ \ \ \ \ std::string\ dbKey,}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00119}00119\ \ \ \ \ \ \ \ \ std::string\ collectionName}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00120}00120\ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00121}00121\ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_ae06b75408af47206bcfa482f217bdfff}{exec}},\ fieldName,\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a6aee693a9887535811934a27d1892e3e}{mesh}},\ std::move(domainVector)),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00122}00122\ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_ad29aea2f363666ef9a9f69b1af643e56}{db}},\ std::move(dbKey),\ std::move(collectionName)),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00123}00123\ \ \ \ \ \ \ \ \ \ \ boundaryConditions\_(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}})}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00124}00124\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00125}00125\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00131}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_aa17c15ae4b98784ee63baa2a515c6f19}{00131}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_aa17c15ae4b98784ee63baa2a515c6f19}{SurfaceField}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a8e8bb4ca52f680de416bb96ddd0e8e64}{SurfaceField}}\&\ other)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00132}00132\ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>(other),\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}(other),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00133}00133\ \ \ \ \ \ \ \ \ \ \ boundaryConditions\_(other.boundaryConditions\_)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00134}00134\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00135}00135\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00142}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a7c04a461d15f728a406f787a6a52a863}{00142}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a7c04a461d15f728a406f787a6a52a863}{SurfaceField}}(\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a8e8bb4ca52f680de416bb96ddd0e8e64}{SurfaceField}}\&\&\ other)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00143}00143\ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a670745d260909dcf8d91a48b21b50e82}{DomainMixin}}<ValueType>(std::move(other)),\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a138f796b4ee018f17df001ed31898f6b}{FieldDatabaseMixin}}(std::move(other)),}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00144}00144\ \ \ \ \ \ \ \ \ \ \ boundaryConditions\_(std::move(other.boundaryConditions\_))}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00145}00145\ \ \ \ \ \{\}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00146}00146\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00153}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_ae8f0473ecb08d5feee81e9f03f2b5bde}{00153}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_ae8f0473ecb08d5feee81e9f03f2b5bde}{correctBoundaryConditions}}()}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00154}00154\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00155}00155\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ One-\/time\ set()\ pass:\ initialise\ constant\ patch\ data\ once\ per\ field\ instance.}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00156}00156\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (!boundaryConditionsSet\_)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00157}00157\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00158}00158\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keyword}{auto}\&\ boundaryCondition\ :\ boundaryConditions\_)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00159}00159\ \ \ \ \ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00160}00160\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ boundaryCondition.set(this-\/>\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_afef01a21b9579a76855ce85e318e2cab}{field\_}});}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00161}00161\ \ \ \ \ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00162}00162\ \ \ \ \ \ \ \ \ \ \ \ \ boundaryConditionsSet\_\ =\ \textcolor{keyword}{true};}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00163}00163\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00164}00164\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keyword}{auto}\&\ boundaryCondition\ :\ boundaryConditions\_)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00165}00165\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00166}00166\ \ \ \ \ \ \ \ \ \ \ \ \ boundaryCondition.update(this-\/>\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_afef01a21b9579a76855ce85e318e2cab}{field\_}});}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00167}00167\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00168}00168\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00169}00169\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00170}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{00170}}\ \ \ \ \ std::vector<SurfaceBoundary<ValueType>>\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField_a6649cd216863a27aca6dba2f0b42f30b}{boundaryConditions}}()\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00171}00171\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00172}00172\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ boundaryConditions\_;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00173}00173\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00174}00174\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00175}00175\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00176}00176\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00177}00177\ \ \ \ \ std::vector<SurfaceBoundary<ValueType>>}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00178}00178\ \ \ \ \ \ \ \ \ boundaryConditions\_;\ \ \ \ \ \ \textcolor{comment}{//\ The\ vector\ of\ boundary\ conditions}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00179}00179\ \ \ \ \ std::optional<Database*>\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin_a543278698f91c0b8d494797f628e2f88}{db\_}};\ \textcolor{comment}{//\ The\ optional\ pointer\ to\ the\ database}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00180}00180\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00181}00181\ \ \ \ \ \textcolor{comment}{//\ Whether\ the\ one-\/time\ boundary\ set()\ pass\ has\ run\ for\ this\ field\ instance.\ Default-\/init\ to}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00182}00182\ \ \ \ \ \textcolor{comment}{//\ false\ so\ copies\ re-\/run\ set()\ on\ their\ first\ correctBoundaryConditions()\ call.}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00183}00183\ \ \ \ \ \textcolor{keywordtype}{bool}\ boundaryConditionsSet\_\ \{\textcolor{keyword}{false}\};}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00184}00184\ \};}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00185}00185\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00186}00186\ \textcolor{keyword}{inline}\ SurfaceField<scalar>}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00187}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_aee25e9fd121df9a620046de2aeec8093}{00187}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_aee25e9fd121df9a620046de2aeec8093}{operator*}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ lhs,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ rhs)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00188}00188\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00189}00189\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\ result(lhs);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00190}00190\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}()\ *=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00191}00191\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value()\ *=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00192}00192\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00193}00193\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00194}00194\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00195}00195\ \textcolor{keyword}{inline}\ SurfaceField<scalar>}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00196}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a3deeafaf46d7d4e44bef4d6206b2604a}{00196}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a3deeafaf46d7d4e44bef4d6206b2604a}{operator+}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ lhs,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ rhs)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00197}00197\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00198}00198\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\ result(lhs);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00199}00199\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}()\ +=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00200}00200\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value()\ +=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00201}00201\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00202}00202\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00203}00203\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00204}00204\ \textcolor{keyword}{inline}\ SurfaceField<scalar>}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00205}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a6ca9d7aaf95ce56e0e085f1011fd08d0}{00205}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a6ca9d7aaf95ce56e0e085f1011fd08d0}{operator-\/}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ lhs,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ rhs)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00206}00206\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00207}00207\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\ result(lhs);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00208}00208\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}()\ -\/=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00209}00209\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value()\ -\/=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00210}00210\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00211}00211\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00212}00212\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00213}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a01b1bece33b53fc76a30f84260ef6ba0}{00213}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_aee25e9fd121df9a620046de2aeec8093}{operator*}}(\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ s,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ fld)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00214}00214\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00215}00215\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\ result(fld);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00216}00216\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}()\ *=\ s;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00217}00217\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value()\ *=\ s;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00218}00218\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00219}00219\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00220}00220\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00221}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a86943bb6dacb9d9eda63a285414ffc85}{00221}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a86943bb6dacb9d9eda63a285414ffc85}{surfaceFieldScaleVec3ByScalar}}(\mbox{\hyperlink{classNeoN_1_1Vector}{Vector<Vec3>}}\&\ out,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Vector}{Vector<scalar>}}\&\ coeff);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00222}00222\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00223}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a134544e24a49b44f7ca85c1cb44e7437}{00223}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_aee25e9fd121df9a620046de2aeec8093}{operator*}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ s,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\&\ v)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00224}00224\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00225}00225\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ result(v);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00226}00226\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a86943bb6dacb9d9eda63a285414ffc85}{surfaceFieldScaleVec3ByScalar}}(result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}(),\ s.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}());}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00227}00227\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a86943bb6dacb9d9eda63a285414ffc85}{surfaceFieldScaleVec3ByScalar}}(result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value(),\ s.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value());}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00228}00228\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00229}00229\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00230}00230\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00231}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_abb8235bf9235b892307dd2004d693503}{00231}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_aee25e9fd121df9a620046de2aeec8093}{operator*}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\&\ v,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ s)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00232}00232\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00233}00233\ \ \ \ \ \textcolor{keywordflow}{return}\ s\ *\ v;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00234}00234\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00235}00235\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00236}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ac0e3815074903cba525d0647b7e74bd4}{00236}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a3deeafaf46d7d4e44bef4d6206b2604a}{operator+}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\&\ lhs,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\&\ rhs)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00237}00237\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00238}00238\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ result(lhs);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00239}00239\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}()\ +=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00240}00240\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value()\ +=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00241}00241\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00242}00242\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00243}00243\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00244}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a67944ee1890a55c42e8bf08215a9b3d9}{00244}}\ \textcolor{keyword}{inline}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a6ca9d7aaf95ce56e0e085f1011fd08d0}{operator-\/}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\&\ lhs,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\&\ rhs)}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00245}00245\ \{}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00246}00246\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<Vec3>}}\ result(lhs);}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00247}00247\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}()\ -\/=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_af26fd248fd921be40c9dd98d912feddb}{internalVector}}();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00248}00248\ \ \ \ \ result.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value()\ -\/=\ rhs.\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DomainMixin_a8cad826fe324b211022770b2d4eb7a31}{boundaryData}}().value();}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00249}00249\ \ \ \ \ \textcolor{keywordflow}{return}\ result;}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00250}00250\ \}}
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00251}00251\ }
+\DoxyCodeLine{\Hypertarget{surfaceField_8hpp_source_l00252}00252\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+
+\end{DoxyCode}

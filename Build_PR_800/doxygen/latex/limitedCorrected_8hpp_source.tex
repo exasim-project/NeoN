@@ -1,0 +1,88 @@
+\doxysection{limited\+Corrected.\+hpp}
+\hypertarget{limitedCorrected_8hpp_source}{}\label{limitedCorrected_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.hpp}}
+\mbox{\hyperlink{limitedCorrected_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2023\ -\/\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{dictionary_8hpp}{NeoN/core/dictionary.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{error_8hpp}{NeoN/core/error.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{input_8hpp}{NeoN/core/input.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{scalar_8hpp}{NeoN/core/primitives/scalar.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{vec3_8hpp}{NeoN/core/primitives/vec3.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{tokenList_8hpp}{NeoN/core/tokenList.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{corrected_8hpp}{NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00014}00014\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00015}00015\ \textcolor{preprocessor}{\#include\ <Kokkos\_Core.hpp>}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00016}00016\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00017}00017\ \textcolor{preprocessor}{\#include\ <string>}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00018}00018\ \textcolor{preprocessor}{\#include\ <variant>}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00019}00019\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00020}00020\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00021}00021\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred}{NeoN::finiteVolume::cellCentred}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00022}00022\ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00023}00023\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00024}00024\ \textcolor{comment}{/*\ @brief\ limiter\ that\ bounds\ the\ correction\ relative\ to\ the\ orthogonal\ part,\ on\ magnitudes\ */}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00025}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection}{00025}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection}{LimitedCorrection}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00026}00026\ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00027}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_a9ba626637893c397329195940c165567}{00027}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_a9ba626637893c397329195940c165567}{limitCoeff}}\ =\ 0.333;}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00028}00028\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00029}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_ad9ea1d431ec0c7100bd0903722c7b522}{00029}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_ad9ea1d431ec0c7100bd0903722c7b522}{name}}()\ \{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}limited"{}};\ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00030}00030\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00031}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_a2a829c6be12a30b432ac4676c991fbf5}{00031}}\ \ \ \ \ \textcolor{keyword}{static}\ std::string\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_a2a829c6be12a30b432ac4676c991fbf5}{doc}}()}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00032}00032\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00033}00033\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}Limited\ corrected\ face\ normal\ gradient\ with\ bounded\ non-\/orthogonality\ correction"{}};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00034}00034\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00035}00035\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00036}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_ac6950c8e20d200fe64275c8ef918b0b3}{00036}}\ \ \ \ \ \textcolor{keyword}{static}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection}{LimitedCorrection}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_ac6950c8e20d200fe64275c8ef918b0b3}{read}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a7832dfa5a418fe87dc2e3de60259dfbf}{Input}}\&\ inputs)}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00037}00037\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00038}00038\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (std::holds\_alternative<NeoN::Dictionary>(inputs))}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00039}00039\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00040}00040\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\&\ dict\ =\ std::get<NeoN::Dictionary>(inputs);}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00041}00041\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (dict.contains(\textcolor{stringliteral}{"{}limitCoeff"{}}))}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00042}00042\ \ \ \ \ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00043}00043\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \{dict.get<\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}>(\textcolor{stringliteral}{"{}limitCoeff"{}})\};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00044}00044\ \ \ \ \ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00045}00045\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \{\};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00046}00046\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00047}00047\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ TokenList:\ accept\ either\ OF\ form}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00048}00048\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ terse:\ \ \ "{}limited"{}\ <coeff>}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00049}00049\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ verbose:\ "{}limited"{}\ "{}corrected"{}\ <coeff>}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00050}00050\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ The\ factory\ has\ already\ consumed\ "{}limited"{};\ consume\ an\ optional}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00051}00051\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ "{}corrected"{}\ sub-\/scheme\ token\ if\ present,\ then\ read\ the\ coefficient.}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00052}00052\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\&\ tl\ =\ std::get<NeoN::TokenList>(inputs);}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00053}00053\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (tl.peekIs<std::string>())}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00054}00054\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00055}00055\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ std::string\&\ \mbox{\hyperlink{namespaceNeoN_a037265804e35c82302cc863186ac1f29}{sub}}\ =\ tl.next<std::string>();}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00056}00056\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{error_8hpp_aecc669a189db22f652ffb9788f01a99b}{NF\_ASSERT}}(}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00057}00057\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a037265804e35c82302cc863186ac1f29}{sub}}\ ==\ \textcolor{stringliteral}{"{}corrected"{}},\ \textcolor{stringliteral}{"{}limited\ snGrad:\ only\ 'corrected'\ sub-\/scheme\ is\ supported"{}}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00059}00059\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00060}00060\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \{tl.next<\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}>()\};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00061}00061\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00062}00062\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00063}00063\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00064}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_ad87588d2a875d70d6e55461bd739946e}{00064}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_ad87588d2a875d70d6e55461bd739946e}{operator()}}(\textcolor{keyword}{const}\ ValueType\&\ ortho,\ \textcolor{keyword}{const}\ ValueType\&\ corr)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00065}00065\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}\ absCorr\ =\ \mbox{\hyperlink{namespaceNeoN_a5a92d3d1550bcfb32325f9f4112a5626}{mag}}(corr);}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00067}00067\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ (absCorr\ >\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}(0))\ ?\ NeoN::min(}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00068}00068\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_a9ba626637893c397329195940c165567}{limitCoeff}}\ *\ \mbox{\hyperlink{namespaceNeoN_a5a92d3d1550bcfb32325f9f4112a5626}{mag}}(ortho)\ /\ ((\mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}(1)\ -\/\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrection_a9ba626637893c397329195940c165567}{limitCoeff}})\ *\ absCorr\ +\ \mbox{\hyperlink{namespaceNeoN_aa2d88a1b21583ca5c103bd0c416947d0}{ROOTVSMALL}}),}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00069}00069\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}(1)}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00070}00070\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ )}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00071}00071\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ :\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}(1);}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00072}00072\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00073}00073\ \};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00074}00074\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00075}00075\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType>}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00076}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a6236537bfaabdedc6d2b8ca812fd5ec5}{00076}}\ \textcolor{keyword}{using\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a6236537bfaabdedc6d2b8ca812fd5ec5}{LimitedCorrected}}\ =\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CorrectedScheme}{CorrectedScheme<ValueType,\ LimitedCorrection>}};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00077}00077\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00078}00078\ \textcolor{comment}{//\ Instantiated\ in\ corrected.cpp,\ so\ includers\ do\ not\ compile\ the\ members\ again.}}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00079}00079\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CorrectedScheme}{CorrectedScheme<scalar,\ LimitedCorrection>}};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00080}00080\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CorrectedScheme}{CorrectedScheme<Vec3,\ LimitedCorrection>}};}
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00081}00081\ }
+\DoxyCodeLine{\Hypertarget{limitedCorrected_8hpp_source_l00082}00082\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+
+\end{DoxyCode}

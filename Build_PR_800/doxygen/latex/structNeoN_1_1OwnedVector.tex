@@ -1,0 +1,218 @@
+\doxysection{NeoN\+::Owned\+Vector\texorpdfstring{$<$}{<} Value\+Type \texorpdfstring{$>$}{>} Struct Template Reference}
+\hypertarget{structNeoN_1_1OwnedVector}{}\label{structNeoN_1_1OwnedVector}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+
+
+The owned entries of a field\textquotesingle{}s internal vector, \mbox{[}0, n\+Owned), without the ghost cells.  
+
+
+
+
+{\ttfamily \#include $<$owned\+Vector.\+hpp$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{structNeoN_1_1OwnedVector_ad488a498de12cb527260aa82cb02a3bf}{Owned\+Vector}} (\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&field\+Vector, \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} owned, \mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \&field\+Boundary\+Data)
+\begin{DoxyCompactList}\small\item\em the owned entries of a field\textquotesingle{}s internal vector \end{DoxyCompactList}\item 
+\mbox{\hyperlink{structNeoN_1_1OwnedVector_a0d46b748fc2b030ac00ec2c52737c398}{Owned\+Vector}} (\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&all\+Owned)
+\begin{DoxyCompactList}\small\item\em all entries of a vector without ghost cells \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{structNeoN_1_1OwnedVector_a38d88ce29f50523c28091e4d9a1d002c}{mark\+Ghosts\+Stale}} () const
+\begin{DoxyCompactList}\small\item\em clear the field\textquotesingle{}s ghosts\+Exchanged flag, after a write of the owned values \end{DoxyCompactList}\item 
+const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \& \mbox{\hyperlink{structNeoN_1_1OwnedVector_a3ad77c437a2fa6b8cd68b700fc50cd51}{exec}} () const
+\begin{DoxyCompactList}\small\item\em the executor of the field\textquotesingle{}s vector \end{DoxyCompactList}\item 
+const Value\+Type \texorpdfstring{$\ast$}{*} \mbox{\hyperlink{structNeoN_1_1OwnedVector_aad1b6fa2dc55b6044c3f02663d9381d2}{data}} () const
+\begin{DoxyCompactList}\small\item\em the owned values, the first n\+Owned entries of the field\textquotesingle{}s vector \end{DoxyCompactList}\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1OwnedVector_aca01770f547a60f799872a8bfb32d768}{size}} () const
+\begin{DoxyCompactList}\small\item\em the number of owned values \end{DoxyCompactList}\item 
+\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \mbox{\hyperlink{structNeoN_1_1OwnedVector_a6cfb1798451fa6b78583b07b61264c56}{copy}} () const
+\begin{DoxyCompactList}\small\item\em a new vector with the owned values, on the field\textquotesingle{}s executor \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \texorpdfstring{$\ast$}{*} \mbox{\hyperlink{structNeoN_1_1OwnedVector_aa864487d05581111695b4fbbf4ef2452}{vector}}
+\begin{DoxyCompactList}\small\item\em the field\textquotesingle{}s internal vector, owned cells then ghost cells \end{DoxyCompactList}\item 
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1OwnedVector_a17c93f6140a694e15d6bff9a840f97c1}{n\+Owned}}
+\begin{DoxyCompactList}\small\item\em the number of owned cells \end{DoxyCompactList}\item 
+\mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \texorpdfstring{$\ast$}{*} \mbox{\hyperlink{structNeoN_1_1OwnedVector_a7b438dfad09873a350ed86789aaf5654}{boundary\+Data}}
+\begin{DoxyCompactList}\small\item\em the field\textquotesingle{}s, holds ghosts\+Exchanged; may be null \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+\subsubsection*{template$<$typename Value\+Type$>$\newline
+struct Neo\+N\+::\+Owned\+Vector$<$ Value\+Type $>$}
+The owned entries of a field\textquotesingle{}s internal vector, \mbox{[}0, n\+Owned), without the ghost cells. 
+
+\doxylink{classA}{A} non-\/owning handle\+: it refers to the field\textquotesingle{}s vector, which must outlive it. The Python bindings return it from a volume field\textquotesingle{}s internal\+\_\+vector(), so arrays handed to Python hold the owned cells only, and convert a \doxylink{classNeoN_1_1Vector}{Vector} to it\+: a function bound for an \doxylink{structNeoN_1_1OwnedVector}{Owned\+Vector} takes both. \doxylink{classA}{A} writer of the owned values calls \doxylink{structNeoN_1_1OwnedVector_a38d88ce29f50523c28091e4d9a1d002c}{mark\+Ghosts\+Stale()}\+: the ghost cells no longer hold the neighbour values until the field\textquotesingle{}s next exchange. 
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00024}{24}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+
+
+\label{doc-constructors}
+\Hypertarget{structNeoN_1_1OwnedVector_doc-constructors}
+\doxysubsection{Constructor \& Destructor Documentation}
+\Hypertarget{structNeoN_1_1OwnedVector_ad488a498de12cb527260aa82cb02a3bf}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!OwnedVector@{OwnedVector}}
+\index{OwnedVector@{OwnedVector}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{OwnedVector()}{OwnedVector()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_ad488a498de12cb527260aa82cb02a3bf} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::\+Owned\+Vector (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&}]{field\+Vector}{, }\item[{\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}}}]{owned}{, }\item[{\mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$ Value\+Type $>$ \&}]{field\+Boundary\+Data}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+the owned entries of a field\textquotesingle{}s internal vector 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00031}{31}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_a0d46b748fc2b030ac00ec2c52737c398}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!OwnedVector@{OwnedVector}}
+\index{OwnedVector@{OwnedVector}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{OwnedVector()}{OwnedVector()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_a0d46b748fc2b030ac00ec2c52737c398} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::\+Owned\+Vector (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \&}]{all\+Owned}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [explicit]}}
+
+
+
+all entries of a vector without ghost cells 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00038}{38}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+
+
+\label{doc-func-members}
+\Hypertarget{structNeoN_1_1OwnedVector_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{structNeoN_1_1OwnedVector_a6cfb1798451fa6b78583b07b61264c56}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!copy@{copy}}
+\index{copy@{copy}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{copy()}{copy()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_a6cfb1798451fa6b78583b07b61264c56} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$ Value\+Type $>$ \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::copy (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [nodiscard]}}
+
+
+
+a new vector with the owned values, on the field\textquotesingle{}s executor 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00058}{58}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_aad1b6fa2dc55b6044c3f02663d9381d2}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!data@{data}}
+\index{data@{data}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{data()}{data()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_aad1b6fa2dc55b6044c3f02663d9381d2} 
+template$<$typename Value\+Type$>$ \\
+const Value\+Type \texorpdfstring{$\ast$}{*} \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::data (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [nodiscard]}}
+
+
+
+the owned values, the first n\+Owned entries of the field\textquotesingle{}s vector 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00052}{52}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_a3ad77c437a2fa6b8cd68b700fc50cd51}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!exec@{exec}}
+\index{exec@{exec}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{exec()}{exec()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_a3ad77c437a2fa6b8cd68b700fc50cd51} 
+template$<$typename Value\+Type$>$ \\
+const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \& \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::exec (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [nodiscard]}}
+
+
+
+the executor of the field\textquotesingle{}s vector 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00049}{49}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_a38d88ce29f50523c28091e4d9a1d002c}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!markGhostsStale@{markGhostsStale}}
+\index{markGhostsStale@{markGhostsStale}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{markGhostsStale()}{markGhostsStale()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_a38d88ce29f50523c28091e4d9a1d002c} 
+template$<$typename Value\+Type$>$ \\
+void \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::mark\+Ghosts\+Stale (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+clear the field\textquotesingle{}s ghosts\+Exchanged flag, after a write of the owned values 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00043}{43}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_aca01770f547a60f799872a8bfb32d768}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!size@{size}}
+\index{size@{size}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{size()}{size()}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_aca01770f547a60f799872a8bfb32d768} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::size (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}, {\ttfamily [nodiscard]}}
+
+
+
+the number of owned values 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00055}{55}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+
+
+\label{doc-variable-members}
+\Hypertarget{structNeoN_1_1OwnedVector_doc-variable-members}
+\doxysubsection{Member Data Documentation}
+\Hypertarget{structNeoN_1_1OwnedVector_a7b438dfad09873a350ed86789aaf5654}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!boundaryData@{boundaryData}}
+\index{boundaryData@{boundaryData}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{boundaryData}{boundaryData}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_a7b438dfad09873a350ed86789aaf5654} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1BoundaryData}{Boundary\+Data}}$<$Value\+Type$>$\texorpdfstring{$\ast$}{*} \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::boundary\+Data}
+
+
+
+the field\textquotesingle{}s, holds ghosts\+Exchanged; may be null 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00028}{28}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_a17c93f6140a694e15d6bff9a840f97c1}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!nOwned@{nOwned}}
+\index{nOwned@{nOwned}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{nOwned}{nOwned}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_a17c93f6140a694e15d6bff9a840f97c1} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::n\+Owned}
+
+
+
+the number of owned cells 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00027}{27}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+\Hypertarget{structNeoN_1_1OwnedVector_aa864487d05581111695b4fbbf4ef2452}\index{NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}!vector@{vector}}
+\index{vector@{vector}!NeoN::OwnedVector$<$ ValueType $>$@{NeoN::OwnedVector$<$ ValueType $>$}}
+\doxysubsubsection{\texorpdfstring{vector}{vector}}
+{\footnotesize\ttfamily \label{structNeoN_1_1OwnedVector_aa864487d05581111695b4fbbf4ef2452} 
+template$<$typename Value\+Type$>$ \\
+\mbox{\hyperlink{classNeoN_1_1Vector}{Vector}}$<$Value\+Type$>$\texorpdfstring{$\ast$}{*} \mbox{\hyperlink{structNeoN_1_1OwnedVector}{Neo\+N\+::\+Owned\+Vector}}$<$ Value\+Type $>$\+::vector}
+
+
+
+the field\textquotesingle{}s internal vector, owned cells then ghost cells 
+
+
+
+Definition at line \mbox{\hyperlink{ownedVector_8hpp_source_l00026}{26}} of file \mbox{\hyperlink{ownedVector_8hpp_source}{owned\+Vector.\+hpp}}.
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+/home/runner/work/\+Neo\+N/\+Neo\+N/include/\+Neo\+N/fields/\mbox{\hyperlink{ownedVector_8hpp}{owned\+Vector.\+hpp}}\end{DoxyCompactItemize}
