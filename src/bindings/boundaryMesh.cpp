@@ -40,8 +40,6 @@ void registerBoundaryMesh(nb::module_& m)
                 NeoN::vectorVector,
                 NeoN::scalarVector,
                 NeoN::scalarVector,
-                std::vector<NeoN::localIdx>,
-                NeoN::localIdx,
                 std::vector<NeoN::localIdx>>(),
             "exec"_a,
             "face_owners"_a,
@@ -54,8 +52,6 @@ void registerBoundaryMesh(nb::module_& m)
             "weights"_a,
             "delta_coeffs"_a,
             "offset"_a,
-            "procBoundaryPatches"_a,
-            "neighbourRank"_a,
             "Create a BoundaryMesh with all geometric data"
         )
 

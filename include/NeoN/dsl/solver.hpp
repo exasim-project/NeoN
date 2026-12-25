@@ -60,6 +60,7 @@ la::SolverStats iterativeSolveImpl(
 
     // Do some sanity checks before trying to solve
     NF_ASSERT(ls.exec() == solution.exec(), "Executors are not the same");
+    solution.markGhostsStale(); // the solver writes the owned cells only
     return solver.solve(ls, solution.internalVector());
 }
 
@@ -77,6 +78,7 @@ la::SolverStats iterativeSolveImpl(
 
     auto solver = la::Solver(solution.exec(), fvSolution);
     fence(solution.exec());
+    solution.markGhostsStale(); // the solver writes the owned cells only
     return solver.solve(ls, solution.internalVector());
 }
 }
@@ -279,7 +281,8 @@ void applyMatrixRelaxation(
     auto& rhs = lsView.rhs;
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto [rowOffs, colIdxs] = views(ls.matrix().rowOffs(), ls.matrix().colIdxs());
-    const auto field = solution.internalVector().view();
+    // the matrix rows are the owned cells
+    const auto field = solution.ownedView();
 
     const localIdx nCells = field.size();
 
@@ -293,7 +296,7 @@ void applyMatrixRelaxation(
     // is taken over all ranks, so the sign does not depend on the decomposition.
     auto globalSum = [&](scalar& sum)
     {
-        if (solution.mesh().boundaryMesh().isDistributed())
+        if (solution.mesh().isDistributed())
         {
             ls.allReduce(sum, mpi::ReduceOp::Sum);
         }
@@ -401,6 +404,7 @@ void applyFieldRelaxation(
 
     NF_ASSERT(solution.size() == previous.size(), "applyFieldRelaxation: field/prev size mismatch");
 
+    solution.markGhostsStale(); // the snapshot's ghost cells may be old ones
     auto [current, prev] = views(solution.internalVector(), previous);
     detail::relaxField<typename VectorType::ElementType>(solution.exec(), current, prev, alpha);
 }

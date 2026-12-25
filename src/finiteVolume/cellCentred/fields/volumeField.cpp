@@ -53,7 +53,9 @@ VolumeField<ValueType>::VolumeField(
         exec, nameIn, mesh, Field<ValueType>(exec, mesh.nCells(), mesh.boundaryMesh().offset())
     ),
       FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 template<typename ValueType>
 VolumeField<ValueType>::VolumeField(
@@ -67,7 +69,9 @@ VolumeField<ValueType>::VolumeField(
         exec, nameIn, mesh, Field<ValueType>(exec, internalVector, mesh.boundaryMesh().offset())
     ),
       FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 template<typename ValueType>
 VolumeField<ValueType>::VolumeField(
@@ -80,7 +84,9 @@ VolumeField<ValueType>::VolumeField(
 )
     : DomainMixin<ValueType>(exec, nameIn, mesh, internalVector, boundaryVectors),
       FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 
 template<typename ValueType>
@@ -97,7 +103,9 @@ VolumeField<ValueType>::VolumeField(
     : DomainMixin<ValueType>(exec, fieldName, mesh, std::move(domainVector)),
       FieldDatabaseMixin(db, std::move(dbKey), std::move(collectionName)),
       boundaryConditions_(boundaryConditions)
-{}
+{
+    addGhosts();
+}
 
 template<typename ValueType>
 VolumeField<ValueType>::VolumeField(const VolumeField& other)
@@ -128,10 +136,28 @@ VolumeField<ValueType>& VolumeField<ValueType>::operator-=(const ValueType rhs)
 }
 
 template<typename ValueType>
+template<typename UpdatePatches>
+void VolumeField<ValueType>::exchangeGhostCellsDuring(UpdatePatches updatePatches)
+{
+    haloExchange_.start(this->mesh_, this->internalVector().view());
+    try
+    {
+        updatePatches();
+    }
+    catch (...)
+    {
+        haloExchange_.finish(); // the messages in flight write into this field
+        throw;
+    }
+    haloExchange_.finish();
+    if (this->mesh_.isDistributed()) this->boundaryData().markGhostsExchanged(true);
+}
+
+template<typename ValueType>
 void VolumeField<ValueType>::correctBoundaryConditions()
 {
-    // One-time set() pass: initialise patch data that is constant for the lifetime of the field
-    // (e.g. the processor BC's unused mixed-BC coefficients). Runs once per field instance.
+    // One-time set() pass: initialise patch data that is constant for the lifetime of the field.
+    // Runs once per field instance.
     if (!boundaryConditionsSet_)
     {
         for (auto& boundaryCondition : boundaryConditions_)
@@ -141,26 +167,36 @@ void VolumeField<ValueType>::correctBoundaryConditions()
         boundaryConditionsSet_ = true;
     }
 
-    // Per-iteration update(): each processor BC seeds its owner value and posts a non-blocking
-    // isend/irecv WITHOUT draining (valueNoWait), so that ALL proc patches are in flight before
-    // any completes — completing patch-by-patch mid-loop serialises the exchange and drops the
-    // second patch's halo on a rank that owns more than one.
-    for (auto& boundaryCondition : boundaryConditions_)
-    {
-        boundaryCondition.update(this->field_);
-    }
-    // Drain the processor-halo exchange once, after all proc patches have posted.
-    this->field_.boundaryData().waitAll();
+    // Per-iteration update()
+    exchangeGhostCellsDuring(
+        [&]
+        {
+            for (auto& boundaryCondition : boundaryConditions_)
+            {
+                boundaryCondition.update(this->field_);
+            }
+        }
+    );
 }
 
 template<typename ValueType>
 void VolumeField<ValueType>::correctBoundaryConditions(const BoundaryContext& ctx)
 {
-    for (auto& boundaryCondition : boundaryConditions_)
-    {
-        boundaryCondition.correctBoundaryCondition(this->field_, ctx);
-    }
-    this->field_.boundaryData().waitAll();
+    exchangeGhostCellsDuring(
+        [&]
+        {
+            for (auto& boundaryCondition : boundaryConditions_)
+            {
+                boundaryCondition.correctBoundaryCondition(this->field_, ctx);
+            }
+        }
+    );
+}
+
+template<typename ValueType>
+void VolumeField<ValueType>::exchangeGhostCells()
+{
+    exchangeGhostCellsDuring([] {});
 }
 
 #define NN_DECLARE_FIELD(TYPENAME) template class VolumeField<TYPENAME>

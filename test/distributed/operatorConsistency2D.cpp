@@ -10,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <numeric>
+#include <stdexcept>
 
 #include "catch2_common.hpp"
 
@@ -83,9 +84,7 @@ UnstructuredMesh createSkewedMesh(const Executor& exec)
         {exec, delta},
         bMesh.weights(),
         {exec, deltaCoeffs},
-        bMesh.offset(),
-        0,
-        {}
+        bMesh.offset()
     );
 
     return UnstructuredMesh(
@@ -233,10 +232,16 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
         offset.push_back(static_cast<localIdx>(bOwners.size()));
     }
 
-    std::vector<localIdx> neighbourRanks;
+    // the processor faces follow the internal faces, pointing out of the local cell; their
+    // geometry is given as processorFvPatch computes it
+    ProcessorPatches procPatches;
+    procPatches.distributed = true;
+    std::vector<scalar> procWeights, procDeltaCoeffs;
+    std::vector<Vec3> procCorrectionVectors;
+    const auto nLocalCells = static_cast<label>(part.cells.size());
     for (const auto& [neiRank, faces] : cutFaces)
     {
-        neighbourRanks.push_back(neiRank);
+        procPatches.neighbourRank.push_back(neiRank);
         for (auto f : faces)
         {
             const bool isOwner = rankOfCell(own[f]) == rank;
@@ -248,18 +253,17 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
             part.procFaces.push_back(f);
             part.procIsOwner.push_back(isOwner);
             part.procNeiCells.push_back(cNei);
-            bOwners.push_back(static_cast<label>(local(c)));
-            bCenters.push_back(cf[f]);
-            bOwnerCenters.push_back(cc[c]);
-            bNormals.push_back(sign * sf[f]);
-            bAreas.push_back(magSf[f]);
-            bUnitNormals.push_back(n);
-            bDelta.push_back(delta);
+            faceNeighbours.push_back(nLocalCells + static_cast<label>(procWeights.size()));
+            faceOwners.push_back(static_cast<label>(local(c)));
+            faceNormals.push_back(sign * sf[f]);
+            faceCenters.push_back(cf[f]);
+            faceAreas.push_back(magSf[f]);
             // interpolation weight of the local cell, as processorFvPatch::makeWeights
-            bWeights.push_back((n & (cc[cNei] - cf[f])) / (n & delta));
-            bDeltaCoeffs.push_back(scalar(1) / (n & delta));
+            procWeights.push_back((n & (cc[cNei] - cf[f])) / (n & delta));
+            procDeltaCoeffs.push_back(scalar(1) / (n & delta));
+            procCorrectionVectors.push_back(n - delta * procDeltaCoeffs.back());
         }
-        offset.push_back(static_cast<localIdx>(bOwners.size()));
+        procPatches.offset.push_back(static_cast<localIdx>(procWeights.size()));
     }
 
     BoundaryMesh boundaryMesh(
@@ -273,9 +277,7 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
         {exec, bDelta},
         {exec, bWeights},
         {exec, bDeltaCoeffs},
-        offset,
-        static_cast<localIdx>(neighbourRanks.size()),
-        neighbourRanks
+        offset
     );
 
     UnstructuredMesh meshPart(
@@ -288,7 +290,11 @@ Part partition(const UnstructuredMesh& mesh, const mpi::Environment& mpiEnviron)
         {exec, faceAreas},
         {exec, faceOwners},
         {exec, faceNeighbours},
-        std::move(boundaryMesh)
+        std::move(boundaryMesh),
+        std::move(procPatches),
+        ProcessorFaceGeometry {
+            {exec, procWeights}, {exec, procDeltaCoeffs}, {exec, procCorrectionVectors}
+        }
     );
     return Part {std::move(part), std::move(meshPart)};
 }
@@ -335,7 +341,7 @@ fvcc::VolumeField<ValueType> partitionField(const fvcc::VolumeField<ValueType>& 
         u.name,
         part.mesh,
         Vector<ValueType>(exec, values),
-        fvcc::createCalculatedProcBCs<fvcc::VolumeBoundary<ValueType>>(part.mesh)
+        fvcc::createCalculatedBCs<fvcc::VolumeBoundary<ValueType>>(part.mesh)
     );
     auto bH = uPart.boundaryData().value().copyToHost();
     for (sizeType bf = 0; bf < part.boundaryFaces.size(); ++bf)
@@ -386,10 +392,16 @@ partitionSurfaceField(const fvcc::SurfaceField<scalar>& sf, const Part& part, bo
         part.mesh,
         fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(part.mesh)
     );
+    // the internal faces, then the processor faces
     std::vector<scalar> internal;
     for (auto f : part.internalFaces)
     {
         internal.push_back(sfH.view()[f]);
+    }
+    for (sizeType pf = 0; pf < part.procFaces.size(); ++pf)
+    {
+        const scalar sign = (isFlux && !part.procIsOwner[pf]) ? -1 : 1;
+        internal.push_back(sign * sfH.view()[part.procFaces[pf]]);
     }
     sfPart.internalVector() = Vector<scalar>(exec, internal);
     auto bH = sfPart.boundaryData().value().copyToHost();
@@ -397,12 +409,6 @@ partitionSurfaceField(const fvcc::SurfaceField<scalar>& sf, const Part& part, bo
     for (localIdx bf = 0; bf < nBoundaryFaces; ++bf)
     {
         bH.view()[bf] = sfBH.view()[part.boundaryFaces[static_cast<sizeType>(bf)]];
-    }
-    for (sizeType pf = 0; pf < part.procFaces.size(); ++pf)
-    {
-        const scalar sign = (isFlux && !part.procIsOwner[pf]) ? -1 : 1;
-        bH.view()[nBoundaryFaces + static_cast<localIdx>(pf)] =
-            sign * sfH.view()[part.procFaces[pf]];
     }
     sfPart.boundaryData().value() = bH.copyToExecutor(exec);
     return sfPart;
@@ -425,6 +431,21 @@ void checkCells(
         INFO("serial cell " << part.cells[i] << " serial " << s << " parallel " << p);
         CHECK(mag(p - s) <= tol * (1 + mag(s)));
     }
+}
+
+/* @brief the owned cells of a partitioned field against the serial field */
+template<typename ValueType>
+void checkCells(
+    const Part& part,
+    const fvcc::VolumeField<ValueType>& serial,
+    const fvcc::VolumeField<ValueType>& parallel
+)
+{
+    REQUIRE(serial.nGhost() == 0);
+    REQUIRE(parallel.nGhost() == static_cast<localIdx>(part.procFaces.size()));
+    checkCells(
+        part, serial.internalVector(), take(parallel.internalVector(), {0, parallel.nOwned()})
+    );
 }
 
 /* @brief rows of A x with the serial cell values x, the processor columns from the
@@ -453,7 +474,7 @@ matrixTimesCellValues(const LinearSystem& ls, const std::vector<localIdx>& cells
         const auto& offDiag = ls.offDiagonalMatrix();
         const auto rowIdxsH = offDiag.sparsity()->rowIdxs().copyToHost();
         const auto offValuesH = offDiag.values().copyToHost();
-        const auto& sortPerm = part->mesh.boundaryMesh().getRowSortPerm();
+        const auto& sortPerm = la::procFaceRowOrder(part->mesh).sortPerm;
         for (sizeType k = 0; k < sortPerm.size(); ++k)
         {
             const auto procFacei = static_cast<sizeType>(sortPerm[k]);
@@ -499,7 +520,7 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
     NeoN::mpi::Environment mpiEnviron;
     auto mesh = createSkewedMesh(exec);
     auto part = partition(mesh, mpiEnviron);
-    REQUIRE(part.mesh.nProcBoundaryFaces() > 0);
+    REQUIRE(part.mesh.nProcFaces() > 0);
 
     // mixed flux directions on the processor faces in x and y
     const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
@@ -568,6 +589,40 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
         serialOp.explicitOperation(serial);
         parallelOp.explicitOperation(parallel);
         checkCells(part, serial, parallel);
+    }
+
+    if constexpr (std::is_same_v<TestType, scalar>)
+    {
+        SECTION("explicit grad " + execName)
+        {
+            const bool cellLimited = GENERATE(false, true);
+            INFO("cellLimited " << cellLimited);
+            auto grad = [&](const fvcc::VolumeField<scalar>& field)
+            {
+                if (cellLimited)
+                {
+                    const Input scheme =
+                        TokenList({std::string("Gauss"), std::string("linear"), scalar(1)});
+                    return fvcc::CellLimitedGrad(exec, field.mesh(), scheme)
+                        .grad(field, dsl::Coeff {});
+                }
+                return fvcc::GaussGreenGrad(exec, field.mesh()).grad(field);
+            };
+            checkCells(part, grad(u), grad(uPart));
+        }
+
+        SECTION("reconstruct " + execName)
+        {
+            checkCells(part, fvcc::reconstruct(phi), fvcc::reconstruct(phiPart));
+        }
+
+        SECTION("Courant number " + execName)
+        {
+            const auto [maxSerial, meanSerial] = fvcc::computeCoNum(phi, 0.1);
+            const auto [maxParallel, meanParallel] = fvcc::computeCoNum(phiPart, 0.1);
+            CHECK(maxParallel == Catch::Approx(maxSerial).epsilon(1e-12));
+            CHECK(meanParallel == Catch::Approx(meanSerial).epsilon(1e-12));
+        }
     }
 
     SECTION("implicit div and laplacian " + execName)
@@ -644,6 +699,376 @@ TEMPLATE_TEST_CASE("Distributed operators match serial on a non-orthogonal mesh"
                 );
             }
         }
+    }
+
+    // each row takes the multipliers of its own cell, on both sides of a processor face
+    SECTION("implicit div and laplacian with cell-varying multipliers " + execName)
+    {
+        const bool fusedPart = GENERATE(false, true);
+        const bool cellBasedPart = GENERATE(false, true);
+        INFO((fusedPart ? "fused" : "unfused") << (cellBasedPart ? " cell based" : " face based"));
+
+        auto multiplier = [&](const std::vector<localIdx>& cells, scalar shift)
+        {
+            std::vector<scalar> values;
+            for (auto c : cells)
+            {
+                values.push_back(2 + wave(1.3, static_cast<scalar>(c), shift));
+            }
+            return Vector<scalar>(exec, values);
+        };
+        auto assemble = [&](auto& phiF,
+                            auto& gammaF,
+                            auto& uF,
+                            const UnstructuredMesh& m,
+                            const std::vector<localIdx>& cells,
+                            bool fused,
+                            bool cellBased)
+        {
+            const auto divCoeff = multiplier(cells, 0.2);
+            const auto lapCoeff = multiplier(cells, 1.4);
+            auto expr =
+                divCoeff * dsl::imp::div(phiF, uF) + lapCoeff * dsl::imp::laplacian(gammaF, uF);
+            if (fused)
+            {
+                expr = dsl::optimize(expr);
+            }
+            expr.read(schemes(
+                TokenList({std::string("Gauss"), std::string("upwind")}),
+                TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")})
+            ));
+            std::shared_ptr<la::MeshIterationStrategy> strategy =
+                cellBased ? std::shared_ptr<la::MeshIterationStrategy>(
+                    std::make_shared<la::CellBasedIterator>()
+                )
+                          : std::make_shared<la::FaceBasedIterator>();
+            auto ls = la::createEmptyLinearSystem<scalar, TestType>(m, strategy);
+            expr.template assemble<scalar>(1.0, 1.0, ls, m);
+            return ls;
+        };
+        std::vector<localIdx> serialCells(static_cast<sizeType>(mesh.nCells()));
+        std::iota(serialCells.begin(), serialCells.end(), 0);
+
+        auto ls = assemble(phi, gamma, u, mesh, serialCells, false, false);
+        auto lsPart =
+            assemble(phiPart, gammaPart, uPart, part.mesh, part.cells, fusedPart, cellBasedPart);
+
+        checkSystem(part, ls, lsPart);
+    }
+
+    // the matrix relaxation reads the owned rows of the field and takes the sign convention from
+    // the diagonal summed over all ranks
+    SECTION("relaxed implicit div and laplacian " + execName)
+    {
+        const auto fvSchemes = schemes(
+            TokenList({std::string("Gauss"), std::string("upwind")}),
+            TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")})
+        );
+        auto assemble = [&](auto& phiF, auto& gammaF, auto& uF, const UnstructuredMesh& m)
+        {
+            auto expr = dsl::imp::div(phiF, uF) - dsl::imp::laplacian(gammaF, uF);
+            expr.read(fvSchemes);
+            auto ls = la::createEmptyLinearSystem<scalar, TestType>(m);
+            expr.template assemble<scalar>(1.0, 1.0, ls, m);
+            dsl::applyMatrixRelaxation(ls, uF, 0.7);
+            return ls;
+        };
+        auto ls = assemble(phi, gamma, u, mesh);
+        auto lsPart = assemble(phiPart, gammaPart, uPart, part.mesh);
+        checkSystem(part, ls, lsPart);
+    }
+
+    // the fused ddt + div + laplacian on the partition against the un-fused operators in serial
+    SECTION("implicit fused ddt, div and laplacian " + execName)
+    {
+        const auto lapScheme = GENERATE(
+            TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")}),
+            TokenList(
+                {std::string("Gauss"),
+                 std::string("linear"),
+                 std::string("limited"),
+                 std::string("corrected"),
+                 scalar(0.5)}
+            )
+        );
+        const bool cellBased = GENERATE(false, true);
+        INFO(
+            "laplacian " << lapScheme.template get<std::string>(2)
+                         << (cellBased ? " cell based" : " face based")
+        );
+        auto fvSchemes =
+            schemes(TokenList({std::string("Gauss"), std::string("upwind")}), lapScheme);
+        fvSchemes.insert("ddtSchemes", Dictionary {{"ddt(u)", std::string("BDF1")}});
+        const scalar dt = 0.1;
+
+        // ddt reads the old time, which only a field in a database has; the old values differ
+        // from the current ones by one in every component
+        Database db;
+        auto withOldTime = [&](const fvcc::VolumeField<TestType>& field,
+                               const std::string& name) -> fvcc::VolumeField<TestType>&
+        {
+            auto& fields = fvcc::VectorCollection::instance(db, name);
+            auto& registered = fields.registerVector<fvcc::VolumeField<TestType>>(
+                fvcc::CreateFromExistingVector<fvcc::VolumeField<TestType>> {
+                    .name = "u",
+                    .field = field,
+                    .timeIndex = 1,
+                    .iterationIndex = 0,
+                    .subCycleIndex = 0
+                }
+            );
+            fvcc::oldTime(registered) += one<TestType>();
+            return registered;
+        };
+        auto& uReg = withOldTime(u, "serial");
+        auto& uPartReg = withOldTime(uPart, "partition");
+
+        auto emptySystem = [&](const UnstructuredMesh& m)
+        {
+            std::shared_ptr<la::MeshIterationStrategy> strategy =
+                cellBased ? std::shared_ptr<la::MeshIterationStrategy>(
+                    std::make_shared<la::CellBasedIterator>()
+                )
+                          : std::make_shared<la::FaceBasedIterator>();
+            return la::createEmptyLinearSystem<TestType>(m, strategy);
+        };
+
+        auto ddtOp = dsl::imp::ddt(uReg);
+        dsl::SpatialOperator<TestType> divOp = dsl::imp::div(phi, uReg);
+        dsl::SpatialOperator<TestType> lapOp = -1.0 * dsl::imp::laplacian(gamma, uReg);
+        ddtOp.read(fvSchemes);
+        divOp.read(fvSchemes);
+        lapOp.read(fvSchemes);
+        auto ls = emptySystem(mesh);
+        ddtOp.implicitOperation(ls, 0.0, dt);
+        divOp.implicitOperation(ls);
+        lapOp.implicitOperation(ls);
+
+        dsl::SpatialOperator<TestType> divPart = dsl::imp::div(phiPart, uPartReg);
+        dsl::SpatialOperator<TestType> lapPart = -1.0 * dsl::imp::laplacian(gammaPart, uPartReg);
+        divPart.read(fvSchemes);
+        lapPart.read(fvSchemes);
+        dsl::TemporalOperator<TestType> fusedPart = fvcc::GaussGreenDdtDivLaplacian<TestType>(
+            exec, divPart.getConfig(), lapPart.getConfig()
+        );
+        fusedPart.read(fvSchemes);
+        auto lsPart = emptySystem(part.mesh);
+        fusedPart.implicitOperation(lsPart, 0.0, dt);
+
+        if constexpr (std::is_same_v<TestType, scalar>)
+        {
+            checkSystem(part, ls, lsPart);
+        }
+        else
+        {
+            // a Vec3 matrix holds the scalar coefficients times one<Vec3>, whose A x the scalar
+            // case checks
+            checkCells(part, ls.matrix().diag(), lsPart.matrix().diag());
+            checkCells(part, ls.rhs(), lsPart.rhs());
+        }
+    }
+}
+
+/* Boundary condition whose update throws, as a Python closure can */
+template<typename ValueType>
+class ThrowingBoundary :
+    public fvcc::VolumeBoundaryFactory<ValueType>::template Register<ThrowingBoundary<ValueType>>
+{
+    using Base =
+        fvcc::VolumeBoundaryFactory<ValueType>::template Register<ThrowingBoundary<ValueType>>;
+
+public:
+
+    using Base::correctBoundaryCondition;
+
+    ThrowingBoundary(const UnstructuredMesh& mesh, const Dictionary& dict, localIdx patchID)
+        : Base(mesh, dict, patchID, {.assignable = true, .fixesValue = false})
+    {}
+
+    void correctBoundaryCondition(Field<ValueType>&) final
+    {
+        throw std::runtime_error("patch update failed");
+    }
+
+    static std::string name() { return "throwing"; }
+
+    std::string getName() const override { return name(); }
+
+    static std::string doc() { return "throws"; }
+
+    static std::string schema() { return "none"; }
+
+    std::unique_ptr<fvcc::VolumeBoundaryFactory<ValueType>> clone() const final
+    {
+        return std::make_unique<ThrowingBoundary>(*this);
+    }
+};
+
+template class ThrowingBoundary<scalar>;
+template class ThrowingBoundary<Vec3>;
+
+TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "", scalar, Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    NeoN::mpi::Environment mpiEnviron;
+    auto mesh = createSkewedMesh(exec);
+    auto part = partition(mesh, mpiEnviron);
+    auto u = createVolumeField<TestType>(mesh);
+    auto uPart = partitionField(u, part);
+    const auto nCells = static_cast<localIdx>(part.mesh.nCells());
+    const auto nGhost = static_cast<localIdx>(part.mesh.nGhostCells());
+
+    SECTION("layout " + execName)
+    {
+        REQUIRE(u.nGhost() == 0);
+        REQUIRE(u.internalVector().size() == mesh.nCells());
+        REQUIRE(nGhost == static_cast<localIdx>(part.procFaces.size()));
+        REQUIRE(nGhost > 0);
+        REQUIRE(uPart.nOwned() == nCells);
+        REQUIRE(uPart.nGhost() == nGhost);
+        REQUIRE(uPart.internalVector().size() == static_cast<sizeType>(nCells + nGhost));
+
+        // a new field's ghost cells are zero until the first exchange
+        fvcc::VolumeField<TestType> fresh(
+            exec,
+            "fresh",
+            part.mesh,
+            fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(part.mesh)
+        );
+        const auto freshH = fresh.internalVector().copyToHost();
+        for (localIdx g = 0; g < nGhost; ++g)
+        {
+            CHECK(freshH.view()[nCells + g] == zero<TestType>());
+        }
+    }
+
+    SECTION("ghost values by global cell id " + execName)
+    {
+        auto checkGhosts = [&]()
+        {
+            const auto uH = u.internalVector().copyToHost();
+            const auto partH = uPart.internalVector().copyToHost();
+            const auto bH = uPart.boundaryData().value().copyToHost();
+            // the boundary holds the physical faces only, the ghost cells are the only copy
+            REQUIRE(bH.size() == part.mesh.nBoundaryFaces());
+            for (localIdx g = 0; g < nGhost; ++g)
+            {
+                const auto serialCell = part.procNeiCells[static_cast<sizeType>(g)];
+                INFO("ghost " << g << " serial cell " << serialCell);
+                CHECK(partH.view()[nCells + g] == uH.view()[serialCell]);
+            }
+        };
+        checkGhosts();
+
+        // the owned values change and the ghost cells are invalid, only an exchange restores them
+        u.internalVector() *= scalar(2);
+        uPart.internalVector() *= scalar(2);
+        fill(uPart.internalVector(), zero<TestType>(), {nCells, nCells + nGhost});
+        uPart.correctBoundaryConditions();
+        checkGhosts();
+    }
+
+    SECTION("an exception of a patch update leaves the ghost cells received " + execName)
+    {
+        std::vector<fvcc::VolumeBoundary<TestType>> boundaries;
+        for (localIdx patchi = 0; patchi < part.mesh.nBoundaries(); ++patchi)
+        {
+            const Dictionary dict({{"type", std::string("throwing")}});
+            boundaries.emplace_back(part.mesh, dict, patchi);
+        }
+        REQUIRE(!boundaries.empty());
+        fvcc::VolumeField<TestType> field(exec, "field", part.mesh, boundaries);
+        field.internalVector() = uPart.internalVector();
+        fill(field.internalVector(), zero<TestType>(), {nCells, nCells + nGhost});
+
+        REQUIRE_THROWS_AS(field.correctBoundaryConditions(), std::runtime_error);
+
+        CHECK(equal(field.internalVector(), uPart.internalVector()));
+    }
+
+    SECTION("exchanges the ghost cells only " + execName)
+    {
+        uPart.internalVector() *= scalar(2);
+        fill(uPart.boundaryData().value(), 7 * one<TestType>());
+        fill(uPart.internalVector(), zero<TestType>(), {nCells, nCells + nGhost});
+        auto cells = uPart.internalVector();
+
+        uPart.exchangeGhostCells();
+        exchangeGhostCells(part.mesh, cells);
+
+        const auto uH = u.internalVector().copyToHost();
+        const auto partH = uPart.internalVector().copyToHost();
+        for (localIdx g = 0; g < nGhost; ++g)
+        {
+            const auto serialCell = part.procNeiCells[static_cast<sizeType>(g)];
+            CHECK(partH.view()[nCells + g] == scalar(2) * uH.view()[serialCell]);
+        }
+        CHECK(equal(cells, uPart.internalVector()));
+        auto boundary = uPart.boundaryData().value();
+        CHECK(equal(boundary, 7 * one<TestType>()));
+    }
+
+    SECTION("the neighbour holds the same processor faces " + execName)
+    {
+        // each side numbers its faces itself, the value says which serial face it is
+        std::vector<TestType> faceValues;
+        std::vector<TestType> expected;
+        for (sizeType pf = 0; pf < part.procFaces.size(); ++pf)
+        {
+            const auto face = static_cast<scalar>(part.procFaces[pf]);
+            const scalar side = part.procIsOwner[pf] ? 1 : -1;
+            faceValues.push_back(side * sample<TestType>(face));
+            expected.push_back(-side * sample<TestType>(face));
+        }
+        const Vector<TestType> local(exec, faceValues);
+
+        const auto received = neighbourFaceValues(part.mesh, local.view());
+
+        REQUIRE_THAT(received, Equals(expected, EqualInt()));
+    }
+
+    // reductions run over the owned cells, the ghost cells are owned by another rank
+    SECTION("owned reductions match serial " + execName)
+    {
+        auto sumOf = [](const Vector<TestType>& values, auto toScalar)
+        {
+            const auto valuesH = values.copyToHost();
+            scalar sum = 0;
+            for (localIdx c = 0; c < static_cast<localIdx>(valuesH.size()); ++c)
+            {
+                sum += toScalar(valuesH.view()[c]);
+            }
+            return sum;
+        };
+        auto component = [](const TestType& v)
+        {
+            if constexpr (std::is_same_v<TestType, scalar>)
+            {
+                return v;
+            }
+            else
+            {
+                return v[0] + v[1] + v[2];
+            }
+        };
+        auto magSqr = [](const TestType& v) { return mag(v) * mag(v); };
+
+        const auto owned = take(uPart.internalVector(), {0, uPart.nOwned()});
+        scalar sum = sumOf(owned, component);
+        scalar sumSqr = sumOf(owned, magSqr);
+        mpi::allReduce(sum, mpi::ReduceOp::Sum);
+        mpi::allReduce(sumSqr, mpi::ReduceOp::Sum);
+        CHECK(sum == Catch::Approx(sumOf(u.internalVector(), component)).epsilon(1e-12));
+        CHECK(
+            std::sqrt(sumSqr)
+            == Catch::Approx(std::sqrt(sumOf(u.internalVector(), magSqr))).epsilon(1e-12)
+        );
+
+        // the whole internal vector counts the ghost cells a second time
+        scalar sumSqrAll = sumOf(uPart.internalVector(), magSqr);
+        mpi::allReduce(sumSqrAll, mpi::ReduceOp::Sum);
+        CHECK(sumSqrAll > sumSqr * (1 + 1e-6));
     }
 }
 

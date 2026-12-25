@@ -640,7 +640,7 @@ SolverStats GinkgoSolver::solve(
     l1Report_.fired = false;
     auto entry = solve_impl(gkoExec_, sys.rhs(), x, gkoMtx, generateSolver(gkoMtx), l1Control);
     const auto b = gkoVecView(gkoExec_, sys.rhs().data(), sys.rhs().size());
-    const auto xView = gkoVecView(gkoExec_, x.data(), x.size());
+    const auto xView = gkoVecView(gkoExec_, x.data(), sys.rhs().size());
     return {withL1Report(entry, gkoMtx.get(), b.get(), xView.get())};
 }
 

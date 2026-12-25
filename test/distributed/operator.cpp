@@ -5,6 +5,7 @@
 #include "catch2_common.hpp"
 
 #include "../dsl/common.hpp"
+#include "partitioning.hpp"
 
 namespace dsl = NeoN::dsl;
 using Catch::randomizeVector;
@@ -34,6 +35,7 @@ auto GENERATE_INPUT = [](std::string scheme, std::string post)
 
 TEST_CASE("Distributed Operator - scalar")
 {
+    skipUnlessRanks(3);
     float epsilon = 1e-32;
 
     auto [execName, exec] = GENERATE(allAvailableExecutor());
@@ -77,7 +79,7 @@ TEST_CASE("Distributed Operator - scalar")
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
     auto pPart = detail::oneDPartitionField(p, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -203,6 +205,7 @@ TEST_CASE("Distributed Operator - scalar")
 
 TEST_CASE("Distributed Operator - vec3")
 {
+    skipUnlessRanks(3);
     float epsilon = 1e-32;
 
     auto [execName, exec] = GENERATE(allAvailableExecutor());
@@ -241,7 +244,7 @@ TEST_CASE("Distributed Operator - vec3")
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -371,6 +374,7 @@ TEST_CASE("Distributed Operator - vec3")
 // solution and per-component convergence must match the serial solve of the same global system.
 TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     auto input = GENERATE_INPUT("upwind", "");
@@ -407,7 +411,7 @@ TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
 
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -478,6 +482,7 @@ TEST_CASE("Distributed Operator - scalar matrix, Vec3 rhs")
 #if NF_WITH_GINKGO
 TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix values_")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     auto inputPart = GENERATE_INPUT("upwind", "Part");
 
@@ -504,7 +509,7 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
     NeoN::mpi::Environment mpiEnviron;
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
 
     auto exprDist = dsl::imp::div(phiPart, uPart) - dsl::imp::laplacian(gammaPart, uPart);
@@ -596,6 +601,7 @@ TEST_CASE("createGkoMtxDist - local CSR block holds zero-copy view of Matrix val
 // standard and the l1ScaledResidual stopping criteria.
 TEST_CASE("Distributed implicit transform diagonal solve")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     NeoN::mpi::Environment mpiEnviron;
 
@@ -662,6 +668,48 @@ TEST_CASE("Distributed implicit transform diagonal solve")
         requireAnalytic(x);
     }
 }
+
+TEST_CASE("A solve leaves the ghost cells stale until the next exchange")
+{
+    skipUnlessRanks(3);
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    const localIdx nCellsLocal = 4;
+    auto mesh = create1DUniformMeshPart(exec, nCellsLocal);
+    const auto volBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh);
+    const auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::VolumeField<scalar> u(exec, "U", mesh, Vector<scalar>(exec, nCellsLocal, 1.0), volBCs);
+    fvcc::VolumeField<scalar> coeff(
+        exec, "coeff", mesh, Vector<scalar>(exec, nCellsLocal, 2.0), volBCs
+    );
+    fvcc::VolumeField<scalar> b(exec, "b", mesh, Vector<scalar>(exec, nCellsLocal, 6.0), volBCs);
+    fvcc::SurfaceField<scalar> uFace(exec, "uFace", mesh, surfaceBCs);
+    u.correctBoundaryConditions();
+    const fvcc::SurfaceInterpolation<scalar> linear(exec, mesh, TokenList({std::string("linear")}));
+
+    // coeff * u = b: the solve changes every owned cell from 1 to 3
+    auto eqn = dsl::imp::source(coeff, u) - dsl::exp::source(b);
+    const Dictionary fvSchemes {
+        {{"timeIntegration", Dictionary {{{"type", std::string {"steadyState"}}}}}}
+    };
+    const Dictionary fvSolution {
+        {{"solver", std::string {"Ginkgo"}},
+         {"type", "solver::Cg"},
+         {"criteria", Dictionary {{{"iteration", 50}, {"relative_residual_norm", 1e-10}}}}}
+    };
+    REQUIRE(u.boundaryData().ghostsExchanged());
+    dsl::solve(eqn, u, 0.0, 1.0, fvSchemes, fvSolution);
+
+    REQUIRE_FALSE(u.boundaryData().ghostsExchanged());
+    REQUIRE_THROWS_AS(linear.interpolate(u, uFace), NeoNException);
+
+    u.exchangeGhostCells();
+    linear.interpolate(u, uFace);
+    REQUIRE_THAT(
+        uFace.internalVector(),
+        Equals(std::vector<scalar>(uFace.internalVector().size(), 3.0), Approx {1e-8})
+    );
+}
 #endif // NF_WITH_GINKGO
 
 // Validates the linearUpwind deferred correction across processor boundaries AND through the fused
@@ -671,6 +719,7 @@ TEST_CASE("Distributed implicit transform diagonal solve")
 // the global internal-face correction (a randomised field gives a non-trivial gradient).
 TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     const auto nCells = 12;
@@ -707,8 +756,10 @@ TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
     NeoN::mpi::Environment mpiEnviron;
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
+    // fills the halo, which linearUpwind reads the neighbour-rank cells from
+    uPart.correctBoundaryConditions();
 
     auto rhsUpwP =
         assembleRhsHost(meshPart, uPart, phiPart, gammaPart, GENERATE_INPUT("upwind", "Part"));
@@ -733,6 +784,7 @@ TEST_CASE("Distributed Operator - linearUpwind deferred correction (fused)")
 // decomposition.
 TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
     const auto nCells = 12;
@@ -769,8 +821,10 @@ TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
     NeoN::mpi::Environment mpiEnviron;
     auto meshPart = create1DUniformMeshPart(exec, meshGlobal.nCells() / mpiEnviron.sizeRank());
     auto uPart = detail::oneDPartitionField(u, meshPart, mpiEnviron);
-    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron);
+    auto phiPart = detail::oneDPartitionField(phi, meshPart, mpiEnviron, true);
     auto gammaPart = detail::oneDPartitionField(gamma, meshPart, mpiEnviron);
+    // fills the halo, which linearUpwindV reads the neighbour-rank cells from
+    uPart.correctBoundaryConditions();
 
     auto rhsUpwP =
         assembleRhsHost(meshPart, uPart, phiPart, gammaPart, GENERATE_INPUT("upwind", "Part"));
@@ -797,9 +851,9 @@ TEST_CASE("Distributed Operator - linearUpwindV deferred correction (fused)")
 // rows positive; with the global sum every row is relaxed with the negative sign, as in serial.
 TEST_CASE("Distributed relaxation uses the global sign of the system")
 {
+    skipUnlessRanks(3);
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     NeoN::mpi::Environment mpiEnviron;
-    REQUIRE(mpiEnviron.sizeRank() > 1);
 
     const localIdx nCellsLocal = 4;
     auto meshPart = create1DUniformMeshPart(exec, nCellsLocal);

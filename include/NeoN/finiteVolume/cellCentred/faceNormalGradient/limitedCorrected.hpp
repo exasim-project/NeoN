@@ -4,57 +4,27 @@
 
 #pragma once
 
+#include "NeoN/core/dictionary.hpp"
 #include "NeoN/core/error.hpp"
-#include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/input.hpp"
-#include "NeoN/finiteVolume/cellCentred/faceNormalGradient/faceNormalGradient.hpp"
-#include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
-#include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
-#include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
-#include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
+#include "NeoN/core/primitives/scalar.hpp"
+#include "NeoN/core/primitives/vec3.hpp"
+#include "NeoN/core/tokenList.hpp"
+#include "NeoN/finiteVolume/cellCentred/faceNormalGradient/corrected.hpp"
 
 #include <Kokkos_Core.hpp>
 
-#include <functional>
+#include <string>
+#include <variant>
 
 
 namespace NeoN::finiteVolume::cellCentred
 {
 
-template<typename ValueType>
-void computeLimitedCorrectedFaceNormalGrad(
-    const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    scalar limitCoeff,
-    SurfaceField<ValueType>& surfaceField
-);
-
-template<typename ValueType>
-void computeLimitedCorrectionTerm(
-    const VolumeField<ValueType>& volField,
-    const std::shared_ptr<GeometryScheme> geometryScheme,
-    scalar limitCoeff,
-    SurfaceField<ValueType>& corrField
-);
-
-template<typename ValueType>
-class LimitedCorrected :
-    public FaceNormalGradientFactory<ValueType>::template Register<LimitedCorrected<ValueType>>
+/* @brief limiter that bounds the correction relative to the orthogonal part, on magnitudes */
+struct LimitedCorrection
 {
-    using Base =
-        FaceNormalGradientFactory<ValueType>::template Register<LimitedCorrected<ValueType>>;
-
-    static constexpr scalar DEFAULT_LIMIT_COEFF = 0.333;
-
-public:
-
-    LimitedCorrected(const Executor& exec, const UnstructuredMesh& mesh, const Input& inputs)
-        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
-          limitCoeff_(readLimitCoeff(inputs)) {};
-
-    LimitedCorrected(const Executor& exec, const UnstructuredMesh& mesh)
-        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
-          limitCoeff_(DEFAULT_LIMIT_COEFF) {};
+    scalar limitCoeff = 0.333;
 
     static std::string name() { return "limited"; }
 
@@ -63,46 +33,16 @@ public:
         return "Limited corrected face normal gradient with bounded non-orthogonality correction";
     }
 
-    static std::string schema() { return "none"; }
-
-    virtual void faceNormalGrad(
-        const VolumeField<ValueType>& volField, SurfaceField<ValueType>& surfaceField
-    ) const override
-    {
-        computeLimitedCorrectedFaceNormalGrad(volField, geometryScheme_, limitCoeff_, surfaceField);
-    }
-
-    virtual const SurfaceField<scalar>& deltaCoeffs() const override
-    {
-        return geometryScheme_->nonOrthDeltaCoeffs();
-    }
-
-    bool hasImplicitCorrection() const override { return true; }
-
-    virtual void implicitCorrection(
-        const VolumeField<ValueType>& phi, SurfaceField<ValueType>& corrField
-    ) const override
-    {
-        computeLimitedCorrectionTerm(phi, geometryScheme_, limitCoeff_, corrField);
-    }
-
-    std::unique_ptr<FaceNormalGradientFactory<ValueType>> clone() const override
-    {
-        return std::make_unique<LimitedCorrected>(*this);
-    }
-
-private:
-
-    static scalar readLimitCoeff(const Input& inputs)
+    static LimitedCorrection read(const Input& inputs)
     {
         if (std::holds_alternative<NeoN::Dictionary>(inputs))
         {
             const auto& dict = std::get<NeoN::Dictionary>(inputs);
             if (dict.contains("limitCoeff"))
             {
-                return dict.get<scalar>("limitCoeff");
+                return {dict.get<scalar>("limitCoeff")};
             }
-            return DEFAULT_LIMIT_COEFF;
+            return {};
         }
         // TokenList: accept either OF form
         //   terse:   "limited" <coeff>
@@ -117,15 +57,26 @@ private:
                 sub == "corrected", "limited snGrad: only 'corrected' sub-scheme is supported"
             );
         }
-        return tl.next<scalar>();
+        return {tl.next<scalar>()};
     }
 
-    const std::shared_ptr<GeometryScheme> geometryScheme_;
-    scalar limitCoeff_;
+    template<typename ValueType>
+    NEON_INLINE_FUNCTION scalar operator()(const ValueType& ortho, const ValueType& corr) const
+    {
+        const scalar absCorr = mag(corr);
+        return (absCorr > scalar(0)) ? NeoN::min(
+                   limitCoeff * mag(ortho) / ((scalar(1) - limitCoeff) * absCorr + ROOTVSMALL),
+                   scalar(1)
+               )
+                                     : scalar(1);
+    }
 };
 
-// Instantiated in limitedCorrected.cpp, so includers do not compile the members again.
-extern template class LimitedCorrected<scalar>;
-extern template class LimitedCorrected<Vec3>;
+template<typename ValueType>
+using LimitedCorrected = CorrectedScheme<ValueType, LimitedCorrection>;
+
+// Instantiated in corrected.cpp, so includers do not compile the members again.
+extern template class CorrectedScheme<scalar, LimitedCorrection>;
+extern template class CorrectedScheme<Vec3, LimitedCorrection>;
 
 } // namespace NeoN

@@ -19,6 +19,7 @@
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
+#include "NeoN/fields/ownedVector.hpp"
 #include "bindings.hpp"
 #include "fieldOperators.hpp"
 #include "patchField.hpp"
@@ -34,17 +35,20 @@ namespace
 using ScalarVol = NeoN::finiteVolume::cellCentred::VolumeField<NeoN::scalar>;
 using VectorVol = NeoN::finiteVolume::cellCentred::VolumeField<NeoN::Vec3>;
 
-// Allocate a scalar VolumeField sized like `proto` (same executor/mesh, calculated
-// boundaries), pre-seeded with `proto`'s internal AND boundary values — the mutable
-// target an elementwise arithmetic kernel then overwrites. These operators return
-// fresh fields so a closure reads like the maths (``Cmu * k * k / epsilon``).
-ScalarVol seededLike(const ScalarVol& proto)
+// A VolumeField sized like `proto` (same executor/mesh, calculated boundaries), pre-seeded with
+// `proto`'s internal AND boundary values — the mutable target an elementwise arithmetic kernel
+// then overwrites. These operators return fresh fields so a closure reads like the maths
+// (``Cmu * k * k / epsilon``).
+template<typename T>
+NeoN::finiteVolume::cellCentred::VolumeField<T>
+seededLike(const NeoN::finiteVolume::cellCentred::VolumeField<T>& proto)
 {
     namespace fvcc = NeoN::finiteVolume::cellCentred;
-    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::scalar>>(proto.mesh());
-    ScalarVol result(proto.exec(), "tmp", proto.mesh(), bcs);
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<T>>(proto.mesh());
+    fvcc::VolumeField<T> result(proto.exec(), "tmp", proto.mesh(), bcs);
     result.internalVector() = proto.internalVector();
     result.boundaryData().value() = proto.boundaryData().value();
+    copyGhostsExchanged(result, proto);
     return result;
 }
 
@@ -274,167 +278,122 @@ void magSqrVec(
     );
 }
 
+// The new field kernel(a, args...): the kernel runs in place on a copy of a's internal and boundary
+// values.
+template<typename Field, typename Kernel, typename... Args>
+Field applyUnary(const Field& a, const char* label, Kernel kernel, const Args&... args)
+{
+    Field r = seededLike(a);
+    kernel(r.exec(), r.internalVector(), args..., label);
+    kernel(r.exec(), r.boundaryData().value(), args..., std::string(label) + "::b");
+    return r;
+}
+
+// The new field kernel(a, b), from the internal and the boundary values of both operands.
+template<typename Field, typename Other, typename Kernel>
+Field applyBinary(const Field& a, const Other& b, const char* op, const char* label, Kernel kernel)
+{
+    requireCompatible(a, b, op);
+    Field r = seededLike(a);
+    kernel(r.exec(), r.internalVector(), b.internalVector(), label);
+    kernel(
+        r.exec(), r.boundaryData().value(), b.boundaryData().value(), std::string(label) + "::b"
+    );
+    keepGhostsIfExchanged(r, b);
+    return r;
+}
+
 ScalarVol mulFieldField(const ScalarVol& a, const ScalarVol& b)
 {
-    requireCompatible(a, b, "field * field");
-    ScalarVol r = seededLike(a);
-    mulVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldMul");
-    mulVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldMul::b");
-    return r;
+    return applyBinary(a, b, "field * field", "fieldMul", &mulVecVec);
 }
 
 ScalarVol mulFieldScalar(const ScalarVol& a, NeoN::scalar s)
 {
-    ScalarVol r = seededLike(a);
-    mulVecScalar(r.exec(), r.internalVector(), s, "fieldMulScalar");
-    mulVecScalar(r.exec(), r.boundaryData().value(), s, "fieldMulScalar::b");
-    return r;
+    return applyUnary(a, "fieldMulScalar", &mulVecScalar, s);
 }
 
 ScalarVol divFieldField(const ScalarVol& a, const ScalarVol& b)
 {
-    requireCompatible(a, b, "field / field");
-    ScalarVol r = seededLike(a);
-    divVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldDiv");
-    divVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldDiv::b");
-    return r;
+    return applyBinary(a, b, "field / field", "fieldDiv", &divVecVec);
 }
 
 ScalarVol divFieldScalar(const ScalarVol& a, NeoN::scalar s)
 {
-    ScalarVol r = seededLike(a);
-    const NeoN::scalar inv = NeoN::scalar(1.0) / s;
-    mulVecScalar(r.exec(), r.internalVector(), inv, "fieldDivScalar");
-    mulVecScalar(r.exec(), r.boundaryData().value(), inv, "fieldDivScalar::b");
-    return r;
+    return applyUnary(a, "fieldDivScalar", &mulVecScalar, NeoN::scalar(1.0) / s);
 }
 
 ScalarVol addFieldField(const ScalarVol& a, const ScalarVol& b)
 {
-    requireCompatible(a, b, "field + field");
-    ScalarVol r = seededLike(a);
-    addVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldAdd");
-    addVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldAdd::b");
-    return r;
+    return applyBinary(a, b, "field + field", "fieldAdd", &addVecVec);
 }
 
 ScalarVol addFieldScalar(const ScalarVol& a, NeoN::scalar s)
 {
-    ScalarVol r = seededLike(a);
-    addVecScalar(r.exec(), r.internalVector(), s, "fieldAddScalar");
-    addVecScalar(r.exec(), r.boundaryData().value(), s, "fieldAddScalar::b");
-    return r;
+    return applyUnary(a, "fieldAddScalar", &addVecScalar, s);
 }
 
 ScalarVol subFieldField(const ScalarVol& a, const ScalarVol& b)
 {
-    requireCompatible(a, b, "field - field");
-    ScalarVol r = seededLike(a);
-    subVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldSub");
-    subVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldSub::b");
-    return r;
+    return applyBinary(a, b, "field - field", "fieldSub", &subVecVec);
 }
 
 ScalarVol maxFieldScalar(const ScalarVol& a, NeoN::scalar low)
 {
-    ScalarVol r = seededLike(a);
-    maxVecScalar(r.exec(), r.internalVector(), low, "fieldMaxScalar");
-    maxVecScalar(r.exec(), r.boundaryData().value(), low, "fieldMaxScalar::b");
-    return r;
+    return applyUnary(a, "fieldMaxScalar", &maxVecScalar, low);
 }
 
 // field - scalar (the existing __sub__ only covered field - field).
 ScalarVol subFieldScalar(const ScalarVol& a, NeoN::scalar s)
 {
-    ScalarVol r = seededLike(a);
-    subVecScalar(r.exec(), r.internalVector(), s, "fieldSubScalar");
-    subVecScalar(r.exec(), r.boundaryData().value(), s, "fieldSubScalar::b");
-    return r;
+    return applyUnary(a, "fieldSubScalar", &subVecScalar, s);
 }
 
 // scalar - field (for __rsub__, e.g. Spalart-Allmaras fv2 = 1 - chi/(...)).
 ScalarVol rsubScalarField(const ScalarVol& a, NeoN::scalar s)
 {
-    ScalarVol r = seededLike(a);
-    rsubVecScalar(r.exec(), r.internalVector(), s, "fieldRsubScalar");
-    rsubVecScalar(r.exec(), r.boundaryData().value(), s, "fieldRsubScalar::b");
-    return r;
+    return applyUnary(a, "fieldRsubScalar", &rsubVecScalar, s);
 }
 
 // scalar / field (for __rtruediv__, e.g. the fw ratio in Spalart-Allmaras).
 ScalarVol rdivScalarField(const ScalarVol& a, NeoN::scalar s)
 {
-    ScalarVol r = seededLike(a);
-    rdivVecScalar(r.exec(), r.internalVector(), s, "fieldRdivScalar");
-    rdivVecScalar(r.exec(), r.boundaryData().value(), s, "fieldRdivScalar::b");
-    return r;
+    return applyUnary(a, "fieldRdivScalar", &rdivVecScalar, s);
 }
 
 // -field (for __neg__).
-ScalarVol negField(const ScalarVol& a)
-{
-    ScalarVol r = seededLike(a);
-    negVec(r.exec(), r.internalVector(), "fieldNeg");
-    negVec(r.exec(), r.boundaryData().value(), "fieldNeg::b");
-    return r;
-}
+ScalarVol negField(const ScalarVol& a) { return applyUnary(a, "fieldNeg", &negVec); }
 
 // field ** exponent — elementwise power (the only way to express a fractional
 // power such as the Spalart-Allmaras fw term (...)^(1/6) as a field op).
 ScalarVol powFieldScalar(const ScalarVol& a, NeoN::scalar e)
 {
-    ScalarVol r = seededLike(a);
-    powVecScalar(r.exec(), r.internalVector(), e, "fieldPowScalar");
-    powVecScalar(r.exec(), r.boundaryData().value(), e, "fieldPowScalar::b");
-    return r;
+    return applyUnary(a, "fieldPowScalar", &powVecScalar, e);
 }
 
 // Elementwise max(field, field) — e.g. Spalart-Allmaras Stilda = max(Omega + ..., Cs*Omega).
 ScalarVol maxFieldField(const ScalarVol& a, const ScalarVol& b)
 {
-    requireCompatible(a, b, "field_max(a, b)");
-    ScalarVol r = seededLike(a);
-    maxVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldMaxField");
-    maxVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldMaxField::b");
-    return r;
+    return applyBinary(a, b, "field_max(a, b)", "fieldMaxField", &maxVecVec);
 }
 
 // Elementwise min(field, scalar) — e.g. the Spalart-Allmaras r clamp min(..., 10).
 ScalarVol minFieldScalar(const ScalarVol& a, NeoN::scalar high)
 {
-    ScalarVol r = seededLike(a);
-    minVecScalar(r.exec(), r.internalVector(), high, "fieldMinScalar");
-    minVecScalar(r.exec(), r.boundaryData().value(), high, "fieldMinScalar::b");
-    return r;
+    return applyUnary(a, "fieldMinScalar", &minVecScalar, high);
 }
 
 // Elementwise min(field, field) — e.g. the kOmegaSST production limiter min(G, ...).
 ScalarVol minFieldField(const ScalarVol& a, const ScalarVol& b)
 {
-    requireCompatible(a, b, "field_min(a, b)");
-    ScalarVol r = seededLike(a);
-    minVecVec(r.exec(), r.internalVector(), b.internalVector(), "fieldMinField");
-    minVecVec(r.exec(), r.boundaryData().value(), b.boundaryData().value(), "fieldMinField::b");
-    return r;
+    return applyBinary(a, b, "field_min(a, b)", "fieldMinField", &minVecVec);
 }
 
 // Elementwise tanh — the kOmegaSST blending functions F1 = tanh(arg^4), F2 = tanh(arg^2).
-ScalarVol tanhField(const ScalarVol& a)
-{
-    ScalarVol r = seededLike(a);
-    tanhVec(r.exec(), r.internalVector(), "fieldTanh");
-    tanhVec(r.exec(), r.boundaryData().value(), "fieldTanh::b");
-    return r;
-}
+ScalarVol tanhField(const ScalarVol& a) { return applyUnary(a, "fieldTanh", &tanhVec); }
 
 // Elementwise sqrt — e.g. sqrt(k) in the kOmegaSST blending arguments (also field**0.5).
-ScalarVol sqrtField(const ScalarVol& a)
-{
-    ScalarVol r = seededLike(a);
-    sqrtVec(r.exec(), r.internalVector(), "fieldSqrt");
-    sqrtVec(r.exec(), r.boundaryData().value(), "fieldSqrt::b");
-    return r;
-}
+ScalarVol sqrtField(const ScalarVol& a) { return applyUnary(a, "fieldSqrt", &sqrtVec); }
 
 // Elementwise magSqr of a Vec3 VolumeField, e.g. 2*K = magSqr(U) for kinetic energy.
 ScalarVol magSqrField(const VectorVol& a)
@@ -444,17 +403,12 @@ ScalarVol magSqrField(const VectorVol& a)
     ScalarVol r(a.exec(), "tmp", a.mesh(), bcs);
     magSqrVec(a.exec(), a.internalVector(), r.internalVector(), "fieldMagSqr");
     magSqrVec(a.exec(), a.boundaryData().value(), r.boundaryData().value(), "fieldMagSqr::b");
+    r.boundaryData().markGhostsExchanged(a.boundaryData().ghostsExchanged());
     return r;
 }
 
 // Elementwise square, e.g. sqr(k) in nut = Cmu*sqr(k)/epsilon.
-ScalarVol sqrField(const ScalarVol& a)
-{
-    ScalarVol r = seededLike(a);
-    sqrVec(r.exec(), r.internalVector(), "fieldSqr");
-    sqrVec(r.exec(), r.boundaryData().value(), "fieldSqr::b");
-    return r;
-}
+ScalarVol sqrField(const ScalarVol& a) { return applyUnary(a, "fieldSqr", &sqrVec); }
 
 // Elementwise magnitude of a Vec3 VolumeField, returning a scalar VolumeField.
 ScalarVol magField(const VectorVol& a)
@@ -465,35 +419,29 @@ ScalarVol magField(const VectorVol& a)
     return r;
 }
 
-// A Vec3 VolumeField sized like `proto` (calculated boundaries), seeded with its values.
-VectorVol seededLike(const VectorVol& proto)
-{
-    namespace fvcc = NeoN::finiteVolume::cellCentred;
-    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::Vec3>>(proto.mesh());
-    VectorVol result(proto.exec(), "tmp", proto.mesh(), bcs);
-    result.internalVector() = proto.internalVector();
-    result.boundaryData().value() = proto.boundaryData().value();
-    return result;
-}
-
 // Elementwise Vec3 field - Vec3 field, e.g. the velocity corrector U = HbyA - rAU*grad(p).
 VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
 {
-    requireCompatible(a, b, "field - field");
-    VectorVol r = seededLike(a);
-    r.internalVector() -= b.internalVector();
-    r.boundaryData().value() -= b.boundaryData().value();
-    return r;
+    return applyBinary(
+        a,
+        b,
+        "field - field",
+        "fieldSubVec3",
+        [](const auto&, auto& r, const auto& other, const std::string&) { r -= other; }
+    );
 }
 
 // Scale a Vec3 field cell-by-cell by a scalar field, e.g. rAU*grad(p).
 VectorVol mulScalarVectorFields(const ScalarVol& s, const VectorVol& v)
 {
-    requireCompatible(s, v, "scalar field * Vec3 field");
-    VectorVol r = seededLike(v);
-    scaleByVector(r.internalVector(), s.internalVector(), "fieldMulVec3");
-    scaleByVector(r.boundaryData().value(), s.boundaryData().value(), "fieldMulVec3::b");
-    return r;
+    return applyBinary(
+        v,
+        s,
+        "scalar field * Vec3 field",
+        "fieldMulVec3",
+        [](const auto&, auto& r, const auto& coeff, std::string label)
+        { scaleByVector(r, coeff, std::move(label)); }
+    );
 }
 
 // Flux-dependent patches look the face flux up as "phi" in the BoundaryContext.
@@ -623,11 +571,9 @@ void registerVolumeField(nb::module_& m)
         )
         .def(
             "internal_vector",
-            static_cast<NeoN::Vector<NeoN::scalar>& (fvcc::VolumeField<NeoN::scalar>::*)()>(
-                &fvcc::VolumeField<NeoN::scalar>::internalVector
-            ),
-            nb::rv_policy::reference_internal,
-            "Get the internal vector"
+            [](fvcc::VolumeField<NeoN::scalar>& self) { return NeoN::ownedVector(self); },
+            nb::keep_alive<0, 1>(),
+            "The owned cells of the internal vector, without the ghost cells behind them"
         )
         .def(
             "boundary_data_value",
@@ -666,6 +612,23 @@ void registerVolumeField(nb::module_& m)
             nb::rv_policy::reference_internal,
             "Get the executor"
         )
+        .def(
+            "n_owned",
+            &fvcc::VolumeField<NeoN::scalar>::nOwned,
+            "The number of owned cells, the internal vector without its ghost cells"
+        )
+        .def(
+            "n_ghost",
+            &fvcc::VolumeField<NeoN::scalar>::nGhost,
+            "The number of ghost cells at the end of the internal vector"
+        )
+        .def(
+            "ghosts_exchanged",
+            [](const fvcc::VolumeField<NeoN::scalar>& self)
+            { return self.boundaryData().ghostsExchanged(); },
+            "Whether the ghost cells hold the neighbour values, by an exchange or computed "
+            "pointwise from fields whose ghost cells do"
+        )
         .def("size", &fvcc::VolumeField<NeoN::scalar>::size, "Get the field size")
         .def(
             "correct_boundary_conditions",
@@ -681,6 +644,11 @@ void registerVolumeField(nb::module_& m)
             "Apply boundary conditions, with phi as the face flux \"phi\" of flux-dependent ones "
             "such as inletOutlet"
         )
+        .def(
+            "exchange_ghost_cells",
+            &fvcc::VolumeField<NeoN::scalar>::exchangeGhostCells,
+            "Fill the ghost cells from the neighbour ranks, leaving the boundary values as they are"
+        )
         .def("has_database", &fvcc::VolumeField<NeoN::scalar>::hasDatabase)
         .def_rw("name", &fvcc::VolumeField<NeoN::scalar>::name)
         .def(
@@ -690,6 +658,7 @@ void registerVolumeField(nb::module_& m)
                 requireCompatible(self, other, "assign");
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
+                copyGhostsExchanged(self, other);
             },
             "other"_a,
             "Deep-copy internal + boundary values from another scalar field (mirrors C++ =)"
@@ -843,13 +812,29 @@ void registerVolumeField(nb::module_& m)
         )
         .def(
             "internal_vector",
-            static_cast<NeoN::Vector<NeoN::Vec3>& (fvcc::VolumeField<NeoN::Vec3>::*)()>(
-                &fvcc::VolumeField<NeoN::Vec3>::internalVector
-            ),
-            nb::rv_policy::reference_internal
+            [](fvcc::VolumeField<NeoN::Vec3>& self) { return NeoN::ownedVector(self); },
+            nb::keep_alive<0, 1>(),
+            "The owned cells of the internal vector, without the ghost cells behind them"
         )
         .def("mesh", &fvcc::VolumeField<NeoN::Vec3>::mesh, nb::rv_policy::reference_internal)
         .def("exec", &fvcc::VolumeField<NeoN::Vec3>::exec, nb::rv_policy::reference_internal)
+        .def(
+            "n_owned",
+            &fvcc::VolumeField<NeoN::Vec3>::nOwned,
+            "The number of owned cells, the internal vector without its ghost cells"
+        )
+        .def(
+            "n_ghost",
+            &fvcc::VolumeField<NeoN::Vec3>::nGhost,
+            "The number of ghost cells at the end of the internal vector"
+        )
+        .def(
+            "ghosts_exchanged",
+            [](const fvcc::VolumeField<NeoN::Vec3>& self)
+            { return self.boundaryData().ghostsExchanged(); },
+            "Whether the ghost cells hold the neighbour values, by an exchange or computed "
+            "pointwise from fields whose ghost cells do"
+        )
         .def("size", &fvcc::VolumeField<NeoN::Vec3>::size)
         .def(
             "boundary_data_value",
@@ -872,6 +857,11 @@ void registerVolumeField(nb::module_& m)
             "Apply boundary conditions, with phi as the face flux \"phi\" of flux-dependent ones "
             "such as inletOutlet"
         )
+        .def(
+            "exchange_ghost_cells",
+            &fvcc::VolumeField<NeoN::Vec3>::exchangeGhostCells,
+            "Fill the ghost cells from the neighbour ranks, leaving the boundary values as they are"
+        )
         .def("has_database", &fvcc::VolumeField<NeoN::Vec3>::hasDatabase)
         .def_rw("name", &fvcc::VolumeField<NeoN::Vec3>::name)
         .def(
@@ -880,6 +870,7 @@ void registerVolumeField(nb::module_& m)
             {
                 self.internalVector() = other.internalVector();
                 self.boundaryData().value() = other.boundaryData().value();
+                copyGhostsExchanged(self, other);
             },
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"

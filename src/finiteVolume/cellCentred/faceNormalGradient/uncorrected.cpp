@@ -14,6 +14,7 @@
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/stencil/geometryScheme.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -41,8 +42,7 @@ void computeFaceNormalGrad(
     const UnstructuredMesh& mesh = surfaceVector.mesh();
     const auto& exec = surfaceVector.exec();
 
-    const auto [owners, neighbors, boundaryFaceOwners] =
-        views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
+    const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
 
     // The uncorrected surface-normal gradient uses nonOrthDeltaCoeffs (1/(n.d)), the over-relaxed
     // face-normal distance, NOT the orthogonal 1/|d|. On a non-orthogonal mesh 1/(n.d) is the
@@ -55,43 +55,29 @@ void computeFaceNormalGrad(
         geometryScheme->nonOrthDeltaCoeffs().internalVector(),
         geometryScheme->nonOrthDeltaCoeffs().boundaryData().value()
     );
+    const auto faces = ghostFaceAddressing(mesh);
+    requireGhostCells(volVector);
 
-    auto nInternalFaces = mesh.nInternalFaces();
-    auto nBoundaryFaces = mesh.nBoundaryFaces();
-
+    // internal and processor faces, the gradient points from the owner to the (ghost) neighbour
     NeoN::parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            phif[facei] = nonOrthDeltaCoeffs[facei] * (phi[neighbors[facei]] - phi[owners[facei]]);
+            phif[facei] =
+                nonOrthDeltaCoeffs[facei] * (phi[faces.neighbour(facei)] - phi[faces.owner(facei)]);
         },
         "computeFaceNormalGradInternal"
     );
 
     NeoN::parallelFor(
         exec,
-        {0, nBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             phifB[bfi] = nonOrthDeltaCoeffsB[bfi] * (phiBCValue[bfi] - phi[own]);
         },
         "computeFaceNormalGradBoundary"
     );
-
-    auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        NeoN::parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                auto bcfacei = nBoundaryFaces + procFacei;
-                auto own = boundaryFaceOwners[bcfacei];
-                phifB[bcfacei] = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
-            },
-            "computeFaceNormalGradProcBoundary"
-        );
-    }
 }
 
 #define NF_DECLARE_COMPUTE_IMP_FNG(TYPENAME)                                                       \

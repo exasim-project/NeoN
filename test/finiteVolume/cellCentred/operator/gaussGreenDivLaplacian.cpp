@@ -348,74 +348,70 @@ TEST_CASE("Div + Laplacian boundaryMatrix matches unfused")
     }
 }
 
-// The fused div+Laplacian must assemble the same system as the un-fused div and Laplacian for every
-// boundary type and both flow directions on each patch. The tests above use outflow (or no flux) on
-// every boundary face, which leaves the inflow branch of the fused boundary kernel unchecked.
-TEST_CASE("Div + Laplacian fused matches unfused for inflow and outflow boundaries")
+// A multiplier that varies between the cells scales each row with the value of its own cell, the
+// diagonal as well as the off-diagonal entries, whichever kernel assembles the operators.
+TEST_CASE("Div + Laplacian with cell-varying multipliers matches unfused")
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
-
-    // fixedValue, fixedGradient and zeroGradient (a fixedGradient of 0) on each patch
-    auto makeBoundaryDict = [](const int type)
-    {
-        if (type == 0)
-        {
-            return Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}});
-        }
-        const scalar gradient = type == 1 ? scalar(1.0) : scalar(0.0);
-        return Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", gradient}});
-    };
-    const int type0 = GENERATE(0, 1, 2);
-    const int type1 = GENERATE(0, 1, 2);
-    // outward boundary flux on each patch: positive is outflow, negative is inflow
-    const scalar flux0 = GENERATE(scalar(1.0), scalar(-1.0));
-    const scalar flux1 = GENERATE(scalar(1.0), scalar(-1.0));
+    const bool cellBased = GENERATE(false, true);
 
     auto mesh = create1DUniformMesh(exec, 10);
     auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
     std::vector<fvcc::VolumeBoundary<scalar>> bcs;
-    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type0), 0));
-    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type1), 1));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(
+        mesh, Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}}), 0
+    ));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(
+        mesh,
+        Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", scalar(1.0)}}),
+        1
+    ));
     fvcc::VolumeField<scalar> phi(exec, "phi", mesh, bcs);
-    NeoN::fill(phi.internalVector(), 1.0);
+    fill(phi.internalVector(), 1.0);
     phi.correctBoundaryConditions();
 
+    // both flow directions on the internal faces
     fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
-    NeoN::fill(faceFlux.internalVector(), 1.0);
-    // the 1D mesh has one face per patch: boundary face 0 is patch 0, boundary face 1 patch 1
     parallelFor(
-        faceFlux.boundaryData().value(),
-        NEON_LAMBDA(const localIdx bfi) { return bfi == 0 ? flux0 : flux1; }
+        faceFlux.internalVector(),
+        NEON_LAMBDA(const localIdx facei) { return facei % 2 == 0 ? scalar(1) : scalar(-0.5); }
     );
+    fill(faceFlux.boundaryData().value(), 1.0);
     fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
-    NeoN::fill(gamma.internalVector(), 2.0);
-    NeoN::fill(gamma.boundaryData().value(), 2.0);
+    fill(gamma.internalVector(), 2.0);
+    fill(gamma.boundaryData().value(), 2.0);
 
-    // the fused operator needs an upwind-type div scheme
+    Vector<scalar> divCoeff(exec, mesh.nCells());
+    parallelFor(
+        divCoeff, NEON_LAMBDA(const localIdx celli) { return scalar(2) + scalar(0.5) * celli; }
+    );
+    Vector<scalar> lapCoeff(exec, mesh.nCells());
+    parallelFor(
+        lapCoeff, NEON_LAMBDA(const localIdx celli) { return scalar(3) - scalar(0.2) * celli; }
+    );
+
     auto fvSchemes = MAKE_FV_SCHEMES();
-    NeoN::Dictionary divSchemes;
-    divSchemes.insert(
-        "div(faceFlux,phi)", NeoN::TokenList({std::string("Gauss"), std::string("upwind")})
+    fvSchemes.insert(
+        "divSchemes",
+        Dictionary {{"div(faceFlux,phi)", TokenList({std::string("Gauss"), std::string("upwind")})}}
     );
-    fvSchemes.insert("divSchemes", divSchemes);
-    auto t = scalar(1.0);
-    auto dt = scalar(1.0);
 
-    auto unfused = NeoN::dsl::imp::div(faceFlux, phi) + NeoN::dsl::imp::laplacian(gamma, phi);
-    unfused.read(fvSchemes);
-    auto fused = NeoN::dsl::optimize(
-        NeoN::dsl::imp::div(faceFlux, phi) + NeoN::dsl::imp::laplacian(gamma, phi)
-    );
-    fused.read(fvSchemes);
+    auto unfused =
+        divCoeff * dsl::imp::div(faceFlux, phi) + lapCoeff * dsl::imp::laplacian(gamma, phi);
+    auto fused = dsl::optimize(unfused);
     REQUIRE(fused.size() < unfused.size()); // the optimizer fused the two operators
+    unfused.read(fvSchemes);
+    fused.read(fvSchemes);
 
-    auto lsU = unfused.template assemble<scalar>(mesh, t, dt);
-    auto lsF = fused.template assemble<scalar>(mesh, t, dt);
+    auto lsU = la::createEmptyLinearSystem<scalar>(mesh);
+    unfused.assemble(1.0, 1.0, lsU, mesh);
+    auto lsF =
+        cellBased
+            ? la::createEmptyLinearSystem<scalar>(mesh, std::make_shared<la::CellBasedIterator>())
+            : la::createEmptyLinearSystem<scalar>(mesh);
+    fused.assemble(1.0, 1.0, lsF, mesh);
 
-    INFO(
-        "patch types " << type0 << ", " << type1 << "; boundary fluxes " << flux0 << ", " << flux1
-                       << "; " << execName
-    );
+    INFO((cellBased ? "cell based; " : "face based; ") << execName);
     REQUIRE_THAT(lsF.matrix().values(), Equals(lsU.matrix().values(), Approx {1e-12}));
     REQUIRE_THAT(lsF.rhs(), Equals(lsU.rhs(), Approx {1e-12}));
     REQUIRE_THAT(

@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <optional>
+#include <vector>
+
 #include "NeoN/core/dictionary.hpp"
 #include "NeoN/core/vector/vectorTypeDefs.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
@@ -13,6 +16,50 @@
 
 namespace NeoN
 {
+
+/**
+ * @brief The processor faces of a rank-local mesh, one patch per neighbour rank.
+ *
+ * A processor face is an internal face of the global mesh cut by the partitioning. The rank-local
+ * mesh stores it as an internal face whose neighbour is a ghost cell: processor face g is the face
+ * nInternalFaces + g, its owner the local cell and its neighbour the ghost cell nCells + g. The
+ * face normal points out of the owner, so a face flux on it is oriented from the owner to the
+ * ghost cell like on any internal face.
+ */
+struct ProcessorPatches
+{
+    /** @brief patch p holds the processor faces [offset[p], offset[p + 1]) */
+    std::vector<localIdx> offset {0};
+
+    /** @brief the MPI rank of the neighbour of each patch */
+    std::vector<localIdx> neighbourRank {};
+
+    /**
+     * @brief whether the mesh is one part of a mesh decomposed over the ranks of the communicator
+     *
+     * Every part takes part in the collective calls, also one without processor faces or cells,
+     * so this is set where the decomposition is known, not derived from the local faces.
+     */
+    bool distributed {false};
+
+    localIdx nProcFaces() const { return offset.back(); }
+
+    localIdx nPatches() const { return static_cast<localIdx>(neighbourRank.size()); }
+};
+
+/**
+ * @brief Interpolation and snGrad geometry of the processor faces, nProcFaces() entries each.
+ *
+ * Optional: given, the geometry scheme takes these values for the processor faces, e.g. the
+ * values of OpenFOAM's processorFvPatch; otherwise it computes them from the ghost cell centres
+ * like on the internal faces.
+ */
+struct ProcessorFaceGeometry
+{
+    scalarVector weights;
+    scalarVector nonOrthDeltaCoeffs;
+    vectorVector nonOrthCorrectionVectors;
+};
 
 /**
  * @class UnstructuredMesh
@@ -26,6 +73,12 @@ namespace NeoN
  * boundaries, and faces in the mesh. Additionally, it includes a boundary mesh
  * and a stencil data base. The executor is used to run parallel operations on
  * the mesh.
+ *
+ * Faces are ordered [internal | processor | physical boundary]: the face arrays (owners, normals,
+ * centres, areas) start with the nInternalFaces() rank-internal faces, followed by the
+ * nProcFaces() processor faces, see ProcessorPatches; they may end with the physical boundary
+ * faces, whose data the boundary mesh holds. The neighbour list covers the internal and the
+ * processor faces, the neighbour of processor face g is the ghost cell nCells() + g.
  */
 class UnstructuredMesh
 {
@@ -44,6 +97,8 @@ public:
      * @param faceOwners The list of labels of face owner cells.
      * @param faceNeighbors The list of labels of face neighbor cells.
      * @param boundaryMesh The boundary mesh.
+     * @param procPatches The processor faces, see ProcessorPatches.
+     * @param procGeometry The optional geometry of the processor faces.
      */
     UnstructuredMesh(
         Executor exec,
@@ -55,7 +110,9 @@ public:
         scalarVector faceAreas,
         labelVector faceOwners,
         labelVector faceNeighbors,
-        BoundaryMesh boundaryMesh
+        BoundaryMesh boundaryMesh,
+        ProcessorPatches procPatches = {},
+        std::optional<ProcessorFaceGeometry> procGeometry = std::nullopt
     );
 
     /**
@@ -81,7 +138,9 @@ public:
         scalarVector faceAreas,
         labelVector faceOwners,
         labelVector faceNeighbors,
-        BoundaryMesh boundaryMesh
+        BoundaryMesh boundaryMesh,
+        ProcessorPatches procPatches = {},
+        std::optional<ProcessorFaceGeometry> procGeometry = std::nullopt
     );
 
     /**
@@ -156,11 +215,35 @@ public:
     sizeType nCells() const { return nCells_; }
 
     /**
-     * @brief Get the number of internal faces in the mesh.
+     * @brief Get the number of rank-internal faces in the mesh, without the processor faces.
      *
      * @return The number of internal faces in the mesh.
      */
     sizeType nInternalFaces() const { return nInternalFaces_; }
+
+    /**
+     * @brief Get the number of processor faces, the faces after the internal faces whose
+     * neighbour is a ghost cell. Returns 0 for single-process runs.
+     */
+    sizeType nProcFaces() const { return static_cast<sizeType>(procPatches_.nProcFaces()); }
+
+    /**
+     * @brief Get the number of internal plus processor faces: the faces with a neighbour, and the
+     * size of a surface field's internal vector.
+     */
+    sizeType nInternalAndProcFaces() const { return nInternalFaces() + nProcFaces(); }
+
+    /** @brief Get the processor patches, see ProcessorPatches */
+    const ProcessorPatches& procPatches() const { return procPatches_; }
+
+    /** @brief Get the geometry of the processor faces, if given at construction */
+    const std::optional<ProcessorFaceGeometry>& procGeometry() const { return procGeometry_; }
+
+    /**
+     * @brief Whether the mesh is one part of a decomposed mesh, see ProcessorPatches::distributed.
+     * Decides the collective calls: the same on all ranks, unlike nProcFaces() > 0.
+     */
+    bool isDistributed() const { return procPatches_.distributed; }
 
     /**
      * @brief Get the number of boundary faces in the mesh.
@@ -174,10 +257,7 @@ public:
      *
      * @return The  total number of faces in the mesh.
      */
-    sizeType nTotalFaces() const
-    {
-        return nInternalFaces() + nBoundaryFaces() + nProcBoundaryFaces();
-    }
+    sizeType nTotalFaces() const { return nInternalAndProcFaces() + nBoundaryFaces(); }
 
     /**
      * @brief Get the number of boundaries patches in the mesh.
@@ -187,11 +267,13 @@ public:
     sizeType nBoundaries() const { return boundaryMesh_.nBoundaries(); }
 
     /**
-     * @brief Get the number of processor-boundary faces (inter-rank faces).
+     * @brief Get the number of ghost cells, the cells of other ranks a volume field stores behind
+     * its owned cells.
      *
-     * Returns 0 for single-process runs.
+     * One ghost per processor face: ghost g is the neighbour of processor face g, the cell
+     * nCells() + g. Returns 0 for single-process runs.
      */
-    sizeType nProcBoundaryFaces() const { return boundaryMesh_.nProcBoundaryFaces(); }
+    sizeType nGhostCells() const { return nProcFaces(); }
 
     /**
      * @brief the offset local cellIds for the global mesh.
@@ -292,6 +374,11 @@ private:
      */
     BoundaryMesh boundaryMesh_;
 
+    /** @brief The processor faces, the faces after the internal faces */
+    ProcessorPatches procPatches_;
+
+    std::optional<ProcessorFaceGeometry> procGeometry_;
+
     //
     localIdx globalOffset_;
 
@@ -351,7 +438,7 @@ UnstructuredMesh create3DUniformMesh(
 /** @brief Factory function that builds the local 1D mesh partition for this MPI rank.
  *
  *  Creates a nCells-cell 1D mesh with regular boundary patches on the domain
- *  boundary and processor-boundary patches where the partition abuts another rank.
+ *  boundary and processor faces where the partition abuts another rank.
  *  Reads the current rank from the MPI environment.
  */
 UnstructuredMesh create1DUniformMeshPart(const Executor exec, const localIdx nCells);
@@ -363,8 +450,7 @@ UnstructuredMesh create1DUniformMeshPart(const Executor exec, const localIdx nCe
  *  @p totalRanks == ranksXPart * ranksXPart and ranksXPart == ranksYPart.
  *  Each part is an nCells × nCells (one cell thick in z) hex slab.  Patches on
  *  the global domain boundary stay regular; patches shared with a neighbouring
- *  partition become processor-boundary patches.  Regular patches are stored
- *  before processor patches, matching create1DUniformMeshPart.
+ *  partition become processor faces.
  *
  *  Unlike create1DUniformMeshPart the rank is passed explicitly so that a part
  *  can be built for any rank of the @p ranksXPart × @p ranksYPart grid.
@@ -380,7 +466,7 @@ UnstructuredMesh create2DUniformMeshPart(
  *  owns an @p nCells × @p nCells (one cell thick in z) hex slab of width
  *  1/@p totalRanks.  The ymin and ymax patches are always regular; xmin is
  *  regular only on rank 0 and xmax only on the last rank — all other x-facing
- *  patches become processor-boundary patches.
+ *  patches become processor faces.
  *
  *  Unlike create2DUniformMeshPart this variant accepts any @p totalRanks value,
  *  not just perfect squares.

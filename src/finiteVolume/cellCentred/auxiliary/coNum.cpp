@@ -25,6 +25,7 @@
 #include "NeoN/core/view.hpp"
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/core/mpi/operators.hpp"
 
@@ -38,36 +39,31 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     VolumeField<scalar> phi(exec, "phi", mesh, createCalculatedBCs<VolumeBoundary<scalar>>(mesh));
     fill(phi.internalVector(), 0.0);
 
-    const auto [boundaryFaceOwners, volPhi, faceOwners, faceNeighbors, cellVolumes] = views(
-        mesh.boundaryMesh().faceOwners(),
-        phi.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.cellVolumes()
-    );
+    const auto [boundaryFaceOwners, volPhi, cellVolumes] =
+        views(mesh.boundaryMesh().faceOwners(), phi.internalVector(), mesh.cellVolumes());
     const auto faceFluxes = faceFlux.internalVector().view();
     const auto bFaceFlux = faceFlux.boundaryData().value().view();
-    auto nInternalFaces = mesh.nInternalFaces();
-    auto nBoundaryFaces = mesh.nBoundaryFaces();
+    const auto faces = ghostFaceAddressing(mesh);
 
-    auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
     scalar maxCoNum = std::numeric_limits<scalar>::lowest();
     scalar meanCoNum = 0.0;
     const auto atomic = atomicOps(exec);
+    // internal and processor faces, the ghost neighbour is not part of the result
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
-            scalar flux = NeoN::sqrt(faceFluxes[i] * faceFluxes[i]);
-            atomic(volPhi[faceOwners[i]]) += flux;
-            atomic(volPhi[faceNeighbors[i]]) += flux;
+            const scalar flux = NeoN::sqrt(faceFluxes[i] * faceFluxes[i]);
+            atomic(volPhi[faces.owner(i)]) += flux;
+            const auto nei = faces.neighbour(i);
+            if (!faces.isGhost(nei)) atomic(volPhi[nei]) += flux;
         },
         "computeCoNum::fluxInternal"
     );
 
     parallelFor(
         exec,
-        {0, nBoundaryFaces + nProcBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             scalar flux = NeoN::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);
@@ -108,17 +104,15 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         sumVol
     );
 
-    if (mesh.boundaryMesh().isDistributed())
+    std::array<scalar, 2> sums {totalPhi, totalVol};
+    if (mesh.isDistributed())
     {
         mpi::allReduce(maxValue, mpi::ReduceOp::Max);
-        std::array<scalar, 2> sums {totalPhi, totalVol};
         mpi::allReduce(std::span(sums), mpi::ReduceOp::Sum);
-        totalPhi = sums[0];
-        totalVol = sums[1];
     }
 
     maxCoNum = maxValue * 0.5 * dt;
-    meanCoNum = 0.5 * (totalPhi / totalVol) * dt;
+    meanCoNum = 0.5 * (sums[0] / sums[1]) * dt;
 
     return {maxCoNum, meanCoNum};
 }

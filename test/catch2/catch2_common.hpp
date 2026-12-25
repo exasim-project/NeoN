@@ -12,6 +12,7 @@
 #include <catch2/matchers/catch_matchers_all.hpp>
 
 #include "executorGenerator.hpp"
+#include "NeoN/core/mpi/environment.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 
 using NeoN::toLocalIdx;
@@ -35,6 +36,19 @@ inline constexpr bool
  */
 #define SECTION_IF(COND, ...)                                                                      \
     if (COND) SECTION(__VA_ARGS__)
+
+#ifdef NF_WITH_MPI_SUPPORT
+/** @brief Skips the test case on every rank unless it runs on nRanks ranks.
+ *
+ * For a test whose expected values hold for one decomposition only; call it first, so that no rank
+ * has entered a collective call. With another rank count such a test fails, hangs or crashes.
+ */
+inline void skipUnlessRanks(const int nRanks)
+{
+    const auto size = static_cast<int>(NeoN::mpi::Environment {}.sizeRank());
+    if (size != nRanks) SKIP("needs " << nRanks << " ranks, runs on " << size);
+}
+#endif
 
 /**
  * @brief Predicate for approximate comparison of NeoN::Vec3 values and floating-point comparison

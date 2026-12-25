@@ -64,9 +64,8 @@ namespace NeoN::finiteVolume::cellCentred
  * tensor case the limiter is per-component (three independent minmod limiters,
  * one per field component), matching the standard cell-limited vector gradient.
  *
- * GPU-first: the tensor limiter uses a cell-based gather over each cell's
- * internal-face stencil (atomic-free, coalesced writes) for the bulk of the work;
- * only the small physical/processor boundary-face set uses an atomic scatter.
+ * GPU-first: the tensor limiter gathers over the faces of each cell (atomic-free, coalesced
+ * writes).
  *
  * v1 assembles the explicit gradient on cell-centred fields; the implicit
  * (LinearSystem) path is not provided. CPU-serial is validated in v1.
@@ -138,8 +137,6 @@ private:
     // Supplies the cached internal-face cell-to-face displacement vectors; the raw
     // mesh centres are freed once the geometry scheme is built.
     std::shared_ptr<GeometryScheme> geometryScheme_;
-    // Per-cell internal-face stencil for the atomic-free cell-based tensor gather.
-    SegmentedVector<localIdx, localIdx> cellInternalFaces_;
 };
 
 } // namespace NeoN::finiteVolume::cellCentred

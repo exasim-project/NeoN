@@ -469,3 +469,35 @@ def test_correct_boundary_conditions_rejects_a_flux_of_another_mesh(executor):
 
     with pytest.raises(ValueError, match="same mesh"):
         field.correct_boundary_conditions(phi)
+
+
+def test_exchange_ghost_cells_leaves_the_boundary_values(executor):
+    """Unlike correct_boundary_conditions, which re-evaluates the patches."""
+    np = pytest.importorskip("numpy")
+    name, exec = executor
+    mesh = neon.create_1d_uniform_mesh(exec, 4)
+    d = neon.Dictionary()
+    d.insert_string("type", "fixedValue")
+    d.insert_double("fixedValue", 5.0)
+    bcs = [neon.ScalarVolumeBoundary(mesh, d, patch) for patch in range(2)]
+    field = neon.ScalarVolumeField(exec, "T", mesh, bcs)
+    neon.fill(field.boundary_data_value(), 1.0)
+
+    field.exchange_ghost_cells()
+    np.testing.assert_array_equal(np.asarray(field.boundary_data_value().copy_to_host()), 1.0)
+
+    field.correct_boundary_conditions()
+    np.testing.assert_array_equal(np.asarray(field.boundary_data_value().copy_to_host()), 5.0)
+
+
+def test_functions_of_owned_cells_take_a_field_and_a_vector(executor):
+    """fill and equal are bound for the owned handle, a vector converts to it."""
+    name, exec = executor
+    field = neon.VectorVolumeField(exec, "U", neon.create_1d_uniform_mesh(exec, 4))
+    value = neon.Vec3(1.0, 2.0, 3.0)
+    for values in (field.internal_vector(), neon.VectorVector(exec, 4)):
+        neon.fill(values, value)
+        assert neon.equal(values, value)
+        assert not neon.equal(values, neon.Vec3(1.0, 2.0, 4.0))
+    with pytest.raises(TypeError):
+        neon.fill(field.internal_vector(), "one")

@@ -213,7 +213,7 @@ TEST_CASE("cellLimited tensor gradient")
 
     const localIdx nCells = 10;
     auto mesh = create1DUniformMesh(exec, nCells);
-    auto bcs = fvcc::createCalculatedProcBCs<fvcc::VolumeBoundary<Vec3>>(mesh);
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Vec3>>(mesh);
 
     auto makeLimitedTensor = [&](const fvcc::VolumeField<Vec3>& u, std::any coeff)
     {
@@ -222,7 +222,7 @@ TEST_CASE("cellLimited tensor gradient")
         );
         auto op = fvcc::GradOperatorFactory<Vec3>::create(exec, mesh, input);
         auto gradU = fvcc::VolumeField<Tensor>(
-            exec, "gradU", mesh, fvcc::createCalculatedProcBCs<fvcc::VolumeBoundary<Tensor>>(mesh)
+            exec, "gradU", mesh, fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Tensor>>(mesh)
         );
         fill(gradU.internalVector(), zero<Tensor>());
         op->gradTensor(u, gradU, dsl::Coeff {});

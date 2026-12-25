@@ -36,53 +36,9 @@ class Vec3;
 namespace NeoN::finiteVolume::cellCentred
 {
 
-/* @brief limitedLinear limiter of the TVD ratio r, max(min(twoByk * r, 1), 0) with twoByk = 2/k:
- * k = 1 limits most strongly (fully bounded), smaller k relaxes the blend towards central
- * differencing.
- */
-struct LimitedLinearLimiter
-{
-    scalar twoByk;
-
-    NEON_INLINE_FUNCTION
-    scalar operator()(const scalar r) const
-    {
-        return NeoN::max(NeoN::min(twoByk * r, scalar(1)), scalar(0));
-    }
-};
-
-/* @brief van Leer limiter of the TVD ratio r, (r + |r|) / (1 + |r|) */
-struct VanLeerLimiter
-{
-    NEON_INLINE_FUNCTION
-    scalar operator()(const scalar r) const
-    {
-        return (r + NeoN::abs(r)) / (scalar(1) + NeoN::abs(r));
-    }
-};
-
-/* @brief blended central/upwind weights of a TVD scheme.
- *
- * w_f = limiter(r) * w_CD + (1 - limiter(r)) * w_upwind, with the TVD ratio r of the upwind-cell
- * gradient to the face gradient. Instantiated for LimitedLinearLimiter and VanLeerLimiter.
- */
-template<typename Limiter>
-void computeTVDWeights(
-    const VolumeField<scalar>& src,
-    const SurfaceField<scalar>& flux,
-    const SurfaceField<scalar>& cdWeights,
-    const SurfaceField<Vec3>& faceDeltaOwner,
-    const SurfaceField<Vec3>& faceDeltaNeighbour,
-    const Limiter limiterFunction,
-    SurfaceField<scalar>& weights,
-    bool cellLimitedGradient = false
-);
-
-/* @brief limitedLinear surface interpolation.
- *
- * Registered for scalar fields only. Limiting a vector field is conventionally done on
- * magSqr(phi), which needs a derived scalar field and its gradient; that variant is not
- * implemented here, so a Vec3 field must use another scheme.
+/* @brief the limitedLinear scheme: limiter max(min(twoByk * r, 1), 0) of the TVD ratio r, with
+ * twoByk = 2/k: k = 1 limits most strongly (fully bounded), smaller k relaxes the blend towards
+ * central differencing.
  *
  * Spec: "limitedLinear <k> [cellLimited]". The optional trailing word selects the gradient the
  * TVD ratio is built from. That gradient is a property of the transported *field*, not of this
@@ -91,80 +47,23 @@ void computeTVDWeights(
  * it keeps the unlimited Gauss-Green gradient, which reports a larger upwind-cell slope, hence a
  * larger TVD ratio and a limiter closer to pure central differencing.
  */
-template<typename ValueType>
-class LimitedLinear :
-    public SurfaceInterpolationFactory<ValueType>::template Register<LimitedLinear<ValueType>>
+struct LimitedLinearLimiter
 {
-    using Base =
-        SurfaceInterpolationFactory<ValueType>::template Register<LimitedLinear<ValueType>>;
-
-public:
-
-    LimitedLinear(const Executor& exec, const UnstructuredMesh& mesh, Input input)
-        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
-          twoByk_(readTwoByk(input)), cellLimitedGradient_(readCellLimited(input))
-    {
-        // Opt in to the per-face cell-to-face offsets while the mesh centres are still alive; the
-        // geometry scheme frees them on the first read of any cached geometry field.
-        geometryScheme_->ensureFaceDeltas();
-    };
+    scalar twoByk;
+    bool cellLimitedGradient;
 
     static std::string name() { return "limitedLinear"; }
 
-    static std::string doc() { return "limitedLinear interpolation (TVD limited blend)"; }
-
-    static std::string schema() { return "none"; }
-
-    void interpolate(
-        [[maybe_unused]] const VolumeField<ValueType>& src,
-        [[maybe_unused]] SurfaceField<ValueType>& dst
-    ) const override
+    // twoByk is read first, the members are initialised in order
+    static LimitedLinearLimiter read(Input& input)
     {
-        NF_ERROR_EXIT("limitedLinear interpolation scheme requires a faceFlux");
+        return {readTwoByk(input), readCellLimited(input)};
     }
 
-    void interpolate(
-        const SurfaceField<scalar>& flux,
-        const VolumeField<ValueType>& src,
-        SurfaceField<ValueType>& dst
-    ) const override
+    NEON_INLINE_FUNCTION
+    scalar operator()(const scalar r) const
     {
-        SurfaceField<scalar> blended(
-            src.exec(),
-            "limitedLinearWeights",
-            src.mesh(),
-            createCalculatedBCs<SurfaceBoundary<scalar>>(src.mesh())
-        );
-        weight(flux, src, blended);
-        computeLinearInterpolation(src, blended, dst);
-    }
-
-    void weight(const VolumeField<ValueType>&, SurfaceField<scalar>&) const override
-    {
-        NF_ERROR_EXIT("limitedLinear interpolation scheme requires a faceFlux");
-    }
-
-    void weight(
-        const SurfaceField<scalar>& flux,
-        const VolumeField<ValueType>& src,
-        SurfaceField<scalar>& weights
-    ) const override
-    {
-        computeTVDWeights(
-            src,
-            flux,
-            geometryScheme_->weights(),
-            geometryScheme_->faceDeltaOwner(),
-            geometryScheme_->faceDeltaNeighbour(),
-            LimitedLinearLimiter {twoByk_},
-            weights,
-            cellLimitedGradient_
-        );
-    }
-
-    std::unique_ptr<SurfaceInterpolationFactory<ValueType>> clone() const override
-    {
-        return std::make_unique<LimitedLinear>(*this);
+        return NeoN::max(NeoN::min(twoByk * r, scalar(1)), scalar(0));
     }
 
 private:
@@ -237,40 +136,73 @@ private:
         if (word == "Gauss") return false;
         NF_THROW(std::string("limitedLinearGrad must be 'Gauss' or 'cellLimited', got ") + word);
     }
-
-    const std::shared_ptr<GeometryScheme> geometryScheme_;
-    scalar twoByk_;
-    bool cellLimitedGradient_;
 };
 
-/* @brief vanLeer surface interpolation, the TVD blend of limitedLinear with the van Leer limiter.
- *
- * Registered for scalar fields only, for the same reason as LimitedLinear. The spec is the name
+/* @brief the vanLeer scheme: limiter (r + |r|) / (1 + |r|) of the TVD ratio r. The spec is the name
  * alone; the TVD ratio is built from the unlimited Gauss-Green gradient.
  */
-template<typename ValueType>
-class VanLeer : public SurfaceInterpolationFactory<ValueType>::template Register<VanLeer<ValueType>>
+struct VanLeerLimiter
 {
-    using Base = SurfaceInterpolationFactory<ValueType>::template Register<VanLeer<ValueType>>;
-
-public:
-
-    VanLeer(const Executor& exec, const UnstructuredMesh& mesh, Input)
-        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh))
-    {
-        // see LimitedLinear
-        geometryScheme_->ensureFaceDeltas();
-    };
+    static constexpr bool cellLimitedGradient = false;
 
     static std::string name() { return "vanLeer"; }
 
-    static std::string doc() { return "vanLeer interpolation (TVD limited blend)"; }
+    static VanLeerLimiter read(Input&) { return {}; }
+
+    NEON_INLINE_FUNCTION
+    scalar operator()(const scalar r) const
+    {
+        return (r + NeoN::abs(r)) / (scalar(1) + NeoN::abs(r));
+    }
+};
+
+/* @brief blended central/upwind weights of a TVD scheme.
+ *
+ * w_f = limiter(r) * w_CD + (1 - limiter(r)) * w_upwind, with the TVD ratio r of the upwind-cell
+ * gradient to the face gradient. Instantiated for LimitedLinearLimiter and VanLeerLimiter.
+ */
+template<typename Limiter>
+void computeTVDWeights(
+    const VolumeField<scalar>& src,
+    const SurfaceField<scalar>& flux,
+    const GeometryScheme& geometryScheme,
+    const Limiter limiterFunction,
+    SurfaceField<scalar>& weights
+);
+
+/* @brief surface interpolation with the TVD blend of central and upwind weights.
+ *
+ * Registered for scalar fields only. Limiting a vector field is conventionally done on
+ * magSqr(phi), which needs a derived scalar field and its gradient; that variant is not
+ * implemented here, so a Vec3 field must use another scheme.
+ */
+template<typename ValueType, typename Limiter>
+class TVDScheme :
+    public SurfaceInterpolationFactory<ValueType>::template Register<TVDScheme<ValueType, Limiter>>
+{
+    using Base =
+        SurfaceInterpolationFactory<ValueType>::template Register<TVDScheme<ValueType, Limiter>>;
+
+public:
+
+    TVDScheme(const Executor& exec, const UnstructuredMesh& mesh, Input input)
+        : Base(exec, mesh), geometryScheme_(GeometryScheme::readOrCreate(mesh)),
+          limiter_(Limiter::read(input))
+    {
+        // Opt in to the per-face cell-to-face offsets while the mesh centres are still alive; the
+        // geometry scheme frees them on the first read of any cached geometry field.
+        geometryScheme_->ensureFaceDeltas();
+    };
+
+    static std::string name() { return Limiter::name(); }
+
+    static std::string doc() { return name() + " interpolation (TVD limited blend)"; }
 
     static std::string schema() { return "none"; }
 
     void interpolate(const VolumeField<ValueType>&, SurfaceField<ValueType>&) const override
     {
-        NF_ERROR_EXIT("vanLeer interpolation scheme requires a faceFlux");
+        NF_ERROR_EXIT(name() << " interpolation scheme requires a faceFlux");
     }
 
     void interpolate(
@@ -281,7 +213,7 @@ public:
     {
         SurfaceField<scalar> blended(
             src.exec(),
-            "vanLeerWeights",
+            name() + "Weights",
             src.mesh(),
             createCalculatedBCs<SurfaceBoundary<scalar>>(src.mesh())
         );
@@ -291,7 +223,7 @@ public:
 
     void weight(const VolumeField<ValueType>&, SurfaceField<scalar>&) const override
     {
-        NF_ERROR_EXIT("vanLeer interpolation scheme requires a faceFlux");
+        NF_ERROR_EXIT(name() << " interpolation scheme requires a faceFlux");
     }
 
     void weight(
@@ -300,26 +232,25 @@ public:
         SurfaceField<scalar>& weights
     ) const override
     {
-        computeTVDWeights(
-            src,
-            flux,
-            geometryScheme_->weights(),
-            geometryScheme_->faceDeltaOwner(),
-            geometryScheme_->faceDeltaNeighbour(),
-            VanLeerLimiter {},
-            weights
-        );
+        computeTVDWeights(src, flux, *geometryScheme_, limiter_, weights);
     }
 
     std::unique_ptr<SurfaceInterpolationFactory<ValueType>> clone() const override
     {
-        return std::make_unique<VanLeer>(*this);
+        return std::make_unique<TVDScheme>(*this);
     }
 
 private:
 
     const std::shared_ptr<GeometryScheme> geometryScheme_;
+    Limiter limiter_;
 };
+
+template<typename ValueType>
+using LimitedLinear = TVDScheme<ValueType, LimitedLinearLimiter>;
+
+template<typename ValueType>
+using VanLeer = TVDScheme<ValueType, VanLeerLimiter>;
 
 } // namespace NeoN::finiteVolume::cellCentred
 
@@ -329,7 +260,7 @@ namespace NeoN
 namespace fvcc = finiteVolume::cellCentred;
 
 // Instantiated in limitedLinear.cpp, so includers do not compile the members again.
-extern template class fvcc::LimitedLinear<scalar>;
-extern template class fvcc::VanLeer<scalar>;
+extern template class fvcc::TVDScheme<scalar, fvcc::LimitedLinearLimiter>;
+extern template class fvcc::TVDScheme<scalar, fvcc::VanLeerLimiter>;
 
 }

@@ -55,7 +55,7 @@ struct LinearUpwindGradType<Vec3>
 ** field is locally constant and is second-order accurate for smooth fields.
 **
 ** @pre src.correctBoundaryConditions() must have been called by the caller so that
-**      processor-boundary ghost values are up to date before the gradient is computed.
+**      ghost cell values are up to date before the gradient is computed.
 ** @param src the input field
 ** @param flux the face flux determining the upwind direction
 ** @param faceDeltaOwner Cf - C_owner per internal face (from the geometry scheme)
@@ -81,7 +81,7 @@ void computeLinearUpwindInterpolation(
 ** correction (the explicit RHS source added by the divergence operator).
 **
 ** @pre src.correctBoundaryConditions() must have been called by the caller so that
-**      processor-boundary ghost values are up to date before the gradient is computed.
+**      ghost cell values are up to date before the gradient is computed.
 */
 template<typename ValueType>
 void computeLinearUpwindCorrection(

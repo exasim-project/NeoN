@@ -15,6 +15,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -23,42 +24,41 @@ namespace NeoN::finiteVolume::cellCentred
 namespace
 {
 
-// diag[i] -= Σ_f φ_f * scaling[i] over internal faces.
+// diag[i] -= Σ_f φ_f * scaling[i] over internal and processor faces.
 //
 // Sign convention: φ_f > 0 means flow from owner to neighbor, so each
 // internal face contributes +φ_f to the owner cell's net outflow and -φ_f
 // to the neighbor cell's. The bounded correction subtracts that outflow
-// from the augmented diagonal.
+// from the augmented diagonal. A ghost neighbour has no row on this rank.
 template<typename FieldValueType, typename AssemblyType>
-void applyBoundedDiagInternal(
+void applyBoundedDiagFaces(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const UnstructuredMesh& mesh,
     const dsl::Coeff scaling
 )
 {
-    const auto exec = ls.exec();
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    const auto [fluxV, ownV, neiV] =
-        views(faceFlux.internalVector(), mesh.faceOwners(), mesh.faceNeighbors());
-    const auto atomic = atomicOps(exec);
+    const auto faces = ghostFaceAddressing(mesh);
+    const auto [fluxV, bFluxV] = views(faceFlux.internalVector(), faceFlux.boundaryData().value());
     auto values = ls.matrix().values().view();
-    const auto nInternalFaces = mesh.nInternalFaces();
 
+    const auto atomic = atomicOps(ls.exec());
     parallelFor(
-        exec,
-        {0, nInternalFaces},
+        ls.exec(),
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
-            const auto ownRow = ownV[facei];
-            const auto neiRow = neiV[facei];
+            const auto ownRow = faces.owner(facei);
+            const auto neiRow = faces.neighbour(facei);
             const auto phiF = fluxV[facei];
 
             // diag[O] -= φ_f * scaling[O]
             atomic(values[ma.diagIdx(ownRow)]) -= phiF * scaling[ownRow] * one<AssemblyType>();
+            if (faces.isGhost(neiRow)) return;
             // diag[N] += φ_f * scaling[N]  (φ_f is -outflow for N)
             atomic(values[ma.diagIdx(neiRow)]) += phiF * scaling[neiRow] * one<AssemblyType>();
         },
-        "BoundedDiv::applyBoundedDiagInternal"
+        "BoundedDiv::applyBoundedDiagFaces"
     );
 }
 
@@ -93,45 +93,6 @@ void applyBoundedDiagBoundary(
     );
 }
 
-// diag[i] -= (isOwner ? +φ_f : -φ_f) * scaling[i] over proc boundary faces.
-// On a proc boundary the local cell can be either the owner or the neighbor
-// of the cross-rank face; the `weights` boundary stream encodes which via
-// isOwner[bcfacei] > 0 (matching the existing computeDivProcBoundImpl).
-template<typename FieldValueType, typename AssemblyType>
-void applyBoundedDiagProcBoundary(
-    la::LinearSystem<AssemblyType, FieldValueType>& ls,
-    const SurfaceField<scalar>& faceFlux,
-    const UnstructuredMesh& mesh,
-    const dsl::Coeff scaling
-)
-{
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces == 0) return;
-
-    const auto exec = ls.exec();
-    const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-    const auto ownV = mesh.boundaryMesh().faceOwners().view();
-    const auto isOwnerV = mesh.boundaryMesh().weights().view();
-    const auto bFluxV = faceFlux.boundaryData().value().view();
-    const auto atomic = atomicOps(exec);
-    auto values = ls.matrix().values().view();
-
-    parallelFor(
-        exec,
-        {0, nProcBoundaryFaces},
-        NEON_LAMBDA(const localIdx procFacei) {
-            const auto bcfacei = nBoundaryFaces + procFacei;
-            const auto cell = ownV[bcfacei];
-            const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
-            const auto phiF = bFluxV[bcfacei];
-            const auto outflow = isOwnerFace ? phiF : -phiF;
-            atomic(values[ma.diagIdx(cell)]) -= outflow * scaling[cell] * one<AssemblyType>();
-        },
-        "BoundedDiv::applyBoundedDiagProcBoundary"
-    );
-}
-
 // Applies the bounded-convection correction to the explicit divergence. Same face-by-face
 // accumulation as the implicit helpers above — only the per-cell multiplier changes (ψ instead
 // of the matrix diagonal slot).
@@ -153,54 +114,34 @@ void applyBoundedExplicit(
     // explicit form by direct face-scatter onto result[] would risk reading
     // phi[i] in the middle of a partial sum; staging the divergence per cell
     // first keeps the (Σ φ) × ψ scaling correct under any face order.
-    Vector<scalar> sumPhi(exec, result.size(), scalar(0));
+    // the owned cells: result may be the internal vector of a field with ghost cells
+    const auto nCells = static_cast<localIdx>(mesh.nCells());
+    Vector<scalar> sumPhi(exec, static_cast<sizeType>(nCells), scalar(0));
     auto sumPhiV = sumPhi.view();
     const auto atomic = atomicOps(exec);
 
-    {
-        const auto [fluxV, ownV, neiV] =
-            views(faceFlux.internalVector(), mesh.faceOwners(), mesh.faceNeighbors());
-        parallelFor(
-            exec,
-            {0, mesh.nInternalFaces()},
-            NEON_LAMBDA(const localIdx facei) {
-                const auto phiF = fluxV[facei];
-                atomic(sumPhiV[ownV[facei]]) += phiF;
-                atomic(sumPhiV[neiV[facei]]) -= phiF;
-            },
-            "BoundedDiv::accumulateSumPhiInternal"
-        );
-    }
+    const auto faces = ghostFaceAddressing(mesh);
+    const auto [fluxV, bFluxV] = views(faceFlux.internalVector(), faceFlux.boundaryData().value());
+    // internal and processor faces, the ghost neighbour is not part of the result
+    parallelFor(
+        exec,
+        {0, faces.nInternalAndProcFaces()},
+        NEON_LAMBDA(const localIdx facei) {
+            const auto phiF = fluxV[facei];
+            atomic(sumPhiV[faces.owner(facei)]) += phiF;
+            const auto nei = faces.neighbour(facei);
+            if (!faces.isGhost(nei)) atomic(sumPhiV[nei]) -= phiF;
+        },
+        "BoundedDiv::accumulateSumPhiInternal"
+    );
 
     {
         const auto ownV = mesh.boundaryMesh().faceOwners().view();
-        const auto bFluxV = faceFlux.boundaryData().value().view();
         parallelFor(
             exec,
             {0, mesh.nBoundaryFaces()},
             NEON_LAMBDA(const localIdx bfi) { atomic(sumPhiV[ownV[bfi]]) += bFluxV[bfi]; },
             "BoundedDiv::accumulateSumPhiBoundary"
-        );
-    }
-
-    const auto nProc = mesh.nProcBoundaryFaces();
-    if (nProc > 0)
-    {
-        const auto nBnd = mesh.nBoundaryFaces();
-        const auto ownV = mesh.boundaryMesh().faceOwners().view();
-        const auto isOwnerV = mesh.boundaryMesh().weights().view();
-        const auto bFluxV = faceFlux.boundaryData().value().view();
-        parallelFor(
-            exec,
-            {0, nProc},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBnd + procFacei;
-                const auto cell = ownV[bcfacei];
-                const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
-                const auto phiF = bFluxV[bcfacei];
-                atomic(sumPhiV[cell]) += isOwnerFace ? phiF : -phiF;
-            },
-            "BoundedDiv::accumulateSumPhiProc"
         );
     }
 
@@ -211,7 +152,7 @@ void applyBoundedExplicit(
     // cancels against the matrix's own volume integration.
     parallelFor(
         exec,
-        {0, result.size()},
+        {0, nCells},
         NEON_LAMBDA(const localIdx celli) {
             resultV[celli] -=
                 sumPhiV[celli] / cellVolumesV[celli] * phiInternalV[celli] * scaling[celli];
@@ -256,6 +197,7 @@ void BoundedDiv<FieldValueType, AssemblyType>::div(
     applyBoundedExplicit<FieldValueType>(
         divPhi.internalVector(), faceFlux, phi, this->mesh_, operatorScaling
     );
+    divPhi.markGhostsStale();
 }
 
 template<typename FieldValueType, typename AssemblyType>
@@ -318,9 +260,8 @@ void applyBoundedDivDiagonal(
     const dsl::Coeff scaling
 )
 {
-    applyBoundedDiagInternal<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
+    applyBoundedDiagFaces<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
     applyBoundedDiagBoundary<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
-    applyBoundedDiagProcBoundary<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
 }
 
 template class BoundedDiv<scalar>;

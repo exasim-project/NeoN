@@ -6,6 +6,7 @@
 
 #include "NeoN/core/database/fieldCollection.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
+#include "NeoN/core/vector/vectorFreeFunctions.hpp"
 #include "NeoN/fields/field.hpp"
 #include "NeoN/timeIntegration/timeIntegration.hpp"
 
@@ -38,7 +39,10 @@ public:
         dsl::Expression<ValueType>& eqn, SolutionVectorType& solutionVector, scalar t, scalar dt
     ) override
     {
-        auto source = Vector<ValueType>(eqn.exec(), solutionVector.size(), zero<ValueType>());
+        // the owned cells, correctBoundaryConditions() below fills the ghost cells
+        const auto nOwned = solutionVector.nOwned();
+        auto source =
+            Vector<ValueType>(eqn.exec(), static_cast<sizeType>(nOwned), zero<ValueType>());
 
         // spatial explicit operators
         eqn.explicitOperation(source);
@@ -49,7 +53,8 @@ public:
         SolutionVectorType& oldSolutionVector =
             NeoN::finiteVolume::cellCentred::oldTime(solutionVector);
 
-        solutionVector.internalVector() = oldSolutionVector.internalVector() - source * dt;
+        const auto updated = take(oldSolutionVector.internalVector(), {0, nOwned}) - source * dt;
+        setContainer(solutionVector.internalVector(), updated.view(), {0, nOwned});
         solutionVector.correctBoundaryConditions();
 
         fence(eqn.exec());

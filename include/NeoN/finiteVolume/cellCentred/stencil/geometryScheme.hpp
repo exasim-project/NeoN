@@ -23,6 +23,11 @@ class UnstructuredMesh;
 namespace NeoN::finiteVolume::cellCentred
 {
 
+/* @brief The owned cell centres of the mesh followed by the centres of its ghost cells, exchanged
+ * with the neighbour ranks.
+ */
+Vector<Vec3> cellCentresWithGhosts(const UnstructuredMesh& mesh);
+
 class GeometrySchemeFactory
 {
 
@@ -55,6 +60,9 @@ public:
  * cell
  *  - nonOrthDeltaCoeff: 1 / (faceNormal . cellToCellDist), the over-relaxed (non-orthogonal)
  * inverse distance, floored at 1 / (0.05 * |cellToCellDist|)
+ *
+ * On the processor faces the weights, nonOrthDeltaCoeffs and correction vectors of the mesh's
+ * ProcessorFaceGeometry replace the computed ones, if the mesh has one.
  */
 class GeometryScheme
 {

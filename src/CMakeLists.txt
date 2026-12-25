@@ -42,6 +42,7 @@ set(NeoN_SRCS
     "executor/CPUExecutor.cpp"
     "executor/GPUExecutor.cpp"
     "executor/serialExecutor.cpp"
+    "fields/haloExchange.cpp"
     "linearAlgebra/utilities.cpp"
     "linearAlgebra/matrix.cpp"
     "linearAlgebra/ginkgo/ginkgo.cpp"
@@ -62,7 +63,6 @@ set(NeoN_SRCS
     "finiteVolume/cellCentred/boundary/boundary.cpp"
     "finiteVolume/cellCentred/boundary/boundaryContext.cpp"
     "finiteVolume/cellCentred/boundary/surface/fixedValue.cpp"
-    "finiteVolume/cellCentred/boundary/surface/processor.cpp"
     "finiteVolume/cellCentred/boundary/surface/symmetry.cpp"
     "finiteVolume/cellCentred/boundary/volume/extrapolated.cpp"
     "finiteVolume/cellCentred/boundary/volume/fixedFluxPressure.cpp"
@@ -70,7 +70,6 @@ set(NeoN_SRCS
     "finiteVolume/cellCentred/boundary/volume/fixedValue.cpp"
     "finiteVolume/cellCentred/boundary/volume/inletOutlet.cpp"
     "finiteVolume/cellCentred/boundary/volume/outletInlet.cpp"
-    "finiteVolume/cellCentred/boundary/volume/processor.cpp"
     "finiteVolume/cellCentred/boundary/volume/slipSymmetry.cpp"
     "finiteVolume/cellCentred/boundary/volume/totalPressure.cpp"
     "finiteVolume/cellCentred/operators/ddtFluxCorr.cpp"
@@ -92,15 +91,13 @@ set(NeoN_SRCS
     "finiteVolume/cellCentred/interpolation/linearUpwind.cpp"
     "finiteVolume/cellCentred/interpolation/limitedLinear.cpp"
     "finiteVolume/cellCentred/faceNormalGradient/corrected.cpp"
-    "finiteVolume/cellCentred/faceNormalGradient/limitedCorrected.cpp"
     "finiteVolume/cellCentred/faceNormalGradient/uncorrected.cpp"
     "finiteVolume/cellCentred/auxiliary/coNum.cpp"
     "timeIntegration/timeIntegration.cpp"
     "timeIntegration/rungeKutta.cpp")
 
 if(NeoN_WITH_MPI)
-  list(APPEND NeoN_SRCS "core/mpi/halfDuplexCommBuffer.cpp" "mesh/unstructured/communicator.cpp"
-       "mesh/unstructured/distributedUnstructuredMesh.cpp"
+  list(APPEND NeoN_SRCS "mesh/unstructured/distributedUnstructuredMesh.cpp"
        "linearAlgebra/ginkgo/ginkgoDistributed.cpp")
 endif()
 

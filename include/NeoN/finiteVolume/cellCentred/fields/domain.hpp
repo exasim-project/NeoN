@@ -68,7 +68,8 @@ public:
     )
         : name(fieldName), exec_(exec), mesh_(mesh), field_({exec, internalVector, boundaryVectors})
     {
-        if (mesh.nCells() != internalVector.size())
+        if (mesh.nCells() != internalVector.size()
+            && mesh.nCells() + mesh.nGhostCells() != internalVector.size())
         {
             NF_ERROR_EXIT("Inconsistent size of mesh and internal field detected");
         }
@@ -85,15 +86,38 @@ public:
      * @brief Returns a reference to the internal field.
      *
      * @return The reference to the internal field.
+     * @note whoever writes the owned cells through it, or through ownedView(), calls
+     * markGhostsStale(); a read does not, so this function cannot do it
      */
     Vector<ValueType>& internalVector() { return field_.internalVector(); }
 
+    /** @brief the owned cells changed: clear ghostsExchanged() until the next halo exchange */
+    void markGhostsStale() { field_.boundaryData().markGhostsExchanged(false); }
+
     /**
-     * @brief Returns the size of the internal field
+     * @brief Returns the size of the internal field, including the ghost cells
      *
      * @return The size of the internal field
      */
     sizeType size() const { return field_.internalVector().size(); }
+
+    /** @copydoc Field::nGhost() */
+    localIdx nGhost() const { return field_.nGhost(); }
+
+    /** @copydoc Field::nOwned() */
+    localIdx nOwned() const { return field_.nOwned(); }
+
+    /** @copydoc Field::ownedView() */
+    View<const ValueType> ownedView() const { return field_.ownedView(); }
+
+    /** @copydoc Field::ownedView() */
+    View<ValueType> ownedView() { return field_.ownedView(); }
+
+    /** @copydoc Field::ghostView() */
+    View<const ValueType> ghostView() const { return field_.ghostView(); }
+
+    /** @copydoc Field::ghostView() */
+    View<ValueType> ghostView() { return field_.ghostView(); }
 
     /**
      * @brief Returns a const reference to the boundary field.

@@ -5,13 +5,14 @@
 #include <utility>
 #include <vector>
 
-#include "NeoN/core/mpi/operators.hpp"
 #include "NeoN/distributed/communicationPattern.hpp"
+#include "NeoN/fields/ghostCells.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/mpi/environment.hpp"
+#include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
@@ -23,131 +24,172 @@
 namespace NeoN
 {
 
+namespace
+{
+
+/* @brief a boundary patch of the base mesh of a partition, kept as a physical patch or turned
+ * into processor faces towards neighbourRank
+ */
+struct PartPatch
+{
+    bool isProc;
+    localIdx neighbourRank;
+};
+
+/* @brief appends the host data of the faces [start, end) of the base boundary mesh */
+template<typename ValueType>
+void appendFaces(
+    std::vector<ValueType>& dst, const Vector<ValueType>& src, localIdx start, localIdx end
+)
+{
+    const auto host = src.copyToHost();
+    const auto view = host.view();
+    for (localIdx i = start; i < end; ++i)
+    {
+        dst.push_back(view[i]);
+    }
+}
+
+/* @brief the host data of v, shifted into the global position of the part */
+std::vector<Vec3> shifted(const Vector<Vec3>& v, const Vec3& shift)
+{
+    const auto host = v.copyToHost();
+    const auto view = host.view();
+    std::vector<Vec3> result(view.size());
+    for (sizeType i = 0; i < view.size(); ++i)
+    {
+        result[i] = view[i] + shift;
+    }
+    return result;
+}
+
+/* @brief the part of a distributed mesh made of a uniform base mesh: the processor patches of
+ * the base boundary become processor faces, appended to the internal faces in base patch order,
+ * the others stay physical patches. The geometry moves by shift into the part's global position:
+ * a faithful decomposition shares one global coordinate system across ranks, as decomposePar
+ * produces, which the exchange of ghost cell centres requires.
+ */
+UnstructuredMesh splitBaseMesh(
+    const Executor exec,
+    const UnstructuredMesh& baseMesh,
+    const std::vector<PartPatch>& patches,
+    const Vec3 shift
+)
+{
+    const auto& bMesh = baseMesh.boundaryMesh();
+    const auto& baseOffset = bMesh.offset();
+    NF_ASSERT(patches.size() + 1 == baseOffset.size(), "one PartPatch per base patch");
+    const auto nCells = static_cast<label>(baseMesh.nCells());
+    const auto nInternalFaces = static_cast<localIdx>(baseMesh.nInternalFaces());
+
+    // internal faces, followed by the processor faces
+    const auto cellCenters = shifted(baseMesh.cellCenters(), shift);
+    auto faceCenters = shifted(baseMesh.faceCenters(), shift);
+    std::vector<Vec3> faceNormals;
+    std::vector<scalar> faceAreas;
+    std::vector<label> faceOwners;
+    std::vector<label> faceNeighbours;
+    appendFaces(faceNormals, baseMesh.faceNormals(), 0, nInternalFaces);
+    appendFaces(faceAreas, baseMesh.faceAreas(), 0, nInternalFaces);
+    appendFaces(faceOwners, baseMesh.faceOwners(), 0, nInternalFaces);
+    appendFaces(faceNeighbours, baseMesh.faceNeighbors(), 0, nInternalFaces);
+    faceCenters.resize(static_cast<sizeType>(nInternalFaces));
+    const auto bFaceCenters = shifted(bMesh.faceCenters(), shift);
+    const auto bOwnerCenters = shifted(bMesh.ownerCellCenters(), shift);
+
+    ProcessorPatches procPatches;
+    procPatches.distributed = true;
+    std::vector<label> bOwners;
+    std::vector<Vec3> bCenters, bOwnerCC, bNormals, bUnitNormals, bDelta;
+    std::vector<scalar> bAreas, bWeights, bDeltaCoeffs;
+    std::vector<localIdx> offset {0};
+    for (sizeType patchi = 0; patchi < patches.size(); ++patchi)
+    {
+        const auto start = baseOffset[patchi];
+        const auto end = baseOffset[patchi + 1];
+        if (patches[patchi].isProc)
+        {
+            appendFaces(faceNormals, bMesh.faceNormals(), start, end);
+            appendFaces(faceAreas, bMesh.faceAreas(), start, end);
+            appendFaces(faceOwners, bMesh.faceOwners(), start, end);
+            for (localIdx bfi = start; bfi < end; ++bfi)
+            {
+                faceCenters.push_back(bFaceCenters[static_cast<sizeType>(bfi)]);
+                faceNeighbours.push_back(
+                    nCells + static_cast<label>(procPatches.nProcFaces() + bfi - start)
+                );
+            }
+            procPatches.offset.push_back(procPatches.nProcFaces() + end - start);
+            procPatches.neighbourRank.push_back(patches[patchi].neighbourRank);
+            continue;
+        }
+        appendFaces(bOwners, bMesh.faceOwners(), start, end);
+        appendFaces(bNormals, bMesh.faceNormals(), start, end);
+        appendFaces(bAreas, bMesh.faceAreas(), start, end);
+        appendFaces(bUnitNormals, bMesh.faceUnitNormals(), start, end);
+        appendFaces(bDelta, bMesh.delta(), start, end);
+        appendFaces(bWeights, bMesh.weights(), start, end);
+        appendFaces(bDeltaCoeffs, bMesh.deltaCoeffs(), start, end);
+        for (localIdx bfi = start; bfi < end; ++bfi)
+        {
+            bCenters.push_back(bFaceCenters[static_cast<sizeType>(bfi)]);
+            bOwnerCC.push_back(bOwnerCenters[static_cast<sizeType>(bfi)]);
+        }
+        offset.push_back(offset.back() + end - start);
+    }
+
+    BoundaryMesh boundaryMesh(
+        exec,
+        {exec, bOwners},
+        {exec, bCenters},
+        {exec, bOwnerCC},
+        {exec, bNormals},
+        {exec, bAreas},
+        {exec, bUnitNormals},
+        {exec, bDelta},
+        {exec, bWeights},
+        {exec, bDeltaCoeffs},
+        offset
+    );
+
+    return UnstructuredMesh(
+        exec,
+        {exec, shifted(baseMesh.points(), shift)},
+        baseMesh.cellVolumes(),
+        {exec, cellCenters},
+        {exec, faceNormals},
+        {exec, faceCenters},
+        {exec, faceAreas},
+        {exec, faceOwners},
+        {exec, faceNeighbours},
+        std::move(boundaryMesh),
+        std::move(procPatches)
+    );
+}
+
+} // namespace
+
 /** @brief Creates a 1D uniform mesh partition for the current MPI rank.
  *
  *  The global domain spans [0, 1].  Each rank owns a contiguous slab of
  *  nCells cells.  Regular (physical) boundary patches appear on the domain
- *  boundary; processor patches are created where partitions share a face.
+ *  boundary; processor faces are created where partitions share a face.
  */
 UnstructuredMesh create1DUniformMeshPart(const Executor exec, const localIdx nCells)
 {
     mpi::Environment mpiEnviron;
-    scalar rightBoundary {static_cast<scalar>(1.0) / mpiEnviron.sizeRank()};
+    const auto rank = static_cast<localIdx>(mpiEnviron.rank());
+    const auto nRanks = static_cast<localIdx>(mpiEnviron.sizeRank());
+    const scalar lx {static_cast<scalar>(1.0) / static_cast<scalar>(nRanks)};
 
-    // Place this rank's slab at its true position in the global [0, 1] domain. A faithful
-    // decomposition shares one global coordinate system across ranks (as decomposePar produces),
-    // which is required for any cross-rank coordinate exchange — e.g. the geometry scheme's
-    // exact processor-face owner-to-neighbour distance |Cnei - Cown|. Without the offset every
-    // rank would sit at [0, rightBoundary] and neighbour cell centres would be in the wrong frame.
-    const scalar xOffset = static_cast<scalar>(mpiEnviron.rank()) * rightBoundary;
-
-    const bool isFirst = mpiEnviron.rank() == 0;
-    const bool isLast = mpiEnviron.rank() == mpiEnviron.sizeRank() - 1;
-    const localIdx nProcBoundaryFaces = (isFirst || isLast) ? 1 : 2;
-    const localIdx nRegularBoundary = static_cast<localIdx>((isFirst || isLast) ? 1 : 0);
-
-    // boundary face owners and weights (regular patches first, proc patches after)
-    auto faceCellVec = std::vector<localIdx>();
-    auto boundaryWeights = std::vector<scalar>();
-    auto neighRanks = std::vector<localIdx>();
-
-    if (!isFirst && !isLast)
-    {
-        // middle rank: only proc patches (no regular boundary)
-        faceCellVec = {0, nCells - 1};
-        boundaryWeights = {-1.0, 1.0};
-        neighRanks = {
-            static_cast<localIdx>(mpiEnviron.rank() - 1),
-            static_cast<localIdx>(mpiEnviron.rank() + 1)
-        };
-    }
-    else if (isFirst)
-    {
-        // rank 0: xmin regular then proc right
-        faceCellVec = {0, nCells - 1};
-        boundaryWeights = {-1.0, 1.0};
-        neighRanks = {static_cast<localIdx>(1)};
-    }
-    else
-    {
-        // last rank: xmax regular first then proc left
-        faceCellVec = {nCells - 1, 0};
-        boundaryWeights = {1.0, -1.0};
-        neighRanks = {static_cast<localIdx>(mpiEnviron.rank() - 1)};
-    }
-
-    labelVector faceCells(exec, faceCellVec);
-
-    auto baseMesh = create1DUniformMesh(exec, nCells, rightBoundary);
-
-    // Shift the rank-local mesh geometry into its global position (see xOffset above). Only
-    // positions move; areas, normals, volumes and cell-to-cell / cell-to-face differences are
-    // unchanged, so frame-independent quantities (fluxes, Courant number, gradients, projected
-    // distances) are unaffected.
-    auto shiftXInPlace = [&](Vector<Vec3>& v)
-    {
-        auto h = v.copyToHost();
-        auto hv = h.view();
-        const auto hSize = toLocalIdx(h.size());
-
-        for (localIdx i = 0; i < hSize; ++i)
-            hv[i][0] += xOffset;
-        v = h.copyToExecutor(exec);
-    };
-    shiftXInPlace(baseMesh.points());
-    shiftXInPlace(baseMesh.cellCenters());
-    shiftXInPlace(baseMesh.faceCenters());
-
-    // the base boundary faces are [xmin, xmax], the last rank stores [xmax, proc-left]
-    const auto& baseBMesh = baseMesh.boundaryMesh();
-    auto boundaryFaceData = [&](const auto& baseData, scalar shiftX = 0)
-    {
-        auto h = baseData.copyToHost();
-        auto hv = h.view();
-        if constexpr (std::is_same_v<std::decay_t<decltype(hv[0])>, Vec3>)
-        {
-            hv[0][0] += shiftX;
-            hv[1][0] += shiftX;
-        }
-        if (isLast)
-        {
-            std::swap(hv[0], hv[1]);
-        }
-        return h.copyToExecutor(exec);
-    };
-
-    BoundaryMesh boundaryMesh(
+    // the base boundary patches are [xmin, xmax]
+    const std::vector<PartPatch> patches {{rank != 0, rank - 1}, {rank != nRanks - 1, rank + 1}};
+    return splitBaseMesh(
         exec,
-        faceCells,
-        boundaryFaceData(baseBMesh.faceCenters(), xOffset),
-        boundaryFaceData(baseBMesh.ownerCellCenters(), xOffset),
-        boundaryFaceData(baseBMesh.faceNormals()),
-        boundaryFaceData(baseBMesh.faceAreas()),
-        boundaryFaceData(baseBMesh.faceUnitNormals()),
-        boundaryFaceData(baseBMesh.delta()),
-        {exec, boundaryWeights},
-        boundaryFaceData(baseBMesh.deltaCoeffs()),
-        {0, 1, 2}, // offset: 2 patches
-        nProcBoundaryFaces,
-        neighRanks
+        create1DUniformMesh(exec, nCells, lx),
+        patches,
+        Vec3(static_cast<scalar>(rank) * lx, 0, 0)
     );
-
-    // For the last rank, the baseMesh boundary faces need to be physically swapped so
-    // that regular (xmax) comes before the proc face in the internal face arrays.
-    UnstructuredMesh mesh(
-        exec,
-        baseMesh.points(),
-        baseMesh.cellVolumes(),
-        baseMesh.cellCenters(),
-        baseMesh.faceNormals(),
-        baseMesh.faceCenters(),
-        baseMesh.faceAreas(),
-        baseMesh.faceOwners(),
-        baseMesh.faceNeighbors(),
-        std::move(boundaryMesh)
-    );
-
-    return mesh;
 }
 
 /** @brief Builds the local 2D mesh partition for a given rank.
@@ -157,8 +199,7 @@ UnstructuredMesh create1DUniformMeshPart(const Executor exec, const localIdx nCe
  *  totalRanks == ranksXPart * ranksXPart).  Each part is an nCells x nCells
  *  hex slab (one cell thick in z).  Boundary patches that sit on the global
  *  domain boundary remain regular; patches shared with a neighbouring partition
- *  become processor patches.  As required by BoundaryMesh, regular patches are
- *  stored before processor patches.
+ *  become processor faces.
  */
 UnstructuredMesh create2DUniformMeshPart(
     const Executor exec, const localIdx nCells, const localIdx totalRanks, const localIdx rank
@@ -183,141 +224,19 @@ UnstructuredMesh create2DUniformMeshPart(
     const scalar lx = static_cast<scalar>(1.0) / static_cast<scalar>(ranksXPart);
     const scalar ly = static_cast<scalar>(1.0) / static_cast<scalar>(ranksYPart);
 
-    auto baseMesh = create2DUniformMesh(exec, nCells, nCells, lx, ly);
-
-    // The base 2D mesh has four boundary patches, each with nCells faces, in the
-    // order [xmin, xmax, ymin, ymax].
-    const localIdx nFacesPerPatch = nCells;
-    const localIdx nInternalFaces = baseMesh.nInternalFaces();
-
-    // Classify each patch as regular (on the global domain boundary) or processor
-    // (shared with a neighbouring partition).  normalSign encodes the outward
-    // normal direction along the patch axis, matching create1DUniformMeshPart.
-    struct PatchInfo
-    {
-        localIdx baseIndex; // patch index in base mesh order [xmin, xmax, ymin, ymax]
-        bool isProc;
-        localIdx neighRank;
-        scalar normalSign;
+    // the base boundary patches are [xmin, xmax, ymin, ymax]
+    const std::vector<PartPatch> patches {
+        {rankX != 0, rank - 1},
+        {rankX != ranksXPart - 1, rank + 1},
+        {rankY != 0, rank - ranksXPart},
+        {rankY != ranksYPart - 1, rank + ranksXPart}
     };
-
-    const PatchInfo patches[4] = {
-        {0, rankX != 0, rank - 1, -1.0},                     // xmin
-        {1, rankX != ranksXPart - 1, rank + 1, 1.0},         // xmax
-        {2, rankY != 0, rank - ranksXPart, -1.0},            // ymin
-        {3, rankY != ranksYPart - 1, rank + ranksXPart, 1.0} // ymax
-    };
-
-    // Order patches so that regular patches come first and processor patches last.
-    std::vector<PatchInfo> ordered;
-    ordered.reserve(4);
-    auto neighRanks = std::vector<localIdx>();
-    for (const auto& patch : patches)
-    {
-        if (!patch.isProc) ordered.push_back(patch);
-    }
-    for (const auto& patch : patches)
-    {
-        if (patch.isProc)
-        {
-            ordered.push_back(patch);
-            neighRanks.push_back(patch.neighRank);
-        }
-    }
-    const localIdx nProcPatches = static_cast<localIdx>(neighRanks.size());
-
-    // Gather the per-face boundary data from the base mesh into the new patch order.
-    auto bOwnersH = baseMesh.boundaryMesh().faceOwners().copyToHost();
-    auto bCentersH = baseMesh.boundaryMesh().faceCenters().copyToHost();
-    auto bOwnerCCH = baseMesh.boundaryMesh().ownerCellCenters().copyToHost();
-    auto bNormalsH = baseMesh.boundaryMesh().faceNormals().copyToHost();
-    auto bAreasH = baseMesh.boundaryMesh().faceAreas().copyToHost();
-    auto bUnitNormalsH = baseMesh.boundaryMesh().faceUnitNormals().copyToHost();
-    auto bDeltaH = baseMesh.boundaryMesh().delta().copyToHost();
-    auto bDeltaCoeffsH = baseMesh.boundaryMesh().deltaCoeffs().copyToHost();
-
-    const auto bOwners = bOwnersH.view();
-    const auto bCenters = bCentersH.view();
-    const auto bOwnerCC = bOwnerCCH.view();
-    const auto bNormals = bNormalsH.view();
-    const auto bAreas = bAreasH.view();
-    const auto bUnitNormals = bUnitNormalsH.view();
-    const auto bDelta = bDeltaH.view();
-    const auto bDeltaCoeffs = bDeltaCoeffsH.view();
-
-    const auto nBoundaryFaces = static_cast<sizeType>(4 * nFacesPerPatch);
-    auto faceOwnersVec = std::vector<label>();
-    auto faceCentersVec = std::vector<Vec3>();
-    auto ownerCentersVec = std::vector<Vec3>();
-    auto faceNormalsVec = std::vector<Vec3>();
-    auto faceAreasVec = std::vector<scalar>();
-    auto faceUnitNormalsVec = std::vector<Vec3>();
-    auto deltaVec = std::vector<Vec3>();
-    auto weightsVec = std::vector<scalar>();
-    auto deltaCoeffsVec = std::vector<scalar>();
-    faceOwnersVec.reserve(nBoundaryFaces);
-    faceCentersVec.reserve(nBoundaryFaces);
-    ownerCentersVec.reserve(nBoundaryFaces);
-    faceNormalsVec.reserve(nBoundaryFaces);
-    faceAreasVec.reserve(nBoundaryFaces);
-    faceUnitNormalsVec.reserve(nBoundaryFaces);
-    deltaVec.reserve(nBoundaryFaces);
-    weightsVec.reserve(nBoundaryFaces);
-    deltaCoeffsVec.reserve(nBoundaryFaces);
-
-    for (const auto& patch : ordered)
-    {
-        const localIdx start = patch.baseIndex * nFacesPerPatch;
-        for (localIdx f = 0; f < nFacesPerPatch; ++f)
-        {
-            const localIdx bi = start + f;
-            faceOwnersVec.push_back(bOwners[bi]);
-            faceCentersVec.push_back(bCenters[bi]);
-            ownerCentersVec.push_back(bOwnerCC[bi]);
-            faceNormalsVec.push_back(bNormals[bi]);
-            faceAreasVec.push_back(bAreas[bi]);
-            faceUnitNormalsVec.push_back(bUnitNormals[bi]);
-            deltaVec.push_back(bDelta[bi]);
-            weightsVec.push_back(patch.normalSign);
-            deltaCoeffsVec.push_back(bDeltaCoeffs[bi]);
-        }
-    }
-
-    // Four patches, each nFacesPerPatch faces.
-    auto offset = std::vector<localIdx> {
-        0, nFacesPerPatch, 2 * nFacesPerPatch, 3 * nFacesPerPatch, 4 * nFacesPerPatch
-    };
-
-    BoundaryMesh boundaryMesh(
+    return splitBaseMesh(
         exec,
-        {exec, faceOwnersVec},
-        {exec, faceCentersVec},
-        {exec, ownerCentersVec},
-        {exec, faceNormalsVec},
-        {exec, faceAreasVec},
-        {exec, faceUnitNormalsVec},
-        {exec, deltaVec},
-        {exec, weightsVec},
-        {exec, deltaCoeffsVec},
-        offset,
-        nProcPatches,
-        neighRanks
+        create2DUniformMesh(exec, nCells, nCells, lx, ly),
+        patches,
+        Vec3(static_cast<scalar>(rankX) * lx, static_cast<scalar>(rankY) * ly, 0)
     );
-
-    UnstructuredMesh mesh(
-        exec,
-        baseMesh.points(),
-        baseMesh.cellVolumes(),
-        baseMesh.cellCenters(),
-        baseMesh.faceNormals(),
-        baseMesh.faceCenters(),
-        baseMesh.faceAreas(),
-        baseMesh.faceOwners(),
-        baseMesh.faceNeighbors(),
-        std::move(boundaryMesh)
-    );
-
-    return mesh;
 }
 
 /** @brief Builds the local 2D mesh partition for a given rank using x-only decomposition.
@@ -331,276 +250,59 @@ UnstructuredMesh create2DUniformMeshPartX(
     const Executor exec, const localIdx nCells, const localIdx totalRanks, const localIdx rank
 )
 {
-    const localIdx ranksXPart = totalRanks;
+    const scalar lx = static_cast<scalar>(1.0) / static_cast<scalar>(totalRanks);
 
-    const scalar lx = static_cast<scalar>(1.0) / static_cast<scalar>(ranksXPart);
-    const scalar ly = static_cast<scalar>(1.0);
-
-    auto baseMesh = create2DUniformMesh(exec, nCells, nCells, lx, ly);
-
-    const localIdx nFacesPerPatch = nCells;
-    const localIdx nInternalFaces = baseMesh.nInternalFaces();
-
-    struct PatchInfo
-    {
-        localIdx baseIndex;
-        bool isProc;
-        localIdx neighRank;
-        scalar normalSign;
+    // the base boundary patches are [xmin, xmax, ymin, ymax]
+    const std::vector<PartPatch> patches {
+        {rank != 0, rank - 1}, {rank != totalRanks - 1, rank + 1}, {false, -1}, {false, -1}
     };
-
-    const bool isFirst = (rank == 0);
-    const bool isLast = (rank == ranksXPart - 1);
-
-    const PatchInfo patches[4] = {
-        {0, !isFirst, rank - 1, -1.0}, // xmin
-        {1, !isLast, rank + 1, 1.0},   // xmax
-        {2, false, -1, -1.0},          // ymin (always regular)
-        {3, false, -1, 1.0},           // ymax (always regular)
-    };
-
-    std::vector<PatchInfo> ordered;
-    ordered.reserve(4);
-    auto neighRanks = std::vector<localIdx>();
-    for (const auto& patch : patches)
-        if (!patch.isProc) ordered.push_back(patch);
-    for (const auto& patch : patches)
-    {
-        if (patch.isProc)
-        {
-            ordered.push_back(patch);
-            neighRanks.push_back(patch.neighRank);
-        }
-    }
-    const localIdx nProcPatches = static_cast<localIdx>(neighRanks.size());
-
-    auto bOwnersH = baseMesh.boundaryMesh().faceOwners().copyToHost();
-    auto bCentersH = baseMesh.boundaryMesh().faceCenters().copyToHost();
-    auto bOwnerCCH = baseMesh.boundaryMesh().ownerCellCenters().copyToHost();
-    auto bNormalsH = baseMesh.boundaryMesh().faceNormals().copyToHost();
-    auto bAreasH = baseMesh.boundaryMesh().faceAreas().copyToHost();
-    auto bUnitNormalsH = baseMesh.boundaryMesh().faceUnitNormals().copyToHost();
-    auto bDeltaH = baseMesh.boundaryMesh().delta().copyToHost();
-    auto bDeltaCoeffsH = baseMesh.boundaryMesh().deltaCoeffs().copyToHost();
-
-    const auto bOwners = bOwnersH.view();
-    const auto bCenters = bCentersH.view();
-    const auto bOwnerCC = bOwnerCCH.view();
-    const auto bNormals = bNormalsH.view();
-    const auto bAreas = bAreasH.view();
-    const auto bUnitNormals = bUnitNormalsH.view();
-    const auto bDelta = bDeltaH.view();
-    const auto bDeltaCoeffs = bDeltaCoeffsH.view();
-
-    const auto nBoundaryFaces = static_cast<sizeType>(4 * nFacesPerPatch);
-    auto faceOwnersVec = std::vector<label>();
-    auto faceCentersVec = std::vector<Vec3>();
-    auto ownerCentersVec = std::vector<Vec3>();
-    auto faceNormalsVec = std::vector<Vec3>();
-    auto faceAreasVec = std::vector<scalar>();
-    auto faceUnitNormalsVec = std::vector<Vec3>();
-    auto deltaVec = std::vector<Vec3>();
-    auto weightsVec = std::vector<scalar>();
-    auto deltaCoeffsVec = std::vector<scalar>();
-    faceOwnersVec.reserve(nBoundaryFaces);
-    faceCentersVec.reserve(nBoundaryFaces);
-    ownerCentersVec.reserve(nBoundaryFaces);
-    faceNormalsVec.reserve(nBoundaryFaces);
-    faceAreasVec.reserve(nBoundaryFaces);
-    faceUnitNormalsVec.reserve(nBoundaryFaces);
-    deltaVec.reserve(nBoundaryFaces);
-    weightsVec.reserve(nBoundaryFaces);
-    deltaCoeffsVec.reserve(nBoundaryFaces);
-
-    for (const auto& patch : ordered)
-    {
-        const localIdx start = patch.baseIndex * nFacesPerPatch;
-        for (localIdx f = 0; f < nFacesPerPatch; ++f)
-        {
-            const localIdx bi = start + f;
-            faceOwnersVec.push_back(bOwners[bi]);
-            faceCentersVec.push_back(bCenters[bi]);
-            ownerCentersVec.push_back(bOwnerCC[bi]);
-            faceNormalsVec.push_back(bNormals[bi]);
-            faceAreasVec.push_back(bAreas[bi]);
-            faceUnitNormalsVec.push_back(bUnitNormals[bi]);
-            deltaVec.push_back(bDelta[bi]);
-            weightsVec.push_back(patch.normalSign);
-            deltaCoeffsVec.push_back(bDeltaCoeffs[bi]);
-        }
-    }
-
-    auto offset = std::vector<localIdx> {
-        0, nFacesPerPatch, 2 * nFacesPerPatch, 3 * nFacesPerPatch, 4 * nFacesPerPatch
-    };
-
-    BoundaryMesh boundaryMesh(
+    return splitBaseMesh(
         exec,
-        {exec, faceOwnersVec},
-        {exec, faceCentersVec},
-        {exec, ownerCentersVec},
-        {exec, faceNormalsVec},
-        {exec, faceAreasVec},
-        {exec, faceUnitNormalsVec},
-        {exec, deltaVec},
-        {exec, weightsVec},
-        {exec, deltaCoeffsVec},
-        offset,
-        nProcPatches,
-        neighRanks
+        create2DUniformMesh(exec, nCells, nCells, lx, 1.0),
+        patches,
+        Vec3(static_cast<scalar>(rank) * lx, 0, 0)
     );
-
-    UnstructuredMesh mesh(
-        exec,
-        baseMesh.points(),
-        baseMesh.cellVolumes(),
-        baseMesh.cellCenters(),
-        baseMesh.faceNormals(),
-        baseMesh.faceCenters(),
-        baseMesh.faceAreas(),
-        baseMesh.faceOwners(),
-        baseMesh.faceNeighbors(),
-        std::move(boundaryMesh)
-    );
-
-    return mesh;
 }
 
-/** @brief See declaration in communicationPattern.hpp for full documentation.
- *
- *  Implementation outline:
- *  1. Build `sendCounts[r]` = faces this rank sends to rank r.
- *  2. Build `buffer` of global cell indices (local owner cell + globalOffset)
- *     for every processor boundary face.
- *  3. Exchange `sendCounts` via `allToAll` to learn `recvCounts` per rank.
- *  4. Exchange the global cell index buffer via `allToAllV` to populate
- *     `recvIdx` — the list of global cells this rank will receive.
- *  5. Return a `CommunicationPattern` with the collected data.
- */
 CommunicationPattern computeCommunicationPattern(const UnstructuredMesh& mesh)
 {
-    mpi::Environment mpiEnviron;
-    if (!mesh.boundaryMesh().isDistributed())
+    if (!mesh.isDistributed())
     {
         return {};
     }
 
-    auto sendCounts = std::vector<int>(static_cast<sizeType>(mpiEnviron.sizeRank() + 1), 0);
-
-    const auto& neighbourRanks = mesh.boundaryMesh().neighbourRank();
-    const auto& offsets = mesh.boundaryMesh().offset();
-    const auto nInnerBoundaries =
-        mesh.boundaryMesh().nBoundaries() - mesh.boundaryMesh().nProcBoundaryPatches();
-
-    // Per-proc-patch face count (in fvBoundaryMesh proc-patch / offset order).
-    auto patchSizes = std::vector<int>(neighbourRanks.size(), 0);
-
-    // ACCUMULATE per target rank. A single rank may own more than one proc patch to the SAME
-    // neighbour rank (typical on the middle rank of a Y-split / sheared cut); the previous code
-    // assigned sendCounts[targetRank] = patchSize, silently overwriting the first patch's count
-    // with the second. allToAllV needs the TOTAL count per peer, so accumulate with +=.
-    for (int i = 0; i < static_cast<int>(neighbourRanks.size()); i++)
+    // one entry per rank and the total, so the counts are not empty on a rank without processor
+    // faces, which takes part in the distributed solve
+    const mpi::Environment mpiEnviron;
+    std::vector<int> sendCounts(static_cast<sizeType>(mpiEnviron.sizeRank()) + 1, 0);
+    const auto& patches = mesh.procPatches();
+    for (sizeType patchi = 0; patchi < patches.neighbourRank.size(); ++patchi)
     {
-        const auto targetRank = static_cast<int>(neighbourRanks[static_cast<sizeType>(i)]);
-        const auto patchSize = static_cast<int>(
-            offsets[static_cast<sizeType>(nInnerBoundaries + i + 1)]
-            - offsets[static_cast<sizeType>(nInnerBoundaries + i)]
-        );
-        patchSizes[static_cast<sizeType>(i)] = patchSize;
-        sendCounts[static_cast<sizeType>(targetRank)] += patchSize;
-        sendCounts[static_cast<sizeType>(mpiEnviron.sizeRank())] += patchSize;
+        // several patches can share a neighbour rank
+        const auto patchSize =
+            static_cast<int>(patches.offset[patchi + 1] - patches.offset[patchi]);
+        sendCounts[static_cast<sizeType>(patches.neighbourRank[patchi])] += patchSize;
+        sendCounts.back() += patchSize;
     }
 
+    // the global ids of the cells behind the processor faces, in processor face order as the
+    // off-diagonal sparsity reads them
+    const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
     const auto globalOffset = mesh.globalOffset();
-    const auto faceCellsH = mesh.boundaryMesh().faceOwners().copyToHost();
-
-    // Send-displacement = prefix sum of per-rank send counts. This defines a contiguous block per
-    // peer in the send buffer, so a peer that receives from two non-adjacent proc patches still
-    // gets a single contiguous run (allToAllV cannot express a gapped per-peer region).
-    auto sdispl = std::vector<int>(mpiEnviron.sizeRank(), 0);
-    const auto sizeRank = toLocalIdx(mpiEnviron.sizeRank());
-    for (int r = 1; r < sizeRank; ++r)
-    {
-        sdispl[static_cast<sizeType>(r)] =
-            sdispl[static_cast<sizeType>(r - 1)] + sendCounts[static_cast<sizeType>(r - 1)];
-    }
-
-    // Pack the send buffer GROUPED BY TARGET RANK, honouring sdispl. A per-rank write cursor lets
-    // multiple proc patches to the same neighbour land contiguously (in proc-patch order) within
-    // that rank's block.
-    auto writeCursor = sdispl; // copy: running write position per rank
-    std::vector<int> sendBuffer(static_cast<sizeType>(sendCounts[mpiEnviron.sizeRank()]));
-    const auto faceCellsView = faceCellsH.view();
-    for (int i = 0; i < static_cast<int>(neighbourRanks.size()); i++)
-    {
-        const auto targetRank = static_cast<sizeType>(neighbourRanks[static_cast<sizeType>(i)]);
-        const localIdx patchStart = offsets[static_cast<sizeType>(nInnerBoundaries + i)];
-        const int patchSize = patchSizes[static_cast<sizeType>(i)];
-        for (int k = 0; k < patchSize; ++k)
-        {
-            const auto globalCell = static_cast<int>(
-                faceCellsView[patchStart + static_cast<localIdx>(k)] + globalOffset
-            );
-            sendBuffer[static_cast<sizeType>(writeCursor[targetRank]++)] = globalCell;
-        }
-    }
-
-    auto recvCounts = std::vector<int>(mpiEnviron.sizeRank(), 0);
-    mpi::allToAll<int>(sendCounts.data(), 1, recvCounts.data(), 1, mpiEnviron.comm());
-
-    auto rdispl = std::vector<int>(mpiEnviron.sizeRank(), 0);
-    for (int r = 1; r < sizeRank; ++r)
-    {
-        rdispl[static_cast<sizeType>(r)] =
-            rdispl[static_cast<sizeType>(r - 1)] + recvCounts[static_cast<sizeType>(r - 1)];
-    }
-    int totalRecv = rdispl.back() + recvCounts.back();
-
-    auto recvRankGrouped = std::vector<int>(static_cast<sizeType>(totalRecv));
-
-    mpi::allToAllV<int>(
-        sendBuffer.data(),
-        sendCounts.data(),
-        sdispl.data(),
-        recvRankGrouped.data(),
-        recvCounts.data(),
-        rdispl.data(),
-        mpiEnviron.comm()
+    Vector<int> ownerIds(mesh.exec(), mesh.nProcFaces());
+    const auto [ids, owners] = views(ownerIds, mesh.faceOwners());
+    parallelFor(
+        mesh.exec(),
+        {0, static_cast<localIdx>(mesh.nProcFaces())},
+        NEON_LAMBDA(const localIdx i) {
+            ids[i] = static_cast<int>(owners[nInternalFaces + i] + globalOffset);
+        },
+        "packOwnerGlobalIds"
     );
+    const auto neighbourIds = neighbourFaceValues<int>(mesh, ownerIds.view()).copyToHost();
+    const auto received = neighbourIds.view();
 
-    // allToAllV delivers recvRankGrouped ordered by ASCENDING SOURCE RANK (one contiguous block
-    // per peer, at rdispl[r]). The off-diagonal sparsity, however, consumes recvIdx in LOCAL
-    // proc-FACE order: colIdx[pfacei] = recvIdx[pfacei], where pfacei runs over the local processor
-    // faces in proc-patch (offset) order. Those two orderings coincide only when the local
-    // proc-patch order equals ascending neighbour-rank order (e.g. a 1D strip, or rank 0/1 of a
-    // 2x2 grid). On a rank whose patch order differs (rank 2 of a 2x2 grid has patches to [3, 0],
-    // not [0, 3]), feeding the rank-grouped buffer directly swaps the off-diagonal columns between
-    // patches, mapping each processor face's coupling to the wrong remote cell. That corrupts the
-    // convective/diffusive proc-face off-diagonals (worst on the streamwise momentum component),
-    // which in turn corrupts hByA and inflates the pressure RHS on large multi-patch meshes.
-    //
-    // Scatter into proc-face order: walk the local proc patches in offset order and, for each,
-    // copy the next run of its neighbour's recv block (advancing a per-neighbour read cursor so
-    // multiple local patches sharing one neighbour consume that block sequentially). Within a
-    // shared patch both ranks enumerate the faces in the same physical order (the standard
-    // processor-patch ordering guarantee already relied upon elsewhere), so a contiguous run lines
-    // up face-by-face.
-    auto recvIdx = std::vector<int>(static_cast<sizeType>(totalRecv));
-    auto readCursor = rdispl; // per-source-rank running read position into recvRankGrouped
-    int writePos = 0;
-    for (int i = 0; i < static_cast<int>(neighbourRanks.size()); i++)
-    {
-        const auto srcRank = static_cast<sizeType>(neighbourRanks[static_cast<sizeType>(i)]);
-        const int patchSize = patchSizes[static_cast<sizeType>(i)];
-        for (int k = 0; k < patchSize; ++k)
-        {
-            recvIdx[static_cast<sizeType>(writePos++)] =
-                recvRankGrouped[static_cast<sizeType>(readCursor[srcRank]++)];
-        }
-    }
-
-    std::vector<localIdx> boundaryMapVector;
-    return CommunicationPattern {sendCounts, recvIdx, boundaryMapVector, mpiEnviron};
+    return {sendCounts, {received.begin(), received.end()}, {}, mpiEnviron};
 }
 
 } // namespace NeoN

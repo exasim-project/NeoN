@@ -27,6 +27,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
+#include "NeoN/mesh/unstructured/ghostFaceAddressing.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN
@@ -115,42 +116,42 @@ void applyLinearUpwind(
     // linearUpwindV limits the correction of internal faces; without weights the view is unused.
     const bool directional = limiterWeights != nullptr;
     const auto wS = (directional ? *limiterWeights : flux).internalVector().view();
-    const auto wB = (directional ? *limiterWeights : flux).boundaryData().value().view();
 
     auto dstS = dst.internalVector().view();
     auto dstB = dst.boundaryData().value().view();
-    const auto [srcS, gradS, dOwnS, dNeiS, fluxS, ownerS, neighS, boundS] = views(
+    const auto [srcS, gradS, dOwnS, dNeiS, fluxS, boundS] = views(
         src.internalVector(),
         gradPhi.internalVector(),
         faceDeltaOwner.internalVector(),
         faceDeltaNeighbour.internalVector(),
         flux.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
         src.boundaryData().value()
     );
+    const auto faces = ghostFaceAddressing(mesh);
+    requireGhostCells(src);
 
-    const auto nInternalFaces = mesh.nInternalFaces();
-    const auto nBoundaryFaces = mesh.nBoundaryFaces();
-
+    // internal and processor faces, a ghost cell has its exchanged value and gradient
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             // Upwind cell follows the flux direction; S_f points owner -> neighbour.
             const bool ownerUpwind = fluxS[facei] >= 0;
-            const auto cell = ownerUpwind ? ownerS[facei] : neighS[facei];
-            const Vec3 d = ownerUpwind ? dOwnS[facei] : dNeiS[facei];
-            ValueType corr = gradS[cell] & d;
+            const auto own = faces.owner(facei);
+            const auto nei = faces.neighbour(facei);
+            ValueType corr =
+                ownerUpwind ? (gradS[own] & dOwnS[facei]) : (gradS[nei] & dNeiS[facei]);
+            const ValueType srcNei = srcS[nei];
             if (directional)
             {
-                const auto own = ownerS[facei];
-                const auto nei = neighS[facei];
-                const ValueType maxCorr = ownerUpwind ? (1.0 - wS[facei]) * (srcS[nei] - srcS[own])
-                                                      : wS[facei] * (srcS[own] - srcS[nei]);
+                const scalar w = wS[facei];
+                const ValueType maxCorr =
+                    ownerUpwind ? (1.0 - w) * (srcNei - srcS[own]) : w * (srcS[own] - srcNei);
                 corr = limitLinearUpwindV(corr, maxCorr);
             }
-            dstS[facei] = withSrcValue ? (srcS[cell] + corr) : corr;
+            // interpolate() returns the face value, correction() only the correction
+            const ValueType upwindValue = ownerUpwind ? srcS[own] : srcNei;
+            dstS[facei] = withSrcValue ? (upwindValue + corr) : corr;
         },
         "computeLinearUpwindInternal"
     );
@@ -160,93 +161,19 @@ void applyLinearUpwind(
     // zero.
     parallelFor(
         exec,
-        {0, nBoundaryFaces},
+        {0, faces.nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             dstB[bfi] = withSrcValue ? boundS[bfi] : zero<ValueType>();
         },
         "computeLinearUpwindBoundary"
     );
-
-    // Processor (coupled) boundary faces.
-    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
-    if (nProcBoundaryFaces > 0)
-    {
-        const auto& bMesh = mesh.boundaryMesh();
-        const auto bfOwners = bMesh.faceOwners().view();
-        const auto bFluxV = flux.boundaryData().value().view();
-
-        // Each rank computes the correction of its own cell, grad[own] & (Cf - C[own]), swaps it
-        // with the neighbour rank and picks the upwind one by the flux sign.
-        const auto [bFaceCentersV, bOwnerCentersV] =
-            views(bMesh.faceCenters(), bMesh.ownerCellCenters());
-        // > 0 if the stored proc-face flux points out of the local owner
-        const auto bNormalSignV = bMesh.weights().view();
-        Vector<ValueType> corrOwn(exec, nProcBoundaryFaces, zero<ValueType>());
-        auto corrOwnV = corrOwn.view();
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBoundaryFaces + procFacei;
-                const auto own = bfOwners[bcfacei];
-                const ValueType c = gradS[own] & (bFaceCentersV[bcfacei] - bOwnerCentersV[bcfacei]);
-                corrOwnV[procFacei] = c;
-                dstB[bcfacei] = c;
-            },
-            "computeLinearUpwindProcCorrectionOwner"
-        );
-
-#ifdef NF_WITH_MPI_SUPPORT
-        // exchange owner-side corrections: each proc slot receives the neighbour rank's value.
-        fence(exec);
-        const auto nBounds = bMesh.nBoundaries();
-        const auto nProcPatches = bMesh.nProcBoundaryPatches();
-        for (localIdx patchi = nBounds - nProcPatches; patchi < nBounds; ++patchi)
-        {
-            const auto range = dst.boundaryData().range(patchi);
-            const auto neighborRank = static_cast<int>(bMesh.neighbourRankForRange(range));
-            dst.boundaryData().communicate(range, neighborRank);
-        }
-        // communicate() is asynchronous; waitAll() completes the isend/irecv and writes the
-        // received neighbour values into the proc slots, replacing the local owner-side values.
-        dst.boundaryData().waitAll();
-#endif
-
-        parallelFor(
-            exec,
-            {0, nProcBoundaryFaces},
-            NEON_LAMBDA(const localIdx procFacei) {
-                const auto bcfacei = nBoundaryFaces + procFacei;
-                // owner is upwind when the flux leaves it. dstB now holds the neighbour's
-                // owner-side correction from the exchange.
-                const scalar outwardFlux =
-                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
-                ValueType corr = outwardFlux >= 0 ? corrOwnV[procFacei] : dstB[bcfacei];
-                if (directional)
-                {
-                    // As on internal faces, with the local cell as owner and the neighbour
-                    // rank's cell value in the patch value; wB is the local cell's weight.
-                    const auto own = bfOwners[bcfacei];
-                    const ValueType maxCorr =
-                        outwardFlux >= 0 ? (1.0 - wB[bcfacei]) * (boundS[bcfacei] - srcS[own])
-                                         : wB[bcfacei] * (srcS[own] - boundS[bcfacei]);
-                    corr = limitLinearUpwindV(corr, maxCorr);
-                }
-                // interpolate() returns the face value, correction() only the correction
-                const ValueType upwindValue =
-                    outwardFlux >= 0 ? srcS[bfOwners[bcfacei]] : boundS[bcfacei];
-                dstB[bcfacei] = withSrcValue ? (upwindValue + corr) : corr;
-            },
-            "computeLinearUpwindProcCorrectionSelect"
-        );
-    }
 }
 
 namespace
 {
 // Mesh-cached cell-limited gradient operator for the linearUpwindV deferred correction. The
-// operator is a function of the MESH only -- the GaussGreenGrad factory build, the GeometryScheme,
-// and the cell-to-face stencil (CellToFaceStencil::computeInternalStencil) -- yet constructing it
+// operator is a function of the MESH only -- the GaussGreenGrad factory build and the
+// GeometryScheme -- yet constructing it
 // inside the per-assemble correction rebuilt all of that on every timestep, which the profiler
 // attributed as luw.gradOpCtor (~90% of the momentum-assembly cost). Cache it in the per-mesh
 // stencil DB, exactly like GeometryScheme::readOrCreate, so it is built once and reused for every
@@ -297,7 +224,9 @@ void computeLinearUpwind(
         // grad(scalar) -> Vec3. Cell limiting is a vector-field concept (linearUpwindV); the scalar
         // path always uses the unlimited Gauss-Green gradient.
         GaussGreenGrad gradOp(exec, mesh);
-        const VolumeField<GradType> gradPhi = gradOp.grad(src);
+        VolumeField<GradType> gradPhi = gradOp.grad(src);
+        // the ghost cells, for the correction of the processor faces
+        gradPhi.exchangeGhostCells();
         applyLinearUpwind<ValueType, GradType>(
             src,
             flux,
@@ -322,7 +251,7 @@ void computeLinearUpwind(
             // allocating + zeroing the Tensor gradient field, obtaining the operator, computing
             // the cell-limited gradient, and applying the face correction.
             Kokkos::Profiling::pushRegion("luw.gradAlloc");
-            auto calcBC = createCalculatedProcBCs<VolumeBoundary<Tensor>>(mesh);
+            auto calcBC = createCalculatedBCs<VolumeBoundary<Tensor>>(mesh);
             VolumeField<GradType> gradPhi(exec, "gradULimited", mesh, calcBC);
             fill(gradPhi.internalVector(), zero<GradType>());
             Kokkos::Profiling::popRegion();
@@ -336,6 +265,8 @@ void computeLinearUpwind(
             {
                 Kokkos::Profiling::ScopedRegion region("luw.gradCompute");
                 limitedGrad->gradTensor(src, gradPhi, dsl::Coeff {});
+                // the ghost cells, for the correction of the processor faces
+                gradPhi.exchangeGhostCells();
             }
             {
                 Kokkos::Profiling::ScopedRegion region("luw.applyCorr");
@@ -354,7 +285,9 @@ void computeLinearUpwind(
         else
         {
             GaussGreenGrad gradOp(exec, mesh);
-            const VolumeField<GradType> gradPhi = gradOp.gradTensor(src);
+            VolumeField<GradType> gradPhi = gradOp.gradTensor(src);
+            // the ghost cells, for the correction of the processor faces
+            gradPhi.exchangeGhostCells();
             applyLinearUpwind<ValueType, GradType>(
                 src,
                 flux,

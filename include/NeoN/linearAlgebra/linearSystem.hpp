@@ -385,7 +385,7 @@ LinearSystem<ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType> crea
     const auto& bSp = bundle.boundarySparsity;
     const auto exec = sp->exec();
     const auto nCells = toLocalIdx(mesh.nCells());
-    const auto nProcFaces = mesh.nProcBoundaryFaces();
+    const auto nProcFaces = mesh.nProcFaces();
     using IndexType = typename BoundaryMatrixType::MatrixSparsityType::SparsityIndexType;
 
     // Off-diagonal / proc-face sparsity stays per-system (comm-pattern-derived); not shared in v1.
@@ -396,38 +396,25 @@ LinearSystem<ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType> crea
     auto commPattern = computeCommunicationPattern(mesh);
     if (nProcFaces > 0)
     {
-        const auto nBoundaryFaces = toLocalIdx(mesh.nBoundaryFaces());
-        const auto faceOwnersH = mesh.boundaryMesh().faceOwners().copyToHost();
+        const auto nInternalFaces = toLocalIdx(mesh.nInternalFaces());
+        const auto faceOwnersH = mesh.faceOwners().copyToHost();
         const auto faceOwnersV = faceOwnersH.view();
-        Vector<IndexType> rowH(SerialExecutor {}, nProcFaces, 0);
-        Vector<IndexType> colH(SerialExecutor {}, nProcFaces, 0);
-        auto rowHV = rowH.view();
-        auto colHV = colH.view();
-        for (localIdx i = 0; i < nProcFaces; ++i)
-        {
-            // Store the local row index directly. The global offset used to be added here and
-            // subtracted again on the Ginkgo side; keeping the rows local avoids that round-trip.
-            // The column index stays global (it identifies a remote cell) and is consumed by
-            // Ginkgo's distributed index_map.
-            rowHV[i] = faceOwnersV[nBoundaryFaces + i];
-            colHV[i] = static_cast<IndexType>(commPattern.recvIdx[static_cast<sizeType>(i)]);
-        }
         // offDiagRowSortPerm[j] = proc-face index whose row/col belongs at sorted position j.
-        // Already computed (and stored) in BoundaryMesh; reuse it here to avoid re-sorting.
-        const auto& offDiagRowSortPerm = mesh.boundaryMesh().getRowSortPerm();
+        const auto& offDiagRowSortPerm = procFaceRowOrder(mesh).sortPerm;
+        std::vector<IndexType> sortedRow(static_cast<sizeType>(nProcFaces));
+        std::vector<IndexType> sortedCol(static_cast<sizeType>(nProcFaces));
+        for (localIdx j = 0; j < nProcFaces; ++j)
         {
-            std::vector<IndexType> sortedRow(static_cast<sizeType>(nProcFaces));
-            std::vector<IndexType> sortedCol(static_cast<sizeType>(nProcFaces));
-            for (localIdx j = 0; j < nProcFaces; ++j)
-            {
-                auto src = offDiagRowSortPerm[static_cast<sizeType>(j)];
-                sortedRow[static_cast<sizeType>(j)] = rowHV[src];
-                sortedCol[static_cast<sizeType>(j)] = colHV[src];
-            }
-            offDiagRowIdxs = Vector<IndexType>(exec, std::move(sortedRow));
-            offDiagColIdxs = Vector<IndexType>(exec, std::move(sortedCol));
+            const auto src = offDiagRowSortPerm[static_cast<sizeType>(j)];
+            // Store the local row index directly. The column index stays global (it identifies a
+            // remote cell) and is consumed by Ginkgo's distributed index_map.
+            sortedRow[static_cast<sizeType>(j)] = faceOwnersV[nInternalFaces + src];
+            sortedCol[static_cast<sizeType>(j)] =
+                static_cast<IndexType>(commPattern.recvIdx[static_cast<sizeType>(src)]);
         }
-        commPattern.offDiagRowSortPerm = std::move(offDiagRowSortPerm);
+        offDiagRowIdxs = Vector<IndexType>(exec, std::move(sortedRow));
+        offDiagColIdxs = Vector<IndexType>(exec, std::move(sortedCol));
+        commPattern.offDiagRowSortPerm = offDiagRowSortPerm;
     }
 #endif
 
@@ -449,6 +436,29 @@ LinearSystem<ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType> crea
 #endif
 
     return ls;
+}
+
+/* @brief The coefficients that couple the owner cells of the processor faces to their ghost cells,
+ * indexed by processor face. The off-diagonal matrix stores them sorted by row, see
+ * ProcFaceRowOrder.
+ */
+template<typename ValueType>
+struct ProcFaceCoeffs
+{
+    View<ValueType> values;
+    View<const localIdx> writeIndex;
+
+    NEON_INLINE_FUNCTION
+    ValueType& operator()(const localIdx procFacei) const { return values[writeIndex[procFacei]]; }
+};
+
+/* @brief The ProcFaceCoeffs of a linear system on mesh, read-only for a const system. */
+template<typename LinearSystemType>
+auto procFaceCoeffs(LinearSystemType& ls, const UnstructuredMesh& mesh)
+{
+    const auto values = ls.offDiagonalMatrix().values().view();
+    using ValueType = typename decltype(values)::element_type;
+    return ProcFaceCoeffs<ValueType> {values, procFaceRowOrder(mesh).writeIndex.view()};
 }
 
 /** @brief for testing purposes, this function reverses boundary contributions previously applied to

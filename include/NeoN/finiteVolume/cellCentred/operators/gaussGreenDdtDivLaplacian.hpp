@@ -60,6 +60,15 @@ public:
         {
             NF_ERROR_EXIT("only dictionary input supported");
         }
+        // the kernels assemble the upwind div only: no deferred correction, no bounded term
+        if (divTokens.size() != 2 || divTokens.get<std::string>(0) != "Gauss"
+            || divTokens.get<std::string>(1) != "upwind")
+        {
+            NF_THROW(
+                "GaussGreenDdtDivLaplacian assembles 'Gauss upwind' only; divSchemes "
+                << "div(" << flux_.name << "," << this->getVector().name << ") is not"
+            );
+        }
         laplTokens.remove(0);
         divTokens.remove(0);
         //       lapSurfaceInterpolation_ =

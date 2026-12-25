@@ -19,6 +19,7 @@
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/view.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/surfaceBoundaryFactory.hpp"
+#include "NeoN/fields/ghostCells.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
@@ -26,10 +27,18 @@ namespace NeoN::finiteVolume::cellCentred
 
 GeometrySchemeFactory::GeometrySchemeFactory() {}
 
-// Cache the per-internal-face vector from each adjacent cell centre to the face centre
-// (Cf - C_own and Cf - C_nei). These are derived from the mesh cell/face centres;
-// ensureFaceDeltas() calls this while those centres are still alive, then releases them via
-// reset().
+Vector<Vec3> cellCentresWithGhosts(const UnstructuredMesh& mesh)
+{
+    Vector<Vec3> centres = mesh.cellCenters();
+    centres.resize(mesh.nCells() + mesh.nGhostCells());
+    exchangeGhostCells(mesh, centres);
+    return centres;
+}
+
+// Cache the per-face vector from each adjacent cell centre to the face centre
+// (Cf - C_own and Cf - C_nei) of the internal and processor faces. These are derived from the mesh
+// cell/face centres; ensureFaceDeltas() calls this while those centres are still alive, then
+// releases them via reset().
 namespace
 {
 void computeFaceDeltaVectors(
@@ -39,21 +48,38 @@ void computeFaceDeltaVectors(
     SurfaceField<Vec3>& faceDeltaNeighbour
 )
 {
-    const auto nInternalFaces = mesh.nInternalFaces();
+    const auto nFaces = mesh.nInternalAndProcFaces();
     auto dOwn = faceDeltaOwner.internalVector().view();
     auto dNei = faceDeltaNeighbour.internalVector().view();
+    const auto centres = cellCentresWithGhosts(mesh);
     const auto [faceCenters, cellCenters, owners, neighbors] =
-        views(mesh.faceCenters(), mesh.cellCenters(), mesh.faceOwners(), mesh.faceNeighbors());
+        views(mesh.faceCenters(), centres, mesh.faceOwners(), mesh.faceNeighbors());
 
     parallelFor(
         exec,
-        {0, nInternalFaces},
+        {0, nFaces},
         NEON_LAMBDA(const localIdx facei) {
             const Vec3 cf = faceCenters[facei];
             dOwn[facei] = cf - cellCenters[owners[facei]];
             dNei[facei] = cf - cellCenters[neighbors[facei]];
         },
         "computeFaceDeltaVectors"
+    );
+}
+
+/* @brief copies the given values into the processor-face slots of a surface field */
+template<typename ValueType>
+void setProcFaces(
+    const UnstructuredMesh& mesh, const Vector<ValueType>& values, SurfaceField<ValueType>& field
+)
+{
+    const auto nInternalFaces = static_cast<localIdx>(mesh.nInternalFaces());
+    auto [dst, src] = views(field.internalVector(), values);
+    parallelFor(
+        field.exec(),
+        {0, static_cast<localIdx>(mesh.nProcFaces())},
+        NEON_LAMBDA(const localIdx procFacei) { dst[nInternalFaces + procFacei] = src[procFacei]; },
+        "setProcFaceGeometry"
     );
 }
 }
@@ -154,6 +180,12 @@ void GeometryScheme::update()
             },
             exec_
         );
+        if (const auto& procGeometry = mesh_.procGeometry())
+        {
+            setProcFaces(mesh_, procGeometry->weights, weights_);
+            setProcFaces(mesh_, procGeometry->nonOrthDeltaCoeffs, nonOrthDeltaCoeffs_);
+            setProcFaces(mesh_, procGeometry->nonOrthCorrectionVectors, nonOrthCorrectionVec3s_);
+        }
         // Eagerly compute and cache the face-to-cell delta vectors (Cf - C_own, Cf - C_nei) while
         // the mesh centres are guaranteed alive. The lazy ensureFaceDeltas() path used to defer
         // this, but it failed when a consumer (linearUpwind, cellLimited) was constructed after the

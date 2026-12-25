@@ -23,6 +23,9 @@ namespace NeoN::finiteVolume::cellCentred
  * volume method. It inherits from the DomainMixin class and provides methods for correcting
  * boundary conditions.
  *
+ * Its internal vector holds the mesh's internal faces followed by its processor faces,
+ * nInternalAndProcFaces() entries; the boundary data holds the physical boundary faces.
+ *
  * @tparam ValueType The value type of the field.
  */
 template<typename ValueType>
@@ -51,7 +54,7 @@ public:
             exec,
             fieldName,
             mesh,
-            Field<ValueType>(exec, mesh.nInternalFaces(), mesh.boundaryMesh().offset())
+            Field<ValueType>(exec, mesh.nInternalAndProcFaces(), mesh.boundaryMesh().offset())
         ),
           FieldDatabaseMixin(), boundaryConditions_(boundaryConditions)
     {}
@@ -149,8 +152,7 @@ public:
      */
     void correctBoundaryConditions()
     {
-        // One-time set() pass: initialise constant patch data once per field instance (e.g. the
-        // processor BC's unused mixed-BC coefficients).
+        // One-time set() pass: initialise constant patch data once per field instance.
         if (!boundaryConditionsSet_)
         {
             for (auto& boundaryCondition : boundaryConditions_)
@@ -159,15 +161,10 @@ public:
             }
             boundaryConditionsSet_ = true;
         }
-        // Per-iteration update(): proc patches post their (already face-valued) data without
-        // draining, so all are in flight before any completes.
         for (auto& boundaryCondition : boundaryConditions_)
         {
             boundaryCondition.update(this->field_);
         }
-        // Drain any processor-halo exchange once, after all proc patches have posted. See
-        // VolumeField::correctBoundaryConditions for the rationale (batched post-then-wait).
-        this->field_.boundaryData().waitAll();
     }
 
     std::vector<SurfaceBoundary<ValueType>> boundaryConditions() const
