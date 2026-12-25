@@ -43,6 +43,7 @@ void applyBoundedDiagFaces(
     const auto [fluxV, bFluxV] = views(faceFlux.internalVector(), faceFlux.boundaryData().value());
     auto values = ls.matrix().values().view();
 
+    const auto atomic = atomicOps(ls.exec());
     parallelFor(
         ls.exec(),
         {0, faces.nInternalAndProcFaces()},
@@ -52,9 +53,7 @@ void applyBoundedDiagFaces(
             const auto phiF = fluxV[facei];
 
             // diag[O] -= φ_f * scaling[O]
-            Kokkos::atomic_sub(
-                &values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>()
-            );
+            atomic(values[ma.diagIdx(ownRow)]) -= phiF * scaling[ownRow] * one<AssemblyType>();
             if (faces.isGhost(neiRow)) return;
             // diag[N] += φ_f * scaling[N]  (φ_f is -outflow for N)
             atomic(values[ma.diagIdx(neiRow)]) += phiF * scaling[neiRow] * one<AssemblyType>();
@@ -129,9 +128,9 @@ void applyBoundedExplicit(
         {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx facei) {
             const auto phiF = fluxV[facei];
-            Kokkos::atomic_add(&sumPhiV[faces.owner(facei)], phiF);
+            atomic(sumPhiV[faces.owner(facei)]) += phiF;
             const auto nei = faces.neighbour(facei);
-            if (!faces.isGhost(nei)) Kokkos::atomic_sub(&sumPhiV[nei], phiF);
+            if (!faces.isGhost(nei)) atomic(sumPhiV[nei]) -= phiF;
         },
         "BoundedDiv::accumulateSumPhiInternal"
     );

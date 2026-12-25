@@ -92,14 +92,15 @@ void computeLaplacianExp(
     //             → diffusion takes φ from neighbour → negative Laplacian at neighbour
     //
     // This computes +∇·(γ∇φ) (positive Laplacian form).
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            Kokkos::atomic_add(&result[faces.owner(i)], flux);
+            atomic(result[faces.owner(i)]) += flux;
             const auto nei = faces.neighbour(i);
-            if (!faces.isGhost(nei)) Kokkos::atomic_sub(&result[nei], flux);
+            if (!faces.isGhost(nei)) atomic(result[nei]) -= flux;
         },
         "computeLaplacianExplicitInternal"
     );
@@ -324,8 +325,8 @@ void computeLaplacianNonOrthCorrImpl(
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
-            Kokkos::atomic_sub(&rhs[own], corrFlux * coeff[own]);
-            if (!faces.isGhost(nei)) Kokkos::atomic_add(&rhs[nei], corrFlux * coeff[nei]);
+            atomic(rhs[own]) -= corrFlux * coeff[own];
+            if (!faces.isGhost(nei)) atomic(rhs[nei]) += corrFlux * coeff[nei];
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
@@ -368,6 +369,7 @@ void computeLaplacianFacesImpl(
     const auto nonLocalCoeffs = la::procFaceCoeffs(ls, mesh);
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
+    const auto atomic = atomicOps(phi.exec());
     parallelFor(
         phi.exec(),
         {firstFace, faces.nInternalAndProcFaces()},
@@ -381,7 +383,7 @@ void computeLaplacianFacesImpl(
             const auto flux =
                 deltaCoeffs[facei] * gammaV[facei] * magFaceArea[facei] * one<AssemblyType>();
             const auto ownValue = flux * coeff[own];
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownValue);
+            atomic(values[ma.diagIdx(own)]) -= ownValue;
 
             if (faces.isGhost(nei))
             {
@@ -395,7 +397,7 @@ void computeLaplacianFacesImpl(
             const auto neiValue = flux * coeff[nei];
             values[ma.upperIdx(own, facei)] += ownValue;
             values[ma.lowerIdx(nei, facei)] += neiValue;
-            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], neiValue);
+            atomic(values[ma.diagIdx(nei)]) -= neiValue;
         },
         "computeLaplacianFaceCoefficients"
     );

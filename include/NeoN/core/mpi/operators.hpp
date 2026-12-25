@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include <array>
 #include <complex>
 #ifdef NF_WITH_MPI_SUPPORT
 #include <mpi.h>
@@ -39,12 +38,6 @@ enum class ReduceOp
     Maxloc,
     Minloc
 };
-}
-
-#ifdef NF_WITH_MPI_SUPPORT
-
-namespace mpi
-{
 
 namespace detail
 {
@@ -190,20 +183,6 @@ void allReduce(valueType& value, const ReduceOp op, MPI_Comm comm)
     allReduce(detail::components(value), op, comm);
 }
 
-/** @brief Performs a blocking all-reduce operation on every entry of values, in one message. */
-template<typename valueType, std::size_t size>
-void allReduce(std::array<valueType, size>& values, const ReduceOp op, MPI_Comm comm)
-{
-    MPI_Allreduce(
-        MPI_IN_PLACE,
-        values.data(),
-        static_cast<mpi_label_t>(size),
-        getType<valueType>(),
-        getOp(op),
-        comm
-    );
-}
-
 /**
  * @brief Non-blocking send of a set of scalar values to a remote rank.
  *
@@ -295,6 +274,51 @@ inline void waitAll(MPI_Request* requests, const mpi_label_t count)
 inline void waitAll(std::vector<MPI_Request>& requests)
 {
     waitAll(requests.data(), static_cast<mpi_label_t>(requests.size()));
+}
+
+#endif // NF_WITH_MPI_SUPPORT
+
+/**
+ * @brief Performs a blocking all-reduce operation in place on a span of values across all ranks
+ * of MPI_COMM_WORLD.
+ *
+ * Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI
+ * is not initialized, the values are left unchanged; a distributed run has to initialize MPI
+ * before it reduces. The reduction is always over MPI_COMM_WORLD, use the overload taking an
+ * MPI_Comm for another communicator. Each call queries a default Environment, which is cheap
+ * next to the reduction but not meant for inner loops.
+ *
+ * @tparam valueType The type of the values.
+ * @param values The values to be all-reduced, element by element.
+ * @param op The reduction operation to be performed.
+ * @note Blocking MPI operation: every rank of MPI_COMM_WORLD has to call it.
+ */
+template<typename valueType, std::size_t extent>
+void allReduce([[maybe_unused]] std::span<valueType, extent> values, [[maybe_unused]] ReduceOp op)
+{
+#ifdef NF_WITH_MPI_SUPPORT
+    Environment env;
+    if (env.isInitialized()) allReduce(values, op, env.comm());
+#endif
+}
+
+/**
+ * @brief Performs a blocking all-reduce operation in place on a single value across all ranks of
+ * MPI_COMM_WORLD.
+ *
+ * Declared in every build, so callers need no preprocessor guard. Without MPI support, or if MPI
+ * is not initialized, the value is left unchanged. A Vec3 is reduced per component. See the
+ * span overload for the communicator.
+ *
+ * @tparam valueType The type of the value; pass arrays as a std::span.
+ * @param value The value to be all-reduced.
+ * @param op The reduction operation to be performed.
+ * @note Blocking MPI operation: every rank of MPI_COMM_WORLD has to call it.
+ */
+template<typename valueType>
+void allReduce(valueType& value, ReduceOp op)
+{
+    allReduce(detail::components(value), op);
 }
 
 } // namespace mpi

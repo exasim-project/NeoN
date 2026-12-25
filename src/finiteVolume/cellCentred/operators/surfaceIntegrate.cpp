@@ -63,7 +63,7 @@ void surfaceIntegrate(
     parallelFor(
         exec,
         {nInternalFaces, static_cast<localIdx>(flux.size())},
-        NEON_LAMBDA(const localIdx i) { Kokkos::atomic_add(&res[internalFaceOwners[i]], flux[i]); },
+        NEON_LAMBDA(const localIdx i) { atomic(res[internalFaceOwners[i]]) += flux[i]; },
         "surfaceIntegrateProcessorFaces"
     );
 

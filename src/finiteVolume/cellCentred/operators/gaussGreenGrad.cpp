@@ -103,6 +103,7 @@ void computeGrad(
     );
 
     // Boundary faces: only the owner cell is on this rank.
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, faces.nBoundaryFaces},
@@ -276,21 +277,10 @@ void computeGradTensor(
         exec,
         {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx f) {
-            const Vec3 sf = SfAll[f];
-            const Vec3 faceU = ufInt[f];
-            const auto o = faces.owner(f);
+            const Tensor flux = faceGradTensor(SfAll[f], ufInt[f]);
+            atomic(gT[faces.owner(f)]) += flux;
             const auto n = faces.neighbour(f);
-            const bool hasNeighbour = !faces.isGhost(n);
-            // gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
-            for (sizeType row = 0; row < 3; ++row)
-            {
-                for (sizeType col = 0; col < 3; ++col)
-                {
-                    const scalar c = sf[col] * faceU[row];
-                    atomicAddTensor(&gT[o], row, col, c);
-                    if (hasNeighbour) atomicSubTensor(&gT[n], row, col, c);
-                }
-            }
+            if (!faces.isGhost(n)) atomic(gT[n]) -= flux;
         },
         "computeGradTensorInternal"
     );

@@ -56,7 +56,6 @@ void computeLinearInterpolation(
         NEON_LAMBDA(const localIdx facei) {
             const auto& own = srcS[faces.owner(facei)];
             const auto& nei = srcS[faces.neighbour(facei)];
-            // OpenFOAM's form: exactly nei if both cells hold the same value
             dstI[facei] = weightS[facei] * (own - nei) + nei;
         },
         "computeLinearInterpolationInternal"

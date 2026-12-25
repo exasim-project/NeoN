@@ -85,7 +85,7 @@ void computeDiv(
         {0, faces.nInternalAndProcFaces()},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = faceFlux[i] * phiF[i];
-            Kokkos::atomic_add(&res[faces.owner(i)], flux);
+            atomic(res[faces.owner(i)]) += flux;
             const auto nei = faces.neighbour(i);
             if (!faces.isGhost(nei)) atomic(res[nei]) -= flux;
         },
@@ -252,6 +252,7 @@ void computeDivFacesImp(
     auto [values, bndDiagValues] = views(ls.matrix().values(), ls.boundaryMatrix().values());
     const auto nonLocalCoeffs = la::procFaceCoeffs(ls, mesh);
 
+    const auto atomic = atomicOps(phi.exec());
     parallelFor(
         phi.exec(),
         {firstFace, faces.nInternalAndProcFaces()},
@@ -273,7 +274,7 @@ void computeDivFacesImp(
             const auto neiFluxContrib = flux * (1.0 - weight) * one<AssemblyType>();
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownFluxContrib * ownCoeff);
+            atomic(values[ma.diagIdx(own)]) -= ownFluxContrib * ownCoeff;
 
             if (faces.isGhost(nei))
             {
@@ -287,7 +288,7 @@ void computeDivFacesImp(
             const auto neiCoeff = coeff[nei];
             values[ma.lowerIdx(nei, facei)] += ownFluxContrib * neiCoeff;
             values[ma.upperIdx(own, facei)] += neiFluxContrib * ownCoeff;
-            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], neiFluxContrib * neiCoeff);
+            atomic(values[ma.diagIdx(nei)]) -= neiFluxContrib * neiCoeff;
         },
         "computeGaussGreenDivFaceCoefficients"
     );
@@ -432,6 +433,7 @@ void addDivCorrectionToRhs(
 
     // internal and processor faces, the ghost neighbour is not part of the system: the neighbour
     // rank adds the matching contribution of its owner cell
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, faces.nInternalAndProcFaces()},
@@ -441,8 +443,8 @@ void addDivCorrectionToRhs(
             // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
             // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
             const FieldValueType contrib = fluxV[facei] * corrV[facei];
-            Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
-            if (!faces.isGhost(nei)) Kokkos::atomic_add(&rhs[nei], operatorScaling[nei] * contrib);
+            atomic(rhs[own]) -= operatorScaling[own] * contrib;
+            if (!faces.isGhost(nei)) atomic(rhs[nei]) += operatorScaling[nei] * contrib;
         },
         "addDivCorrectionToRhs"
     );

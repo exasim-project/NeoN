@@ -64,7 +64,7 @@ struct LimitedCorrection
     NEON_INLINE_FUNCTION scalar operator()(const ValueType& ortho, const ValueType& corr) const
     {
         const scalar absCorr = mag(corr);
-        return (absCorr > scalar(0)) ? Kokkos::min(
+        return (absCorr > scalar(0)) ? NeoN::min(
                    limitCoeff * mag(ortho) / ((scalar(1) - limitCoeff) * absCorr + ROOTVSMALL),
                    scalar(1)
                )

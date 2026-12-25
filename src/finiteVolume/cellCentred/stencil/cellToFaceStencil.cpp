@@ -46,15 +46,11 @@ computeCellFaces(const UnstructuredMesh& mesh, const bool withProcAndBoundary)
     const auto [hostFaceOwnersView, hostFaceNeighborsView, hostBoundaryOwnersView] =
         views(hostFaceOwners, hostFaceNeighbors, hostBoundaryOwners);
 
-    parallelFor(
-        serialExec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx i) {
-            Kokkos::atomic_inc(&nFacesPerCellView[hostFaceOwnersView[i]]);
-            Kokkos::atomic_inc(&nFacesPerCellView[hostFaceNeighborsView[i]]);
-        },
-        "countFacesPerCellInternal"
-    );
+    for (localIdx i = 0; i < nInternalFaces; ++i)
+    {
+        ++nFacesPerCellView[hostFaceOwnersView[i]];
+        ++nFacesPerCellView[hostFaceNeighborsView[i]];
+    }
     for (localIdx i = 0; i < nProcFaces; ++i)
     {
         ++nFacesPerCellView[hostFaceOwnersView[nInternalFaces + i]];
@@ -81,11 +77,9 @@ computeCellFaces(const UnstructuredMesh& mesh, const bool withProcAndBoundary)
         auto segOwn = segment[owner] + segIdxOwn;
         auto segNei = segment[neigh] + segIdxNei;
 
-            stencilValues[segOwn] = facei;
-            stencilValues[segNei] = facei;
-        },
-        "computeStencilInternal"
-    );
+        stencilValues[segOwn] = facei;
+        stencilValues[segNei] = facei;
+    }
     const auto append = [&](const localIdx owner, const localIdx facei)
     { stencilValues[segment[owner] + nFacesPerCellView[owner]++] = facei; };
     for (localIdx i = 0; i < nProcFaces; ++i)

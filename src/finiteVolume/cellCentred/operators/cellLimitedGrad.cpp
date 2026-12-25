@@ -122,6 +122,7 @@ void computeCellLimitedGrad(
 
     // Internal and processor faces, a ghost cell has its exchanged value. Only local cells get a
     // range.
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, faces.nInternalAndProcFaces()},
@@ -130,11 +131,11 @@ void computeCellLimitedGrad(
             const auto nei = faces.neighbour(facei);
             const scalar vOwn = phiV[own];
             const scalar vNei = phiV[nei];
-            Kokkos::atomic_max(&maxV[own], vNei);
-            Kokkos::atomic_min(&minV[own], vNei);
+            atomic(maxV[own]).max(vNei);
+            atomic(minV[own]).min(vNei);
             if (faces.isGhost(nei)) return;
-            Kokkos::atomic_max(&maxV[nei], vOwn);
-            Kokkos::atomic_min(&minV[nei], vOwn);
+            atomic(maxV[nei]).max(vOwn);
+            atomic(minV[nei]).min(vOwn);
         },
         "cellLimitedRangeInternal"
     );
@@ -192,10 +193,10 @@ void computeCellLimitedGrad(
             const auto own = faces.owner(facei);
             const auto nei = faces.neighbour(facei);
             const scalar extrapOwn = ownerToFace[facei] & g[own];
-            Kokkos::atomic_min(&lim[own], cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
+            atomic(lim[own]).min(cellLimiterRatio(extrapOwn, maxV[own], minV[own]));
             if (faces.isGhost(nei)) return;
             const scalar extrapNei = neighbourToFace[facei] & g[nei];
-            Kokkos::atomic_min(&lim[nei], cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
+            atomic(lim[nei]).min(cellLimiterRatio(extrapNei, maxV[nei], minV[nei]));
         },
         "cellLimitedLimiterInternal"
     );

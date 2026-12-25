@@ -79,6 +79,7 @@ void computeDivLaplacianFacesImpl(
     auto [values, bndDiagValues] = views(ls.matrix().values(), ls.boundaryMatrix().values());
     const auto nonLocalCoeffs = la::procFaceCoeffs(ls, mesh);
 
+    const auto atomic = atomicOps(phi.exec());
     parallelFor(
         phi.exec(),
         {firstFace, faces.nInternalAndProcFaces()},
@@ -96,7 +97,7 @@ void computeDivLaplacianFacesImpl(
 
             const auto ownDiag =
                 (-weight * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], ownDiag);
+            atomic(values[ma.diagIdx(own)]) -= ownDiag;
 
             // upper triangular (own row, nei col)
             const auto upper =
@@ -120,7 +121,7 @@ void computeDivLaplacianFacesImpl(
                 (-weight * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
             const auto neiDiag =
                 ((1.0 - weight) * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
-            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], neiDiag);
+            atomic(values[ma.diagIdx(nei)]) -= neiDiag;
         },
         "computeGaussGreenDivLaplacianFaceCoefficients"
     );

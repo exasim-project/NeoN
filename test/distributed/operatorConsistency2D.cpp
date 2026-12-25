@@ -1057,22 +1057,17 @@ TEMPLATE_TEST_CASE("Ghost cells hold the owned values of the neighbour ranks", "
         const auto owned = take(uPart.internalVector(), {0, uPart.nOwned()});
         scalar sum = sumOf(owned, component);
         scalar sumSqr = sumOf(owned, magSqr);
-        mpi::reduce(part.mesh, sum, mpi::ReduceOp::Sum);
-        mpi::reduce(part.mesh, sumSqr, mpi::ReduceOp::Sum);
+        mpi::allReduce(sum, mpi::ReduceOp::Sum);
+        mpi::allReduce(sumSqr, mpi::ReduceOp::Sum);
         CHECK(sum == Catch::Approx(sumOf(u.internalVector(), component)).epsilon(1e-12));
         CHECK(
             std::sqrt(sumSqr)
             == Catch::Approx(std::sqrt(sumOf(u.internalVector(), magSqr))).epsilon(1e-12)
         );
 
-        // every rank holds the whole serial mesh, nothing to reduce
-        scalar serialSum = sum;
-        mpi::reduce(mesh, serialSum, mpi::ReduceOp::Sum);
-        CHECK(serialSum == sum);
-
         // the whole internal vector counts the ghost cells a second time
         scalar sumSqrAll = sumOf(uPart.internalVector(), magSqr);
-        mpi::reduce(part.mesh, sumSqrAll, mpi::ReduceOp::Sum);
+        mpi::allReduce(sumSqrAll, mpi::ReduceOp::Sum);
         CHECK(sumSqrAll > sumSqr * (1 + 1e-6));
     }
 }
