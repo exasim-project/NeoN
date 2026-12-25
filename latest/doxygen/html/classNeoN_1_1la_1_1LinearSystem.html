@@ -132,6 +132,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a94a2a737094ff7c809e02786210901e1" id="r_a94a2a737094ff7c809e02786210901e1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structNeoN_1_1la_1_1LinearSystemView.html">LinearSystemView</a>&lt; RHSValueType, <a class="el" href="structNeoN_1_1la_1_1MatrixView.html">MatrixView</a>&lt; MatrixValueType, <a class="el" href="structNeoN_1_1la_1_1SparsityView.html">SparsityView</a>&lt; typename SystemMatrixType::MatrixSparsityType::SparsityIndexType &gt; &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a94a2a737094ff7c809e02786210901e1">view</a> () const &amp;&amp;=delete</td></tr>
 <tr class="memitem:ac8284ece46e70228942e013556ee440d" id="r_ac8284ece46e70228942e013556ee440d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structNeoN_1_1la_1_1LinearSystemView.html">LinearSystemView</a>&lt; RHSValueType, <a class="el" href="structNeoN_1_1la_1_1MatrixView.html">MatrixView</a>&lt; MatrixValueType, <a class="el" href="structNeoN_1_1la_1_1SparsityView.html">SparsityView</a>&lt; <a class="el" href="#a17e7c6e365913ef2336fc070fa73025d">LinearSystemIndexType</a> &gt; &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8284ece46e70228942e013556ee440d">view</a> () &amp;</td></tr>
 <tr class="memitem:aac856e2d50f6163ed84e1babaefc6443" id="r_aac856e2d50f6163ed84e1babaefc6443"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; const <a class="el" href="classNeoN_1_1la_1_1FaceToMatrixAddress.html">FaceToMatrixAddress</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aac856e2d50f6163ed84e1babaefc6443">faceToMatrixAddress</a> () const</td></tr>
+<tr class="memitem:aa40d0ba950629e1fb54c72b64cd3b3fd" id="r_aa40d0ba950629e1fb54c72b64cd3b3fd"><td class="memTemplParams" colspan="2">template&lt;typename valueType&gt; </td></tr>
+<tr class="memitem:aa40d0ba950629e1fb54c72b64cd3b3fd template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa40d0ba950629e1fb54c72b64cd3b3fd">allReduce</a> (valueType &amp;value, <a class="el" href="namespaceNeoN_1_1mpi.html#ab6f22bad62bfdb5baf3e55f11e5d383a">mpi::ReduceOp</a> op) const</td></tr>
+<tr class="memdesc:aa40d0ba950629e1fb54c72b64cd3b3fd"><td class="mdescLeft">&#160;</td><td class="mdescRight">All-reduces a value in place over the ranks of this system's communicator.  <br /></td></tr>
 <tr class="memitem:ad42956e038f96f28bef48f316db42133" id="r_ad42956e038f96f28bef48f316db42133"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structNeoN_1_1la_1_1LinearSystemView.html">LinearSystemView</a>&lt; const RHSValueType, const <a class="el" href="structNeoN_1_1la_1_1MatrixView.html">MatrixView</a>&lt; MatrixValueType, <a class="el" href="structNeoN_1_1la_1_1SparsityView.html">SparsityView</a>&lt; const <a class="el" href="#a17e7c6e365913ef2336fc070fa73025d">LinearSystemIndexType</a> &gt; &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad42956e038f96f28bef48f316db42133">view</a> () const &amp;</td></tr>
 <tr class="memitem:a02a1bd9dde40bb89fb654230821aae98" id="r_a02a1bd9dde40bb89fb654230821aae98"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="classNeoN_1_1la_1_1MeshIteratorContext.html">MeshIteratorContext</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a02a1bd9dde40bb89fb654230821aae98">getMeshIterator</a> ()</td></tr>
 <tr class="memitem:abdfd64b78fd8b121e6de388edbb4ea4e" id="r_abdfd64b78fd8b121e6de388edbb4ea4e"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="namespaceNeoN.html#a1100afa054a40cdbc07e3f94b712f389">Executor</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abdfd64b78fd8b121e6de388edbb4ea4e">exec</a> () const</td></tr>
@@ -153,7 +156,7 @@ class NeoN::la::LinearSystem&lt; MatrixValueType, RHSValueType, SystemMatrixType
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00077">77</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00078">78</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a17e7c6e365913ef2336fc070fa73025d" name="a17e7c6e365913ef2336fc070fa73025d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a17e7c6e365913ef2336fc070fa73025d">&#9670;&#160;</a></span>LinearSystemIndexType</h2>
@@ -169,7 +172,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00103">103</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00104">104</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -223,7 +226,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00105">105</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00106">106</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -271,7 +274,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00121">121</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00122">122</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -300,7 +303,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00133">133</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00134">134</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -332,6 +335,45 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="aa40d0ba950629e1fb54c72b64cd3b3fd" name="aa40d0ba950629e1fb54c72b64cd3b3fd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa40d0ba950629e1fb54c72b64cd3b3fd">&#9670;&#160;</a></span>allReduce()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, typename SystemMatrixType = CSRMatrix&lt;MatrixValueType, localIdx&gt;, typename BoundaryMatrixType = COOMatrix&lt;MatrixValueType, localIdx&gt;&gt; </div>
+<div class="memtemplate">
+template&lt;typename valueType&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classNeoN_1_1la_1_1LinearSystem.html">NeoN::la::LinearSystem</a>&lt; MatrixValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType &gt;::allReduce </td>
+          <td>(</td>
+          <td class="paramtype">valueType &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespaceNeoN_1_1mpi.html#ab6f22bad62bfdb5baf3e55f11e5d383a">mpi::ReduceOp</a></td>          <td class="paramname"><span class="paramname"><em>op</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>All-reduces a value in place over the ranks of this system's communicator. </p>
+<p>Declared in every build. With MPI the reduction uses the communicator of commPattern(), the one the distributed solver uses; without MPI, or if MPI is not initialized, the value is left unchanged.</p>
+<dl class="section note"><dt>Note</dt><dd>Blocking MPI operation: every rank of the communicator has to call it. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00290">290</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+
+</div>
+</div>
 <a id="a38a668f648b67bb7abefec179f247779" name="a38a668f648b67bb7abefec179f247779"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a38a668f648b67bb7abefec179f247779">&#9670;&#160;</a></span>boundaryMatrix() <span class="overload">[1/2]</span></h2>
 
@@ -357,7 +399,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00159">159</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00160">160</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -386,7 +428,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00161">161</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00162">162</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -415,7 +457,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00167">167</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00168">168</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -444,7 +486,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00169">169</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00170">170</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -475,7 +517,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 
 <p>Implements <a class="el" href="classNeoN_1_1SupportsCopyTo.html#ad54623a2d9533dc70f4d609714209967">NeoN::SupportsCopyTo&lt; HostType &gt;</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00218">218</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00219">219</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -506,7 +548,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 
 <p>Per-component diagonal correction for implicit transform BCs (slip/symmetry). nullptr when no implicit transform patch is present (the fast multi-RHS path). </p>
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00198">198</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00199">199</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -537,7 +579,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 
 <p>Lazily allocate (zero-initialised, one RHSValueType per cell) and return the per-component diagonal-correction store, so the Laplacian assembly can accumulate the implicit transform-BC contribution into it. </p>
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00206">206</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00207">207</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -566,7 +608,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00296">296</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00314">314</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -595,7 +637,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00178">178</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00179">179</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -624,7 +666,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00183">183</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00184">184</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -653,7 +695,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00269">269</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00270">270</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -682,7 +724,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00287">287</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00305">305</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -711,7 +753,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00192">192</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00193">193</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -740,7 +782,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00194">194</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00195">195</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -769,7 +811,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00151">151</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00152">152</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -798,7 +840,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00153">153</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00154">154</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -827,7 +869,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00155">155</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00156">156</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -856,7 +898,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00157">157</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00158">158</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -885,7 +927,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00237">237</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00238">238</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -914,7 +956,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00163">163</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00164">164</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -943,7 +985,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00165">165</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00166">166</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -972,7 +1014,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00264">264</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00265">265</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>
@@ -1028,7 +1070,7 @@ template&lt;typename MatrixValueType, typename RHSValueType = MatrixValueType, t
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00282">282</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="linearSystem_8hpp_source.html#l00300">300</a> of file <a class="el" href="linearSystem_8hpp_source.html">linearSystem.hpp</a>.</p>
 
 </div>
 </div>

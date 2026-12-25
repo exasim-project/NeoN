@@ -19,5 +19,7 @@ var searchData=
   ['neon_3a_3ala_3a_3akernels_16',['kernels',['../namespaceNeoN_1_1la_1_1kernels.html',1,'NeoN::la']]],
   ['neon_3a_3alogging_17',['Logging',['../namespaceNeoN_1_1Logging.html',1,'NeoN']]],
   ['neon_3a_3alogging_3a_3adetail_18',['detail',['../namespaceNeoN_1_1Logging_1_1detail.html',1,'NeoN::Logging']]],
-  ['neon_3a_3atimeintegration_19',['timeIntegration',['../namespaceNeoN_1_1timeIntegration.html',1,'NeoN']]]
+  ['neon_3a_3ampi_19',['mpi',['../namespaceNeoN_1_1mpi.html',1,'NeoN']]],
+  ['neon_3a_3ampi_3a_3adetail_20',['detail',['../namespaceNeoN_1_1mpi_1_1detail.html',1,'NeoN::mpi']]],
+  ['neon_3a_3atimeintegration_21',['timeIntegration',['../namespaceNeoN_1_1timeIntegration.html',1,'NeoN']]]
 ];
