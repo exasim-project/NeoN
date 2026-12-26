@@ -238,8 +238,8 @@ TEST_CASE("totalPressure_volume_compressible")
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
-    // psi form: p = p0/(1 + 0.5 psi (gamma - 1)/gamma (1 - pos0(phi)) magSqr(U))^(gamma/(gamma -
-    // 1)), and p = p0/(1 + 0.5 psi (1 - pos0(phi)) magSqr(U)) for gamma = 1.
+    // Inflow: p = p0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2)^(gamma/(gamma - 1)), and
+    // p = p0/(1 + 0.5 psi |U|^2) for gamma = 1; outflow: p = p0.
     const NeoN::scalar p0 = 1e5;
     const NeoN::scalar psi = 1.2;
     const NeoN::Vec3 u {3.0, 4.0, 0.0}; // magSqr = 25
@@ -278,12 +278,12 @@ TEST_CASE("totalPressure_volume_compressible")
     SECTION("inflow, gamma > 1 " + execName)
     {
         const NeoN::scalar gamma = 1.4;
-        const NeoN::scalar gM1ByG = (gamma - 1) / gamma;
+        const NeoN::scalar exponent = gamma / (gamma - 1);
         NeoN::Dictionary dict;
         dict.insert("psi", std::string("thermo:psi"));
         dict.insert("gamma", gamma);
 
-        const NeoN::scalar expected = p0 / std::pow(1 + 0.5 * psi * gM1ByG * 25.0, 1 / gM1ByG);
+        const NeoN::scalar expected = p0 / std::pow(1 + 0.5 * psi * 25.0 / exponent, exponent);
         for (auto v : evaluate(dict, -2.0, true))
             REQUIRE(v == Catch::Approx(expected));
     }

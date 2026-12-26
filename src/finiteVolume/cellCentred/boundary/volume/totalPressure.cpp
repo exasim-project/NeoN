@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp"
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
@@ -23,7 +24,10 @@ void setTotalPressureValue(
     View<const NeoN::scalar> boundaryFlux,
     bool hasFlux,
     View<const Vec3> boundaryVelocity,
-    bool hasVelocity
+    bool hasVelocity,
+    View<const NeoN::scalar> boundaryPsi,
+    bool hasPsi,
+    NeoN::scalar gamma
 )
 {
     auto [refGradV, valueV, valueFractionV, refValueV] = views(
@@ -44,6 +48,9 @@ void setTotalPressureValue(
             // here; the copies are a bool and a view handle, so this costs nothing.
             [[maybe_unused]] const bool velocityKnown = hasVelocity;
             [[maybe_unused]] const View<const Vec3> velocity = boundaryVelocity;
+            [[maybe_unused]] const bool psiKnown = hasPsi;
+            [[maybe_unused]] const View<const NeoN::scalar> psi = boundaryPsi;
+            [[maybe_unused]] const NeoN::scalar g = gamma;
 
             // pos0(phi): 1 on outflow (phi >= 0), 0 on inflow.
             const bool inflow = hasFlux && boundaryFlux[i] < NeoN::scalar(0);
@@ -55,7 +62,20 @@ void setTotalPressureValue(
                 {
                     const Vec3 u = velocity[i];
                     const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
-                    p = p0 - NeoN::scalar(0.5) * magSqrU;
+                    const NeoN::scalar dynHead = NeoN::scalar(0.5) * magSqrU;
+                    if (!psiKnown)
+                    {
+                        p = p0 - dynHead;
+                    }
+                    else if (g > NeoN::scalar(1))
+                    {
+                        const NeoN::scalar exponent = g / (g - NeoN::scalar(1));
+                        p = p0 / NeoN::pow(NeoN::scalar(1) + psi[i] * dynHead / exponent, exponent);
+                    }
+                    else
+                    {
+                        p = p0 / (NeoN::scalar(1) + psi[i] * dynHead);
+                    }
                 }
             }
 
@@ -76,7 +96,10 @@ template void setTotalPressureValue<scalar>(
     View<const NeoN::scalar>,
     bool,
     View<const Vec3>,
-    bool
+    bool,
+    View<const NeoN::scalar>,
+    bool,
+    NeoN::scalar
 );
 template void setTotalPressureValue<Vec3>(
     Field<Vec3>&,
@@ -86,7 +109,10 @@ template void setTotalPressureValue<Vec3>(
     View<const NeoN::scalar>,
     bool,
     View<const Vec3>,
-    bool
+    bool,
+    View<const NeoN::scalar>,
+    bool,
+    NeoN::scalar
 );
 
 } // namespace NeoN::finiteVolume::cellCentred::volumeBoundary::detail
