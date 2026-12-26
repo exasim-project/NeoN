@@ -8,6 +8,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp"
@@ -53,12 +54,16 @@ namespace NeoN::finiteVolume::cellCentred
 ** @param v - cell volumes
 ** @param res - view holding the result
 ** @param operatorScaling - any additional coefficients
+** @param nProcBoundaryFaces - number of processor faces, stored after the boundary faces
+** @param bNormalSign - > 0 if the flux of a processor face points out of the local owner
 */
 template<typename ValueType>
 void computeDiv(
     const Executor& exec,
     localIdx nInternalFaces,
     localIdx nBoundaryFaces,
+    localIdx nProcBoundaryFaces,
+    View<const scalar> bNormalSign,
     View<const localIdx> neighbors,
     View<const localIdx> owners,
     View<const localIdx> faceOwners,
@@ -84,13 +89,14 @@ void computeDiv(
     //   neighbor cell: F_f is inward  (S_f points into neighbor)  → −F_f * φ_f  (subtract)
     //
     // This computes +∇·(F φ) (positive divergence form).
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
             ValueType flux = faceFlux[i] * phiF[i];
-            Kokkos::atomic_add(&res[owners[i]], flux);    // F_f outward from owner
-            Kokkos::atomic_sub(&res[neighbors[i]], flux); // F_f inward to neighbor
+            atomic(res[owners[i]]) += flux;    // F_f outward from owner
+            atomic(res[neighbors[i]]) -= flux; // F_f inward to neighbor
         },
         "sumFluxesInternal"
     );
@@ -101,10 +107,27 @@ void computeDiv(
         NEON_LAMBDA(const localIdx bfi) {
             auto own = faceOwners[bfi];
             ValueType valueOwn = bFaceFlux[bfi] * bPhiF[bfi];
-            Kokkos::atomic_add(&res[own], valueOwn); // boundary face: F_f outward from owner
+            atomic(res[own]) += valueOwn; // boundary face: F_f outward from owner
         },
         "sumFluxesBoundary"
     );
+
+    // processor faces: only the local owner side, with the flux pointing out of it
+    if (nProcBoundaryFaces > 0)
+    {
+        parallelFor(
+            exec,
+            {0, nProcBoundaryFaces},
+            NEON_LAMBDA(const localIdx procFacei) {
+                auto bfi = nBoundaryFaces + procFacei;
+                auto own = faceOwners[bfi];
+                scalar outwardFlux =
+                    bNormalSign[bfi] > scalar(0) ? bFaceFlux[bfi] : -bFaceFlux[bfi];
+                atomic(res[own]) += outwardFlux * bPhiF[bfi];
+            },
+            "sumFluxesProc"
+        );
+    }
 
     parallelFor(
         exec,
@@ -132,15 +155,24 @@ void computeDivExp(
     // fill(phif.internalVector(), NeoN::zero<ValueType>::value);
     surfInterp.interpolate(faceFlux, phi, phif);
 
-    // TODO: currently we just copy the boundary values over
-    phif.boundaryData().value() = phi.boundaryData().value();
-
     auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
+    // TODO: currently we just copy the boundary values over (physical boundaries only)
+    {
+        const auto [phifB, phiB] = views(phif.boundaryData().value(), phi.boundaryData().value());
+        parallelFor(
+            exec,
+            {0, nBoundaryFaces},
+            NEON_LAMBDA(const localIdx bfi) { phifB[bfi] = phiB[bfi]; },
+            "copyBoundaryFaceValues"
+        );
+    }
     computeDiv<ValueType>(
         exec,
         nInternalFaces,
         nBoundaryFaces,
+        mesh.nProcBoundaryFaces(),
+        mesh.boundaryMesh().weights().view(),
         mesh.faceNeighbors().view(),
         mesh.faceOwners().view(),
         mesh.boundaryMesh().faceOwners().view(),
@@ -180,6 +212,7 @@ void computeDivProcBoundImpl(
     // it (proc slots live at [nBoundaryFaces, nBoundaryFaces + nProcBoundaryFaces)).
     auto bndDiagValues = ls.boundaryMatrix().values().view();
 
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
@@ -205,7 +238,7 @@ void computeDivProcBoundImpl(
             auto weight = isOwnerFace ? bWeightsV[bcfacei] : (scalar(1) - bWeightsV[bcfacei]);
             auto fluxContrib = sign * weight * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], fluxContrib);
+            atomic(values[ma.diagIdx(cell)]) -= fluxContrib;
             bndDiagValues[bcfacei] += fluxContrib;
             auto valueOff =
                 -sign * (scalar(1) - weight) * bFluxV[bcfacei] * ownCoeff * one<AssemblyType>();
@@ -233,6 +266,7 @@ void computeDivBoundImpl(
     const auto [ownV, deltaCoeffs] =
         views(mesh.boundaryMesh().faceOwners(), mesh.boundaryMesh().deltaCoeffs());
 
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
 
     auto [bFaceFluxV, bweights, refGradient, valueFraction, refValue] = views(
@@ -266,18 +300,18 @@ void computeDivBoundImpl(
             // it is stored separately in bMatrix
             bValues[bfi] += flux;
             // diagonal contribution
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], flux);
+            atomic(values[ma.diagIdx(ownRow)]) -= flux;
 
             // Explicit RHS contribution from the mixed BC:
             //   φ_f = refValFrac * refValue               (Dirichlet part)
             //       + refGradFrac * (φ_C + refGradient/δ)  (Neumann part)
             // The implicit valFrac2 * φ_C term is handled via fluxContrib above.
-            // bweights converts the Dirichlet face value to a cell-to-face flux contribution;
-            // the Neumann gradient correction (refGradient/δ) enters directly as a known increment.
-            auto valueRhs =
-                (bweights[bfi] * bFaceFluxV[bfi] * ownCoeff * (refValFrac * refValue[bfi]))
-                + refGradFrac * refGradient[bfi] * (1 / deltaCoeffs[bfi]);
-            Kokkos::atomic_sub(&rhs[ownRow], valueRhs);
+            // Both known parts of φ_f, refValue and refGradient/δ, are convected by the face flux,
+            // so both are multiplied by bweights * flux * coeff.
+            auto valueRhs = bweights[bfi] * bFaceFluxV[bfi] * ownCoeff
+                          * (refValFrac * refValue[bfi]
+                             + refGradFrac * refGradient[bfi] * (1 / deltaCoeffs[bfi]));
+            atomic(rhs[ownRow]) -= valueRhs;
             bRhs[bfi] += valueRhs;
         },
         "computeInterfaceGaussGreenDivCoefficients"
@@ -308,6 +342,7 @@ void computeDivIntImp(
         mesh.boundaryMesh().faceOwners()
     );
     auto values = ls.matrix().values().view();
+    const auto atomic = atomicOps(exec);
 
     parallelFor(
         exec,
@@ -336,8 +371,8 @@ void computeDivIntImp(
             values[ma.upperIdx(ownRow, facei)] += neiFluxContrib * ownCoeff;
 
             // diagonal contribution is negative sum of offdiagonal coefficients
-            Kokkos::atomic_sub(&values[ma.diagIdx(ownRow)], ownFluxContrib * ownCoeff);
-            Kokkos::atomic_sub(&values[ma.diagIdx(neiRow)], neiFluxContrib * neiCoeff);
+            atomic(values[ma.diagIdx(ownRow)]) -= ownFluxContrib * ownCoeff;
+            atomic(values[ma.diagIdx(neiRow)]) -= neiFluxContrib * neiCoeff;
         },
         "computeLocalGaussGreenDivCoefficients"
     );
@@ -481,6 +516,7 @@ void addDivCorrectionToRhs(
         mesh.faceOwners(),
         mesh.faceNeighbors()
     );
+    const auto atomic = atomicOps(exec);
     auto rhs = ls.rhs().view();
 
     parallelFor(
@@ -492,8 +528,8 @@ void addDivCorrectionToRhs(
             // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
             // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
             const FieldValueType contrib = fluxV[facei] * corrV[facei];
-            Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
-            Kokkos::atomic_add(&rhs[nei], operatorScaling[nei] * contrib);
+            atomic(rhs[own]) -= operatorScaling[own] * contrib;
+            atomic(rhs[nei]) += operatorScaling[nei] * contrib;
         },
         "addDivCorrectionToRhs"
     );
@@ -518,11 +554,12 @@ void addDivCorrectionToRhs(
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwnV[bcfacei];
-                // outward flux from the local owner is normalSign * F; the +F corr owner share of
-                // the global internal face is reproduced as -operatorScaling * (normalSign F) corr.
-                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                // outward flux from the local owner is sign(normalSign) * F; the +F corr owner
+                // share of the global internal face is -operatorScaling * outwardFlux * corr.
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const FieldValueType contrib = outwardFlux * bCorrV[bcfacei];
-                Kokkos::atomic_sub(&rhs[own], operatorScaling[own] * contrib);
+                atomic(rhs[own]) -= operatorScaling[own] * contrib;
             },
             "addDivCorrectionToRhsProc"
         );

@@ -4,6 +4,7 @@
 
 #include <Kokkos_Core.hpp>
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp"
 #include "NeoN/core/executor/executor.hpp"
@@ -36,12 +37,13 @@ void surfaceIntegrate(
 {
     auto nCells = v.size();
     const auto nBoundaryFaces = boundaryFaceOwners.size();
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            Kokkos::atomic_add(&res[internalFaceOwners[i]], flux[i]);
-            Kokkos::atomic_sub(&res[internalFaceNeighbors[i]], flux[i]);
+            atomic(res[internalFaceOwners[i]]) += flux[i];
+            atomic(res[internalFaceNeighbors[i]]) -= flux[i];
         },
         "surfaceIntegrateInternalFaces"
     );
@@ -51,7 +53,7 @@ void surfaceIntegrate(
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
-            Kokkos::atomic_add(&res[own], bFlux[bfi]);
+            atomic(res[own]) += bFlux[bfi];
         },
         "surfaceIntegrateBoundaryFaces"
     );

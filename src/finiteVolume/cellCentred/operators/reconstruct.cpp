@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -51,20 +52,19 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
     auto gxx = gxxVec.view(), gxy = gxyVec.view(), gxz = gxzVec.view(), gyy = gyyVec.view(),
          gyz = gyzVec.view(), gzz = gzzVec.view();
     auto bv = b.view();
+    const auto atomic = atomicOps(exec);
 
     auto scatter =
         NEON_LAMBDA(const NeoN::localIdx c, const NeoN::Vec3& sf, NeoN::scalar mg, NeoN::scalar val)
     {
         const NeoN::scalar im = 1.0 / mg;
-        Kokkos::atomic_add(&gxx[c], sf[0] * sf[0] * im);
-        Kokkos::atomic_add(&gxy[c], sf[0] * sf[1] * im);
-        Kokkos::atomic_add(&gxz[c], sf[0] * sf[2] * im);
-        Kokkos::atomic_add(&gyy[c], sf[1] * sf[1] * im);
-        Kokkos::atomic_add(&gyz[c], sf[1] * sf[2] * im);
-        Kokkos::atomic_add(&gzz[c], sf[2] * sf[2] * im);
-        Kokkos::atomic_add(&bv[c][0], sf[0] * im * val);
-        Kokkos::atomic_add(&bv[c][1], sf[1] * im * val);
-        Kokkos::atomic_add(&bv[c][2], sf[2] * im * val);
+        atomic(gxx[c]) += sf[0] * sf[0] * im;
+        atomic(gxy[c]) += sf[0] * sf[1] * im;
+        atomic(gxz[c]) += sf[0] * sf[2] * im;
+        atomic(gyy[c]) += sf[1] * sf[1] * im;
+        atomic(gyz[c]) += sf[1] * sf[2] * im;
+        atomic(gzz[c]) += sf[2] * sf[2] * im;
+        atomic(bv[c]) += sf * im * val;
     };
 
     NeoN::parallelFor(
@@ -145,7 +145,7 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
             // case: it is rotation invariant and perturbs the well-resolved directions by only
             // O(1e-8) relative, while the (numerically ~zero) null component stays negligible.
             // Without it det==0 and the whole cell would be forced to zero.
-            if (!(Kokkos::fabs(det) > 1e-12 * tr * tr * tr))
+            if (!(NeoN::fabs(det) > 1e-12 * tr * tr * tr))
             {
                 const NeoN::scalar ridge = 1e-8 * tr;
                 a = a0 + ridge;
@@ -157,7 +157,7 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
             const NeoN::scalar c00 = ff * h - g * g;
             const NeoN::scalar c01 = e * g - d * h;
             const NeoN::scalar c02 = d * g - e * ff;
-            const NeoN::scalar id = (Kokkos::fabs(det) > 1e-300) ? 1.0 / det : 0.0;
+            const NeoN::scalar id = (NeoN::fabs(det) > 1e-300) ? 1.0 / det : 0.0;
             const NeoN::scalar c11 = a * h - e * e;
             const NeoN::scalar c12 = e * d - a * g;
             const NeoN::scalar c22 = a * ff - d * d;

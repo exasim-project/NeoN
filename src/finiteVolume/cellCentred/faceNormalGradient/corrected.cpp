@@ -220,6 +220,44 @@ void computeCorrectedFaceNormalGrad(
     }
 }
 
+/* @brief non-orthogonal correction term on the processor faces
+**
+** the neighbour cell gradient comes from the halo exchange in gradPhi.correctBoundaryConditions()
+*/
+template<typename ValueType, typename GradType>
+void computeCorrectionTermProc(
+    const UnstructuredMesh& mesh,
+    const std::shared_ptr<GeometryScheme>& geometryScheme,
+    VolumeField<GradType>& gradPhi,
+    SurfaceField<ValueType>& corrField
+)
+{
+    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    if (nProcBoundaryFaces == 0) return;
+    const auto nBoundaryFaces = mesh.nBoundaryFaces();
+
+    gradPhi.correctBoundaryConditions();
+    const auto [corrfB, weightsB, corrVecB, gradPhiV, gradNeiV, boundaryFaceOwners] = views(
+        corrField.boundaryData().value(),
+        geometryScheme->weights().boundaryData().value(),
+        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
+        gradPhi.internalVector(),
+        gradPhi.boundaryData().value(),
+        mesh.boundaryMesh().faceOwners()
+    );
+    NeoN::parallelFor(
+        corrField.exec(),
+        {0, nProcBoundaryFaces},
+        NEON_LAMBDA(const localIdx procFacei) {
+            const auto bcfacei = nBoundaryFaces + procFacei;
+            const GradType interpGrad = weightsB[bcfacei] * gradPhiV[boundaryFaceOwners[bcfacei]]
+                                      + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
+            corrfB[bcfacei] = interpGrad & corrVecB[bcfacei];
+        },
+        "computeCorrectionTermProc"
+    );
+}
+
 template<typename ValueType>
 void computeCorrectionTerm(
     const VolumeField<ValueType>& volField,
@@ -256,11 +294,9 @@ void computeCorrectionTerm(
             },
             "computeCorrectionTermInternal"
         );
-        // The Laplacian RHS update consumes only internal-face correction terms
-        // (corrField.boundaryData() is never read). Make that contract explicit and
-        // safe rather than relying on zero-init: zero the boundary so a future RHS
-        // change that iterates boundary faces reads a defined value.
+        // no correction on physical boundaries, processor faces are treated like internal faces
         NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
+        computeCorrectionTermProc(mesh, geometryScheme, gradPhi, corrField);
     }
     else if constexpr (std::is_same_v<ValueType, Vec3>)
     {
@@ -291,8 +327,9 @@ void computeCorrectionTerm(
             },
             "computeCorrectionTermInternalVec3"
         );
-        // boundary correction not consumed by the Laplacian RHS; zero it explicitly
+        // same as for scalars
         NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
+        computeCorrectionTermProc(mesh, geometryScheme, gradPhi, corrField);
     }
 }
 

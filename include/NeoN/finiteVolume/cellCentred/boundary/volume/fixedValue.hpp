@@ -20,33 +20,12 @@ namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 
 namespace detail
 {
-// TODO move to source
 // Without this function the compiler warns that calling a __host__ function
 // from a __device__ function is not allowed
 template<typename ValueType>
 void setFixedValue(
     Field<ValueType>& domainVector, std::pair<sizeType, sizeType> range, ValueType fixedValue
-)
-{
-    auto [refGradient, value, valueFraction, refValue] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue()
-    );
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            refValue[i] = fixedValue;
-            value[i] = fixedValue;
-            valueFraction[i] = 1.0;      // only used refValue
-            refGradient[i] = fixedValue; // not used
-        },
-        "setFixedValueVolume"
-    );
-}
+);
 
 // Per-face variant: the patch carries one value per boundary face, e.g. an inflow
 // profile read from a nonuniform OpenFOAM patch field.
@@ -55,30 +34,7 @@ void setFixedValues(
     Field<ValueType>& domainVector,
     std::pair<sizeType, sizeType> range,
     const Vector<ValueType>& fixedValues
-)
-{
-    auto [refGradient, value, valueFraction, refValue] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue()
-    );
-    auto fixedValuesView = fixedValues.view();
-    const auto start = static_cast<localIdx>(range.first);
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            auto patchValue = fixedValuesView[i - start];
-            refValue[i] = patchValue;
-            value[i] = patchValue;
-            valueFraction[i] = 1.0;      // only used refValue
-            refGradient[i] = patchValue; // not used
-        },
-        "setFixedValuesVolume"
-    );
-}
+);
 
 }
 

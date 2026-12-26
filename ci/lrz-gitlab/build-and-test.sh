@@ -27,6 +27,15 @@ echo "=== MPI launcher: ${MPIEXEC} ==="
 
 # Use the Ginkgo of the image unless cmake/Versions.cmake requests a commit it lacks.
 GINKGO_ARGS="$(./ci/ginkgo-cmake-args.sh)"
+# The images put their Ginkgo on LD_LIBRARY_PATH, which the loader searches before the RUNPATH of
+# the build tree. A Ginkgo built with CPM has the same soname, so drop the image's from the path,
+# or the tests load it instead.
+if [ -n "${GINKGO_ARGS}" ]; then
+    LD_LIBRARY_PATH="$(printf '%s' "${LD_LIBRARY_PATH:-}" | tr ':' '\n' |
+        { grep -vx "${Ginkgo_ROOT:-/opt/ginkgo}/lib\(64\)\?/\?" || true; } | paste -sd: -)"
+    export LD_LIBRARY_PATH
+    echo "LD_LIBRARY_PATH without the image's Ginkgo: ${LD_LIBRARY_PATH}"
+fi
 
 echo "=== Tool versions ==="
 cmake --version
@@ -91,6 +100,9 @@ elif [ "$GPU_VENDOR" == "intel" ]; then
     # Compiler info (non-fatal)
     icpx --version 2>/dev/null | head -1 || echo "icpx not found"
 
+    # A Ginkgo built with CPM looks up oneMKL, whose default tbb_thread SYCL threading needs
+    # a TBB the image lacks; the sequential threading only affects MKL on the host.
+
     # Intel PVC has two tiles and implicit scaling routes work across them;
     # sycl::queue::wait() only drains the root-device queue and misses
     # in-flight work on tile 1, causing GPU page faults on freed USM memory.
@@ -102,6 +114,7 @@ elif [ "$GPU_VENDOR" == "intel" ]; then
     cmake --preset develop ${GINKGO_ARGS} \
         -DNeoN_DEVEL_TOOLS=OFF \
         -DCMAKE_CXX_COMPILER=icpx \
+        -DMKL_SYCL_THREADING=sequential \
         -DCMAKE_CXX_FLAGS="-Wno-deprecated-declarations -Wno-sycl-2020-compat" \
         -DKokkos_ENABLE_SYCL=ON \
         -DKokkos_ARCH_INTEL_PVC=ON \

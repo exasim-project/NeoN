@@ -154,17 +154,7 @@ namespace volumeFieldDetail
 {
 
 /** @brief in-place element-wise cross product, target = target ^ other */
-inline void crossInto(const Executor& exec, Vector<Vec3>& target, const Vector<Vec3>& other)
-{
-    auto out = target.view();
-    auto rhs = other.view();
-    parallelFor(
-        exec,
-        {0, out.size()},
-        KOKKOS_LAMBDA(const localIdx i) { out[i] = out[i] ^ rhs[i]; },
-        "vec3FieldCross"
-    );
-}
+void crossInto(const Executor& exec, Vector<Vec3>& target, const Vector<Vec3>& other);
 
 } // namespace volumeFieldDetail
 

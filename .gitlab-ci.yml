@@ -10,19 +10,19 @@
 # Pinned by digest: the runner caches SIF images by name, so a rebuilt tag would not be pulled again.
 .gpu-nvidia:
   tags: ["nvidia-gpus"]
-  image: ghcr.io/exasim-project/ginkgo-cuda@sha256:1abfff63da2d6dcfc0ec55602e08dce787f0f051634a8d29f7a9e3133fa68c5a # nightly-20261115
+  image: ghcr.io/exasim-project/ginkgo-cuda@sha256:24cbe82060f62a3da7a217eea9941c10a9af1764a12dad1aac6e0234c89d354a # nightly-20261212
   variables:
     GPU_VENDOR: nvidia
 
 .gpu-amd:
   tags: ["amd-gpus"]
-  image: ghcr.io/exasim-project/ginkgo-rocm@sha256:7e8f1909a027899a9ebee7da69bcc18fcc809cdfa7ce4db0894aa7010af3c876 # nightly-20261115
+  image: ghcr.io/exasim-project/ginkgo-rocm@sha256:502a7572b27db73c494b5c2e2104b9d69e944237f8ee5d1090bcd9c63846b9f2 # nightly-20261212
   variables:
     GPU_VENDOR: amd
 
 .gpu-intel:
   tags: ["intel-gpus"]
-  image: ghcr.io/exasim-project/ginkgo-sycl@sha256:88ac6fdb13a80a6394d6a3da09a93a5223a206bd4e754231bcd433a9110a9be8 # nightly-20261115
+  image: ghcr.io/exasim-project/ginkgo-sycl@sha256:4e3febb4e40287cbca51304747992cc9ec1a2407e30ebe2702188c006a1f2d67 # nightly-20261212
   variables:
     GPU_VENDOR: intel
 

@@ -44,7 +44,7 @@ namespace detail
  * for exactly that prolongation. */
 struct ScaleCorrectionState
 {
-    const gko::LinOp* residual = nullptr;
+    const gko::AbstractMultiVector* residual = nullptr;
 };
 
 /** @brief Whether the device executor @p exec runs on the Kokkos default execution space's stream.
@@ -83,7 +83,7 @@ template<typename Kernel>
 void forEachOn(const gko::Executor& exec, gko::size_type n, const Kernel& kernel)
 {
     // Host executors are their own master.
-    if (exec.get_master().get() != &exec)
+    if (exec.get_host().get() != &exec)
     {
         const bool sameStream = onKokkosStream(exec);
         if (!sameStream)
@@ -113,20 +113,10 @@ void forEachOn(const gko::Executor& exec, gko::size_type n, const Kernel& kernel
  * executor of the 1 x ncols operands instead of a host round trip. */
 template<typename ValueType>
 void rayleighScale(
-    const gko::matrix::Dense<ValueType>* num,
-    const gko::matrix::Dense<ValueType>* den,
-    gko::matrix::Dense<ValueType>* sf
-)
-{
-    const auto* n = num->get_const_values();
-    const auto* d = den->get_const_values();
-    auto* s = sf->get_values();
-    forEachOn(
-        *sf->get_executor(),
-        sf->get_size()[1],
-        NEON_LAMBDA(const localIdx c) { s[c] = d[c] != ValueType {} ? n[c] / d[c] : ValueType {1}; }
-    );
-}
+    const gko::matrix::MultiVector<ValueType>* num,
+    const gko::matrix::MultiVector<ValueType>* den,
+    gko::matrix::MultiVector<ValueType>* sf
+);
 
 /** @brief Fused update of the scale-corrected prolongation, per rank-local row i and column c:
  *    x = beta x + alpha (sf d + D^-1 (r - sf A d)),  sf per column, D^-1 per row.
@@ -151,53 +141,26 @@ void fusedScaledUpdate(
     bool alphaPerCol,
     const ValueType* be,
     bool betaPerCol
-)
-{
-    forEachOn(
-        exec,
-        static_cast<gko::size_type>(rows * nc),
-        NEON_LAMBDA(const localIdx k) {
-            const localIdx i = k / nc;
-            const localIdx c = k % nc;
-            const ValueType s = sv[c];
-            const ValueType upd =
-                s * dv[i * ds + c] + di[i] * (rv[i * rs + c] - s * av[i * ads + c]);
-            const ValueType b = be[betaPerCol ? c : 0];
-            const ValueType xo = b == ValueType {} ? ValueType {} : b * xv[i * xs + c];
-            xv[i * xs + c] = xo + al[alphaPerCol ? c : 0] * upd;
-        }
-    );
-}
+);
 
-/** @brief Set the square Dense @p m to the identity (on its executor). */
+/** @brief Set the square MultiVector @p m to the identity (on its executor). */
 template<typename ValueType>
-void setIdentity(gko::matrix::Dense<ValueType>* m)
-{
-    m->fill(ValueType {});
-    auto* v = m->get_values();
-    const localIdx stride = static_cast<localIdx>(m->get_stride());
-    forEachOn(
-        *m->get_executor(),
-        m->get_size()[0],
-        NEON_LAMBDA(const localIdx i) { v[i * stride + i] = ValueType {1}; }
-    );
-}
+void setIdentity(gko::matrix::MultiVector<ValueType>* m);
 
 #ifdef NF_WITH_MPI_SUPPORT
 /**
  * @brief Rank-local (block-diagonal) operator applied to distributed vectors WITHOUT communication.
  *
  * MergedPgm's distributed prolong/restrict have an empty off-diagonal block (aggregation is
- * rank-local), but as gko::experimental::distributed::Matrix every apply still runs the halo
- * machinery: an event sync, an MPI_Ialltoallv with zero counts (a collective over all ranks) and
- * MPI_Wait. This wrapper applies the local block to the local parts of the vectors instead: a plain
- * local SpMV.
+ * rank-local), but as gko::distributed::Matrix every apply still runs the halo machinery: an
+ * event sync, an MPI_Ialltoallv with zero counts (a collective over all ranks) and MPI_Wait. This
+ * wrapper applies the local block to the local parts of the vectors instead: a plain local SpMV.
  */
 template<typename ValueType>
 class LocalBlockOp : public gko::LinOp
 {
-    using dense = gko::matrix::Dense<ValueType>;
-    using dist_vec = gko::experimental::distributed::Vector<ValueType>;
+    using mvec = gko::matrix::MultiVector<ValueType>;
+    using dist_vec = gko::distributed::Vector<ValueType>;
 
 public:
 
@@ -207,7 +170,7 @@ public:
 
 protected:
 
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* b, gko::AbstractMultiVector* x) const override
     {
         local_->apply(
             gko::as<dist_vec>(b)->get_local_vector(), localView(gko::as<dist_vec>(x)).get()
@@ -215,7 +178,10 @@ protected:
     }
 
     void apply_impl(
-        const gko::LinOp* alpha, const gko::LinOp* b, const gko::LinOp* beta, gko::LinOp* x
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* beta,
+        gko::AbstractMultiVector* x
     ) const override
     {
         local_->apply(
@@ -229,10 +195,10 @@ protected:
 private:
 
     // mutable view of the rank-local part (distributed::Vector only exposes it read-only)
-    static std::unique_ptr<dense> localView(dist_vec* v)
+    static std::unique_ptr<mvec> localView(dist_vec* v)
     {
         const auto* l = v->get_local_vector();
-        return dense::create(
+        return mvec::create(
             l->get_executor(),
             l->get_size(),
             gko::make_array_view(
@@ -260,14 +226,17 @@ public:
 
 protected:
 
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* b, gko::AbstractMultiVector* x) const override
     {
         state_->residual = b;
         restrict_->apply(b, x);
     }
 
     void apply_impl(
-        const gko::LinOp* alpha, const gko::LinOp* b, const gko::LinOp* beta, gko::LinOp* x
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* beta,
+        gko::AbstractMultiVector* x
     ) const override
     {
         state_->residual = nullptr;
@@ -294,7 +263,7 @@ private:
 template<typename ValueType, typename IndexType>
 class ScaledProlongation : public gko::LinOp
 {
-    using dense = gko::matrix::Dense<ValueType>;
+    using mvec = gko::matrix::MultiVector<ValueType>;
     using diagonal = gko::matrix::Diagonal<ValueType>;
 
 public:
@@ -314,10 +283,16 @@ public:
 
 protected:
 
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override { prolong_->apply(b, x); }
+    void apply_impl(const gko::AbstractMultiVector* b, gko::AbstractMultiVector* x) const override
+    {
+        prolong_->apply(b, x);
+    }
 
     void apply_impl(
-        const gko::LinOp* alpha, const gko::LinOp* b, const gko::LinOp* beta, gko::LinOp* x
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* beta,
+        gko::AbstractMultiVector* x
     ) const override
     {
         const auto* r = state_->residual;
@@ -328,30 +303,30 @@ protected:
             return;
         }
 #ifdef NF_WITH_MPI_SUPPORT
-        using dist_vec = gko::experimental::distributed::Vector<ValueType>;
+        using dist_vec = gko::distributed::Vector<ValueType>;
         if (auto distX = dynamic_cast<dist_vec*>(x))
         {
             scaled(alpha, b, beta, distX, gko::as<const dist_vec>(r));
             return;
         }
 #endif
-        scaled(alpha, b, beta, gko::as<dense>(x), gko::as<const dense>(r));
+        scaled(alpha, b, beta, gko::as<mvec>(x), gko::as<const mvec>(r));
     }
 
 private:
 
-    static dense* local(dense* v) { return v; }
-    static const dense* local(const dense* v) { return v; }
+    static mvec* local(mvec* v) { return v; }
+    static const mvec* local(const mvec* v) { return v; }
 #ifdef NF_WITH_MPI_SUPPORT
-    static const dense* local(const gko::experimental::distributed::Vector<ValueType>* v)
+    static const mvec* local(const gko::distributed::Vector<ValueType>* v)
     {
         return v->get_local_vector();
     }
     // mutable view of the rank-local part (distributed::Vector only exposes it read-only)
-    static std::unique_ptr<dense> local(gko::experimental::distributed::Vector<ValueType>* v)
+    static std::unique_ptr<mvec> local(gko::distributed::Vector<ValueType>* v)
     {
         const auto* l = v->get_local_vector();
-        return dense::create(
+        return mvec::create(
             l->get_executor(),
             l->get_size(),
             gko::make_array_view(
@@ -363,7 +338,7 @@ private:
 #endif
 
     template<typename VecType>
-    VecType* workspace(std::unique_ptr<gko::LinOp>& slot, const VecType* like) const
+    VecType* workspace(std::unique_ptr<gko::AbstractMultiVector>& slot, const VecType* like) const
     {
         auto ws = dynamic_cast<VecType*>(slot.get());
         if (ws == nullptr || ws->get_size() != like->get_size())
@@ -376,22 +351,22 @@ private:
 
     // Reduce the two local dot products [d.r | d.Ad] over all ranks in one allreduce (as Ginkgo's
     // all_reduce_sum, but one call for both instead of one per compute_dot).
-    void reduce(const dense*, dense*) const {} // single-rank operator: the local dots are global
+    void reduce(const mvec*, mvec*) const {} // single-rank operator: the local dots are global
 #ifdef NF_WITH_MPI_SUPPORT
-    void reduce(const gko::experimental::distributed::Vector<ValueType>* x, dense* v) const
+    void reduce(const gko::distributed::Vector<ValueType>* x, mvec* v) const
     {
         auto exec = v->get_executor();
         const auto comm = x->get_communicator();
         const int count = static_cast<int>(v->get_size()[1]);
         exec->synchronize();
-        if (gko::experimental::mpi::requires_host_buffer(exec, comm))
+        if (gko::mpi::requires_host_buffer(exec, comm))
         {
             if (!hostDots_ || hostDots_->get_size() != v->get_size())
             {
-                hostDots_ = dense::create(exec->get_master(), v->get_size());
+                hostDots_ = mvec::create(exec->get_host(), v->get_size());
             }
             hostDots_->copy_from(v);
-            comm.all_reduce(exec->get_master(), hostDots_->get_values(), count, MPI_SUM);
+            comm.all_reduce(exec->get_host(), hostDots_->get_values(), count, MPI_SUM);
             v->copy_from(hostDots_);
         }
         else
@@ -403,9 +378,9 @@ private:
 
     template<typename VecType>
     void scaled(
-        const gko::LinOp* alpha,
-        const gko::LinOp* e,
-        const gko::LinOp* beta,
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* e,
+        const gko::AbstractMultiVector* beta,
         VecType* x,
         const VecType* r
     ) const
@@ -423,25 +398,25 @@ private:
         // between calls instead of being created (and `one` copied from the host) on every call
         if (!dots_ || dots_->get_size()[1] != 2 * ncols)
         {
-            dots_ = dense::create(exec, gko::dim<2> {1, 2 * ncols});
-            sf_ = dense::create(exec, gko::dim<2> {1, ncols});
+            dots_ = mvec::create(exec, gko::dim<2> {1, 2 * ncols});
+            sf_ = mvec::create(exec, gko::dim<2> {1, ncols});
         }
-        auto num = dots_->create_submatrix(gko::span {0, 1}, gko::span {0, ncols});
-        auto den = dots_->create_submatrix(gko::span {0, 1}, gko::span {ncols, 2 * ncols});
+        auto num = dots_->create_subview(gko::span {0, 1}, gko::span {0, ncols});
+        auto den = dots_->create_subview(gko::span {0, 1}, gko::span {ncols, 2 * ncols});
         const auto* dl = local(static_cast<const VecType*>(d));
         dl->compute_dot(local(r), num, dotTmp_);
         dl->compute_dot(local(static_cast<const VecType*>(ad)), den, dotTmp_);
         reduce(static_cast<const VecType*>(x), dots_.get());
-        rayleighScale(num.get(), den.get(), sf_.get());
+        rayleighScale(gko::as<mvec>(num.get()), gko::as<mvec>(den.get()), sf_.get());
 
         // one fused kernel instead of scale/copy/sub_scaled/scale/Diagonal apply/scale/add_scaled:
         //   x = beta x + alpha (sf d + D^-1 (r - sf A d))   (rank-local rows, per column sf)
-        auto alphaD = gko::make_temporary_clone(exec, gko::as<dense>(alpha));
-        auto betaD = gko::make_temporary_clone(exec, gko::as<dense>(beta));
+        auto alphaD = gko::make_temporary_clone(exec, gko::as<mvec>(alpha));
+        auto betaD = gko::make_temporary_clone(exec, gko::as<mvec>(beta));
         auto&& xl = local(x);
-        dense* xp = &*xl;
-        const dense* rp = local(r);
-        const dense* adp = local(static_cast<const VecType*>(ad));
+        mvec* xp = &*xl;
+        const mvec* rp = local(r);
+        const mvec* adp = local(static_cast<const VecType*>(ad));
         const localIdx nc = static_cast<localIdx>(ncols);
         const localIdx xs = static_cast<localIdx>(xp->get_stride());
         const localIdx ds = static_cast<localIdx>(dl->get_stride());
@@ -474,31 +449,18 @@ private:
     std::shared_ptr<const gko::LinOp> fine_;
     std::shared_ptr<const diagonal> invDiag_;
     std::shared_ptr<ScaleCorrectionState> state_;
-    mutable std::unique_ptr<gko::LinOp> delta_;
-    mutable std::unique_ptr<gko::LinOp> aDelta_;
-    mutable std::unique_ptr<dense> dots_;     // [d.r | d.Ad], 1 x 2 ncols
-    mutable std::unique_ptr<dense> sf_;       // Rayleigh factors, 1 x ncols
-    mutable std::unique_ptr<dense> hostDots_; // host staging if MPI is not GPU-aware
-    mutable gko::array<char> dotTmp_;         // compute_dot workspace
+    mutable std::unique_ptr<gko::AbstractMultiVector> delta_;
+    mutable std::unique_ptr<gko::AbstractMultiVector> aDelta_;
+    mutable std::unique_ptr<mvec> dots_;     // [d.r | d.Ad], 1 x 2 ncols
+    mutable std::unique_ptr<mvec> sf_;       // Rayleigh factors, 1 x ncols
+    mutable std::unique_ptr<mvec> hostDots_; // host staging if MPI is not GPU-aware
+    mutable gko::array<char> dotTmp_;        // compute_dot workspace
 };
 
 /** @brief D^-1 of a Csr's diagonal (zero where the diagonal is zero). */
 template<typename ValueType, typename IndexType>
 std::shared_ptr<const gko::matrix::Diagonal<ValueType>>
-invertedDiagonal(const gko::matrix::Csr<ValueType, IndexType>* mtx)
-{
-    // invert in place on mtx's executor (no copy of the diagonal to the host and back)
-    auto diag = gko::share(mtx->extract_diagonal());
-    auto* v = diag->get_values();
-    forEachOn(
-        *diag->get_executor(),
-        diag->get_size()[0],
-        NEON_LAMBDA(const localIdx i) {
-            v[i] = v[i] != ValueType {} ? ValueType {1} / v[i] : ValueType {};
-        }
-    );
-    return diag;
-}
+invertedDiagonal(const gko::matrix::Csr<ValueType, IndexType>* mtx);
 
 } // namespace detail
 
@@ -514,7 +476,7 @@ invertedDiagonal(const gko::matrix::Csr<ValueType, IndexType>* mtx)
  *  - **local** (localized/Schwarz MG, each rank owns a plain Csr): compose the per-level
  *    RowGatherer injections into a single injection Csr; the last inner Pgm's coarse op is
  *    A_merged.
- *  - **distributed** (global MG, fine op is a gko::experimental::distributed::Matrix): the
+ *  - **distributed** (global MG, fine op is a gko::distributed::Matrix): the
  *    distributed Pgm prolong/restrict are block-diagonal across ranks (empty off-diagonal
  *    block; only the coarse op carries cross-rank coupling -- see Ginkgo pgm.cpp
  *    distributed_setup). So the composition is rank-local: compose each prolong's DIAG-block
@@ -546,7 +508,7 @@ public:
     // NeoN always builds its distributed system matrix with a 64-bit global index type
     // (@see createGkoMtxDist in ginkgoDistributed.cpp); Pgm keeps the same global index type for
     // every coarser level, so all distributed operators seen here are Matrix<Value, Index, int64>.
-    using dist_mtx = gko::experimental::distributed::Matrix<ValueType, IndexType, gko::int64>;
+    using dist_mtx = gko::distributed::Matrix<ValueType, IndexType, gko::int64>;
 #endif
 
     std::shared_ptr<const gko::LinOp> get_system_matrix() const { return system_matrix_; }
@@ -590,12 +552,15 @@ public:
 
 protected:
 
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* b, gko::AbstractMultiVector* x) const override
     {
         this->get_composition()->apply(b, x);
     }
     void apply_impl(
-        const gko::LinOp* alpha, const gko::LinOp* b, const gko::LinOp* beta, gko::LinOp* x
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* beta,
+        gko::AbstractMultiVector* x
     ) const override
     {
         this->get_composition()->apply(alpha, b, beta, x);
@@ -708,8 +673,8 @@ protected:
     {
         auto exec = this->get_executor();
         auto distFine = gko::as<const dist_mtx>(system_matrix_);
-        auto comm = gko::as<const gko::experimental::distributed::DistributedBase>(system_matrix_)
-                        ->get_communicator();
+        auto comm =
+            gko::as<const gko::distributed::DistributedBase>(system_matrix_)->get_communicator();
         const auto fineGlobalRows = system_matrix_->get_size()[0];
         // The prolong composition is rank-local because the distributed Pgm prolong is
         // block-diagonal; all sizes below are LOCAL (this rank's diag block).
@@ -865,7 +830,7 @@ private:
     static bool is_distributed(const gko::LinOp* op)
     {
 #ifdef NF_WITH_MPI_SUPPORT
-        return dynamic_cast<const gko::experimental::distributed::DistributedBase*>(op) != nullptr;
+        return dynamic_cast<const gko::distributed::DistributedBase*>(op) != nullptr;
 #else
         static_cast<void>(op);
         return false;
@@ -919,7 +884,7 @@ private:
     gko::array<IndexType> agg_from_rowgatherer(const gko::LinOp* rgOp) const
     {
         auto exec = this->get_executor();
-        auto host = exec->get_master();
+        auto host = exec->get_host();
         auto rg = gko::as<const row_gatherer>(rgOp);
         auto fineRows = rg->get_size()[0];
         gko::array<IndexType> agg(host, fineRows);
@@ -942,7 +907,7 @@ private:
     ) const
     {
         auto exec = this->get_executor();
-        auto host = exec->get_master();
+        auto host = exec->get_host();
         gko::array<IndexType> cols(host, fineRows);
         std::copy(mergedAgg.begin(), mergedAgg.end(), cols.get_data());
         gko::array<IndexType> rowPtrs(host, fineRows + 1);
@@ -986,6 +951,7 @@ public:
     using value_type = ValueType;
     using index_type = IndexType;
     using dense = gko::matrix::Dense<ValueType>;
+    using mvec = gko::matrix::MultiVector<ValueType>;
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)
     {
@@ -1000,9 +966,15 @@ public:
 
 protected:
 
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override { inverse_->apply(b, x); }
+    void apply_impl(const gko::AbstractMultiVector* b, gko::AbstractMultiVector* x) const override
+    {
+        inverse_->apply(b, x);
+    }
     void apply_impl(
-        const gko::LinOp* alpha, const gko::LinOp* b, const gko::LinOp* beta, gko::LinOp* x
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* beta,
+        gko::AbstractMultiVector* x
     ) const override
     {
         inverse_->apply(alpha, b, beta, x);
@@ -1028,10 +1000,10 @@ protected:
                           .with_num_rhs(n)
                           .on(exec)
                           ->generate(system_matrix);
-        auto identity = dense::create(exec, gko::dim<2> {n, n});
+        auto identity = mvec::create(exec, gko::dim<2> {n, n});
         detail::setIdentity(identity.get());
         auto inverse = dense::create(exec, gko::dim<2> {n, n});
-        direct->apply(identity, inverse);
+        direct->apply(identity, inverse->as_multivector_view());
         inverse_ = std::move(inverse);
     }
 

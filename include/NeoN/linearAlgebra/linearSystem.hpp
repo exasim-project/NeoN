@@ -12,6 +12,7 @@
 #include "NeoN/linearAlgebra/csrSparsityPattern.hpp"
 #include "NeoN/linearAlgebra/meshIterationStrategies.hpp"
 #include "NeoN/linearAlgebra/faceToMatrixAddress.hpp"
+#include "NeoN/core/mpi/operators.hpp"
 #ifdef NF_WITH_MPI_SUPPORT
 #include "NeoN/distributed/communicationPattern.hpp"
 #endif
@@ -168,13 +169,13 @@ public:
 
     [[nodiscard]] const Vector<RHSValueType>& boundaryRhs() const { return boundaryRhs_; }
 
-    // Optional per-internal-face deferred flux correction — the OpenFOAM
+    // Optional per-face deferred flux correction — the OpenFOAM
     // fvMatrix::faceFluxCorrectionPtr_ analogue. Populated by a corrected/limitedCorrected
     // Laplacian assembly with the SAME per-face correction it deferred to the RHS, so the flux
     // reconstruction phi = phiHbyA - pEqn.flux() (NeoFOAM updateFaceVelocity) can add it back and
-    // close div(phi) on non-orthogonal meshes. Null when no corrected Laplacian contributed
-    // (orthogonal / uncorrected schemes); never cleared by reset() since each corrected assembly
-    // overwrites every internal-face entry.
+    // close div(phi) on non-orthogonal meshes. Internal faces first, then the processor faces.
+    // Null when no corrected Laplacian contributed (orthogonal / uncorrected schemes); never
+    // cleared by reset() since each corrected assembly overwrites every entry.
     [[nodiscard]] std::shared_ptr<Vector<RHSValueType>>& faceFluxCorrection()
     {
         return faceFluxCorrection_;
@@ -275,6 +276,23 @@ public:
     [[nodiscard]] const CommunicationPattern& commPattern() const { return commPattern_; }
     [[nodiscard]] CommunicationPattern& commPattern() { return commPattern_; }
 #endif
+
+    /**
+     * @brief All-reduces a value in place over the ranks of this system's communicator.
+     *
+     * Declared in every build. With MPI the reduction uses the communicator of commPattern(),
+     * the one the distributed solver uses; without MPI, or if MPI is not initialized, the value is
+     * left unchanged.
+     *
+     * @note Blocking MPI operation: every rank of the communicator has to call it.
+     */
+    template<typename valueType>
+    void allReduce([[maybe_unused]] valueType& value, [[maybe_unused]] mpi::ReduceOp op) const
+    {
+#ifdef NF_WITH_MPI_SUPPORT
+        if (commPattern_.env.isInitialized()) mpi::allReduce(value, op, commPattern_.env.comm());
+#endif
+    }
 
     [[nodiscard]] LinearSystemView<
         const RHSValueType,
@@ -439,6 +457,24 @@ LinearSystem<ValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType> crea
  * @note templated on the full LinearSystem parameter set so it also accepts the segregated
  * vector-solve form (scalar matrix, Vec3 rhs): the scalar boundary diagonal is reversed on the
  * scalar matrix while the rhs reversal uses the field (RHS) value type. **/
+namespace kernels
+{
+/* @brief Adds each boundary face's diagonal and rhs contribution back to its cell, the kernel of
+ * removeBoundaryContributions. Defined in linearSystem.cpp for the (matrix, rhs) value types
+ * (scalar, scalar), (scalar, Vec3) and (Vec3, Vec3).
+ */
+template<typename MatrixValueType, typename RHSValueType>
+void addBoundaryContributions(
+    const Executor& exec,
+    View<MatrixValueType> matrixValues,
+    View<RHSValueType> rhs,
+    const FaceToMatrixView& ma,
+    View<const localIdx> boundaryCells,
+    View<const MatrixValueType> boundaryValues,
+    View<const RHSValueType> boundaryRhs
+);
+}
+
 template<
     typename MatrixValueType,
     typename RHSValueType,
@@ -460,15 +496,9 @@ removeBoundaryContributions(
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
-    parallelFor(
-        ls.exec(),
-        {0, bMatrix.values.size()},
-        NEON_LAMBDA(const localIdx facei) {
-            const auto celli = bMatrix.sparsity.rowOffs[facei]; // cell index stored in rowOffs
-            Kokkos::atomic_add(&matrix.values[ma.diagIdx(celli)], bMatrix.values[facei]);
-            Kokkos::atomic_add(&rhs[celli], bRhs[facei]);
-        },
-        "removeBoundaryContributions"
+    // the cell index of a boundary face is stored in the boundary matrix's rowOffs
+    kernels::addBoundaryContributions<MatrixValueType, RHSValueType>(
+        ls.exec(), matrix.values, rhs, ma, bMatrix.sparsity.rowOffs, bMatrix.values, bRhs
     );
 
     return ls;

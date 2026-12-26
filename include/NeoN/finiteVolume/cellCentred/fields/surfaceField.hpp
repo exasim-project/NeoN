@@ -221,16 +221,7 @@ inline SurfaceField<scalar> operator*(scalar s, const SurfaceField<scalar>& fld)
     return result;
 }
 
-inline void surfaceFieldScaleVec3ByScalar(Vector<Vec3>& out, const Vector<scalar>& coeff)
-{
-    auto [outV, coeffV] = views(out, coeff);
-    parallelFor(
-        out.exec(),
-        {0, out.size()},
-        NEON_LAMBDA(const localIdx i) { outV[i] = outV[i] * coeffV[i]; },
-        "surfaceField::scaleVec3ByScalar"
-    );
-}
+void surfaceFieldScaleVec3ByScalar(Vector<Vec3>& out, const Vector<scalar>& coeff);
 
 inline SurfaceField<Vec3> operator*(const SurfaceField<scalar>& s, const SurfaceField<Vec3>& v)
 {

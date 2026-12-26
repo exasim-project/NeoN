@@ -97,13 +97,15 @@ Vector<ValueType> upper(const CSRMatrix<ValueType, IndexType>& mtx)
         exec,
         {0, nRows},
         NEON_LAMBDA(const localIdx rowi) {
+            IndexType nUpperRow = 0;
             for (auto i = rowOffsV[rowi]; i < rowOffsV[rowi + 1]; i++)
             {
                 if (colIdxV[i] > rowi)
                 {
-                    Kokkos::atomic_inc(&countV[rowi]);
+                    nUpperRow++;
                 }
             }
+            countV[rowi] = nUpperRow;
         },
         "computeNumUpperValues"
     );

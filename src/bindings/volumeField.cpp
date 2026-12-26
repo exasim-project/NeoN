@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
@@ -13,10 +14,14 @@
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary/boundaryContext.hpp"
+#include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/core/database/oldTimeCollection.hpp"
 #include "bindings.hpp"
+#include "fieldOperators.hpp"
+#include "patchField.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -41,30 +46,6 @@ ScalarVol seededLike(const ScalarVol& proto)
     result.internalVector() = proto.internalVector();
     result.boundaryData().value() = proto.boundaryData().value();
     return result;
-}
-
-// Guard every field-field operation. The kernels iterate over the LEFT operand's size and index
-// the right one directly, so mismatched operands would read out of bounds on the device instead
-// of raising in Python. Mesh identity is the real precondition (element i must mean the same cell
-// in both fields); executor and vector sizes are checked too so a mismatch reports the specific
-// cause. std::invalid_argument surfaces as a Python ValueError through nanobind.
-void requireCompatible(const ScalarVol& a, const ScalarVol& b, const char* op)
-{
-    if (&a.mesh() != &b.mesh())
-    {
-        throw std::invalid_argument(std::string(op) + ": operands must live on the same mesh");
-    }
-    if (a.exec() != b.exec())
-    {
-        throw std::invalid_argument(std::string(op) + ": operands must live on the same executor");
-    }
-    if (a.internalVector().size() != b.internalVector().size()
-        || a.boundaryData().value().size() != b.boundaryData().value().size())
-    {
-        throw std::invalid_argument(
-            std::string(op) + ": operands must have matching internal and boundary sizes"
-        );
-    }
 }
 
 // The elementwise kernels live in free functions on raw vectors (not inside the
@@ -225,7 +206,7 @@ void powVecScalar(const NeoN::Executor& exec, ScalarVec& r, NeoN::scalar e, std:
     NeoN::parallelFor(
         exec,
         {0, r.size()},
-        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = Kokkos::pow(rv[i], e); },
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = NeoN::pow(rv[i], e); },
         std::move(label)
     );
 }
@@ -247,7 +228,7 @@ void tanhVec(const NeoN::Executor& exec, ScalarVec& r, std::string label)
     NeoN::parallelFor(
         exec,
         {0, r.size()},
-        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = Kokkos::tanh(rv[i]); },
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = NeoN::tanh(rv[i]); },
         std::move(label)
     );
 }
@@ -258,7 +239,18 @@ void sqrtVec(const NeoN::Executor& exec, ScalarVec& r, std::string label)
     NeoN::parallelFor(
         exec,
         {0, r.size()},
-        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = Kokkos::sqrt(rv[i]); },
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = NeoN::sqrt(rv[i]); },
+        std::move(label)
+    );
+}
+
+void sqrVec(const NeoN::Executor& exec, ScalarVec& r, std::string label)
+{
+    auto rv = r.view();
+    NeoN::parallelFor(
+        exec,
+        {0, r.size()},
+        NEON_LAMBDA(const NeoN::localIdx i) { rv[i] = rv[i] * rv[i]; },
         std::move(label)
     );
 }
@@ -454,6 +446,73 @@ ScalarVol magSqrField(const VectorVol& a)
     magSqrVec(a.exec(), a.boundaryData().value(), r.boundaryData().value(), "fieldMagSqr::b");
     return r;
 }
+
+// Elementwise square, e.g. sqr(k) in nut = Cmu*sqr(k)/epsilon.
+ScalarVol sqrField(const ScalarVol& a)
+{
+    ScalarVol r = seededLike(a);
+    sqrVec(r.exec(), r.internalVector(), "fieldSqr");
+    sqrVec(r.exec(), r.boundaryData().value(), "fieldSqr::b");
+    return r;
+}
+
+// Elementwise magnitude of a Vec3 VolumeField, returning a scalar VolumeField.
+ScalarVol magField(const VectorVol& a)
+{
+    ScalarVol r = magSqrField(a);
+    sqrtVec(r.exec(), r.internalVector(), "fieldMag");
+    sqrtVec(r.exec(), r.boundaryData().value(), "fieldMag::b");
+    return r;
+}
+
+// A Vec3 VolumeField sized like `proto` (calculated boundaries), seeded with its values.
+VectorVol seededLike(const VectorVol& proto)
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::Vec3>>(proto.mesh());
+    VectorVol result(proto.exec(), "tmp", proto.mesh(), bcs);
+    result.internalVector() = proto.internalVector();
+    result.boundaryData().value() = proto.boundaryData().value();
+    return result;
+}
+
+// Elementwise Vec3 field - Vec3 field, e.g. the velocity corrector U = HbyA - rAU*grad(p).
+VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
+{
+    requireCompatible(a, b, "field - field");
+    VectorVol r = seededLike(a);
+    r.internalVector() -= b.internalVector();
+    r.boundaryData().value() -= b.boundaryData().value();
+    return r;
+}
+
+// Scale a Vec3 field cell-by-cell by a scalar field, e.g. rAU*grad(p).
+VectorVol mulScalarVectorFields(const ScalarVol& s, const VectorVol& v)
+{
+    requireCompatible(s, v, "scalar field * Vec3 field");
+    VectorVol r = seededLike(v);
+    scaleByVector(r.internalVector(), s.internalVector(), "fieldMulVec3");
+    scaleByVector(r.boundaryData().value(), s.boundaryData().value(), "fieldMulVec3::b");
+    return r;
+}
+
+// Flux-dependent patches look the face flux up as "phi" in the BoundaryContext.
+template<typename Field>
+void correctBoundaryConditionsWithFlux(
+    Field& self, const NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::scalar>& phi
+)
+{
+    if (&self.mesh() != &phi.mesh())
+    {
+        throw std::invalid_argument(
+            "correct_boundary_conditions: field and phi must live on the same mesh"
+        );
+    }
+    NeoN::finiteVolume::cellCentred::BoundaryContext ctx;
+    ctx.insert("phi", phi);
+    self.correctBoundaryConditions(ctx);
+}
+
 } // namespace
 
 void registerVolumeField(nb::module_& m)
@@ -578,6 +637,24 @@ void registerVolumeField(nb::module_& m)
             "Get the boundary data value vector"
         )
         .def(
+            "set_patch_fixed_values",
+            [](fvcc::VolumeField<NeoN::scalar>& self,
+               NeoN::localIdx patchID,
+               nb::ndarray<const NeoN::scalar, nb::ndim<1>, nb::c_contig, nb::device::cpu> values)
+            {
+                const auto n = static_cast<NeoN::localIdx>(values.shape(0));
+                NeoN::Vector<NeoN::scalar> deviceValues(
+                    self.exec(), values.data(), n, NeoN::SerialExecutor()
+                );
+                forcePatchValues(self, patchID, deviceValues);
+            },
+            "patch_id"_a,
+            "values"_a,
+            "Impose per-face Dirichlet values on one patch (refValue, valueFraction = 1). "
+            "A later correct_boundary_conditions() re-applies the patch's own boundary "
+            "condition, so declare externally driven patches 'calculated'."
+        )
+        .def(
             "mesh",
             &fvcc::VolumeField<NeoN::scalar>::mesh,
             nb::rv_policy::reference_internal,
@@ -596,6 +673,13 @@ void registerVolumeField(nb::module_& m)
                 &fvcc::VolumeField<NeoN::scalar>::correctBoundaryConditions
             ),
             "Apply boundary conditions"
+        )
+        .def(
+            "correct_boundary_conditions",
+            &correctBoundaryConditionsWithFlux<fvcc::VolumeField<NeoN::scalar>>,
+            "phi"_a,
+            "Apply boundary conditions, with phi as the face flux \"phi\" of flux-dependent ones "
+            "such as inletOutlet"
         )
         .def("has_database", &fvcc::VolumeField<NeoN::scalar>::hasDatabase)
         .def_rw("name", &fvcc::VolumeField<NeoN::scalar>::name)
@@ -616,6 +700,7 @@ void registerVolumeField(nb::module_& m)
         // requireCompatible, raising ValueError); the scalar overloads broadcast.
         .def("__mul__", &mulFieldField, nb::is_operator())
         .def("__mul__", &mulFieldScalar, nb::is_operator())
+        .def("__mul__", &mulScalarVectorFields, nb::is_operator(), nb::keep_alive<0, 1>())
         .def("__rmul__", &mulFieldScalar, nb::is_operator())
         .def("__truediv__", &divFieldField, nb::is_operator())
         .def("__truediv__", &divFieldScalar, nb::is_operator())
@@ -628,6 +713,7 @@ void registerVolumeField(nb::module_& m)
         .def("__rtruediv__", &rdivScalarField, nb::is_operator())
         .def("__pow__", &powFieldScalar, nb::is_operator())
         .def("__neg__", &negField, nb::is_operator());
+    bindInPlaceOperators<ScalarVol, ScalarVol, NeoN::scalar>();
 
     // Elementwise lower bound: max(field, low) — used to keep k / epsilon positive.
     m.def(
@@ -652,6 +738,42 @@ void registerVolumeField(nb::module_& m)
     // Elementwise tanh / sqrt — kOmegaSST blending functions and sqrt(k) arguments.
     m.def("tanh", &tanhField, "field"_a, "Elementwise tanh of a scalar field");
     m.def("sqrt", &sqrtField, "field"_a, "Elementwise sqrt of a scalar field");
+    m.def(
+        "sqr", &sqrField, nb::keep_alive<0, 1>(), "field"_a, "Elementwise square of a scalar field"
+    );
+    // `max` / `min` mirror the C++ names; `field_max` / `field_min` stay for existing callers.
+    m.def(
+        "max",
+        &maxFieldScalar,
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "low"_a,
+        "Elementwise max(field, low)"
+    );
+    m.def(
+        "max",
+        &maxFieldField,
+        nb::keep_alive<0, 1>(),
+        "a"_a,
+        "b"_a,
+        "Elementwise max(a, b) of two scalar fields"
+    );
+    m.def(
+        "min",
+        &minFieldScalar,
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "high"_a,
+        "Elementwise min(field, high)"
+    );
+    m.def(
+        "min",
+        &minFieldField,
+        nb::keep_alive<0, 1>(),
+        "a"_a,
+        "b"_a,
+        "Elementwise min(a, b) of two scalar fields"
+    );
 
     nb::class_<fvcc::VolumeField<NeoN::Vec3>>(
         m, "VectorVolumeField", "Volume field for Vec3 values"
@@ -743,6 +865,13 @@ void registerVolumeField(nb::module_& m)
             ),
             "Apply boundary conditions"
         )
+        .def(
+            "correct_boundary_conditions",
+            &correctBoundaryConditionsWithFlux<fvcc::VolumeField<NeoN::Vec3>>,
+            "phi"_a,
+            "Apply boundary conditions, with phi as the face flux \"phi\" of flux-dependent ones "
+            "such as inletOutlet"
+        )
         .def("has_database", &fvcc::VolumeField<NeoN::Vec3>::hasDatabase)
         .def_rw("name", &fvcc::VolumeField<NeoN::Vec3>::name)
         .def(
@@ -754,7 +883,9 @@ void registerVolumeField(nb::module_& m)
             },
             "other"_a,
             "Deep-copy internal + boundary values from another Vec3 field (mirrors C++ =)"
-        );
+        )
+        .def("__sub__", &subVectorFields, nb::is_operator(), nb::keep_alive<0, 1>());
+    bindInPlaceOperators<VectorVol, ScalarVol, NeoN::Vec3>();
 
     m.def(
         "create_calculated_volume_bcs_scalar",
@@ -820,6 +951,13 @@ void registerVolumeField(nb::module_& m)
         &magSqrField,
         "field"_a,
         "Elementwise magSqr of a Vec3 VolumeField, returning a scalar VolumeField"
+    );
+    m.def(
+        "mag",
+        &magField,
+        nb::keep_alive<0, 1>(),
+        "field"_a,
+        "Elementwise magnitude of a Vec3 VolumeField, returning a scalar VolumeField"
     );
 }
 
