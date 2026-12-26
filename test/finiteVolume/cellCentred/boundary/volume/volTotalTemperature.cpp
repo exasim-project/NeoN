@@ -40,19 +40,17 @@ TEST_CASE("totalTemperature_volume")
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
-    // T = T0/(1 + 0.5 psi (gamma - 1)/gamma (1 - pos0(phi)) magSqr(U)):
-    // T0 on outflow, reduced by the dynamic temperature on inflow.
-    const NeoN::scalar T0 = 300.0;
+    // T = T0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2) on inflow, T0 on outflow.
+    const NeoN::scalar temp0 = 300.0;
     const NeoN::scalar gamma = 1.4;
     const NeoN::scalar psi = 1.2;
     const NeoN::Vec3 u {3.0, 4.0, 0.0}; // magSqr = 25
-    const NeoN::scalar gM1ByG = (gamma - 1) / gamma;
 
     auto makeBoundary = [&](const NeoN::UnstructuredMesh& mesh)
     {
         NeoN::Dictionary dict;
         dict.insert("type", std::string("totalTemperature"));
-        dict.insert("T0", T0);
+        dict.insert("T0", temp0);
         dict.insert("gamma", gamma);
         return fvcc::VolumeBoundaryFactory<NeoN::scalar>::create("totalTemperature", mesh, dict, 0);
     };
@@ -90,19 +88,19 @@ TEST_CASE("totalTemperature_volume")
     SECTION("inflow subtracts the dynamic temperature " + execName)
     {
         for (auto v : evaluate(-2.0, true))
-            REQUIRE(v == Catch::Approx(T0 / (1 + 0.5 * psi * gM1ByG * 25.0)));
+            REQUIRE(v == Catch::Approx(temp0 / (1 + 0.5 * psi * (gamma - 1) / gamma * 25.0)));
     }
 
     SECTION("outflow keeps T0 " + execName)
     {
         for (auto v : evaluate(2.0, true))
-            REQUIRE(v == Catch::Approx(T0));
+            REQUIRE(v == Catch::Approx(temp0));
     }
 
     SECTION("psi missing from the context gives T0 " + execName)
     {
         for (auto v : evaluate(-2.0, false))
-            REQUIRE(v == Catch::Approx(T0));
+            REQUIRE(v == Catch::Approx(temp0));
     }
 
     SECTION("no context degenerates to a fixedValue at T0 " + execName)
@@ -116,7 +114,7 @@ TEST_CASE("totalTemperature_volume")
 
         auto valuesH = copyToHosts(field.boundaryData().value());
         for (auto& v : std::get<0>(valuesH).view(boundary->range()))
-            REQUIRE(v == Catch::Approx(T0));
+            REQUIRE(v == Catch::Approx(temp0));
     }
 
     SECTION("omitting T0 or gamma is rejected " + execName)
@@ -132,7 +130,7 @@ TEST_CASE("totalTemperature_volume")
 
         NeoN::Dictionary noGamma;
         noGamma.insert("type", std::string("totalTemperature"));
-        noGamma.insert("T0", T0);
+        noGamma.insert("T0", temp0);
         REQUIRE_THROWS(
             fvcc::VolumeBoundaryFactory<NeoN::scalar>::create("totalTemperature", mesh, noGamma, 0)
         );

@@ -4,15 +4,13 @@
 
 #pragma once
 
-#include <Kokkos_Core.hpp>
-
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/fields/field.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary/boundaryContext.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
-#include "NeoN/core/parallelAlgorithms.hpp"
 
 namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 {
@@ -20,55 +18,40 @@ namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 namespace detail
 {
 
-// T = T0 / (1 + 0.5 psi gM1ByG (1 - pos0(phi)) magSqr(U)), gM1ByG = (gamma - 1)/gamma.
+// Stagnation-to-static temperature ratio of a perfect gas,
+//
+//   T0/T = 1 + (gamma - 1)/2 M^2,  M^2 = |U|^2/(gamma R T) = psi |U|^2/gamma,
+//
+// with the compressibility psi = rho/p = 1/(R T), see e.g. NACA Report 1135, "Equations, tables,
+// and charts for compressible flow" (Ames Research Staff, 1953). totalPressure raises it to the
+// power gamma/(gamma - 1) for the isentropic pressure ratio p0/p.
+NEON_INLINE_FUNCTION NeoN::scalar
+stagnationTemperatureRatio(NeoN::scalar psi, NeoN::scalar magSqrU, NeoN::scalar gamma)
+{
+    return NeoN::scalar(1) + NeoN::scalar(0.5) * psi * (gamma - NeoN::scalar(1)) / gamma * magSqrU;
+}
+
+// Static temperature T0/stagnationTemperatureRatio on inflow faces (phi < 0) and T0 on outflow.
 // Without flux, velocity or psi (hasFields == false) every face gets T0.
-inline void setTotalTemperatureValue(
+void setTotalTemperatureValue(
     Field<NeoN::scalar>& domainVector,
     std::pair<localIdx, localIdx> range,
-    NeoN::scalar T0,
+    NeoN::scalar temp0,
     NeoN::scalar gamma,
     bool hasFields,
     View<const NeoN::scalar> boundaryFlux,
     View<const Vec3> boundaryVelocity,
     View<const NeoN::scalar> boundaryPsi
-)
-{
-    auto [refGradV, valueV, valueFractionV, refValueV] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue()
-    );
-    const NeoN::scalar gM1ByG = (gamma - NeoN::scalar(1)) / gamma;
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            NeoN::scalar T = T0;
-            if (hasFields && boundaryFlux[i] < NeoN::scalar(0))
-            {
-                const Vec3 u = boundaryVelocity[i];
-                const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
-                T = T0 / (NeoN::scalar(1) + NeoN::scalar(0.5) * boundaryPsi[i] * gM1ByG * magSqrU);
-            }
-
-            valueFractionV[i] = NeoN::scalar(1);
-            refValueV[i] = T;
-            refGradV[i] = NeoN::scalar(0);
-            valueV[i] = T;
-        },
-        "setTotalTemperatureValue"
-    );
-}
+);
 
 } // namespace detail
 
 // totalTemperature fixes the total temperature T0 of a stream entering the domain: the static
-// temperature is T0 on outflow and T0/(1 + 0.5 psi (gamma - 1)/gamma magSqr(U)) on inflow, as
-// OpenFOAM's totalTemperature. phi, U and psi are looked up by name in the BoundaryContext
-// (dictionary keys phi, U, psi; defaults "phi", "U", "psi"); gamma is required. Without them the
-// patch is a fixedValue at T0. Not modelled: a non-uniform T0.
+// temperature is T0 on outflow and T0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2) on inflow, the
+// isentropic stagnation relation (see detail::stagnationTemperatureRatio). phi, U and psi are
+// looked up by name in the BoundaryContext (dictionary keys phi, U, psi; defaults "phi", "U",
+// "psi"); gamma is required. Without them the patch is a fixedValue at T0. Not modelled: a
+// non-uniform T0.
 template<typename ValueType>
 class TotalTemperature :
     public VolumeBoundaryFactory<ValueType>::template Register<TotalTemperature<ValueType>>
@@ -81,7 +64,7 @@ public:
 
     TotalTemperature(const UnstructuredMesh& mesh, const Dictionary& dict, localIdx patchID)
         : Base(mesh, dict, patchID, {.assignable = true, .fixesValue = true}),
-          T0_(dict.get<NeoN::scalar>("T0")), gamma_(dict.get<NeoN::scalar>("gamma")),
+          temp0_(dict.get<NeoN::scalar>("T0")), gamma_(dict.get<NeoN::scalar>("gamma")),
           phiName_(dict.contains("phi") ? dict.get<std::string>("phi") : std::string("phi")),
           uName_(dict.contains("U") ? dict.get<std::string>("U") : std::string("U")),
           psiName_(dict.contains("psi") ? dict.get<std::string>("psi") : std::string("psi"))
@@ -92,7 +75,7 @@ public:
     virtual void correctBoundaryCondition(Field<ValueType>& domainVector) final
     {
         detail::setTotalTemperatureValue(
-            domainVector, this->range(), T0_, gamma_, false, {}, {}, {}
+            domainVector, this->range(), temp0_, gamma_, false, {}, {}, {}
         );
     }
 
@@ -107,7 +90,7 @@ public:
         detail::setTotalTemperatureValue(
             domainVector,
             this->range(),
-            T0_,
+            temp0_,
             gamma_,
             true,
             ctx.surfaceScalarField(phiName_).boundaryData().value().view(),
@@ -136,7 +119,7 @@ public:
 
 private:
 
-    NeoN::scalar T0_;
+    NeoN::scalar temp0_;
     NeoN::scalar gamma_;
     std::string phiName_;
     std::string uName_;
