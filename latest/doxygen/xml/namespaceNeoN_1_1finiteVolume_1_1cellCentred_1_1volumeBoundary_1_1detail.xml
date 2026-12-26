@@ -603,7 +603,7 @@
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/processor.hpp" line="45" column="17" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/processor.hpp" declline="45" declcolumn="17"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail_1addb346e153f4099b2835d1420bbf723f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail_1ac21fb89746f8387b54ca7bff91bf42f9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
             <type>typename ValueType</type>
@@ -611,7 +611,7 @@
         </templateparamlist>
         <type>void</type>
         <definition>void NeoN::finiteVolume::cellCentred::volumeBoundary::detail::setTotalPressureValue</definition>
-        <argsstring>(Field&lt; ValueType &gt; &amp;domainVector, const UnstructuredMesh &amp;mesh, std::pair&lt; localIdx, localIdx &gt; range, ValueType p0, View&lt; const NeoN::scalar &gt; boundaryFlux, bool hasFlux, View&lt; const Vec3 &gt; boundaryVelocity, bool hasVelocity)</argsstring>
+        <argsstring>(Field&lt; ValueType &gt; &amp;domainVector, const UnstructuredMesh &amp;mesh, std::pair&lt; localIdx, localIdx &gt; range, ValueType p0, View&lt; const NeoN::scalar &gt; boundaryFlux, bool hasFlux, View&lt; const Vec3 &gt; boundaryVelocity, bool hasVelocity, View&lt; const NeoN::scalar &gt; boundaryPsi={}, bool hasPsi=false, NeoN::scalar gamma=1)</argsstring>
         <name>setTotalPressureValue</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::volumeBoundary::detail::setTotalPressureValue</qualifiedname>
         <param>
@@ -646,13 +646,28 @@
           <type>bool</type>
           <declname>hasVelocity</declname>
         </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; const <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">NeoN::scalar</ref> &gt;</type>
+          <declname>boundaryPsi</declname>
+          <defval>{}</defval>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>hasPsi</declname>
+          <defval>false</defval>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">NeoN::scalar</ref></type>
+          <declname>gamma</declname>
+          <defval>1</defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp" line="37" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp" declline="37" declcolumn="6"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp" line="44" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp" declline="44" declcolumn="6"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
