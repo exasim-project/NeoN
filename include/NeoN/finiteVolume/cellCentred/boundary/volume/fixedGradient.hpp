@@ -13,7 +13,6 @@
 namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 {
 
-// TODO move to source file
 namespace detail
 {
 // Without this function the compiler warns that calling a __host__ function
@@ -26,32 +25,7 @@ void setGradientValue(
     const UnstructuredMesh& mesh,
     std::pair<localIdx, localIdx> range,
     ValueType fixedGradient
-)
-{
-    const auto iVector = domainVector.internalVector().view();
-
-    auto [refGradient, value, valueFraction, refValue, boundaryFaceOwners, deltaCoeffs] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue(),
-        mesh.boundaryMesh().faceOwners(),
-        mesh.boundaryMesh().deltaCoeffs()
-    );
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            refGradient[i] = fixedGradient;
-            // operator / is not defined for all ValueTypes
-            value[i] = iVector[boundaryFaceOwners[i]] + fixedGradient * (1 / deltaCoeffs[i]);
-            valueFraction[i] = 0.0;          // only use refGrad
-            refValue[i] = zero<ValueType>(); // not used
-        },
-        "setGradientValue"
-    );
-}
+);
 }
 
 template<typename ValueType>

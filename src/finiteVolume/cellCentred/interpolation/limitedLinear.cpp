@@ -41,30 +41,23 @@ scalar signOf(const scalar s) { return s >= scalar(0) ? scalar(1) : scalar(-1); 
 NEON_INLINE_FUNCTION
 scalar tvdRatio(const scalar gradf, const scalar gradcf)
 {
-    if (Kokkos::abs(gradcf) >= scalar(1000) * Kokkos::abs(gradf))
+    if (NeoN::abs(gradcf) >= scalar(1000) * NeoN::abs(gradf))
     {
         return scalar(2000) * signOf(gradcf) * signOf(gradf) - scalar(1);
     }
     // The floor keeps the magnitude away from zero but must keep gradf's SIGN: clamping a tiny
     // negative face gradient to +ROOTVSMALL would flip the sign of r and force upwind on a face
     // where both gradients agree in sign and central differencing is correct.
-    const scalar denom = Kokkos::abs(gradf) > ROOTVSMALL ? gradf : signOf(gradf) * ROOTVSMALL;
+    const scalar denom = NeoN::abs(gradf) > ROOTVSMALL ? gradf : signOf(gradf) * ROOTVSMALL;
     return scalar(2) * (gradcf / denom) - scalar(1);
-}
-
-NEON_INLINE_FUNCTION
-scalar limitedLinearLimiter(const scalar twoByk, const scalar gradf, const scalar gradcf)
-{
-    return Kokkos::max(Kokkos::min(twoByk * tvdRatio(gradf, gradcf), scalar(1)), scalar(0));
 }
 
 /* @brief owner-to-neighbour displacement C_nei - C_own of every processor face, cached per mesh.
  *
- * BoundaryMesh::delta() only stores Cf - C_local, which is half of the centre-to-centre vector the
- * TVD ratio needs; using it directly halves gradcf and can select a different limiter for no reason
- * other than the face crossing a rank boundary. The missing half is the neighbouring rank's own
- * delta: with delta_x = Cf - C_x, C_nei - C_own = delta_own - delta_nei. This is pure geometry, so
- * the halo exchange runs once per mesh and every later weight evaluation reads the cached vector.
+ * The TVD ratio needs the full centre-to-centre vector, but each rank only knows its own half,
+ * delta_x = Cf - C_x, taken from the face and cell centres. With the neighbouring rank's half,
+ * C_nei - C_own = delta_own - delta_nei. This is pure geometry, so the halo exchange runs once per
+ * mesh and every later weight evaluation reads the cached vector.
  */
 std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const UnstructuredMesh& mesh)
 {
@@ -85,7 +78,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         exec, "limitedLinearProcDelta", mesh, createCalculatedBCs<SurfaceBoundary<Vec3>>(mesh)
     );
     auto remoteV = remoteDelta.boundaryData().value().view();
-    const auto bDelta = bMesh.delta().view();
+    const auto [bFaceCenters, bOwnerCenters] = views(bMesh.faceCenters(), bMesh.ownerCellCenters());
 
     auto delta = std::make_shared<Vector<Vec3>>(exec, nProcBoundaryFaces, zero<Vec3>());
     auto deltaV = delta->view();
@@ -95,7 +88,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            remoteV[bcfacei] = bDelta[bcfacei];
+            remoteV[bcfacei] = bFaceCenters[bcfacei] - bOwnerCenters[bcfacei];
         },
         "limitedLinearProcDeltaFill"
     );
@@ -118,7 +111,7 @@ std::shared_ptr<Vector<Vec3>> procFaceDelta(const Executor& exec, const Unstruct
         {0, nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx procFacei) {
             const auto bcfacei = nBoundaryFaces + procFacei;
-            deltaV[procFacei] = bDelta[bcfacei] - remoteV[bcfacei];
+            deltaV[procFacei] = (bFaceCenters[bcfacei] - bOwnerCenters[bcfacei]) - remoteV[bcfacei];
         },
         "limitedLinearProcDeltaCombine"
     );
@@ -155,13 +148,14 @@ limitedLinearLimitedGrad(const Executor& exec, const UnstructuredMesh& mesh)
 
 } // namespace
 
-void computeLimitedLinearWeights(
+template<typename Limiter>
+void computeTVDWeights(
     const VolumeField<scalar>& src,
     const SurfaceField<scalar>& flux,
     const SurfaceField<scalar>& cdWeights,
     const SurfaceField<Vec3>& faceDeltaOwner,
     const SurfaceField<Vec3>& faceDeltaNeighbour,
-    const scalar twoByk,
+    const Limiter limiterFunction,
     SurfaceField<scalar>& weights,
     const bool cellLimitedGradient
 )
@@ -214,11 +208,11 @@ void computeLimitedLinearWeights(
             const Vec3 d = dOwnS[facei] - dNeiS[facei];
             const scalar gradf = srcS[nei] - srcS[own];
             const scalar gradcf = d & (fluxS[facei] > scalar(0) ? gradS[own] : gradS[nei]);
-            const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+            const scalar limiter = limiterFunction(tvdRatio(gradf, gradcf));
             const scalar upwindW = fluxS[facei] >= scalar(0) ? scalar(1) : scalar(0);
             wS[facei] = limiter * cdS[facei] + (scalar(1) - limiter) * upwindW;
         },
-        "computeLimitedLinearWeightsInternal"
+        "computeTVDWeightsInternal"
     );
 
     // Physical boundary faces take the patch value, as for the linear and upwind schemes.
@@ -226,7 +220,7 @@ void computeLimitedLinearWeights(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) { wB[bfi] = scalar(1); },
-        "computeLimitedLinearWeightsBoundary"
+        "computeTVDWeightsBoundary"
     );
 
     const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
@@ -234,8 +228,7 @@ void computeLimitedLinearWeights(
     {
         const auto& bMesh = mesh.boundaryMesh();
         const auto bOwners = bMesh.faceOwners().view();
-        // normalSign (+1 owner-side, -1 non-owner-side) of the rank-local cell, stored in the
-        // boundary weights for processor patches; see linearUpwind's correction path.
+        // > 0 if the stored proc-face flux points out of the local owner
         const auto bNormalSignV = bMesh.weights().view();
         const auto bSrcV = src.boundaryData().value().view();
         const auto bGradV = gradPhi.boundaryData().value().view();
@@ -251,22 +244,35 @@ void computeLimitedLinearWeights(
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBoundaryFaces + procFacei;
                 const auto own = bOwners[bcfacei];
-                // bOwners is the rank-local cell, but the stored proc-face flux is in the global
-                // face orientation, so the flux LEAVING the local cell is normalSign * F. Both the
-                // upwind-cell selection and the local-cell weight must use that; the raw flux makes
-                // the non-owner rank pick the opposite upwind cell and write the opposite weight.
-                const scalar outwardFlux = bNormalSignV[bcfacei] * bFluxV[bcfacei];
+                // the upwind cell and the weight of the local cell follow the flux out of it
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
                 const scalar gradf = bSrcV[bcfacei] - srcS[own];
                 const scalar gradcf =
                     dProcV[procFacei] & (outwardFlux > scalar(0) ? gradS[own] : bGradV[bcfacei]);
-                const scalar limiter = limitedLinearLimiter(twoByk, gradf, gradcf);
+                const scalar limiter = limiterFunction(tvdRatio(gradf, gradcf));
                 const scalar upwindW = outwardFlux >= scalar(0) ? scalar(1) : scalar(0);
                 wB[bcfacei] = limiter * bCdV[bcfacei] + (scalar(1) - limiter) * upwindW;
             },
-            "computeLimitedLinearWeightsProcBoundary"
+            "computeTVDWeightsProcBoundary"
         );
     }
 }
+
+#define NF_DECLARE_COMPUTE_TVD_WEIGHTS(LIMITER)                                                    \
+    template void computeTVDWeights<LIMITER>(                                                      \
+        const VolumeField<scalar>&,                                                                \
+        const SurfaceField<scalar>&,                                                               \
+        const SurfaceField<scalar>&,                                                               \
+        const SurfaceField<Vec3>&,                                                                 \
+        const SurfaceField<Vec3>&,                                                                 \
+        LIMITER,                                                                                   \
+        SurfaceField<scalar>&,                                                                     \
+        bool                                                                                       \
+    )
+
+NF_DECLARE_COMPUTE_TVD_WEIGHTS(LimitedLinearLimiter);
+NF_DECLARE_COMPUTE_TVD_WEIGHTS(VanLeerLimiter);
 
 } // namespace NeoN::finiteVolume::cellCentred
 
@@ -274,5 +280,6 @@ namespace NeoN
 {
 
 template class fvcc::LimitedLinear<scalar>;
+template class fvcc::VanLeer<scalar>;
 
 }

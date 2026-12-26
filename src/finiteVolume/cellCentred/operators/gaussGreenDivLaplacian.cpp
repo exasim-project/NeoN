@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <variant>
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/faceNormalGradient/faceNormalGradient.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDivLaplacian.hpp"
@@ -67,6 +68,7 @@ static void computeDivLaplacianIntImpl(
         views(phi.internalVector(), mesh.faceOwners(), mesh.faceNeighbors(), mesh.faceAreas());
 
     auto values = ls.matrix().values().view();
+    const auto atomic = atomicOps(exec);
 
     parallelFor(
         exec,
@@ -88,13 +90,13 @@ static void computeDivLaplacianIntImpl(
             auto valueA =
                 (-weight * coeffNeiA * fluxDiv + coeffNeiB * fluxLap) * one<AssemblyType>();
             values[ma.lowerIdx(nei, facei)] += valueA;
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], valueA);
+            atomic(values[ma.diagIdx(own)]) -= valueA;
 
             // upper triangular (own row, nei col)
             auto valueB =
                 ((1.0 - weight) * coeffOwnA * fluxDiv + coeffOwnB * fluxLap) * one<AssemblyType>();
             values[ma.upperIdx(own, facei)] += valueB;
-            Kokkos::atomic_sub(&values[ma.diagIdx(nei)], valueB);
+            atomic(values[ma.diagIdx(nei)]) -= valueB;
         },
         "computeLocalGaussGreenDivLaplacianCoefficients"
     );
@@ -219,6 +221,7 @@ static void computeDivLaplacianBoundImpl(
         mesh.boundaryMesh().deltaCoeffs()
     );
 
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
     auto rhs = ls.rhs().view();
     auto bRhs = ls.boundaryRhs().view();
@@ -238,26 +241,30 @@ static void computeDivLaplacianBoundImpl(
             auto valFrac1 = valueFraction[bfi];
             auto valFrac2 = 1.0 - valFrac1;
 
-            const auto bweights = (fluxDiv >= 0) ? scalar(1) : scalar(0);
+            // the face value on a physical boundary is the patch value for either flow direction,
+            // so the upwind boundary weight is 1, as in the un-fused upwind div (and OpenFOAM)
+            const auto bweights = scalar(1);
 
             auto valueDiv = -bweights * coeffAOwn * fluxDiv * valFrac2;
             auto valueLap = bDeltaV[bfi] * coeffBOwn * fluxLap * valFrac1;
             auto valueA = (valueDiv + valueLap) * one<AssemblyType>();
 
-            Kokkos::atomic_sub(&values[ma.diagIdx(own)], valueA);
-            bValues[bfi] = valueA * (-1.0);
+            atomic(values[ma.diagIdx(own)]) -= valueA;
+            bValues[bfi] += valueA;
 
             // div rhs
-            auto valueRhsA = (fluxDiv * coeffAOwn * (valFrac1 * refValue[bfi]))
-                           + valFrac2 * refGradient[bfi] * (1.0 / deltaCoeffsA[bfi]);
+            // both known parts of the face value are convected by the face flux
+            auto valueRhsA = bweights * fluxDiv * coeffAOwn
+                           * (valFrac1 * refValue[bfi]
+                              + valFrac2 * refGradient[bfi] * (1.0 / deltaCoeffsA[bfi]));
             // lap rhs
             auto valueRhsB =
                 fluxLap * coeffBOwn
                 * (valFrac1 * refValue[bfi] * bDeltaV[bfi] + valFrac2 * refGradient[bfi]);
 
-            Kokkos::atomic_sub(&rhs[own], valueRhsA);
-            Kokkos::atomic_sub(&rhs[own], valueRhsB);
-            bRhs[bfi] = valueRhsA + valueRhsB;
+            atomic(rhs[own]) -= valueRhsA;
+            atomic(rhs[own]) -= valueRhsB;
+            bRhs[bfi] += valueRhsA + valueRhsB;
         },
         "computeInterfaceGaussGreenDivLaplacianCoefficients"
     );
@@ -295,6 +302,7 @@ static void computeDivLaplacianProcBoundImpl(
 
     auto bOffValues = ls.offDiagonalMatrix().values().view();
     auto bndDiagValues = ls.boundaryMatrix().values().view();
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
     const auto rowOrderV = mesh.boundaryMesh().getRowOrderWriteIndex().view();
 
@@ -322,7 +330,7 @@ static void computeDivLaplacianProcBoundImpl(
                 -sign * (scalar(1) - weight) * bFlux * ownCoeffA * one<AssemblyType>();
 
             auto diagValue = divDiag + lapValue;
-            Kokkos::atomic_sub(&values[ma.diagIdx(cell)], diagValue);
+            atomic(values[ma.diagIdx(cell)]) -= diagValue;
             bndDiagValues[bcfacei] += diagValue;
             bOffValues[rowOrderV[procFacei]] += divOffDiag + lapValue;
         },

@@ -68,6 +68,24 @@ Folder structure and file names:
  * File and folder names should not be redundant. Ie. ``finiteVolume/cellCentred/geometryModel/finiteVolumecellCentredgeometryModel.hpp`` should be
    ``finiteVolume/cellCentred/geometryModel/model.hpp``.
 
+Clean-Room Implementations
+""""""""""""""""""""""""""
+
+NeoN is MIT licensed. Many of the algorithms it provides also exist in GPL-licensed codes, most notably OpenFOAM (GPL-3.0).
+Code that is copied, translated or paraphrased from GPL source is a derivative work and cannot be distributed under the MIT license.
+Every implementation in NeoN must therefore be written clean room:
+
+ * **Do not implement from GPL source.** Do not read, copy, translate or paraphrase OpenFOAM (or other GPL) source code while implementing a feature.
+   If you have studied the OpenFOAM implementation of a feature, write down the mathematics as a specification and let someone else implement it.
+ * **Implement from the literature.** Base the implementation on papers, textbooks, or published user documentation, and cite the reference in the Doxygen comment of the class or function, e.g. ``Sweby, SIAM Journal on Numerical Analysis 21(5), 1984, doi:10.1137/0721062``.
+   Write the formula in the comment instead of pointing to another code.
+ * **Do not reference GPL source internals.** Code, comments, commit messages and PR descriptions must not cite OpenFOAM source files or line numbers (``linearUpwindV.C:90-125``), internal classes, functions or member variables (``fvMatrix::setValuesFromList``, ``faceFluxCorrectionPtr_``), or internal constants (``VSMALL``), and must not reuse OpenFOAM's local variable names.
+   Phrases such as "mirrors OpenFOAM's ...", "as OpenFOAM's X does", "ported from" or "reimplemented from" describe a derivation from source and are not accepted.
+ * **What is fine.** User-facing names needed for interoperability (scheme names such as ``linearUpwindV``, boundary condition names, dictionary keywords), and statements about black-box behaviour, e.g. "the results agree with OpenFOAM's ``linearUpwindV`` scheme to 1e-12 on the test case in ``test/...``", obtained by running OpenFOAM, not by reading its source.
+
+Reviewers check every PR against these rules (see ``.agents/skills/review/SKILL.md``); GitHub Copilot code review is pointed to it through ``.github/copilot-instructions.md``.
+This section describes project policy; it is not legal advice.
+
 Collaboration via Pull Requests
 """""""""""""""""""""""""""""""
 
@@ -107,7 +125,7 @@ A full list of the labels can be found `here <https://github.com/exasim-project/
 Building the Documentation
 """"""""""""""""""""""""""
 
-NeoN's documentation can be found `main <https://exasim-project.com/NeoN/latest/index.html>`_  and `doxygen <https://exasim-project.com/NeoN/latest/doxygen/html/>`_ documentation can be found online. However, if you want to build the documentation locally, you can do so by executing the following steps.
+NeoN's user guide and :doc:`API reference <api>` can be found online. However, if you want to build the documentation locally, you can do so by executing the following steps.
 First, make sure that Sphinx and Doxygen are installed on your system. Second, execute the following commands:
 
    .. code-block:: bash

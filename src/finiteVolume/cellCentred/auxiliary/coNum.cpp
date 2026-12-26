@@ -3,12 +3,15 @@
 // SPDX-License-Identifier: MIT
 
 #include <Kokkos_Core.hpp>
+#include <array>
 #include <limits>
 #include <algorithm>
 #include <memory>
+#include <span>
 #include <unordered_map>
 #include <utility>
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp"
@@ -23,10 +26,7 @@
 #include "NeoN/fields/boundaryData.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
-#ifdef NF_WITH_MPI_SUPPORT
-#include "NeoN/core/mpi/environment.hpp"
 #include "NeoN/core/mpi/operators.hpp"
-#endif
 
 namespace NeoN::finiteVolume::cellCentred
 {
@@ -53,13 +53,14 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
     scalar maxCoNum = std::numeric_limits<scalar>::lowest();
     scalar meanCoNum = 0.0;
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nInternalFaces},
         NEON_LAMBDA(const localIdx i) {
-            scalar flux = Kokkos::sqrt(faceFluxes[i] * faceFluxes[i]);
-            Kokkos::atomic_add(&volPhi[faceOwners[i]], flux);
-            Kokkos::atomic_add(&volPhi[faceNeighbors[i]], flux);
+            scalar flux = NeoN::sqrt(faceFluxes[i] * faceFluxes[i]);
+            atomic(volPhi[faceOwners[i]]) += flux;
+            atomic(volPhi[faceNeighbors[i]]) += flux;
         },
         "computeCoNum::fluxInternal"
     );
@@ -69,8 +70,8 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         {0, nBoundaryFaces + nProcBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
-            scalar flux = Kokkos::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);
-            Kokkos::atomic_add(&volPhi[own], flux);
+            scalar flux = NeoN::sqrt(bFaceFlux[bfi] * bFaceFlux[bfi]);
+            atomic(volPhi[own]) += flux;
         },
         "computeCoNum::fluxBoundary"
     );
@@ -78,7 +79,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     phi.correctBoundaryConditions();
 
     scalar maxValue {0.0};
-    Kokkos::Max<NeoN::scalar> maxReducer(maxValue);
+    NeoN::Max<NeoN::scalar> maxReducer(maxValue);
     parallelReduce(
         exec,
         {0, mesh.nCells()},
@@ -90,7 +91,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     );
 
     scalar totalPhi = 0.0;
-    Kokkos::Sum<NeoN::scalar> sumPhi(totalPhi);
+    NeoN::Sum<NeoN::scalar> sumPhi(totalPhi);
     parallelReduce(
         exec,
         {0, mesh.nCells()},
@@ -99,7 +100,7 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
     );
 
     scalar totalVol = 0.0;
-    Kokkos::Sum<NeoN::scalar> sumVol(totalVol);
+    NeoN::Sum<NeoN::scalar> sumVol(totalVol);
     parallelReduce(
         exec,
         {0, mesh.nCells()},
@@ -107,17 +108,14 @@ std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, con
         sumVol
     );
 
-#ifdef NF_WITH_MPI_SUPPORT
     if (mesh.boundaryMesh().isDistributed())
     {
-        mpi::Environment env;
-        mpi::allReduce(maxValue, mpi::ReduceOp::Max, env.comm());
-        scalar sums[2] = {totalPhi, totalVol};
-        MPI_Allreduce(MPI_IN_PLACE, sums, 2, mpi::getType<scalar>(), MPI_SUM, env.comm());
+        mpi::allReduce(maxValue, mpi::ReduceOp::Max);
+        std::array<scalar, 2> sums {totalPhi, totalVol};
+        mpi::allReduce(std::span(sums), mpi::ReduceOp::Sum);
         totalPhi = sums[0];
         totalVol = sums[1];
     }
-#endif
 
     maxCoNum = maxValue * 0.5 * dt;
     meanCoNum = 0.5 * (totalPhi / totalVol) * dt;

@@ -124,7 +124,7 @@ void setBoundarySparsityPatternImpl(
     parallelFor(
         exec,
         {0, nBoundaryFaces},
-        KOKKOS_LAMBDA(const localIdx bfacei) {
+        NEON_LAMBDA(const localIdx bfacei) {
             localIdx celli = faceCellsV[bfacei];
             colIdxV[bfacei] = celli + diagOffsV[celli]; // TODO the meaning of colIdxV  is
                                                         // currently unused and undefined
@@ -161,7 +161,7 @@ void setOffDiagonalSparsityPatternImpl(
     parallelFor(
         exec,
         {0, nProcFaces},
-        KOKKOS_LAMBDA(const localIdx pfacei) {
+        NEON_LAMBDA(const localIdx pfacei) {
             const localIdx sortedIdx = rowOrderV[pfacei];
             localIdx celli = faceCellsV[nBoundaryFaces + pfacei];
             // Store the local row index in sorted (ascending owner) order. The global offset is
@@ -201,19 +201,14 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     // accumulate number non-zeros per row
     // only the internalfaces define the sparsity pattern
     // get the number of faces per cell to allocate the correct size
-    parallelFor(
-        SerialExecutor {},
-        {0, nInternalFaces},
-        KOKKOS_LAMBDA(const localIdx facei) {
-            // hit on performance on serial
-            auto own = faceOwnHV[facei];
-            auto nei = faceNeiHV[facei];
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        auto own = faceOwnHV[facei];
+        auto nei = faceNeiHV[facei];
 
-            Kokkos::atomic_inc(&nFacesPerCellHV[own]);
-            Kokkos::atomic_inc(&nFacesPerCellHV[nei]);
-        },
-        "setSparsityPatternFaceToMatrixAddress::accumulateNonZeros"
-    );
+        ++nFacesPerCellHV[own];
+        ++nFacesPerCellHV[nei];
+    }
 
     // get number of total non-zeros
     auto rowOffsH = rowOffs.copyToHost();
@@ -224,30 +219,23 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     fill(nFacesPerCellH, 0); // reset nFacesPerCell
 
     // compute the lower triangular part of the matrix
-    parallelFor(
-        SerialExecutor {},
-        {0, nInternalFaces},
-        KOKKOS_LAMBDA(const localIdx facei) {
-            auto nei = faceNeiHV[facei];
-            auto own = faceOwnHV[facei];
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        auto nei = faceNeiHV[facei];
+        auto own = faceOwnHV[facei];
 
-            // TODO this is probably inherently serial
-            // return the oldValues
-            // hit on performance on serial
-            auto segIdxNei = Kokkos::atomic_fetch_add(&nFacesPerCellHV[nei], 1);
-            neiOffsetHV[facei] = static_cast<uint8_t>(segIdxNei);
+        auto segIdxNei = nFacesPerCellHV[nei]++;
+        neiOffsetHV[facei] = static_cast<uint8_t>(segIdxNei);
 
-            auto startSegNei = rowOffsHV[nei];
-            // neighbour --> current cell
-            // colIdx for row[neighbour] stores owner as a column entry
-            Kokkos::atomic_store(&colIdxHV[startSegNei + segIdxNei], own);
-        },
-        "setSparsityPatternFaceToMatrixAddress::computeLowerTriangular"
-    );
+        auto startSegNei = rowOffsHV[nei];
+        // neighbour --> current cell
+        // colIdx for row[neighbour] stores owner as a column entry
+        colIdxHV[startSegNei + segIdxNei] = own;
+    }
 
     map(
         nFacesPerCellH,
-        KOKKOS_LAMBDA(const localIdx celli) {
+        NEON_LAMBDA(const localIdx celli) {
             auto nFaces = nFacesPerCellHV[celli];
             // store number of lower entries as diagonal offset
             diagOffsetHV[celli] = static_cast<uint8_t>(nFaces);
@@ -257,26 +245,19 @@ void setSparsityPatternFaceToMatrixAddressSerial(
     );
 
     // compute the upper triangular part of the matrix
-    parallelFor(
-        SerialExecutor {},
-        {0, nInternalFaces},
-        KOKKOS_LAMBDA(const localIdx facei) {
-            auto nei = faceNeiHV[facei];
-            auto own = faceOwnHV[facei];
+    for (localIdx facei = 0; facei < nInternalFaces; ++facei)
+    {
+        auto nei = faceNeiHV[facei];
+        auto own = faceOwnHV[facei];
 
-            // return the oldValues
-            // hit on performance on serial
-            auto segIdxOwn =
-                static_cast<uint8_t>(Kokkos::atomic_fetch_add(&nFacesPerCellHV[own], 1));
-            ownOffsetHV[facei] = segIdxOwn;
+        auto segIdxOwn = static_cast<uint8_t>(nFacesPerCellHV[own]++);
+        ownOffsetHV[facei] = segIdxOwn;
 
-            auto startSegOwn = rowOffsHV[own];
-            // owner --> current cell
-            // colIdx --> needs to be store the neighbour
-            Kokkos::atomic_store(&colIdxHV[startSegOwn + segIdxOwn], nei);
-        },
-        "setSparsityPatternFaceToMatrixAddress::computeUpperTriangular"
-    );
+        auto startSegOwn = rowOffsHV[own];
+        // owner --> current cell
+        // colIdx --> needs to be store the neighbour
+        colIdxHV[startSegOwn + segIdxOwn] = nei;
+    }
 
     // NOTE copy back to device
     const auto exec = mesh.exec();
@@ -310,7 +291,7 @@ void setProcBoundarySparsityPattern(
     parallelFor(
         exec,
         {0, nProcBoundaryFaces},
-        KOKKOS_LAMBDA(const localIdx bfacei) {
+        NEON_LAMBDA(const localIdx bfacei) {
             // TODO compute colIdx
             rowIdxV[bfacei] = faceCellsV[bfacei + nBoundaryFaces] + globalOffset;
             colIdxV[bfacei] = faceCellsV[bfacei + nBoundaryFaces] + globalOffset;

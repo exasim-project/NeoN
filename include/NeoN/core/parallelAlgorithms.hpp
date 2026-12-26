@@ -7,36 +7,17 @@
 #include <Kokkos_Core.hpp>
 #include <type_traits>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/logging.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 
-#ifdef NN_WITH_KOKKOS
-#define NEON_LAMBDA KOKKOS_LAMBDA
-#define NEON_INLINE_FUNCTION KOKKOS_INLINE_FUNCTION
 namespace NeoN
 {
-// just pull Kokkos::atomic_* functions into NeoN namespace
-using Kokkos::atomic_add;
-using Kokkos::atomic_sub;
-}
-#else
-#define NEON_LAMBDA [&]
-namespace NeoN
-{
-// using atomic_add = [](auto& a, auto b){a+b;};
-// using atomic_sub = [](auto& a, auto b){a-b;};
-}
-#endif
-
-namespace NeoN
-{
-
 
 template<typename ValueType>
 class Vector;
-
 
 // Concept to check if a callable is compatible with void(const NeoN::sizeType)
 template<typename Kernel>
@@ -45,7 +26,6 @@ concept parallelForKernel = requires(Kernel t, sizeType i) {
         t(i)
     } -> std::same_as<void>;
 };
-
 
 namespace detail
 {
@@ -73,6 +53,20 @@ void visitExecutor(const Executor& exec, F&& f)
         f(std::get<GPUExecutor>(exec));
     }
 }
+
+/* @brief kernel of the container parallelFor: view[i] = kernel(i)
+ *
+ * A named functor rather than a NEON_LAMBDA, see the note at NEON_LAMBDA's definition.
+ */
+template<typename ViewType, typename Kernel>
+struct ContainerAssignKernel
+{
+    ViewType view;
+    Kernel kernel;
+
+    NEON_INLINE_FUNCTION
+    void operator()(const localIdx i) const { view[i] = kernel(i); }
+};
 }
 
 /* @brief calls fence if a logger is set */
@@ -115,7 +109,6 @@ void parallelFor(
         );
     }
 }
-
 
 /* @brief dispatch parallelFor based on executor variant type */
 template<parallelForKernel Kernel>
@@ -165,7 +158,7 @@ void parallelFor(
         Kokkos::parallel_for(
             name,
             Kokkos::RangePolicy<runOn>(0, viewSize),
-            NEON_LAMBDA(const localIdx i) { view[i] = kernel(i); }
+            detail::ContainerAssignKernel<decltype(view), Kernel> {view, kernel}
         );
     }
 }
@@ -219,7 +212,6 @@ void parallelReduce(
 {
     detail::visitExecutor(exec, [&](const auto& e) { parallelReduce(e, range, kernel, value); });
 }
-
 
 template<typename Executor, typename ValueType, typename Kernel, typename T>
 void parallelReduce(
