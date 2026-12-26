@@ -33,6 +33,13 @@ namespace detail
 // Without a flux (hasFlux == false, the plain correctBoundaryCondition path with no
 // BoundaryContext) every face is treated as outflow, degenerating to a fixedValue at p0.
 // Without a velocity the dynamic head is zero, which is the same degeneration.
+//
+// With the compressibility psi = rho/p (hasPsi == true) the inflow faces use the compressible
+// forms instead. For gamma > 1 that is the isentropic stagnation relation of a perfect gas,
+// p0/p = (1 + (gamma - 1)/2 M^2)^(gamma/(gamma - 1)) with M^2 = |U|^2/(gamma R T)
+// = psi |U|^2/gamma, see e.g. NACA Report 1135, "Equations, tables, and charts for
+// compressible flow" (Ames Research Staff, 1953). For gamma = 1 it is p0 = p + 0.5 rho |U|^2
+// with rho = psi p, i.e. p = p0/(1 + 0.5 psi |U|^2).
 template<typename ValueType>
 void setTotalPressureValue(
     Field<ValueType>& domainVector,
@@ -42,15 +49,18 @@ void setTotalPressureValue(
     View<const NeoN::scalar> boundaryFlux,
     bool hasFlux,
     View<const Vec3> boundaryVelocity,
-    bool hasVelocity
+    bool hasVelocity,
+    View<const NeoN::scalar> boundaryPsi = {},
+    bool hasPsi = false,
+    NeoN::scalar gamma = 1
 );
 
 } // namespace detail
 
 // totalPressure fixes the *total* pressure on a patch: the static pressure it imposes is the
 // specified p0 on outflow, and p0 minus the dynamic head on inflow, so a stream entering the
-// domain carries total pressure p0. It mirrors OpenFOAM's incompressible totalPressure
-// (a fixedValue whose value is p0 - 0.5*(1 - pos0(phi))*magSqr(U)).
+// domain carries total pressure p0 (a fixedValue whose value is p0 - 0.5*|U|^2 on inflow
+// faces, with the kinematic pressure p).
 //
 // The flux and velocity are looked up by name from the BoundaryContext passed to the
 // context-aware correctBoundaryCondition overload (keys "phi" and "U", both overridable via
@@ -58,7 +68,12 @@ void setTotalPressureValue(
 // solver that wants the dynamic head must call correctBoundaryConditions(ctx) with phi and U
 // inserted.
 //
-// Not modelled: the compressible forms (psi/rho variants) and a time-varying p0.
+// Compressible form: with the dictionary entry psi (the name of the compressibility field,
+// default "none") and gamma (default 1), the inflow faces use the compressible stagnation
+// relation (see detail::setTotalPressureValue); psi must be in the context, otherwise the BC
+// falls back to the incompressible form.
+//
+// Not modelled: the rho variant and a time-varying p0.
 template<typename ValueType>
 class TotalPressure :
     public VolumeBoundaryFactory<ValueType>::template Register<TotalPressure<ValueType>>
@@ -76,7 +91,9 @@ public:
         : Base(mesh, dict, patchID, {.assignable = true, .fixesValue = true}), mesh_(mesh),
           p0_(dict.get<ValueType>("p0")), // required: an omitted datum is a case-setup error
           phiName_(dict.contains("phi") ? dict.get<std::string>("phi") : std::string("phi")),
-          uName_(dict.contains("U") ? dict.get<std::string>("U") : std::string("U"))
+          uName_(dict.contains("U") ? dict.get<std::string>("U") : std::string("U")),
+          psiName_(dict.contains("psi") ? dict.get<std::string>("psi") : std::string("none")),
+          gamma_(dict.contains("gamma") ? dict.get<NeoN::scalar>("gamma") : NeoN::scalar(1))
     {}
 
     // No context => no flux or velocity: a plain fixedValue at p0.
@@ -101,6 +118,8 @@ public:
         const bool hasFlux = ctx.hasSurfaceScalar(phiName_);
         const bool hasVelocity = ctx.hasVector(uName_);
 
+        const bool hasPsi = psiName_ != "none" && ctx.hasScalar(psiName_);
+
         detail::setTotalPressureValue(
             domainVector,
             mesh_,
@@ -111,7 +130,11 @@ public:
             hasFlux,
             hasVelocity ? ctx.vectorFieldPtr(uName_).boundaryData().value().view()
                         : View<const Vec3> {},
-            hasVelocity
+            hasVelocity,
+            hasPsi ? ctx.scalarFieldPtr(psiName_).boundaryData().value().view()
+                   : View<const NeoN::scalar> {},
+            hasPsi,
+            gamma_
         );
     }
 
@@ -124,7 +147,9 @@ public:
         return "Total-pressure patch: static pressure p0 on outflow, p0 minus the dynamic "
                "head 0.5*magSqr(U) on inflow, so the entering stream carries total pressure "
                "p0. Needs phi and U in the BoundaryContext; without them it is a fixedValue "
-               "at p0.";
+               "at p0. With psi (and gamma) given, inflow faces use the isentropic stagnation "
+               "relation p0/(1 + 0.5 psi (gamma-1)/gamma |U|^2)^(gamma/(gamma-1)), or "
+               "p0/(1 + 0.5 psi |U|^2) for gamma = 1.";
     }
 
     static std::string schema() { return "none"; }
@@ -140,6 +165,8 @@ private:
     ValueType p0_;
     std::string phiName_;
     std::string uName_;
+    std::string psiName_;
+    NeoN::scalar gamma_;
 };
 
 } // namespace NeoN::finiteVolume::cellCentred::volumeBoundary
