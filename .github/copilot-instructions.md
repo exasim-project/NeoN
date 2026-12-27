@@ -42,6 +42,16 @@ third-party types in NeoN interfaces, and `#ifdef NF_WITH_*` guards outside the 
 ask for a wrapper that is declared in every build and a no-op or fallback when the component is
 off.
 
+## Interface changes and consumers
+
+Flag interface-breaking changes (section "Interface changes and consumers" of the skill): removed,
+renamed or re-signed public symbols under `include/NeoN` or in the Python bindings, behaviour
+changes behind an unchanged signature (container size or layout, face or cell ordering, sign
+conventions, what a call invalidates, defaults), and removed runtime-selection names or
+dictionary keywords. For each, name the change the consumers need, NeoFOAM-cpp for the C++ API
+and NeoFOAM for the Python bindings, with the affected `file:line` there, and ask for a migration
+note, a CHANGELOG entry and a linked companion PR in the consumer.
+
 ## Code conventions
 
 - Inside kernels use the wrappers from `include/NeoN/core/deviceFunctions.hpp` (`NeoN::min`,
