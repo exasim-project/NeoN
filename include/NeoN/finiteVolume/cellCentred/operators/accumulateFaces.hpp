@@ -146,7 +146,8 @@ struct CellBasedKernel
         for (auto s = cellFaceOffsets[celli]; s < cellFaceOffsets[celli + 1]; ++s)
         {
             const auto facei = cellFaces[s];
-            if (facei >= nInternalFaces) break; // a cell's boundary faces come after its internal ones
+            if (facei >= nInternalFaces)
+                break; // a cell's boundary faces come after its internal ones
             acc = Op::combine(acc, ValueType(contribution(facei, celli, owner[facei] == celli)));
         }
         out[i] = acc;
@@ -222,7 +223,7 @@ void accumulateFaceContributions(
             owner,
             cellFaces->values().view(),
             cellFaces->segments().view(),
-            mesh.nInternalFaces(),
+            static_cast<localIdx>(mesh.nInternalFaces()),
             out,
             contribution,
             index
