@@ -1,0 +1,32 @@
+\doxysection{NeoN\+::la\+::kernels Namespace Reference}
+\hypertarget{namespaceNeoN_1_1la_1_1kernels}{}\label{namespaceNeoN_1_1la_1_1kernels}\index{NeoN::la::kernels@{NeoN::la::kernels}}
+
+
+for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.\+g., div).  
+
+
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ }\\void \mbox{\hyperlink{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993}{add\+Boundary\+Contributions}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$ matrix\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$ rhs, const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{Face\+To\+Matrix\+View}} \&ma, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$ boundary\+Cells, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$ boundary\+Values, \mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const RHSValue\+Type $>$ boundary\+Rhs)
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+for testing purposes, this function reverses boundary contributions previously applied to the matrix diagonal and RHS for some operators (e.\+g., div). 
+
+\begin{DoxyNote}{Note}
+templated on the full \doxylink{classNeoN_1_1la_1_1LinearSystem}{Linear\+System} parameter set so it also accepts the segregated vector-\/solve form (scalar matrix, \doxylink{classNeoN_1_1Vec3}{Vec3} rhs)\+: the scalar boundary diagonal is reversed on the scalar matrix while the rhs reversal uses the field (RHS) value type. 
+\end{DoxyNote}
+
+
+\label{doc-func-members}
+\Hypertarget{namespaceNeoN_1_1la_1_1kernels_doc-func-members}
+\doxysubsection{Function Documentation}
+\Hypertarget{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993}\index{NeoN::la::kernels@{NeoN::la::kernels}!addBoundaryContributions@{addBoundaryContributions}}
+\index{addBoundaryContributions@{addBoundaryContributions}!NeoN::la::kernels@{NeoN::la::kernels}}
+\doxysubsubsection{\texorpdfstring{addBoundaryContributions()}{addBoundaryContributions()}}
+{\footnotesize\ttfamily \label{namespaceNeoN_1_1la_1_1kernels_a41ab5210d13068a2b7904c31dfa5e993} 
+template$<$typename Matrix\+Value\+Type, typename RHSValue\+Type$>$ \\
+void Neo\+N\+::la\+::kernels\+::add\+Boundary\+Contributions (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&}]{exec}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ Matrix\+Value\+Type $>$}]{matrix\+Values}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ RHSValue\+Type $>$}]{rhs}{, }\item[{const \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{Face\+To\+Matrix\+View}} \&}]{ma}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{local\+Idx}} $>$}]{boundary\+Cells}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const Matrix\+Value\+Type $>$}]{boundary\+Values}{, }\item[{\mbox{\hyperlink{classNeoN_1_1View}{View}}$<$ const RHSValue\+Type $>$}]{boundary\+Rhs}{}\end{DoxyParamCaption})}
+

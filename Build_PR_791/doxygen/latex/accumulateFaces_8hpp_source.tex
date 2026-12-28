@@ -1,0 +1,276 @@
+\doxysection{accumulate\+Faces.\+hpp}
+\hypertarget{accumulateFaces_8hpp_source}{}\label{accumulateFaces_8hpp_source}\index{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp@{/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp}}
+\mbox{\hyperlink{accumulateFaces_8hpp}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00001}00001\ \textcolor{comment}{//\ SPDX-\/FileCopyrightText:\ 2026\ NeoN\ authors}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00002}00002\ \textcolor{comment}{//}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00003}00003\ \textcolor{comment}{//\ SPDX-\/License-\/Identifier:\ MIT}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00004}00004\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00006}00006\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ <string>}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00008}00008\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{atomicOps_8hpp}{NeoN/core/atomicOps.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{deviceFunctions_8hpp}{NeoN/core/deviceFunctions.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00011}00011\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{executor_8hpp}{NeoN/core/executor/executor.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00012}00012\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{parallelAlgorithms_8hpp}{NeoN/core/parallelAlgorithms.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00013}00013\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{label_8hpp}{NeoN/core/primitives/label.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00014}00014\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{scalar_8hpp}{NeoN/core/primitives/scalar.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00015}00015\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{view_8hpp}{NeoN/core/view.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00016}00016\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{loopStrategy_8hpp}{NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00017}00017\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{cellToFaceStencil_8hpp}{NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00018}00018\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{faceToMatrixAddress_8hpp}{NeoN/linearAlgebra/faceToMatrixAddress.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00019}00019\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{unstructuredMesh_8hpp}{NeoN/mesh/unstructured/unstructuredMesh.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00020}00020\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00021}00021\ \textcolor{comment}{//\ The\ kernels\ below\ are\ named\ functors,\ not\ NEON\_LAMBDAs,\ because\ they\ are\ templates\ that\ must}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00022}00022\ \textcolor{comment}{//\ live\ in\ a\ header\ (see\ the\ note\ at\ NEON\_LAMBDA's\ definition\ in\ core/deviceFunctions.hpp).}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00023}00023\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00024}00024\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred}{NeoN::finiteVolume::cellCentred}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00025}00025\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00026}00026\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00027}00027\ \textcolor{comment}{/*\ @brief\ accumulation\ by\ summation\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00028}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp}{00028}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp}{SumOp}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00029}00029\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00030}00030\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00031}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp_a6738a74527bbeeae84f804f728fe92f8}{00031}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{static}\ T\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp_a6738a74527bbeeae84f804f728fe92f8}{combine}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00032}00032\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00033}00033\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ a\ +\ b;}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00034}00034\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00035}00035\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00036}00036\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00037}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp_a8f1dbca93ee312df1b488a63ac67109d}{00037}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{static}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp_a8f1dbca93ee312df1b488a63ac67109d}{combineAtomic}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\&\ atomic,\ T\&\ target,\ \textcolor{keyword}{const}\ T\&\ v)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00038}00038\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00039}00039\ \ \ \ \ \ \ \ \ atomic(target)\ +=\ v;}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00040}00040\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00041}00041\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00042}00042\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00043}00043\ \textcolor{comment}{/*\ @brief\ accumulation\ by\ the\ maximum,\ per\ component\ for\ Vec3\ and\ Tensor\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00044}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp}{00044}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp}{MaxOp}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00045}00045\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00046}00046\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00047}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp_aabb7669f502151c494322f78f7eeacbb}{00047}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{static}\ T\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp_aabb7669f502151c494322f78f7eeacbb}{combine}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00048}00048\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00049}00049\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{namespaceNeoN_a5e6198417a0a657afd38789be4fb0a7a}{maxOf}}(a,\ b);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00050}00050\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00051}00051\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00052}00052\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00053}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp_a5b4452378fd834cbbb2b5320e3c387f1}{00053}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{static}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp_a5b4452378fd834cbbb2b5320e3c387f1}{combineAtomic}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\&\ atomic,\ T\&\ target,\ \textcolor{keyword}{const}\ T\&\ v)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00054}00054\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00055}00055\ \ \ \ \ \ \ \ \ atomic(target).max(v);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00056}00056\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00057}00057\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00058}00058\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00059}00059\ \textcolor{comment}{/*\ @brief\ accumulation\ by\ the\ minimum,\ per\ component\ for\ Vec3\ and\ Tensor\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00060}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp}{00060}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp}{MinOp}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00061}00061\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00062}00062\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00063}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp_a7807155edaed7735c93bd390dc1e47b5}{00063}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{static}\ T\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp_a7807155edaed7735c93bd390dc1e47b5}{combine}}(\textcolor{keyword}{const}\ T\&\ a,\ \textcolor{keyword}{const}\ T\&\ b)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00064}00064\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00065}00065\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{namespaceNeoN_a7fc5af74d5a4c5b47e55fed23256675c}{minOf}}(a,\ b);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00066}00066\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00067}00067\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00068}00068\ \ \ \ \ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ T>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00069}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp_a993b5724ecc62700c9f22d515468b71e}{00069}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{static}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp_a993b5724ecc62700c9f22d515468b71e}{combineAtomic}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\&\ atomic,\ T\&\ target,\ \textcolor{keyword}{const}\ T\&\ v)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00070}00070\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00071}00071\ \ \ \ \ \ \ \ \ atomic(target).min(v);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00072}00072\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00073}00073\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00074}00074\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00075}00075\ \textcolor{comment}{/*\ @brief\ the\ element\ of\ a\ cell\ in\ the\ output:\ the\ cell\ index\ itself\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00076}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex}{00076}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex}{CellIndex}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00077}00077\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00078}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex_aabc74f719785170c6caeaad3472dc268}{00078}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex_aabc74f719785170c6caeaad3472dc268}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ celli)\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ celli;\ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00079}00079\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00080}00080\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00081}00081\ \textcolor{comment}{/*\ @brief\ the\ element\ of\ a\ cell\ in\ the\ output:\ its\ diagonal\ entry\ in\ the\ system\ matrix\ values\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00082}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex}{00082}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex}{MatrixDiagIndex}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00083}00083\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00084}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_a2892804595179c4d87e39959f91b07ab}{00084}}\ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1la_1_1FaceToMatrixView}{la::FaceToMatrixView}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_a2892804595179c4d87e39959f91b07ab}{ma}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00085}00085\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00086}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_aab3f702ea8f69f7456ce5b3794ad5d74}{00086}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_aab3f702ea8f69f7456ce5b3794ad5d74}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ celli)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00087}00087\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00088}00088\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_a2892804595179c4d87e39959f91b07ab}{ma}}.diagIdx(celli);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00089}00089\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00090}00090\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00091}00091\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00092}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail}{00092}}\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail}{accumulateDetail}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00093}00093\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00094}00094\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00095}00095\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ Op,\ \textcolor{keyword}{typename}\ ValueType,\ \textcolor{keyword}{typename}\ Contribution,\ \textcolor{keyword}{typename}\ Index>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00096}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel}{00096}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel}{FaceBasedKernel}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00097}00097\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00098}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad12bead0dcaa2993980a7e25fbca04b8}{00098}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad12bead0dcaa2993980a7e25fbca04b8}{owner}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00099}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a7ac617db97739e74712bf2e37d41374c}{00099}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a7ac617db97739e74712bf2e37d41374c}{neighbour}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00100}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad4292b2571744da0cfe0b29a810675d6}{00100}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad4292b2571744da0cfe0b29a810675d6}{out}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00101}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a4160ed9fba7eabbf9de6b5055c2dbebb}{00101}}\ \ \ \ \ Contribution\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a4160ed9fba7eabbf9de6b5055c2dbebb}{contribution}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00102}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_abe5dd3f59199e1b39ebe48ce4c1f6f8e}{00102}}\ \ \ \ \ Index\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_abe5dd3f59199e1b39ebe48ce4c1f6f8e}{index}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00103}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a112ca1b242c13361ccd442c58e8515b4}{00103}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a112ca1b242c13361ccd442c58e8515b4}{atomic}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00104}00104\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00105}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a8ae9cc66d2d5666976f434b126ca1752}{00105}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a8ae9cc66d2d5666976f434b126ca1752}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ facei)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00106}00106\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00107}00107\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ own\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad12bead0dcaa2993980a7e25fbca04b8}{owner}}[facei];}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00108}00108\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ nei\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a7ac617db97739e74712bf2e37d41374c}{neighbour}}[facei];}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00109}00109\ \ \ \ \ \ \ \ \ Op::combineAtomic(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a112ca1b242c13361ccd442c58e8515b4}{atomic}},\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad4292b2571744da0cfe0b29a810675d6}{out}}[\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_abe5dd3f59199e1b39ebe48ce4c1f6f8e}{index}}(own)],\ ValueType(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a4160ed9fba7eabbf9de6b5055c2dbebb}{contribution}}(facei,\ own,\ \textcolor{keyword}{true})));}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00110}00110\ \ \ \ \ \ \ \ \ Op::combineAtomic(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a112ca1b242c13361ccd442c58e8515b4}{atomic}},\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_ad4292b2571744da0cfe0b29a810675d6}{out}}[\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_abe5dd3f59199e1b39ebe48ce4c1f6f8e}{index}}(nei)],\ ValueType(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_a4160ed9fba7eabbf9de6b5055c2dbebb}{contribution}}(facei,\ nei,\ \textcolor{keyword}{false})));}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00111}00111\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00112}00112\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00113}00113\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00114}00114\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType,\ \textcolor{keyword}{typename}\ Flux>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00115}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel}{00115}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel}{FluxFaceBasedKernel}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00116}00116\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00117}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a4d2bb0eb96a57e1a355f59a25367bd44}{00117}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a4d2bb0eb96a57e1a355f59a25367bd44}{owner}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00118}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a15f8d6426c8fee820a03d69053723f12}{00118}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a15f8d6426c8fee820a03d69053723f12}{neighbour}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00119}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a10178e7a6ea72b95a650e794da7d5476}{00119}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a10178e7a6ea72b95a650e794da7d5476}{out}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00120}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a1bb0fdbe6dfa064190e47d402ab6dd2c}{00120}}\ \ \ \ \ Flux\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a1bb0fdbe6dfa064190e47d402ab6dd2c}{flux}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00121}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_aefc1fdc7cbe56febf28d6ade7e2ccfc1}{00121}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1AtomicOps}{AtomicOps}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_aefc1fdc7cbe56febf28d6ade7e2ccfc1}{atomic}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00122}00122\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00123}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_aacebf78687e143c4f3716898577682a3}{00123}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_aacebf78687e143c4f3716898577682a3}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ facei)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00124}00124\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00125}00125\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ ValueType\ value\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a1bb0fdbe6dfa064190e47d402ab6dd2c}{flux}}(facei);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00126}00126\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_aefc1fdc7cbe56febf28d6ade7e2ccfc1}{atomic}}(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a10178e7a6ea72b95a650e794da7d5476}{out}}[\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a4d2bb0eb96a57e1a355f59a25367bd44}{owner}}[facei]])\ +=\ value;}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00127}00127\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_aefc1fdc7cbe56febf28d6ade7e2ccfc1}{atomic}}(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a10178e7a6ea72b95a650e794da7d5476}{out}}[\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_a15f8d6426c8fee820a03d69053723f12}{neighbour}}[facei]])\ -\/=\ value;}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00128}00128\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00129}00129\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00130}00130\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00131}00131\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ Op,\ \textcolor{keyword}{typename}\ ValueType,\ \textcolor{keyword}{typename}\ Contribution,\ \textcolor{keyword}{typename}\ Index>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00132}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel}{00132}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel}{CellBasedKernel}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00133}00133\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00134}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a076730365d128a62a0250255f2c549f8}{00134}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ label>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a076730365d128a62a0250255f2c549f8}{owner}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00135}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_afefb717fbaabfc38c76ca8050b060a25}{00135}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ localIdx>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_afefb717fbaabfc38c76ca8050b060a25}{cellFaces}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00136}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a01f58d07e63b581ae24467538a4bbd1b}{00136}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<const\ localIdx>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a01f58d07e63b581ae24467538a4bbd1b}{cellFaceOffsets}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00137}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_af87d421744390a9e58340477bb3b9976}{00137}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_af87d421744390a9e58340477bb3b9976}{nInternalFaces}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00138}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a633559d1ab144951d64ed82d1346c77e}{00138}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a633559d1ab144951d64ed82d1346c77e}{out}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00139}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a86b2a838ef30529762dc312768c6e57c}{00139}}\ \ \ \ \ Contribution\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a86b2a838ef30529762dc312768c6e57c}{contribution}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00140}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a5cd634d7d94f6e9c74e38ddbfb3d347f}{00140}}\ \ \ \ \ Index\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a5cd634d7d94f6e9c74e38ddbfb3d347f}{index}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00141}00141\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00142}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a7408bc3a52b0f8ecefe32b021701d11e}{00142}}\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a7408bc3a52b0f8ecefe32b021701d11e}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ celli)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00143}00143\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00144}00144\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ i\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a5cd634d7d94f6e9c74e38ddbfb3d347f}{index}}(celli);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00145}00145\ \ \ \ \ \ \ \ \ ValueType\ acc\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a633559d1ab144951d64ed82d1346c77e}{out}}[i];}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00146}00146\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keyword}{auto}\ s\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a01f58d07e63b581ae24467538a4bbd1b}{cellFaceOffsets}}[celli];\ s\ <\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a01f58d07e63b581ae24467538a4bbd1b}{cellFaceOffsets}}[celli\ +\ 1];\ ++s)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00147}00147\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00148}00148\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ facei\ =\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_afefb717fbaabfc38c76ca8050b060a25}{cellFaces}}[s];}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00149}00149\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (facei\ >=\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_af87d421744390a9e58340477bb3b9976}{nInternalFaces}})}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00150}00150\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{break};\ \textcolor{comment}{//\ a\ cell's\ boundary\ faces\ come\ after\ its\ internal\ ones}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00151}00151\ \ \ \ \ \ \ \ \ \ \ \ \ acc\ =\ Op::combine(acc,\ ValueType(\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a86b2a838ef30529762dc312768c6e57c}{contribution}}(facei,\ celli,\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a076730365d128a62a0250255f2c549f8}{owner}}[facei]\ ==\ celli)));}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00152}00152\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00153}00153\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_a633559d1ab144951d64ed82d1346c77e}{out}}[i]\ =\ acc;}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00154}00154\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00155}00155\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00156}00156\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00157}00157\ \textcolor{comment}{/*\ @brief\ +flux\ to\ the\ owner,\ -\/flux\ to\ the\ neighbour,\ as\ a\ contribution\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00158}00158\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ Flux>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00159}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution}{00159}}\ \textcolor{keyword}{struct\ }\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution}{FluxContribution}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00160}00160\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00161}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_affa05f96b862e388d15e70e70b9b4b8d}{00161}}\ \ \ \ \ Flux\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_affa05f96b862e388d15e70e70b9b4b8d}{flux}};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00162}00162\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00163}00163\ \ \ \ \ \mbox{\hyperlink{deviceFunctions_8hpp_a6302db3d60e73669493bcfacc2e80d5c}{NEON\_INLINE\_FUNCTION}}\ \textcolor{keyword}{auto}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00164}\mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_af3261629e9e6351f749829ae8b421f9a}{00164}}\ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_af3261629e9e6351f749829ae8b421f9a}{operator()}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\ facei,\ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}},\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{bool}\ isOwner)\textcolor{keyword}{\ const}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00165}00165\ \textcolor{keyword}{\ \ \ \ }\{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00166}00166\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_affa05f96b862e388d15e70e70b9b4b8d}{flux}}(facei)\ *\ (isOwner\ ?\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}(1)\ :\ \mbox{\hyperlink{namespaceNeoN_a93c8d00d3aa9fc6f9271c4c0b4f0da97}{scalar}}(-\/1));}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00167}00167\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00168}00168\ \};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00169}00169\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00170}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_a3d21deae44b4e49ebceea2fb10471089}{00170}}\ \textcolor{keyword}{inline}\ std::string\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_a3d21deae44b4e49ebceea2fb10471089}{kernelName}}(\textcolor{keyword}{const}\ std::string\&\ \mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}},\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ strategy)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00171}00171\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00172}00172\ \ \ \ \ \textcolor{keywordflow}{return}\ \mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}}\ +\ \textcolor{stringliteral}{"{}::"{}}\ +\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a5ef70b61257ec3e8e351b89dec0952d2}{toString}}(strategy);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00173}00173\ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00174}00174\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00175}00175\ \}\ \textcolor{comment}{//\ namespace\ accumulateDetail}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00176}00176\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00177}00177\ \textcolor{comment}{/*\ @brief\ accumulates\ a\ contribution\ of\ every\ internal\ face\ into\ its\ owner\ and\ neighbour\ cell}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00178}00178\ \textcolor{comment}{\ *}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00179}00179\ \textcolor{comment}{\ *\ For\ every\ internal\ face\ f\ and\ each\ of\ its\ two\ cells\ c,\ out[index(c)]\ is\ combined\ (Op:\ SumOp,}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00180}00180\ \textcolor{comment}{\ *\ MaxOp\ or\ MinOp)\ with\ contribution(f,\ c,\ isOwner),\ where\ isOwner\ is\ true\ for\ the\ owner\ cell.}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00181}00181\ \textcolor{comment}{\ *\ faceBased\ loops\ over\ the\ faces\ with\ atomic\ updates,\ cellBased\ loops\ over\ the\ cells\ and\ their}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00182}00182\ \textcolor{comment}{\ *\ faces\ from\ readOrCreateCellFaces(mesh)\ without\ atomics.\ The\ contribution\ may\ also\ write}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00183}00183\ \textcolor{comment}{\ *\ elements\ that\ belong\ to\ the\ pair\ (f,\ c)\ alone,\ e.g.\ the\ off-\/diagonal\ matrix\ entry\ of\ face\ f\ in}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00184}00184\ \textcolor{comment}{\ *\ the\ row\ of\ cell\ c.\ Boundary\ faces\ are\ not\ visited.}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00185}00185\ \textcolor{comment}{\ *}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00186}00186\ \textcolor{comment}{\ *\ @param\ exec\ the\ executor\ of\ out}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00187}00187\ \textcolor{comment}{\ *\ @param\ strategy\ face-\/\ or\ cell-\/based\ loop}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00188}00188\ \textcolor{comment}{\ *\ @param\ mesh\ the\ mesh}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00189}00189\ \textcolor{comment}{\ *\ @param\ out\ the\ per-\/cell\ values\ to\ accumulate\ into,\ element\ index(c)\ for\ cell\ c}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00190}00190\ \textcolor{comment}{\ *\ @param\ contribution\ device\ functor\ (localIdx\ facei,\ localIdx\ celli,\ bool\ isOwner)\ -\/>\ value}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00191}00191\ \textcolor{comment}{\ *\ @param\ name\ kernel\ name,\ suffixed\ with\ ::faceBased\ or\ ::cellBased}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00192}00192\ \textcolor{comment}{\ *\ @param\ index\ device\ functor\ localIdx\ celli\ -\/>\ element\ of\ out,\ CellIndex\ by\ default}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00193}00193\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00194}00194\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ Op\ =\ SumOp,\ \textcolor{keyword}{typename}\ ValueType,\ \textcolor{keyword}{typename}\ Contribution,\ \textcolor{keyword}{typename}\ Index\ =\ CellIndex>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00195}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a757d958cd16bb4af557b9a41af1c41e7}{00195}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a757d958cd16bb4af557b9a41af1c41e7}{accumulateFaceContributions}}(}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00196}00196\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00197}00197\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ strategy,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00198}00198\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00199}00199\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ out,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00200}00200\ \ \ \ \ \textcolor{keyword}{const}\ Contribution\&\ contribution,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00201}00201\ \ \ \ \ \textcolor{keyword}{const}\ std::string\&\ \mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00202}00202\ \ \ \ \ \textcolor{keyword}{const}\ Index\&\ index\ =\ \{\}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00203}00203\ )}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00204}00204\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00205}00205\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ owner\ =\ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a071d4e601f493874249b7eda90596f02}{faceOwners}}().\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}();}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00206}00206\ \ \ \ \ \textcolor{keywordflow}{if}\ (strategy\ ==\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60}{LoopStrategy::faceBased}})}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00207}00207\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00208}00208\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1fcf079c91daa08b6f3295b97788441}{parallelFor}}(}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00209}00209\ \ \ \ \ \ \ \ \ \ \ \ \ exec,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00210}00210\ \ \ \ \ \ \ \ \ \ \ \ \ \{0,\ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_af23ef0b16d15934b7c1191328cb10116}{nInternalFaces}}()\},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00211}00211\ \ \ \ \ \ \ \ \ \ \ \ \ accumulateDetail::FaceBasedKernel<Op,\ ValueType,\ Contribution,\ Index>\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00212}00212\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ owner,\ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a726c447190ba78ecc64f380813ad95a1}{faceNeighbors}}().\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}(),\ out,\ contribution,\ index,\ \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{atomicOps}}(exec)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00213}00213\ \ \ \ \ \ \ \ \ \ \ \ \ \},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00214}00214\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_a3d21deae44b4e49ebceea2fb10471089}{accumulateDetail::kernelName}}(\mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}},\ strategy)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00215}00215\ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00216}00216\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00217}00217\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00218}00218\ \ \ \ \ \textcolor{keyword}{const}\ \textcolor{keyword}{auto}\ cellFaces\ =\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a80e0eca94695c87a941e550bb85c7cc7}{readOrCreateCellFaces}}(mesh);}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00219}00219\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1fcf079c91daa08b6f3295b97788441}{parallelFor}}(}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00220}00220\ \ \ \ \ \ \ \ \ exec,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00221}00221\ \ \ \ \ \ \ \ \ \{0,\ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_ab10b7e2c515721710cd3f6d18c186ce7}{nCells}}()\},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00222}00222\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel}{accumulateDetail::CellBasedKernel<Op,\ ValueType,\ Contribution,\ Index>}}\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00223}00223\ \ \ \ \ \ \ \ \ \ \ \ \ owner,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00224}00224\ \ \ \ \ \ \ \ \ \ \ \ \ cellFaces-\/>values().view(),}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00225}00225\ \ \ \ \ \ \ \ \ \ \ \ \ cellFaces-\/>segments().view(),}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00226}00226\ \ \ \ \ \ \ \ \ \ \ \ \ \textcolor{keyword}{static\_cast<}\mbox{\hyperlink{namespaceNeoN_abecc224e396bf3a6a3a52c2e0d36fa80}{localIdx}}\textcolor{keyword}{>}(mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_af23ef0b16d15934b7c1191328cb10116}{nInternalFaces}}()),}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00227}00227\ \ \ \ \ \ \ \ \ \ \ \ \ out,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00228}00228\ \ \ \ \ \ \ \ \ \ \ \ \ contribution,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00229}00229\ \ \ \ \ \ \ \ \ \ \ \ \ index}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00230}00230\ \ \ \ \ \ \ \ \ \},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00231}00231\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_a3d21deae44b4e49ebceea2fb10471089}{accumulateDetail::kernelName}}(\mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}},\ strategy)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00232}00232\ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00233}00233\ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00234}00234\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00235}00235\ \textcolor{comment}{/*\ @brief\ adds\ the\ flux\ of\ every\ internal\ face\ to\ its\ owner\ cell\ and\ subtracts\ it\ from\ its}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00236}00236\ \textcolor{comment}{\ *\ neighbour\ cell:\ out[owner(f)]\ +=\ flux(f),\ out[neighbour(f)]\ -\/=\ flux(f)}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00237}00237\ \textcolor{comment}{\ *}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00238}00238\ \textcolor{comment}{\ *\ The\ conservative\ special\ case\ of\ accumulateFaceContributions;\ faceBased\ evaluates\ the\ flux}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00239}00239\ \textcolor{comment}{\ *\ once\ per\ face.}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00240}00240\ \textcolor{comment}{\ *}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00241}00241\ \textcolor{comment}{\ *\ @param\ flux\ device\ functor\ localIdx\ facei\ -\/>\ value}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00242}00242\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00243}00243\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ ValueType,\ \textcolor{keyword}{typename}\ Flux>}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00244}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a406c654c94d89ea10e2924d4dfe45de5}{00244}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a406c654c94d89ea10e2924d4dfe45de5}{accumulateFaceFluxes}}(}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00245}00245\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00246}00246\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ strategy,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00247}00247\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00248}00248\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1View}{View<ValueType>}}\ out,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00249}00249\ \ \ \ \ \textcolor{keyword}{const}\ Flux\&\ flux,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00250}00250\ \ \ \ \ \textcolor{keyword}{const}\ std::string\&\ \mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00251}00251\ )}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00252}00252\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00253}00253\ \ \ \ \ \textcolor{keywordflow}{if}\ (strategy\ ==\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60}{LoopStrategy::faceBased}})}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00254}00254\ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00255}00255\ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_aa1fcf079c91daa08b6f3295b97788441}{parallelFor}}(}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00256}00256\ \ \ \ \ \ \ \ \ \ \ \ \ exec,}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00257}00257\ \ \ \ \ \ \ \ \ \ \ \ \ \{0,\ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_af23ef0b16d15934b7c1191328cb10116}{nInternalFaces}}()\},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00258}00258\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel}{accumulateDetail::FluxFaceBasedKernel<ValueType,\ Flux>}}\ \{}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00259}00259\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a071d4e601f493874249b7eda90596f02}{faceOwners}}().\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}(),\ mesh.\mbox{\hyperlink{classNeoN_1_1UnstructuredMesh_a726c447190ba78ecc64f380813ad95a1}{faceNeighbors}}().\mbox{\hyperlink{classNeoN_1_1Vector_ad537cb55485b851cbc3c1f3760b77ab9}{view}}(),\ out,\ flux,\ \mbox{\hyperlink{namespaceNeoN_aefe1021a946f69b0eaf1d350299e863c}{atomicOps}}(exec)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00260}00260\ \ \ \ \ \ \ \ \ \ \ \ \ \},}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00261}00261\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_a3d21deae44b4e49ebceea2fb10471089}{accumulateDetail::kernelName}}(\mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}},\ strategy)}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00262}00262\ \ \ \ \ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00263}00263\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return};}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00264}00264\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00265}00265\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a757d958cd16bb4af557b9a41af1c41e7}{accumulateFaceContributions}}(}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00266}00266\ \ \ \ \ \ \ \ \ exec,\ strategy,\ mesh,\ out,\ \mbox{\hyperlink{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution}{accumulateDetail::FluxContribution<Flux>}}\ \{flux\},\ \mbox{\hyperlink{namespaceNeoN_aa67294511d0c7da987259a7b1a3ba59d}{name}}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00267}00267\ \ \ \ \ );}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00268}00268\ \}}
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00269}00269\ }
+\DoxyCodeLine{\Hypertarget{accumulateFaces_8hpp_source_l00270}00270\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred}}
+
+\end{DoxyCode}
