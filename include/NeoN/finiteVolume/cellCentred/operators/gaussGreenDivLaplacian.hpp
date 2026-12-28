@@ -73,7 +73,7 @@ private:
     bool bounded_ = false;
 
     // read from the div entry, else the laplacian entry, else the global loopStrategy
-    LoopStrategy loopStrategy_ = defaultLoopStrategy;
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 // Required on MSVC: without extern template, each TU (DLL and EXE) gets its own

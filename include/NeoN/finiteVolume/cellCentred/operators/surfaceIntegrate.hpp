@@ -39,7 +39,7 @@ public:
 
     SurfaceIntegrate(const SurfaceField<ValueType>& flux)
         : flux_(flux), type_(dsl::Operator::Type::Explicit), coeffs_(1.0),
-          loopStrategy_(defaultLoopStrategy) {};
+          loopStrategy_(DEFAULT_LOOP_STRATEGY) {};
 
     SurfaceIntegrate(const SurfaceIntegrate& surfaceIntegrate)
         : flux_(surfaceIntegrate.flux_), type_(surfaceIntegrate.type_),

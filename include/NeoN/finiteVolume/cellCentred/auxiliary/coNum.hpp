@@ -19,7 +19,7 @@ namespace NeoN::finiteVolume::cellCentred
 std::pair<scalar, scalar> computeCoNum(
     const SurfaceField<scalar>& faceFlux,
     const scalar dt,
-    const LoopStrategy loopStrategy = defaultLoopStrategy
+    const LoopStrategy loopStrategy = DEFAULT_LOOP_STRATEGY
 );
 
 } // namespace NeoN
