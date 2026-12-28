@@ -34,7 +34,7 @@ LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& su
     {
         return loopStrategyFromString(fvSchemes.get<std::string>("strategy"));
     }
-    return defaultLoopStrategy;
+    return DEFAULT_LOOP_STRATEGY;
 }
 
 LoopStrategy readFusedLoopStrategy(const Dictionary& fvSchemes)

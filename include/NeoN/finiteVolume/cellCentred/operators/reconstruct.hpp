@@ -37,6 +37,6 @@ namespace NeoN::finiteVolume::cellCentred
  * @return the reconstructed cell-centred vector field (calculated BCs, corrected)
  */
 VolumeField<Vec3>
-reconstruct(const SurfaceField<scalar>& ssf, LoopStrategy loopStrategy = defaultLoopStrategy);
+reconstruct(const SurfaceField<scalar>& ssf, LoopStrategy loopStrategy = DEFAULT_LOOP_STRATEGY);
 
 } // namespace NeoN::finiteVolume::cellCentred

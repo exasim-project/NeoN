@@ -47,7 +47,7 @@ TEST_CASE("loopStrategy lookup in fvSchemes")
 
     SECTION("the subdictionary entry beats the top-level entry beats the default")
     {
-        REQUIRE(fvcc::defaultLoopStrategy == cell);
+        REQUIRE(fvcc::DEFAULT_LOOP_STRATEGY == cell);
         REQUIRE(fvcc::readLoopStrategy(Dictionary {}) == cell);
         REQUIRE(fvcc::readLoopStrategy(makeSchemes("", ""), "divSchemes") == cell);
         REQUIRE(fvcc::readLoopStrategy(makeSchemes("faceBased", ""), "divSchemes") == face);

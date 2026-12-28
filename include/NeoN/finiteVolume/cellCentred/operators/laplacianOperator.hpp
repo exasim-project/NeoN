@@ -34,7 +34,7 @@ public:
         const Executor& exec,
         const UnstructuredMesh& mesh,
         const Input& inputs,
-        LoopStrategy strategy = defaultLoopStrategy
+        LoopStrategy strategy = DEFAULT_LOOP_STRATEGY
     )
     {
         std::string key = (std::holds_alternative<Dictionary>(inputs))
@@ -97,7 +97,7 @@ protected:
 
     const UnstructuredMesh& mesh_;
 
-    LoopStrategy loopStrategy_ = defaultLoopStrategy;
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 template<typename FieldValueType>
@@ -193,7 +193,7 @@ public:
     {
         const UnstructuredMesh& mesh = this->field_.mesh();
         NeoN::TokenList tokens;
-        auto strategy = defaultLoopStrategy;
+        auto strategy = DEFAULT_LOOP_STRATEGY;
         if (std::holds_alternative<NeoN::Dictionary>(input))
         {
             auto dict = std::get<NeoN::Dictionary>(input);

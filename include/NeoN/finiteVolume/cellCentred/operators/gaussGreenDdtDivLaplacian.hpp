@@ -91,7 +91,7 @@ private:
     // std::shared_ptr<SurfaceInterpolation<scalar>> lapSurfaceInterpolation_;
     std::shared_ptr<FaceNormalGradient<ValueType>> faceNormalGradient_;
 
-    LoopStrategy loopStrategy_ = defaultLoopStrategy;
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 extern template class GaussGreenDdtDivLaplacian<scalar>;

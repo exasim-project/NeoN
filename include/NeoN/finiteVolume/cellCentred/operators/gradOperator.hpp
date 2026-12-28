@@ -34,7 +34,7 @@ public:
         const Executor& exec,
         const UnstructuredMesh& uMesh,
         const Input& inputs,
-        LoopStrategy strategy = defaultLoopStrategy
+        LoopStrategy strategy = DEFAULT_LOOP_STRATEGY
     )
     {
         std::string key = (std::holds_alternative<Dictionary>(inputs))
@@ -115,7 +115,7 @@ protected:
 
     const UnstructuredMesh& mesh_;
 
-    LoopStrategy loopStrategy_ = defaultLoopStrategy;
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 template<typename ValueType>

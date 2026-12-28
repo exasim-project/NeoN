@@ -24,7 +24,7 @@ enum class LoopStrategy
 };
 
 /* @brief the strategy used when fvSchemes selects none */
-inline constexpr LoopStrategy defaultLoopStrategy = LoopStrategy::cellBased;
+inline constexpr LoopStrategy DEFAULT_LOOP_STRATEGY = LoopStrategy::cellBased;
 
 /* @brief the keyword of a strategy: "faceBased" or "cellBased" */
 std::string toString(LoopStrategy strategy);
@@ -36,12 +36,12 @@ LoopStrategy loopStrategyFromString(const std::string& keyword);
  *
  * Looks up the entry `strategy faceBased;` or `strategy cellBased;` in the subdictionary
  * fvSchemes.subDict (e.g. "divSchemes"), then at the top level of fvSchemes, and returns
- * defaultLoopStrategy if neither has one. An empty subDict looks only at the top level.
+ * DEFAULT_LOOP_STRATEGY if neither has one. An empty subDict looks only at the top level.
  */
 LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& subDict = "");
 
 /* @brief the strategy of the fused div+Laplacian operators: divSchemes.strategy, else
- * laplacianSchemes.strategy, else the top-level strategy, else defaultLoopStrategy
+ * laplacianSchemes.strategy, else the top-level strategy, else DEFAULT_LOOP_STRATEGY
  */
 LoopStrategy readFusedLoopStrategy(const Dictionary& fvSchemes);
 
