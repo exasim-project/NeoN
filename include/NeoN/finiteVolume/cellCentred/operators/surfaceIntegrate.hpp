@@ -29,6 +29,23 @@ void surfaceIntegrate(
     const dsl::Coeff operatorScaling
 );
 
+/* @brief the same from mesh views, always faceBased (it has no mesh for the cell-to-face
+ * stencil); kept for callers such as NeoFOAM, prefer the overload taking the mesh
+ */
+template<typename ValueType>
+void surfaceIntegrate(
+    const Executor& exec,
+    localIdx nInternalFaces,
+    View<const label> internalFaceNeighbors,
+    View<const label> internalFaceOwners,
+    View<const label> boundaryFaceOwners,
+    View<const ValueType> flux,
+    View<const ValueType> bFlux,
+    View<const scalar> v,
+    View<ValueType> res,
+    const dsl::Coeff operatorScaling
+);
+
 template<typename ValueType>
 class SurfaceIntegrate
 {
