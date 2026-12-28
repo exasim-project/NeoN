@@ -267,6 +267,8 @@ Functions</h2></td></tr>
 <tr class="memitem:a58136d138061f720328bc06bda440a32" id="r_a58136d138061f720328bc06bda440a32"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField.html">VolumeField</a>&lt; <a class="el" href="classNeoN_1_1Vec3.html">Vec3</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58136d138061f720328bc06bda440a32">reconstruct</a> (const <a class="el" href="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField.html">SurfaceField</a>&lt; <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a> &gt; &amp;ssf, <a class="el" href="#ab5e029b59d525b3ac1e112d0d52af5aa">LoopStrategy</a> loopStrategy=<a class="el" href="#a4e8932b3bdcb4b9d87a75118471e8b02">DEFAULT_LOOP_STRATEGY</a>)</td></tr>
 <tr class="memitem:a95033c7a3fb5e2e6e9ec7f5dc035c68f" id="r_a95033c7a3fb5e2e6e9ec7f5dc035c68f"><td class="memTemplParams" colspan="2">template&lt;typename ValueType&gt; </td></tr>
 <tr class="memitem:a95033c7a3fb5e2e6e9ec7f5dc035c68f template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a95033c7a3fb5e2e6e9ec7f5dc035c68f">surfaceIntegrate</a> (const <a class="el" href="namespaceNeoN.html#a1100afa054a40cdbc07e3f94b712f389">Executor</a> &amp;exec, const <a class="el" href="classNeoN_1_1UnstructuredMesh.html">UnstructuredMesh</a> &amp;mesh, const <a class="el" href="#ab5e029b59d525b3ac1e112d0d52af5aa">LoopStrategy</a> loopStrategy, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt; flux, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt; bFlux, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; ValueType &gt; res, const <a class="el" href="classNeoN_1_1dsl_1_1Coeff.html">dsl::Coeff</a> operatorScaling)</td></tr>
+<tr class="memitem:af02168defd7e04fdafb8ac0477e8ec1c" id="r_af02168defd7e04fdafb8ac0477e8ec1c"><td class="memTemplParams" colspan="2">template&lt;typename ValueType&gt; </td></tr>
+<tr class="memitem:af02168defd7e04fdafb8ac0477e8ec1c template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af02168defd7e04fdafb8ac0477e8ec1c">surfaceIntegrate</a> (const <a class="el" href="namespaceNeoN.html#a1100afa054a40cdbc07e3f94b712f389">Executor</a> &amp;exec, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> nInternalFaces, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#af43ac68faeeef4c3a36fd9eaf0849ab8">label</a> &gt; internalFaceNeighbors, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#af43ac68faeeef4c3a36fd9eaf0849ab8">label</a> &gt; internalFaceOwners, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#af43ac68faeeef4c3a36fd9eaf0849ab8">label</a> &gt; boundaryFaceOwners, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt; flux, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt; bFlux, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a> &gt; v, <a class="el" href="classNeoN_1_1View.html">View</a>&lt; ValueType &gt; res, const <a class="el" href="classNeoN_1_1dsl_1_1Coeff.html">dsl::Coeff</a> operatorScaling)</td></tr>
 <tr class="memitem:a80e0eca94695c87a941e550bb85c7cc7" id="r_a80e0eca94695c87a941e550bb85c7cc7"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; const <a class="el" href="classNeoN_1_1SegmentedVector.html">SegmentedVector</a>&lt; <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a>, <a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a80e0eca94695c87a941e550bb85c7cc7">readOrCreateCellFaces</a> (const <a class="el" href="classNeoN_1_1UnstructuredMesh.html">UnstructuredMesh</a> &amp;mesh)</td></tr>
 <tr class="memdesc:a80e0eca94695c87a941e550bb85c7cc7"><td class="mdescLeft">&#160;</td><td class="mdescRight">returns <a class="el" href="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil.html#ac3a576e59b32387b75930f284df174ef" title="computes the mesh stencil with boundary faces">CellToFaceStencil::computeStencil()</a> of the mesh, built once and cached in mesh.stencilDB()  <br /></td></tr>
 </table><table class="memberdecls">
@@ -1949,7 +1951,7 @@ template&lt;typename VectorType&gt; </div>
 </div>
 </div>
 <a id="a95033c7a3fb5e2e6e9ec7f5dc035c68f" name="a95033c7a3fb5e2e6e9ec7f5dc035c68f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a95033c7a3fb5e2e6e9ec7f5dc035c68f">&#9670;&#160;</a></span>surfaceIntegrate()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a95033c7a3fb5e2e6e9ec7f5dc035c68f">&#9670;&#160;</a></span>surfaceIntegrate() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1980,6 +1982,69 @@ template&lt;typename ValueType&gt; </div>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt;</td>          <td class="paramname"><span class="paramname"><em>bFlux</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; ValueType &gt;</td>          <td class="paramname"><span class="paramname"><em>res</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classNeoN_1_1dsl_1_1Coeff.html">dsl::Coeff</a></td>          <td class="paramname"><span class="paramname"><em>operatorScaling</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="af02168defd7e04fdafb8ac0477e8ec1c" name="af02168defd7e04fdafb8ac0477e8ec1c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af02168defd7e04fdafb8ac0477e8ec1c">&#9670;&#160;</a></span>surfaceIntegrate() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename ValueType&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void NeoN::finiteVolume::cellCentred::surfaceIntegrate </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="namespaceNeoN.html#a1100afa054a40cdbc07e3f94b712f389">Executor</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>exec</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespaceNeoN.html#abecc224e396bf3a6a3a52c2e0d36fa80">localIdx</a></td>          <td class="paramname"><span class="paramname"><em>nInternalFaces</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#af43ac68faeeef4c3a36fd9eaf0849ab8">label</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>internalFaceNeighbors</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#af43ac68faeeef4c3a36fd9eaf0849ab8">label</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>internalFaceOwners</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#af43ac68faeeef4c3a36fd9eaf0849ab8">label</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>boundaryFaceOwners</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt;</td>          <td class="paramname"><span class="paramname"><em>flux</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const ValueType &gt;</td>          <td class="paramname"><span class="paramname"><em>bFlux</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classNeoN_1_1View.html">View</a>&lt; const <a class="el" href="namespaceNeoN.html#a93c8d00d3aa9fc6f9271c4c0b4f0da97">scalar</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>v</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
