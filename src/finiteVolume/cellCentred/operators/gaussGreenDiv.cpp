@@ -12,6 +12,7 @@
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/primitives/label.hpp"
@@ -30,7 +31,6 @@
 #include "NeoN/finiteVolume/cellCentred/interpolation/surfaceInterpolation.hpp"
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/linearAlgebra/matrix.hpp"
-#include "NeoN/linearAlgebra/meshIterationStrategies.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
@@ -42,40 +42,32 @@ namespace NeoN::finiteVolume::cellCentred
 ** where S_f is the face normal flux of a given face
 **  phi_f is the face interpolate value
 **
-**
 ** @param exec The executor
-** @param nInternalFaces - number of internal faces
-** @param nBoundaryFaces - number of boundary faces
-** @param neighbors - mapping from face id to neighbors cell id
-** @param owner - mapping from face id to owner cell id
-** @param faceOwners - mapping from boundary face id to owner cell id
+** @param mesh - the mesh
+** @param loopStrategy - face- or cell-based accumulation of the internal faces
 ** @param faceFlux - flux on cell faces
 ** @param phiF - flux on cell faces
-** @param v - cell volumes
 ** @param res - view holding the result
 ** @param operatorScaling - any additional coefficients
-** @param nProcBoundaryFaces - number of processor faces, stored after the boundary faces
-** @param bNormalSign - > 0 if the flux of a processor face points out of the local owner
 */
 template<typename ValueType>
 void computeDiv(
     const Executor& exec,
-    localIdx nInternalFaces,
-    localIdx nBoundaryFaces,
-    localIdx nProcBoundaryFaces,
-    View<const scalar> bNormalSign,
-    View<const localIdx> neighbors,
-    View<const localIdx> owners,
-    View<const localIdx> faceOwners,
+    const UnstructuredMesh& mesh,
+    const LoopStrategy loopStrategy,
     View<const scalar> faceFlux,
     View<const scalar> bFaceFlux,
     View<const ValueType> phiF,
     View<const ValueType> bPhiF,
-    View<const scalar> v,
     View<ValueType> res,
     const dsl::Coeff operatorScaling
 )
 {
+    const auto nBoundaryFaces = mesh.nBoundaryFaces();
+    const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+    // > 0 if the flux of a processor face points out of the local owner
+    const auto [bNormalSign, faceOwners, v] =
+        views(mesh.boundaryMesh().weights(), mesh.boundaryMesh().faceOwners(), mesh.cellVolumes());
     auto nCells = v.size();
 
     // Green-Gauss divergence theorem: ∇·(F φ)_C = (1/V_C) * sum_f F_f * φ_f
@@ -89,18 +81,16 @@ void computeDiv(
     //   neighbor cell: F_f is inward  (S_f points into neighbor)  → −F_f * φ_f  (subtract)
     //
     // This computes +∇·(F φ) (positive divergence form).
-    const auto atomic = atomicOps(exec);
-    parallelFor(
+    accumulateFaceFluxes(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx i) {
-            ValueType flux = faceFlux[i] * phiF[i];
-            atomic(res[owners[i]]) += flux;    // F_f outward from owner
-            atomic(res[neighbors[i]]) -= flux; // F_f inward to neighbor
-        },
+        loopStrategy,
+        mesh,
+        res,
+        NEON_LAMBDA(const localIdx i) { return ValueType(faceFlux[i] * phiF[i]); },
         "sumFluxesInternal"
     );
 
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -143,7 +133,8 @@ void computeDivExp(
     const VolumeField<ValueType>& phi,
     const SurfaceInterpolation<ValueType>& surfInterp,
     Vector<ValueType>& divPhi,
-    const dsl::Coeff operatorScaling
+    const dsl::Coeff operatorScaling,
+    const LoopStrategy loopStrategy
 )
 {
     const UnstructuredMesh& mesh = phi.mesh();
@@ -155,7 +146,6 @@ void computeDivExp(
     // fill(phif.internalVector(), NeoN::zero<ValueType>::value);
     surfInterp.interpolate(faceFlux, phi, phif);
 
-    auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
     // TODO: currently we just copy the boundary values over (physical boundaries only)
     {
@@ -169,18 +159,12 @@ void computeDivExp(
     }
     computeDiv<ValueType>(
         exec,
-        nInternalFaces,
-        nBoundaryFaces,
-        mesh.nProcBoundaryFaces(),
-        mesh.boundaryMesh().weights().view(),
-        mesh.faceNeighbors().view(),
-        mesh.faceOwners().view(),
-        mesh.boundaryMesh().faceOwners().view(),
+        mesh,
+        loopStrategy,
         faceFlux.internalVector().view(),
         faceFlux.boundaryData().value().view(),
         phif.internalVector().view(),
         phif.boundaryData().value().view(),
-        mesh.cellVolumes().view(),
         divPhi.view(),
         operatorScaling
     );
@@ -325,125 +309,43 @@ void computeDivIntImp(
     const SurfaceField<scalar>& faceFlux,
     const VolumeField<FieldValueType>& phi,
     const SurfaceField<scalar>& weights,
-    const dsl::Coeff coeff
+    const dsl::Coeff coeff,
+    const LoopStrategy loopStrategy
 )
 {
     const auto& mesh = phi.mesh();
-    const auto nInternalFaces = mesh.nInternalFaces();
     const auto exec = phi.exec();
 
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-
-    const auto [fluxV, weightsV, ownV, neiV, surfFaceCells] = views(
-        faceFlux.internalVector(),
-        weights.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.boundaryMesh().faceOwners()
-    );
+    const auto [fluxV, weightsV] = views(faceFlux.internalVector(), weights.internalVector());
     auto values = ls.matrix().values().view();
-    const auto atomic = atomicOps(exec);
 
-    parallelFor(
+    // Conservative Gauss-Green divergence assembly. S_f points from owner to neighbor by
+    // construction; the face value is w φ_own + (1 - w) φ_nei. Each cell writes the
+    // off-diagonal entry of the face in its own row (owner -> upper, neighbour -> lower) and
+    // accumulates the negative sum of its off-diagonal entries on the diagonal.
+    accumulateFaceContributions(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            // row and column indices
-            auto ownRow = ownV[facei];
-            auto neiRow = neiV[facei];
-
-            // operator sign coefficient  handles: = +/- div
-            auto ownCoeff = coeff[ownRow];
-            auto neiCoeff = coeff[neiRow];
-
-            // Conservative Gauss-Green divergence assembly.
-            // S_f points from owner to neighbor by construction, so F_f < 0 means
-            // flux leaves the owner cell and enters the neighbor cell.
-            //
-            // Decompose face flux via linear interpolation:
-            //   ownFluxContrib = w * F_f     — part attributed to the owner cell value
-            //   neiFluxContrib = (1-w) * F_f — part attributed to the neighbor cell value
-            auto ownFluxContrib = -fluxV[facei] * weightsV[facei] * one<AssemblyType>();
-            auto neiFluxContrib = +fluxV[facei] * (1.0 - weightsV[facei]) * one<AssemblyType>();
-
-            // triangular coefficients - neighbor -> lower, owner -> upper
-            values[ma.lowerIdx(neiRow, facei)] += ownFluxContrib * neiCoeff;
-            values[ma.upperIdx(ownRow, facei)] += neiFluxContrib * ownCoeff;
-
-            // diagonal contribution is negative sum of offdiagonal coefficients
-            atomic(values[ma.diagIdx(ownRow)]) -= ownFluxContrib * ownCoeff;
-            atomic(values[ma.diagIdx(neiRow)]) -= neiFluxContrib * neiCoeff;
+        loopStrategy,
+        mesh,
+        values,
+        NEON_LAMBDA(const localIdx facei, const localIdx celli, const bool isOwner) {
+            const auto flux = fluxV[facei];
+            const auto w = weightsV[facei];
+            const auto cellCoeff = coeff[celli];
+            if (isOwner)
+            {
+                values[ma.upperIdx(celli, facei)] +=
+                    flux * (1.0 - w) * cellCoeff * one<AssemblyType>();
+                return AssemblyType(flux * w * cellCoeff * one<AssemblyType>());
+            }
+            values[ma.lowerIdx(celli, facei)] += -flux * w * cellCoeff * one<AssemblyType>();
+            return AssemblyType(-flux * (1.0 - w) * cellCoeff * one<AssemblyType>());
         },
-        "computeLocalGaussGreenDivCoefficients"
+        "computeLocalGaussGreenDivCoefficients",
+        MatrixDiagIndex {ma}
     );
 };
-
-template<typename FieldValueType, typename AssemblyType = FieldValueType>
-void computeDivIntCellBasedImp(
-    la::LinearSystem<AssemblyType, FieldValueType>& ls,
-    const SurfaceField<scalar>& faceFlux,
-    const VolumeField<FieldValueType>& phi,
-    const SurfaceField<scalar>& weights,
-    const dsl::Coeff coeff
-)
-{
-    const auto exec = phi.exec();
-
-    const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    auto iterator = std::dynamic_pointer_cast<la::CellBasedIterator>(ls.getMeshIterator()->get());
-
-    const auto [fluxV, weightsV] = views(faceFlux.internalVector(), weights.internalVector());
-
-    auto cellBasedData = iterator->getCellBasedData();
-    NF_ASSERT(
-        cellBasedData != nullptr,
-        "CellBasedData not initialized - call setComputeCellBasedData before invoking the "
-        "cell-based kernel"
-    );
-    auto [cellFacesValues, cellFacesSegments] = cellBasedData->cellFaces.views();
-    auto faceSignV = cellBasedData->faceSign.view();
-    auto matrixColumnIdxV = cellBasedData->matrixColumnIdx.view();
-
-    auto values = ls.matrix().values().view();
-
-    parallelFor(
-        exec,
-        {0, iterator->size()},
-        NEON_LAMBDA(const localIdx celli) {
-            auto diagValue = zero<AssemblyType>();
-            const auto numFaces = cellFacesSegments[celli + 1] - cellFacesSegments[celli];
-            const auto startIdx = cellFacesSegments[celli];
-            const auto cellCoeff = coeff[celli];
-
-            for (localIdx i = 0; i < numFaces; ++i)
-            {
-                const auto faceIdx = cellFacesValues[startIdx + i];
-                const auto sign = faceSignV[startIdx + i];
-                const auto flux = fluxV[faceIdx];
-                const auto w = weightsV[faceIdx];
-
-                AssemblyType offDiag;
-                AssemblyType diagContrib;
-                if (sign > 0) // this cell is the owner: upper-triangle entry
-                {
-                    offDiag = flux * (1.0 - w) * cellCoeff * one<AssemblyType>();
-                    diagContrib = flux * w * cellCoeff * one<AssemblyType>();
-                }
-                else // this cell is the neighbor: lower-triangle entry
-                {
-                    offDiag = -flux * w * cellCoeff * one<AssemblyType>();
-                    diagContrib = -flux * (1.0 - w) * cellCoeff * one<AssemblyType>();
-                }
-
-                values[matrixColumnIdxV[startIdx + i]] += offDiag;
-                diagValue += diagContrib;
-            }
-
-            values[ma.diagIdx(celli)] += diagValue;
-        },
-        "fusedKernelCellBased::cellLoop"
-    );
-}
 
 template<typename FieldValueType, typename AssemblyType>
 VolumeField<FieldValueType> GaussGreenDiv<FieldValueType, AssemblyType>::div(
@@ -462,7 +364,12 @@ VolumeField<FieldValueType> GaussGreenDiv<FieldValueType, AssemblyType>::div(
     NeoN::fill(divPhi.internalVector(), zero<FieldValueType>());
     NeoN::fill(divPhi.boundaryData().value(), zero<FieldValueType>());
     computeDivExp<FieldValueType>(
-        faceFlux, phi, surfaceInterpolation_, divPhi.internalVector(), operatorScaling
+        faceFlux,
+        phi,
+        surfaceInterpolation_,
+        divPhi.internalVector(),
+        operatorScaling,
+        this->loopStrategy_
     );
     return divPhi;
 }
@@ -476,7 +383,12 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
 ) const
 {
     computeDivExp<FieldValueType>(
-        faceFlux, phi, surfaceInterpolation_, divPhi.internalVector(), operatorScaling
+        faceFlux,
+        phi,
+        surfaceInterpolation_,
+        divPhi.internalVector(),
+        operatorScaling,
+        this->loopStrategy_
     );
 }
 
@@ -488,7 +400,9 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
     const dsl::Coeff operatorScaling
 ) const
 {
-    computeDivExp<FieldValueType>(faceFlux, phi, surfaceInterpolation_, divPhi, operatorScaling);
+    computeDivExp<FieldValueType>(
+        faceFlux, phi, surfaceInterpolation_, divPhi, operatorScaling, this->loopStrategy_
+    );
 }
 
 /* @brief adds the deferred gradient correction of a corrected scheme (e.g. linearUpwind) to the
@@ -503,33 +417,27 @@ void addDivCorrectionToRhs(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const SurfaceField<FieldValueType>& correction,
-    const dsl::Coeff operatorScaling
+    const dsl::Coeff operatorScaling,
+    const LoopStrategy loopStrategy
 )
 {
     const auto& mesh = correction.mesh();
     const auto exec = correction.exec();
-    const auto nInternalFaces = mesh.nInternalFaces();
 
-    const auto [fluxV, corrV, ownV, neiV] = views(
-        faceFlux.internalVector(),
-        correction.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors()
-    );
+    const auto [fluxV, corrV] = views(faceFlux.internalVector(), correction.internalVector());
     const auto atomic = atomicOps(exec);
     auto rhs = ls.rhs().view();
 
-    parallelFor(
+    // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
+    // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
+    accumulateFaceContributions(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            const auto own = ownV[facei];
-            const auto nei = neiV[facei];
-            // sum_f F_f corr_f distributes +F corr to the owner and -F corr to the neighbour
-            // (S_f points owner -> neighbour); the term is known so it moves to the rhs negated.
-            const FieldValueType contrib = fluxV[facei] * corrV[facei];
-            atomic(rhs[own]) -= operatorScaling[own] * contrib;
-            atomic(rhs[nei]) += operatorScaling[nei] * contrib;
+        loopStrategy,
+        mesh,
+        rhs,
+        NEON_LAMBDA(const localIdx facei, const localIdx celli, const bool isOwner) {
+            const scalar sign = isOwner ? scalar(-1) : scalar(1);
+            return FieldValueType(fluxV[facei] * corrV[facei] * (sign * operatorScaling[celli]));
         },
         "addDivCorrectionToRhs"
     );
@@ -576,20 +484,7 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
 {
     // TODO boundary weights should be separate so that we can start internal assembly
     const auto weights = surfaceInterpolation_.weight(faceFlux, phi);
-    if (auto* cellIter = dynamic_cast<la::CellBasedIterator*>(ls.getMeshIterator()->get().get()))
-    {
-        if (!cellIter->getCellBasedData())
-        {
-            cellIter->setComputeCellBasedData(
-                phi.mesh(), ls.matrix().sparsity(), ls.faceToMatrixAddress()
-            );
-        }
-        computeDivIntCellBasedImp(ls, faceFlux, phi, weights, operatorScaling);
-    }
-    else
-    {
-        computeDivIntImp(ls, faceFlux, phi, weights, operatorScaling);
-    }
+    computeDivIntImp(ls, faceFlux, phi, weights, operatorScaling, this->loopStrategy_);
     computeDivBoundImpl(ls, faceFlux, phi, weights, operatorScaling);
     computeDivProcBoundImpl(ls, faceFlux, phi, weights, operatorScaling);
 
@@ -604,7 +499,7 @@ void GaussGreenDiv<FieldValueType, AssemblyType>::div(
             createCalculatedBCs<SurfaceBoundary<FieldValueType>>(phi.mesh())
         );
         surfaceInterpolation_.correction(faceFlux, phi, correction);
-        addDivCorrectionToRhs(ls, faceFlux, correction, operatorScaling);
+        addDivCorrectionToRhs(ls, faceFlux, correction, operatorScaling, this->loopStrategy_);
     }
 }
 
@@ -616,19 +511,22 @@ template void addDivCorrectionToRhs(
     la::LinearSystem<scalar, scalar>&,
     const SurfaceField<scalar>&,
     const SurfaceField<scalar>&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 template void addDivCorrectionToRhs(
     la::LinearSystem<Vec3, Vec3>&,
     const SurfaceField<scalar>&,
     const SurfaceField<Vec3>&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 template void addDivCorrectionToRhs(
     la::LinearSystem<scalar, Vec3>&,
     const SurfaceField<scalar>&,
     const SurfaceField<Vec3>&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 
 };

@@ -143,15 +143,20 @@ TEMPLATE_TEST_CASE("Div + Laplacian Operator ", "[template]", NeoN::Vec3)
 #endif // NF_WITH_GINKGO
 }
 
+// The fused operator takes the strategy keyword of the div entry, else of the laplacian entry,
+// else the global loopStrategy. Both strategies agree to round-off with each other and with the
+// un-fused operators, for a flux of both signs and non-uniform operator coefficients.
 TEMPLATE_TEST_CASE(
-    "Face-based and cell-based GaussGreenDivLaplacian give same results", "[template]", NeoN::scalar
+    "GaussGreenDivLaplacian faceBased and cellBased loop strategies agree",
+    "[template]",
+    NeoN::scalar,
+    NeoN::Vec3
 )
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
 
-    const localIdx nCells = 10;
-    auto mesh = create1DUniformMesh(exec, nCells);
-
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
     auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
     auto volBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(mesh);
 
@@ -160,51 +165,163 @@ TEMPLATE_TEST_CASE(
     phi.correctBoundaryConditions();
 
     fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
-    NeoN::fill(faceFlux.internalVector(), 1.0);
-    NeoN::fill(faceFlux.boundaryData().value(), 1.0);
+    Catch::randomizeVector(faceFlux.internalVector());
+    Catch::randomizeVector(faceFlux.boundaryData().value());
+    auto fluxV = faceFlux.internalVector().view();
+    parallelFor(
+        exec, {0, mesh.nInternalFaces()}, NEON_LAMBDA(const localIdx i) { fluxV[i] -= scalar(1.5); }
+    );
 
     fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
-    NeoN::fill(gamma.internalVector(), 2.0);
-    NeoN::fill(gamma.boundaryData().value(), 2.0);
+    Catch::randomizeVector(gamma.internalVector());
+    Catch::randomizeVector(gamma.boundaryData().value());
 
-    NeoN::Dictionary fvSchemes;
-    fvSchemes.insert(
-        "divSchemes",
-        NeoN::Dictionary {
-            {"div(faceFlux,phi)", NeoN::TokenList({std::string("Gauss"), std::string("upwind")})}
+    Vector<scalar> coeffA(exec, mesh.nCells());
+    Vector<scalar> coeffB(exec, mesh.nCells());
+    Catch::randomizeVector(coeffA);
+    Catch::randomizeVector(coeffB);
+
+    auto makeSchemes = [](TokenList div, TokenList lap, std::string global)
+    {
+        NeoN::Dictionary fvSchemes;
+        fvSchemes.insert("divSchemes", NeoN::Dictionary {{"div(faceFlux,phi)", div}});
+        fvSchemes.insert("laplacianSchemes", NeoN::Dictionary {{"laplacian(gamma,phi)", lap}});
+        if (!global.empty())
+        {
+            fvSchemes.insert("loopStrategy", global);
         }
+        return fvSchemes;
+    };
+    const std::string g = "Gauss", up = "upwind", lin = "linear", unc = "uncorrected";
+
+    // assembles the fused and the un-fused operators
+    auto assemble = [&](const NeoN::Dictionary& fvSchemes)
+    {
+        dsl::SpatialOperator<TestType> divOp = dsl::imp::div(faceFlux, phi);
+        dsl::SpatialOperator<TestType> lapOp = dsl::imp::laplacian(gamma, phi);
+        divOp.getCoefficient() = dsl::Coeff(coeffA);
+        lapOp.getCoefficient() = dsl::Coeff(coeffB);
+        divOp.read(fvSchemes);
+        lapOp.read(fvSchemes);
+        dsl::SpatialOperator<TestType> fusedOp =
+            fvcc::GaussGreenDivLaplacian<TestType>(exec, divOp.getConfig(), lapOp.getConfig());
+        fusedOp.read(fvSchemes);
+
+        auto lsFused = la::createEmptyLinearSystem<TestType>(mesh);
+        fusedOp.implicitOperation(lsFused);
+        auto lsUnfused = la::createEmptyLinearSystem<TestType>(mesh);
+        divOp.implicitOperation(lsUnfused);
+        lapOp.implicitOperation(lsUnfused);
+        return std::pair(lsFused, lsUnfused);
+    };
+
+    const auto [faceBased, faceBasedUnfused] = assemble(
+        makeSchemes(TokenList({g, up, std::string("faceBased")}), TokenList({g, lin, unc}), "")
     );
-    fvSchemes.insert(
-        "laplacianSchemes",
-        NeoN::Dictionary {
-            {"laplacian(gamma,phi)",
-             NeoN::TokenList(
-                 {std::string("Gauss"), std::string("linear"), std::string("uncorrected")}
-             )}
-        }
-    );
+    const auto [cellBased, cellBasedUnfused] = assemble(makeSchemes(
+        TokenList({g, up}), TokenList({g, lin, unc, std::string("cellBased")}), "faceBased"
+    ));
 
-    // Build fused operator by extracting configs from the individual operators
-    dsl::SpatialOperator<TestType> divOp = dsl::imp::div(faceFlux, phi);
-    dsl::SpatialOperator<TestType> lapOp = dsl::imp::laplacian(gamma, phi);
-    divOp.read(fvSchemes);
-    lapOp.read(fvSchemes);
-
-    dsl::SpatialOperator<TestType> fusedOp =
-        fvcc::GaussGreenDivLaplacian<TestType>(exec, divOp.getConfig(), lapOp.getConfig());
-    fusedOp.read(fvSchemes);
-
-    auto lsFaceBased = NeoN::la::createEmptyLinearSystem<TestType>(mesh);
-    auto cellIterator = std::make_shared<NeoN::la::CellBasedIterator>();
-    auto lsCellBased = NeoN::la::createEmptyLinearSystem<TestType>(mesh, cellIterator);
-
-    fusedOp.implicitOperation(lsFaceBased);
-    fusedOp.implicitOperation(lsCellBased);
-
+    REQUIRE_THAT(cellBased.matrix().values(), Equals(faceBased.matrix().values(), RoundOff {}));
+    REQUIRE_THAT(cellBased.rhs(), Equals(faceBased.rhs(), RoundOff {}));
     REQUIRE_THAT(
-        lsFaceBased.matrix().values(), Equals(lsCellBased.matrix().values(), Approx {1e-12})
+        faceBasedUnfused.matrix().values(), Equals(faceBased.matrix().values(), RoundOff {})
     );
-    REQUIRE_THAT(lsFaceBased.rhs(), Equals(lsCellBased.rhs(), Approx {1e-12}));
+    REQUIRE_THAT(
+        cellBasedUnfused.matrix().values(), Equals(cellBased.matrix().values(), RoundOff {})
+    );
+    REQUIRE_THAT(cellBasedUnfused.rhs(), Equals(cellBased.rhs(), RoundOff {}));
+}
+
+// The fused ddt+div+Laplacian (BDF1, internal faces) takes its strategy like
+// GaussGreenDivLaplacian; both strategies agree to round-off.
+TEMPLATE_TEST_CASE(
+    "GaussGreenDdtDivLaplacian faceBased and cellBased loop strategies agree",
+    "[template]",
+    NeoN::scalar,
+    NeoN::Vec3
+)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    NeoN::Database db;
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+
+    // the operator reads the old time level, so the field lives in a collection
+    fvcc::VectorCollection& fieldCollection = fvcc::VectorCollection::instance(db, "fields");
+    auto createPhi = [&](NeoN::Database& database)
+    {
+        fvcc::VolumeField<TestType> vf(
+            exec,
+            "phi",
+            mesh,
+            NeoN::Field<TestType>(
+                exec,
+                Vector<TestType>(exec, mesh.nCells(), one<TestType>()),
+                mesh.boundaryMesh().offset()
+            ),
+            fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(mesh),
+            database,
+            "",
+            ""
+        );
+        return NeoN::Document(
+            {{"name", vf.name},
+             {"timeIndex", std::int64_t(1)},
+             {"iterationIndex", std::int64_t(0)},
+             {"subCycleIndex", std::int64_t(0)},
+             {"field", vf}},
+            fvcc::validateVectorDoc
+        );
+    };
+    auto& phi = fieldCollection.registerVector<fvcc::VolumeField<TestType>>(createPhi);
+    Catch::randomizeVector(phi);
+    phi.correctBoundaryConditions();
+    Catch::randomizeVector(oldTime(phi).internalVector());
+
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    Catch::randomizeVector(faceFlux.internalVector());
+    auto fluxV = faceFlux.internalVector().view();
+    parallelFor(
+        exec, {0, mesh.nInternalFaces()}, NEON_LAMBDA(const localIdx i) { fluxV[i] -= scalar(1.5); }
+    );
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    Catch::randomizeVector(gamma.internalVector());
+
+    auto assemble = [&](const std::string& strategy)
+    {
+        NeoN::Dictionary fvSchemes;
+        fvSchemes.insert(
+            "divSchemes",
+            NeoN::Dictionary {
+                {"div(faceFlux,phi)",
+                 NeoN::TokenList({std::string("Gauss"), std::string("upwind"), strategy})}
+            }
+        );
+        fvSchemes.insert(
+            "laplacianSchemes",
+            NeoN::Dictionary {
+                {"laplacian(gamma,phi)",
+                 NeoN::TokenList(
+                     {std::string("Gauss"), std::string("linear"), std::string("uncorrected")}
+                 )}
+            }
+        );
+        dsl::SpatialOperator<TestType> divOp = dsl::imp::div(faceFlux, phi);
+        dsl::SpatialOperator<TestType> lapOp = dsl::imp::laplacian(gamma, phi);
+        fvcc::GaussGreenDdtDivLaplacian<TestType> op(exec, divOp.getConfig(), lapOp.getConfig());
+        op.read(fvSchemes);
+        auto ls = la::createEmptyLinearSystem<TestType>(mesh);
+        op.implicitOperation(ls, scalar(0), scalar(0.1));
+        return ls;
+    };
+
+    const auto faceBased = assemble("faceBased");
+    const auto cellBased = assemble("cellBased");
+    REQUIRE_THAT(cellBased.matrix().values(), Equals(faceBased.matrix().values(), RoundOff {}));
+    REQUIRE_THAT(cellBased.rhs(), Equals(faceBased.rhs(), RoundOff {}));
 }
 
 // The fused div+Laplacian (dsl::optimize) must add the implicit slip/symmetry per-component

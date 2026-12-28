@@ -343,41 +343,67 @@ TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "
     }
 }
 
+// The trailing strategy keyword of the scheme selects faceBased or cellBased accumulation; both
+// agree to round-off for the explicit Laplacian and the implicit assembly, with a non-uniform
+// gamma and operator coefficient.
 TEMPLATE_TEST_CASE(
-    "Face based and cellbased iteration give same results", "[template]", NeoN::scalar
+    "LaplacianOperator faceBased and cellBased loop strategies agree", "[template]", scalar, Vec3
 )
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const std::string snGrad = GENERATE(std::string("uncorrected"), std::string("corrected"));
+    INFO("executor: " << execName << ", snGrad: " << snGrad);
 
-    const localIdx nCells = 10;
-    auto mesh = create1DUniformMesh(exec, nCells);
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
 
     auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
     fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
-    fill(gamma.internalVector(), 1.0);
-    fill(gamma.boundaryData().value(), 1.0);
+    Catch::randomizeVector(gamma.internalVector());
+    Catch::randomizeVector(gamma.boundaryData().value());
 
     auto volumeBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(mesh);
     fvcc::VolumeField<TestType> phi(exec, "phi", mesh, volumeBCs);
     Catch::randomizeVector(phi);
     phi.correctBoundaryConditions();
 
-    Input input =
-        TokenList({std::string("Gauss"), std::string("linear"), std::string("uncorrected")});
+    Vector<scalar> coeffField(exec, mesh.nCells());
+    Catch::randomizeVector(coeffField);
+
+    auto makeOp = [&](const std::string& strategy, dsl::Operator::Type type)
+    {
+        fvcc::LaplacianOperator<TestType> op(
+            type,
+            gamma,
+            phi,
+            TokenList({std::string("Gauss"), std::string("linear"), snGrad, strategy})
+        );
+        op.getCoefficient() = dsl::Coeff(coeffField);
+        return op;
+    };
+
+    Vector<TestType> faceBasedExp(exec, mesh.nCells(), zero<TestType>());
+    Vector<TestType> cellBasedExp(exec, mesh.nCells(), zero<TestType>());
+    makeOp("faceBased", dsl::Operator::Type::Explicit).explicitOperation(faceBasedExp);
+    makeOp("cellBased", dsl::Operator::Type::Explicit).explicitOperation(cellBasedExp);
+    REQUIRE_THAT(cellBasedExp, Equals(faceBasedExp, RoundOff {}));
 
     auto lsFaceBased = la::createEmptyLinearSystem<TestType>(mesh);
+    auto lsCellBased = la::createEmptyLinearSystem<TestType>(mesh);
+    makeOp("faceBased", dsl::Operator::Type::Implicit).implicitOperation(lsFaceBased);
+    makeOp("cellBased", dsl::Operator::Type::Implicit).implicitOperation(lsCellBased);
+    REQUIRE_THAT(lsCellBased.matrix().values(), Equals(lsFaceBased.matrix().values(), RoundOff {}));
+    REQUIRE_THAT(lsCellBased.rhs(), Equals(lsFaceBased.rhs(), RoundOff {}));
 
-    auto cellIterator = std::make_shared<la::CellBasedIterator>();
-    auto lsCellBased = la::createEmptyLinearSystem<TestType>(mesh, cellIterator);
-
-    dsl::SpatialOperator lapOp = dsl::imp::laplacian(gamma, phi);
-    lapOp.read(input);
-    lapOp.implicitOperation(lsFaceBased);
-    lapOp.implicitOperation(lsCellBased);
-
-    REQUIRE_THAT(
-        lsFaceBased.matrix().values(), Equals(lsCellBased.matrix().values(), Approx {1e-12})
-    );
+    if constexpr (std::is_same_v<TestType, Vec3>)
+    {
+        // segregated form: scalar matrix, Vec3 rhs
+        auto lsFace = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        auto lsCell = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        makeOp("faceBased", dsl::Operator::Type::Implicit).implicitOperation(lsFace);
+        makeOp("cellBased", dsl::Operator::Type::Implicit).implicitOperation(lsCell);
+        REQUIRE_THAT(lsCell.matrix().values(), Equals(lsFace.matrix().values(), RoundOff {}));
+        REQUIRE_THAT(lsCell.rhs(), Equals(lsFace.rhs(), RoundOff {}));
+    }
 }
 
 // Implicit slip/symmetry: the scalar-matrix Vec3 Laplacian assembly must populate the linear
