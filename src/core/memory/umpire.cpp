@@ -6,6 +6,7 @@
 #include "umpire/Allocator.hpp"
 #include "umpire/strategy/QuickPool.hpp"
 #include "umpire/ResourceManager.hpp"
+#include "umpire/util/wrap_allocator.hpp"
 #endif
 
 #include <string>
@@ -13,6 +14,7 @@
 
 #include "NeoN/core/memory/umpire.hpp"
 #include "NeoN/core/error.hpp"
+#include "NeoN/core/logging.hpp"
 #include "NeoN/core/memory/allocator.hpp"
 #include "NeoN/core/primitives/label.hpp"
 
@@ -72,6 +74,31 @@ void UmpireMempoolHandler::setupUmpirePool(MemorySpace memSpace, sizeType size)
     }
 }
 
+void UmpireMempoolHandler::logStatistics(MemorySpace memSpace)
+{
+    if (!hasPool(memSpace)) return;
+    auto allocator = getUmpirePool(memSpace);
+    auto* pool = umpire::util::unwrap_allocator<umpire::strategy::QuickPool>(allocator);
+    constexpr double GB = 1e9;
+    Logging::info(
+        "Umpire {}: peak in use {:.3f} GB, peak reserved {:.3f} GB; at exit in use {:.3f} GB "
+        "in {} allocations, reserved {:.3f} GB in {} blocks",
+        allocator.getName(),
+        static_cast<double>(allocator.getHighWatermark()) / GB,
+        static_cast<double>(pool->getActualHighwaterMark()) / GB,
+        static_cast<double>(allocator.getCurrentSize()) / GB,
+        allocator.getAllocationCount(),
+        static_cast<double>(allocator.getActualSize()) / GB,
+        pool->getBlocksInPool()
+    );
+}
+
+void UmpireMempoolHandler::destroyUmpirePool(MemorySpace memSpace)
+{
+    if (!hasPool(memSpace)) return;
+    logStatistics(memSpace);
+    getUmpirePool(memSpace).release();
+}
 
 void* UmpireAllocator::alloc(sizeType size)
 {
