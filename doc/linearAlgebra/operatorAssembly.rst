@@ -64,6 +64,38 @@ Assembly calling order
     For implicit operators: internal faces → physical boundary faces.
     The physical boundary loop runs over ``facei ∈ [nInternalFaces, sGamma.size())``.
 
+Loop strategy
+-------------
+
+The internal faces contribute to two cells. Every operator accumulates them with one of two
+loops, both through ``accumulateFaceContributions`` / ``accumulateFaceFluxes``
+(``include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp``):
+
+``faceBased``
+    one thread per face adds to the owner and the neighbour cell with atomic updates
+    (``atomicOps``).
+
+``cellBased`` (default)
+    one thread per cell sums the faces of the cell from the cached cell-to-face stencil
+    (``readOrCreateCellFaces``), without atomics. In an implicit operator each cell also writes
+    the off-diagonal entry of each of its faces in its own row.
+
+Both give the same result up to round-off. Boundary and processor faces have a single local
+cell and are always visited face by face. The strategy is selected in ``fvSchemes``, globally
+by a top-level entry and per operator by a trailing keyword of the scheme entry, which wins:
+
+.. code-block:: cpp
+
+    loopStrategy faceBased;          // default cellBased
+
+    gradSchemes      { grad(p) Gauss linear cellBased; }
+    divSchemes       { div(phi,U) Gauss linearUpwind grad(U) cellBased; }
+    laplacianSchemes { laplacian(nu,U) Gauss linear corrected faceBased; }
+
+The fused div+Laplacian operators take the keyword of the div entry, else that of the
+laplacian entry, else the global entry. ``surfaceIntegrate`` takes the global entry;
+``reconstruct`` and ``computeCoNum`` take a ``LoopStrategy`` argument.
+
 gaussGreenGrad — Explicit Only
 ------------------------------
 
