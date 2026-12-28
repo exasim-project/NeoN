@@ -5,6 +5,7 @@
 #pragma once
 
 #include "NeoN/core/logging.hpp"
+#include "NeoN/core/memory/umpire.hpp"
 
 #include <Kokkos_Core.hpp>
 #include <chrono>
@@ -46,6 +47,11 @@ inline void initialize(int argc, char* argv[])
 inline void finalize()
 {
     Logging::info("Finalizing NeoN");
+#if NF_WITH_UMPIRE
+    // log the pools' peak usage and release their unused blocks before the device goes away
+    UmpireMempoolHandler::destroyUmpirePool(MemorySpace::GPU);
+    UmpireMempoolHandler::destroyUmpirePool(MemorySpace::CPU);
+#endif
     Kokkos::finalize();
 }
 

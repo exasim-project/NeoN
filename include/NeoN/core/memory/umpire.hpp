@@ -34,11 +34,16 @@ public:
         return rm.getAllocator("HOST_POOL");
     }
 
-    static void destroyUmpirePool(MemorySpace memSpace)
-    {
-        auto pool = getUmpirePool(memSpace);
-        pool.release();
-    }
+    /** @brief Log the statistics of the pool in memSpace (peak and current size, live
+     * allocations), if it exists.
+     *
+     * The peak in use is the high-water mark of the bytes handed out by the pool, i.e. the memory
+     * the application actually needed, which a fixed-size pool hides from nvidia-smi.
+     */
+    static void logStatistics(MemorySpace memSpace);
+
+    /** @brief Log the statistics of the pool in memSpace, then release its unused blocks. */
+    static void destroyUmpirePool(MemorySpace memSpace);
 };
 #endif
 
