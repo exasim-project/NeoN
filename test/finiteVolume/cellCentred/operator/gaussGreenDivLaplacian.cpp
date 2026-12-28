@@ -143,8 +143,8 @@ TEMPLATE_TEST_CASE("Div + Laplacian Operator ", "[template]", NeoN::Vec3)
 #endif // NF_WITH_GINKGO
 }
 
-// The fused operator takes the strategy keyword of the div entry, else of the laplacian entry,
-// else the global loopStrategy. Both strategies agree to round-off with each other and with the
+// The fused operator takes the strategy entry of divSchemes, else of laplacianSchemes, else the
+// top-level strategy. Both strategies agree to round-off with each other and with the
 // un-fused operators, for a flux of both signs and non-uniform operator coefficients.
 TEMPLATE_TEST_CASE(
     "GaussGreenDivLaplacian faceBased and cellBased loop strategies agree",
@@ -181,19 +181,20 @@ TEMPLATE_TEST_CASE(
     Catch::randomizeVector(coeffA);
     Catch::randomizeVector(coeffB);
 
-    auto makeSchemes = [](TokenList div, TokenList lap, std::string global)
+    // an empty strategy string leaves the entry out
+    auto makeSchemes = [](std::string div, std::string lap, std::string global)
     {
+        const std::string g = "Gauss", up = "upwind", lin = "linear", unc = "uncorrected";
+        NeoN::Dictionary divSchemes {{"div(faceFlux,phi)", TokenList({g, up})}};
+        NeoN::Dictionary lapSchemes {{"laplacian(gamma,phi)", TokenList({g, lin, unc})}};
         NeoN::Dictionary fvSchemes;
-        fvSchemes.insert("divSchemes", NeoN::Dictionary {{"div(faceFlux,phi)", div}});
-        fvSchemes.insert("laplacianSchemes", NeoN::Dictionary {{"laplacian(gamma,phi)", lap}});
-        if (!global.empty())
-        {
-            fvSchemes.insert("loopStrategy", global);
-        }
+        if (!div.empty()) divSchemes.insert("strategy", div);
+        if (!lap.empty()) lapSchemes.insert("strategy", lap);
+        if (!global.empty()) fvSchemes.insert("strategy", global);
+        fvSchemes.insert("divSchemes", divSchemes);
+        fvSchemes.insert("laplacianSchemes", lapSchemes);
         return fvSchemes;
     };
-    const std::string g = "Gauss", up = "upwind", lin = "linear", unc = "uncorrected";
-
     // assembles the fused and the un-fused operators
     auto assemble = [&](const NeoN::Dictionary& fvSchemes)
     {
@@ -215,12 +216,9 @@ TEMPLATE_TEST_CASE(
         return std::pair(lsFused, lsUnfused);
     };
 
-    const auto [faceBased, faceBasedUnfused] = assemble(
-        makeSchemes(TokenList({g, up, std::string("faceBased")}), TokenList({g, lin, unc}), "")
-    );
-    const auto [cellBased, cellBasedUnfused] = assemble(makeSchemes(
-        TokenList({g, up}), TokenList({g, lin, unc, std::string("cellBased")}), "faceBased"
-    ));
+    const auto [faceBased, faceBasedUnfused] =
+        assemble(makeSchemes("faceBased", "cellBased", "cellBased"));
+    const auto [cellBased, cellBasedUnfused] = assemble(makeSchemes("", "cellBased", "faceBased"));
 
     REQUIRE_THAT(cellBased.matrix().values(), Equals(faceBased.matrix().values(), RoundOff {}));
     REQUIRE_THAT(cellBased.rhs(), Equals(faceBased.rhs(), RoundOff {}));
@@ -296,8 +294,9 @@ TEMPLATE_TEST_CASE(
         fvSchemes.insert(
             "divSchemes",
             NeoN::Dictionary {
-                {"div(faceFlux,phi)",
-                 NeoN::TokenList({std::string("Gauss"), std::string("upwind"), strategy})}
+                {"strategy", strategy},
+                {"div(faceFlux,phi)", NeoN::TokenList({std::string("Gauss"), std::string("upwind")})
+                }
             }
         );
         fvSchemes.insert(

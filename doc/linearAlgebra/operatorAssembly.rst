@@ -81,20 +81,29 @@ loops, both through ``accumulateFaceContributions`` / ``accumulateFaceFluxes``
     the off-diagonal entry of each of its faces in its own row.
 
 Both give the same result up to round-off. Boundary and processor faces have a single local
-cell and are always visited face by face. The strategy is selected in ``fvSchemes``, globally
-by a top-level entry and per operator by a trailing keyword of the scheme entry, which wins:
+cell and are always visited face by face. The strategy is selected in ``fvSchemes`` by a
+``strategy`` entry, in a schemes subdictionary (``gradSchemes``, ``divSchemes``,
+``laplacianSchemes``) for its operators, else at the top level for all of them:
 
 .. code-block:: cpp
 
-    loopStrategy faceBased;          // default cellBased
+    strategy faceBased;          // all operators; default cellBased
 
-    gradSchemes      { grad(p) Gauss linear cellBased; }
-    divSchemes       { div(phi,U) Gauss linearUpwind grad(U) cellBased; }
-    laplacianSchemes { laplacian(nu,U) Gauss linear corrected faceBased; }
+    gradSchemes
+    {
+        strategy  cellBased;     // overrides the top-level entry for the gradients
+        grad(p)   Gauss linear;
+        grad(U)   Gauss linear;
+    }
+    divSchemes
+    {
+        div(phi,U) bounded Gauss upwind;   // faceBased, from the top level
+    }
 
-The fused div+Laplacian operators take the keyword of the div entry, else that of the
-laplacian entry, else the global entry. ``surfaceIntegrate`` takes the global entry;
-``reconstruct`` and ``computeCoNum`` take a ``LoopStrategy`` argument.
+The fused div+Laplacian operators take the entry of ``divSchemes``, else that of
+``laplacianSchemes``, else the top-level one. ``surfaceIntegrate`` takes the top-level entry;
+``reconstruct`` and ``computeCoNum`` take a ``LoopStrategy`` argument, and the operator
+factories' ``create`` an optional one.
 
 gaussGreenGrad — Explicit Only
 ------------------------------

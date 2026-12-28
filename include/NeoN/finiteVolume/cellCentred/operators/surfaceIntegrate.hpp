@@ -46,7 +46,7 @@ public:
           coeffs_(surfaceIntegrate.coeffs_), loopStrategy_(surfaceIntegrate.loopStrategy_) {};
 
 
-    /* @brief takes the global loopStrategy of an fvSchemes dictionary */
+    /* @brief takes the top-level strategy entry of an fvSchemes dictionary */
     void read(const Input& input)
     {
         if (std::holds_alternative<Dictionary>(input))

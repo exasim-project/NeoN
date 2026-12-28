@@ -131,7 +131,7 @@ TEMPLATE_TEST_CASE("BoundedDiv", "[template]", NeoN::scalar, NeoN::Vec3)
     }
 }
 
-// The strategy keyword after the inner scheme selects the loop of the wrapper and of the inner
+// The strategy entry of divSchemes selects the loop of the wrapper and of the inner
 // scheme; both strategies agree to round-off for a non-conservative flux of both signs.
 TEMPLATE_TEST_CASE(
     "BoundedDiv faceBased and cellBased loop strategies agree", "[template]", scalar, Vec3
@@ -156,27 +156,32 @@ TEMPLATE_TEST_CASE(
     Catch::randomizeVector(phi);
     phi.correctBoundaryConditions();
 
-    auto input = [](const std::string& strategy)
+    auto makeOp = [&](const std::string& strategy, Operator::Type type)
     {
-        return Input(TokenList(
-            {std::string("bounded"), std::string("Gauss"), std::string("upwind"), strategy}
-        ));
+        Dictionary fvSchemes;
+        fvSchemes.insert(
+            "divSchemes",
+            Dictionary(
+                {{"strategy", strategy},
+                 {"div(faceFlux,phi)",
+                  TokenList({std::string("bounded"), std::string("Gauss"), std::string("upwind")})}}
+            )
+        );
+        fvcc::DivOperator<TestType> op(type, faceFlux, phi);
+        op.read(fvSchemes);
+        return op;
     };
 
     auto resultFace = Vector<TestType>(exec, phi.size(), zero<TestType>());
     auto resultCell = Vector<TestType>(exec, phi.size(), zero<TestType>());
-    fvcc::DivOperator(Operator::Type::Explicit, faceFlux, phi, input("faceBased"))
-        .explicitOperation(resultFace);
-    fvcc::DivOperator(Operator::Type::Explicit, faceFlux, phi, input("cellBased"))
-        .explicitOperation(resultCell);
+    makeOp("faceBased", Operator::Type::Explicit).explicitOperation(resultFace);
+    makeOp("cellBased", Operator::Type::Explicit).explicitOperation(resultCell);
     REQUIRE_THAT(resultCell, Equals(resultFace, RoundOff {}));
 
     auto lsFace = la::createEmptyLinearSystem<TestType>(mesh);
     auto lsCell = la::createEmptyLinearSystem<TestType>(mesh);
-    fvcc::DivOperator(Operator::Type::Implicit, faceFlux, phi, input("faceBased"))
-        .implicitOperation(lsFace);
-    fvcc::DivOperator(Operator::Type::Implicit, faceFlux, phi, input("cellBased"))
-        .implicitOperation(lsCell);
+    makeOp("faceBased", Operator::Type::Implicit).implicitOperation(lsFace);
+    makeOp("cellBased", Operator::Type::Implicit).implicitOperation(lsCell);
     REQUIRE_THAT(lsCell.matrix().values(), Equals(lsFace.matrix().values(), RoundOff {}));
     REQUIRE_THAT(lsCell.rhs(), Equals(lsFace.rhs(), RoundOff {}));
 }

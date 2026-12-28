@@ -14,55 +14,49 @@ std::string toString(LoopStrategy strategy)
     return strategy == LoopStrategy::faceBased ? "faceBased" : "cellBased";
 }
 
-bool isLoopStrategy(const std::string& keyword)
-{
-    return keyword == "faceBased" || keyword == "cellBased";
-}
-
 LoopStrategy loopStrategyFromString(const std::string& keyword)
 {
-    if (!isLoopStrategy(keyword))
+    if (keyword != "faceBased" && keyword != "cellBased")
     {
         NF_THROW("unknown loop strategy '" + keyword + "', valid are faceBased and cellBased");
     }
     return keyword == "faceBased" ? LoopStrategy::faceBased : LoopStrategy::cellBased;
 }
 
-LoopStrategy readLoopStrategy(const Dictionary& schemes)
+LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& subDict)
 {
-    if (!schemes.contains("loopStrategy"))
+    if (!subDict.empty() && fvSchemes.isDict(subDict)
+        && fvSchemes.subDict(subDict).contains("strategy"))
     {
-        return defaultLoopStrategy;
+        return loopStrategyFromString(fvSchemes.subDict(subDict).get<std::string>("strategy"));
     }
-    return loopStrategyFromString(schemes.get<std::string>("loopStrategy"));
+    if (fvSchemes.contains("strategy"))
+    {
+        return loopStrategyFromString(fvSchemes.get<std::string>("strategy"));
+    }
+    return defaultLoopStrategy;
 }
 
-LoopStrategy extractLoopStrategy(TokenList& tokens, LoopStrategy fallback)
+LoopStrategy readFusedLoopStrategy(const Dictionary& fvSchemes)
 {
-    if (tokens.empty())
+    if (fvSchemes.isDict("divSchemes") && fvSchemes.subDict("divSchemes").contains("strategy"))
     {
-        return fallback;
+        return readLoopStrategy(fvSchemes, "divSchemes");
     }
-    const auto last = tokens.size() - 1;
-    if (!tokens.isType<std::string>(last) || !isLoopStrategy(tokens.get<std::string>(last)))
-    {
-        return fallback;
-    }
-    const auto strategy = loopStrategyFromString(tokens.get<std::string>(last));
-    tokens.remove(last);
-    return strategy;
+    return readLoopStrategy(fvSchemes, "laplacianSchemes");
 }
 
-std::pair<Input, LoopStrategy> splitLoopStrategy(const Input& input, LoopStrategy fallback)
+LoopStrategy readFactoryLoopStrategy(const Input& input, LoopStrategy fallback)
 {
     if (std::holds_alternative<Dictionary>(input))
     {
         const auto& dict = std::get<Dictionary>(input);
-        return {input, dict.contains("loopStrategy") ? readLoopStrategy(dict) : fallback};
+        if (dict.contains("strategy"))
+        {
+            return loopStrategyFromString(dict.get<std::string>("strategy"));
+        }
     }
-    TokenList tokens = std::get<TokenList>(input);
-    const auto strategy = extractLoopStrategy(tokens, fallback);
-    return {tokens, strategy};
+    return fallback;
 }
 
 } // namespace NeoN::finiteVolume::cellCentred

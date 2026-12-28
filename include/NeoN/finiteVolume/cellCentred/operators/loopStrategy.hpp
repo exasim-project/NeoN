@@ -5,7 +5,6 @@
 #pragma once
 
 #include <string>
-#include <utility>
 
 #include "NeoN/core/input.hpp"
 
@@ -33,24 +32,22 @@ std::string toString(LoopStrategy strategy);
 /* @brief the strategy named by a keyword, throws for an unknown keyword */
 LoopStrategy loopStrategyFromString(const std::string& keyword);
 
-/* @brief whether the keyword names a strategy */
-bool isLoopStrategy(const std::string& keyword);
-
-/* @brief the global strategy of an fvSchemes dictionary: the top-level entry
- * `loopStrategy faceBased;` or `loopStrategy cellBased;`, defaultLoopStrategy if absent
- */
-LoopStrategy readLoopStrategy(const Dictionary& schemes);
-
-/* @brief removes a trailing strategy keyword from a scheme entry, e.g. the `cellBased` of
- * `Gauss linear corrected cellBased`, and returns it; returns fallback if there is none
- */
-LoopStrategy extractLoopStrategy(TokenList& tokens, LoopStrategy fallback);
-
-/* @brief splits the strategy off the input of an operator factory
+/* @brief the strategy of the operators of one schemes subdictionary of fvSchemes
  *
- * A TokenList loses its trailing strategy keyword, a Dictionary is searched for the key
- * `loopStrategy`. Returns the input without the keyword and the strategy, fallback if none.
+ * Looks up the entry `strategy faceBased;` or `strategy cellBased;` in the subdictionary
+ * fvSchemes.subDict (e.g. "divSchemes"), then at the top level of fvSchemes, and returns
+ * defaultLoopStrategy if neither has one. An empty subDict looks only at the top level.
  */
-std::pair<Input, LoopStrategy> splitLoopStrategy(const Input& input, LoopStrategy fallback);
+LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& subDict = "");
+
+/* @brief the strategy of the fused div+Laplacian operators: divSchemes.strategy, else
+ * laplacianSchemes.strategy, else the top-level strategy, else defaultLoopStrategy
+ */
+LoopStrategy readFusedLoopStrategy(const Dictionary& fvSchemes);
+
+/* @brief the strategy of the Dictionary input of an operator factory: its key `strategy`, else
+ * fallback; for a TokenList input always fallback
+ */
+LoopStrategy readFactoryLoopStrategy(const Input& input, LoopStrategy fallback);
 
 } // namespace NeoN::finiteVolume::cellCentred

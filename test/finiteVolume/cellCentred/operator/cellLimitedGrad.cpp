@@ -337,7 +337,7 @@ TEST_CASE("cellLimited tensor gradient")
     }
 }
 
-// The trailing strategy keyword selects the loop of the limiter and of the base scheme; both
+// The strategy argument of the factory selects the loop of the limiter and of the base scheme; both
 // strategies agree to round-off, for the scalar and the tensor gradient.
 TEST_CASE("cellLimited gradient faceBased and cellBased loop strategies agree")
 {
@@ -349,13 +349,11 @@ TEST_CASE("cellLimited gradient faceBased and cellBased loop strategies agree")
     auto makeLimited = [&](const std::string& strategy)
     {
         Input input = TokenList(
-            {std::string("cellLimited"),
-             std::string("Gauss"),
-             std::string("linear"),
-             scalar(0.5),
-             strategy}
+            {std::string("cellLimited"), std::string("Gauss"), std::string("linear"), scalar(0.5)}
         );
-        auto op = fvcc::GradOperatorFactory<Vec3>::create(exec, mesh, input);
+        auto op = fvcc::GradOperatorFactory<Vec3>::create(
+            exec, mesh, input, fvcc::loopStrategyFromString(strategy)
+        );
         REQUIRE(op->loopStrategy() == fvcc::loopStrategyFromString(strategy));
         return op;
     };

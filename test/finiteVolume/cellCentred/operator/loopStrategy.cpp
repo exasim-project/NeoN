@@ -13,60 +13,77 @@ namespace fvcc = NeoN::finiteVolume::cellCentred;
 namespace NeoN
 {
 
-TEST_CASE("loopStrategy keywords")
+namespace
+{
+
+/* @brief fvSchemes with an optional top-level strategy and optional strategy entries in
+ * divSchemes and laplacianSchemes; an empty string leaves the entry out
+ */
+Dictionary
+makeSchemes(const std::string& global, const std::string& div, const std::string& lap = "")
+{
+    Dictionary divSchemes({{"div(phi,T)", TokenList({std::string("Gauss"), std::string("linear")})}}
+    );
+    Dictionary lapSchemes(
+        {{"laplacian(gamma,T)",
+          TokenList({std::string("Gauss"), std::string("linear"), std::string("uncorrected")})}}
+    );
+    Dictionary fvSchemes;
+    if (!global.empty()) fvSchemes.insert("strategy", global);
+    if (!div.empty()) divSchemes.insert("strategy", div);
+    if (!lap.empty()) lapSchemes.insert("strategy", lap);
+    fvSchemes.insert("divSchemes", divSchemes);
+    fvSchemes.insert("laplacianSchemes", lapSchemes);
+    return fvSchemes;
+}
+
+}
+
+TEST_CASE("loopStrategy lookup in fvSchemes")
 {
     using fvcc::LoopStrategy;
+    constexpr auto face = LoopStrategy::faceBased;
+    constexpr auto cell = LoopStrategy::cellBased;
 
-    SECTION("a trailing keyword is removed from a scheme entry")
+    SECTION("the subdictionary entry beats the top-level entry beats the default")
     {
-        TokenList tokens({std::string("Gauss"), std::string("linear"), std::string("faceBased")});
+        REQUIRE(fvcc::defaultLoopStrategy == cell);
+        REQUIRE(fvcc::readLoopStrategy(Dictionary {}) == cell);
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("", ""), "divSchemes") == cell);
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("faceBased", ""), "divSchemes") == face);
         REQUIRE(
-            fvcc::extractLoopStrategy(tokens, LoopStrategy::cellBased) == LoopStrategy::faceBased
+            fvcc::readLoopStrategy(makeSchemes("faceBased", "cellBased"), "divSchemes") == cell
         );
-        REQUIRE(tokens.size() == 2);
-        REQUIRE(tokens.get<std::string>(1) == "linear");
+        REQUIRE(
+            fvcc::readLoopStrategy(makeSchemes("cellBased", "faceBased"), "divSchemes") == face
+        );
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("", "faceBased"), "divSchemes") == face);
+        // the entry of another subdictionary does not apply
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("", "faceBased"), "laplacianSchemes") == cell);
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("", "faceBased"), "gradSchemes") == cell);
+        // without a subdictionary only the top level counts
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("", "faceBased")) == cell);
+        REQUIRE(fvcc::readLoopStrategy(makeSchemes("faceBased", "")) == face);
     }
 
-    SECTION("an entry without a keyword keeps its tokens and gives the fallback")
+    SECTION("the fused operators take divSchemes, then laplacianSchemes, then the top level")
     {
-        TokenList tokens({std::string("Gauss"), std::string("linear")});
+        REQUIRE(fvcc::readFusedLoopStrategy(makeSchemes("", "", "")) == cell);
+        REQUIRE(fvcc::readFusedLoopStrategy(makeSchemes("faceBased", "", "")) == face);
+        REQUIRE(fvcc::readFusedLoopStrategy(makeSchemes("cellBased", "", "faceBased")) == face);
         REQUIRE(
-            fvcc::extractLoopStrategy(tokens, LoopStrategy::faceBased) == LoopStrategy::faceBased
+            fvcc::readFusedLoopStrategy(makeSchemes("faceBased", "cellBased", "faceBased")) == cell
         );
-        REQUIRE(
-            fvcc::extractLoopStrategy(tokens, LoopStrategy::cellBased) == LoopStrategy::cellBased
-        );
-        REQUIRE(tokens.size() == 2);
-
-        TokenList withCoeff({std::string("cellLimited"), std::string("Gauss"), scalar(1)});
-        REQUIRE(
-            fvcc::extractLoopStrategy(withCoeff, LoopStrategy::faceBased) == LoopStrategy::faceBased
-        );
-        REQUIRE(withCoeff.size() == 3);
-
-        TokenList empty;
-        REQUIRE(
-            fvcc::extractLoopStrategy(empty, LoopStrategy::faceBased) == LoopStrategy::faceBased
-        );
+        REQUIRE(fvcc::readFusedLoopStrategy(makeSchemes("cellBased", "faceBased", "")) == face);
     }
 
-    SECTION("the global entry of fvSchemes")
+    SECTION("an unknown value throws")
     {
-        REQUIRE(fvcc::readLoopStrategy(Dictionary {}) == fvcc::defaultLoopStrategy);
-        REQUIRE(fvcc::defaultLoopStrategy == LoopStrategy::cellBased);
-        REQUIRE(
-            fvcc::readLoopStrategy(Dictionary({{"loopStrategy", std::string("faceBased")}}))
-            == LoopStrategy::faceBased
-        );
-        REQUIRE(
-            fvcc::readLoopStrategy(Dictionary({{"loopStrategy", std::string("cellBased")}}))
-            == LoopStrategy::cellBased
-        );
-        REQUIRE_THROWS(
-            fvcc::readLoopStrategy(Dictionary({{"loopStrategy", std::string("vertexBased")}}))
-        );
-        REQUIRE(fvcc::toString(LoopStrategy::faceBased) == "faceBased");
-        REQUIRE(fvcc::toString(LoopStrategy::cellBased) == "cellBased");
+        REQUIRE_THROWS(fvcc::readLoopStrategy(makeSchemes("vertexBased", "")));
+        REQUIRE_THROWS(fvcc::readLoopStrategy(makeSchemes("", "vertexBased"), "divSchemes"));
+        REQUIRE_THROWS(fvcc::readFusedLoopStrategy(makeSchemes("", "", "vertexBased")));
+        REQUIRE(fvcc::toString(face) == "faceBased");
+        REQUIRE(fvcc::toString(cell) == "cellBased");
     }
 }
 
@@ -77,54 +94,37 @@ TEST_CASE("loopStrategy selection in the operator factories")
     INFO("executor: " << execName);
     auto mesh = create1DUniformMesh(exec, 4);
 
-    SECTION("the trailing keyword overrides the fallback")
+    SECTION("the strategy argument, by default cellBased")
     {
-        auto grad = fvcc::GradOperatorFactory<Vec3>::create(
-            exec,
-            mesh,
-            TokenList({std::string("Gauss"), std::string("linear"), std::string("faceBased")}),
-            LoopStrategy::cellBased
+        const TokenList gaussLinear({std::string("Gauss"), std::string("linear")});
+        REQUIRE(
+            fvcc::GradOperatorFactory<Vec3>::create(exec, mesh, gaussLinear)->loopStrategy()
+            == LoopStrategy::cellBased
         );
-        REQUIRE(grad->loopStrategy() == LoopStrategy::faceBased);
-
-        auto div = fvcc::DivOperatorFactory<scalar>::create(
-            exec,
-            mesh,
-            TokenList({std::string("Gauss"), std::string("upwind"), std::string("cellBased")}),
-            LoopStrategy::faceBased
+        REQUIRE(
+            fvcc::GradOperatorFactory<Vec3>::create(
+                exec, mesh, gaussLinear, LoopStrategy::faceBased
+            )
+                ->loopStrategy()
+            == LoopStrategy::faceBased
         );
-        REQUIRE(div->loopStrategy() == LoopStrategy::cellBased);
-
+        REQUIRE(
+            fvcc::DivOperatorFactory<scalar>::create(
+                exec, mesh, gaussLinear, LoopStrategy::faceBased
+            )
+                ->loopStrategy()
+            == LoopStrategy::faceBased
+        );
         auto lap = fvcc::LaplacianOperatorFactory<scalar>::create(
             exec,
             mesh,
-            TokenList(
-                {std::string("Gauss"),
-                 std::string("linear"),
-                 std::string("corrected"),
-                 std::string("faceBased")}
-            )
+            TokenList({std::string("Gauss"), std::string("linear"), std::string("corrected")}),
+            LoopStrategy::faceBased
         );
         REQUIRE(lap->loopStrategy() == LoopStrategy::faceBased);
     }
 
-    SECTION("without a keyword the fallback, by default cellBased, applies")
-    {
-        auto grad = fvcc::GradOperatorFactory<Vec3>::create(
-            exec, mesh, TokenList({std::string("Gauss"), std::string("linear")})
-        );
-        REQUIRE(grad->loopStrategy() == LoopStrategy::cellBased);
-
-        auto div = fvcc::DivOperatorFactory<scalar>::create(
-            exec,
-            mesh,
-            TokenList({std::string("Gauss"), std::string("linear")}),
-            LoopStrategy::faceBased
-        );
-        REQUIRE(div->loopStrategy() == LoopStrategy::faceBased);
-    }
-
-    SECTION("a Dictionary input reads the key loopStrategy")
+    SECTION("a Dictionary input reads the key strategy")
     {
         auto div = fvcc::DivOperatorFactory<scalar>::create(
             exec,
@@ -132,10 +132,39 @@ TEST_CASE("loopStrategy selection in the operator factories")
             Dictionary(
                 {{"DivOperator", std::string("Gauss")},
                  {"surfaceInterpolation", std::string("linear")},
-                 {"loopStrategy", std::string("faceBased")}}
+                 {"strategy", std::string("faceBased")}}
             )
         );
         REQUIRE(div->loopStrategy() == LoopStrategy::faceBased);
+    }
+
+    SECTION("a trailing faceBased or cellBased token is not a strategy")
+    {
+        // cellLimited skips trailing words before its coefficient, so the entries parse; the
+        // trailing word does not change the strategy
+        auto withFaceBased = fvcc::GradOperatorFactory<Vec3>::create(
+            exec,
+            mesh,
+            TokenList(
+                {std::string("cellLimited"),
+                 std::string("Gauss"),
+                 std::string("linear"),
+                 std::string("faceBased")}
+            )
+        );
+        REQUIRE(withFaceBased->loopStrategy() == LoopStrategy::cellBased);
+        auto withCellBased = fvcc::GradOperatorFactory<Vec3>::create(
+            exec,
+            mesh,
+            TokenList(
+                {std::string("cellLimited"),
+                 std::string("Gauss"),
+                 std::string("linear"),
+                 std::string("cellBased")}
+            ),
+            LoopStrategy::faceBased
+        );
+        REQUIRE(withCellBased->loopStrategy() == LoopStrategy::faceBased);
     }
 }
 
@@ -147,7 +176,7 @@ TEST_CASE("loopStrategy from fvSchemes reaches the operators")
     auto [execName, exec] = GENERATE(allAvailableExecutor());
     INFO("executor: " << execName);
 
-    auto usedCellBased = [&](const std::string& global, const std::string& entryKeyword)
+    auto usedCellBased = [&](const Dictionary& fvSchemes)
     {
         auto mesh = create3DUniformMesh(exec, 3, 2, 2, 1.0, 1.0, 1.0);
         fvcc::SurfaceField<scalar> faceFlux(
@@ -161,18 +190,6 @@ TEST_CASE("loopStrategy from fvSchemes reaches the operators")
         fill(t.internalVector(), 1.0);
         t.correctBoundaryConditions();
 
-        TokenList entry({std::string("Gauss"), std::string("linear")});
-        if (!entryKeyword.empty())
-        {
-            entry.insert(entryKeyword);
-        }
-        Dictionary fvSchemes;
-        fvSchemes.insert("divSchemes", Dictionary({{"div(phi,T)", entry}}));
-        if (!global.empty())
-        {
-            fvSchemes.insert("loopStrategy", global);
-        }
-
         auto divOp = dsl::exp::div(faceFlux, t);
         divOp.read(fvSchemes);
         Vector<scalar> source(exec, mesh.nCells(), 0.0);
@@ -181,14 +198,15 @@ TEST_CASE("loopStrategy from fvSchemes reaches the operators")
         return mesh.stencilDB().contains("CellFaces");
     };
 
-    REQUIRE(usedCellBased("", ""));                         // built-in default
-    REQUIRE_FALSE(usedCellBased("faceBased", ""));          // global entry
-    REQUIRE(usedCellBased("faceBased", "cellBased"));       // override of the global entry
-    REQUIRE_FALSE(usedCellBased("cellBased", "faceBased")); // override of the global entry
-    REQUIRE_FALSE(usedCellBased("", "faceBased"));          // override of the default
+    REQUIRE(usedCellBased(makeSchemes("", "")));                         // default
+    REQUIRE_FALSE(usedCellBased(makeSchemes("faceBased", "")));          // top level
+    REQUIRE(usedCellBased(makeSchemes("faceBased", "cellBased")));       // divSchemes wins
+    REQUIRE_FALSE(usedCellBased(makeSchemes("cellBased", "faceBased"))); // divSchemes wins
+    REQUIRE_FALSE(usedCellBased(makeSchemes("", "faceBased")));          // divSchemes
+    REQUIRE(usedCellBased(makeSchemes("", "", "faceBased")));            // not laplacianSchemes
 }
 
-// SurfaceIntegrate has no scheme entry; it takes the global loopStrategy of fvSchemes.
+// SurfaceIntegrate has no scheme entry; it takes the top-level strategy of fvSchemes.
 TEMPLATE_TEST_CASE(
     "SurfaceIntegrate faceBased and cellBased loop strategies agree", "[template]", scalar, Vec3
 )
@@ -206,7 +224,7 @@ TEMPLATE_TEST_CASE(
     auto integrate = [&](const std::string& strategy)
     {
         fvcc::SurfaceIntegrate<TestType> op(flux);
-        op.read(Dictionary({{"loopStrategy", strategy}}));
+        op.read(Dictionary({{"strategy", strategy}}));
         Vector<TestType> result(exec, mesh.nCells(), zero<TestType>());
         op.explicitOperation(result);
         return result;
