@@ -9,54 +9,51 @@
 \DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00005}00005\ \textcolor{preprocessor}{\#pragma\ once}}
 \DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00006}00006\ }
 \DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00007}00007\ \textcolor{preprocessor}{\#include\ <string>}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00008}00008\ \textcolor{preprocessor}{\#include\ <utility>}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00009}00009\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00010}00010\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{input_8hpp}{NeoN/core/input.hpp}}"{}}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00011}00011\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00012}00012\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred}{NeoN::finiteVolume::cellCentred}}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00013}00013\ \{}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00014}00014\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00015}00015\ \textcolor{comment}{/*\ @brief\ how\ an\ operator\ accumulates\ the\ contributions\ of\ the\ internal\ faces\ into\ the\ cells}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00016}00016\ \textcolor{comment}{\ *}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00017}00017\ \textcolor{comment}{\ *\ faceBased:\ one\ thread\ per\ face\ adds\ to\ the\ owner\ and\ the\ neighbour\ cell,\ with\ atomic\ updates.}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00018}00018\ \textcolor{comment}{\ *\ cellBased:\ one\ thread\ per\ cell\ sums\ the\ faces\ of\ the\ cell,\ without\ atomics.}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00019}00019\ \textcolor{comment}{\ *\ Both\ give\ the\ same\ result\ up\ to\ round-\/off.}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00020}00020\ \textcolor{comment}{\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00021}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{00021}}\ \textcolor{keyword}{enum\ class}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00022}00022\ \{}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00023}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60}{00023}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60}{faceBased}},}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00024}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76}{00024}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76}{cellBased}}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00025}00025\ \};}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00026}00026\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00027}00027\ \textcolor{comment}{/*\ @brief\ the\ strategy\ used\ when\ fvSchemes\ selects\ none\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00028}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a25ba9f91eaaa357dd12e59d2a6abe444}{00028}}\ \textcolor{keyword}{inline}\ \textcolor{keyword}{constexpr}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a25ba9f91eaaa357dd12e59d2a6abe444}{defaultLoopStrategy}}\ =\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76}{LoopStrategy::cellBased}};}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00029}00029\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00030}00030\ \textcolor{comment}{/*\ @brief\ the\ keyword\ of\ a\ strategy:\ "{}faceBased"{}\ or\ "{}cellBased"{}\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00031}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a5ef70b61257ec3e8e351b89dec0952d2}{00031}}\ std::string\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a5ef70b61257ec3e8e351b89dec0952d2}{toString}}(\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ strategy);}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00032}00032\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00033}00033\ \textcolor{comment}{/*\ @brief\ the\ strategy\ named\ by\ a\ keyword,\ throws\ for\ an\ unknown\ keyword\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00034}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a9c7b246d4c5504554289520eb8e0cfb5}{00034}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a9c7b246d4c5504554289520eb8e0cfb5}{loopStrategyFromString}}(\textcolor{keyword}{const}\ std::string\&\ keyword);}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00035}00035\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00036}00036\ \textcolor{comment}{/*\ @brief\ whether\ the\ keyword\ names\ a\ strategy\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00037}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a4f6c86541c5164f1cce96d30b19470e0}{00037}}\ \textcolor{keywordtype}{bool}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a4f6c86541c5164f1cce96d30b19470e0}{isLoopStrategy}}(\textcolor{keyword}{const}\ std::string\&\ keyword);}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00038}00038\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00039}00039\ \textcolor{comment}{/*\ @brief\ the\ global\ strategy\ of\ an\ fvSchemes\ dictionary:\ the\ top-\/level\ entry}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00040}00040\ \textcolor{comment}{\ *\ \`{}loopStrategy\ faceBased;`\ or\ \`{}loopStrategy\ cellBased;`,\ defaultLoopStrategy\ if\ absent}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00041}00041\ \textcolor{comment}{\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00042}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_af88d89cf8b7f07c4ac2ad5dd52d167e2}{00042}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_af88d89cf8b7f07c4ac2ad5dd52d167e2}{readLoopStrategy}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\&\ schemes);}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00043}00043\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00044}00044\ \textcolor{comment}{/*\ @brief\ removes\ a\ trailing\ strategy\ keyword\ from\ a\ scheme\ entry,\ e.g.\ the\ \`{}cellBased`\ of}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00045}00045\ \textcolor{comment}{\ *\ \`{}Gauss\ linear\ corrected\ cellBased`,\ and\ returns\ it;\ returns\ fallback\ if\ there\ is\ none}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00046}00046\ \textcolor{comment}{\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00047}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_af0eaf14a9bfb006c3d751c4a26b3f619}{00047}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_af0eaf14a9bfb006c3d751c4a26b3f619}{extractLoopStrategy}}(\mbox{\hyperlink{classNeoN_1_1TokenList}{TokenList}}\&\ tokens,\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ fallback);}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00048}00048\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00049}00049\ \textcolor{comment}{/*\ @brief\ splits\ the\ strategy\ off\ the\ input\ of\ an\ operator\ factory}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00050}00050\ \textcolor{comment}{\ *}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00051}00051\ \textcolor{comment}{\ *\ A\ TokenList\ loses\ its\ trailing\ strategy\ keyword,\ a\ Dictionary\ is\ searched\ for\ the\ key}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00052}00052\ \textcolor{comment}{\ *\ \`{}loopStrategy`.\ Returns\ the\ input\ without\ the\ keyword\ and\ the\ strategy,\ fallback\ if\ none.}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00053}00053\ \textcolor{comment}{\ */}}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00054}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a74957b42b232867cf85acb589b449e3b}{00054}}\ std::pair<Input,\ LoopStrategy>\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a74957b42b232867cf85acb589b449e3b}{splitLoopStrategy}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a7832dfa5a418fe87dc2e3de60259dfbf}{Input}}\&\ input,\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ fallback);}
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00055}00055\ }
-\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00056}00056\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00008}00008\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00009}00009\ \textcolor{preprocessor}{\#include\ "{}\mbox{\hyperlink{input_8hpp}{NeoN/core/input.hpp}}"{}}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00010}00010\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00011}00011\ \textcolor{keyword}{namespace\ }\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred}{NeoN::finiteVolume::cellCentred}}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00012}00012\ \{}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00013}00013\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00014}00014\ \textcolor{comment}{/*\ @brief\ how\ an\ operator\ accumulates\ the\ contributions\ of\ the\ internal\ faces\ into\ the\ cells}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00015}00015\ \textcolor{comment}{\ *}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00016}00016\ \textcolor{comment}{\ *\ faceBased:\ one\ thread\ per\ face\ adds\ to\ the\ owner\ and\ the\ neighbour\ cell,\ with\ atomic\ updates.}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00017}00017\ \textcolor{comment}{\ *\ cellBased:\ one\ thread\ per\ cell\ sums\ the\ faces\ of\ the\ cell,\ without\ atomics.}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00018}00018\ \textcolor{comment}{\ *\ Both\ give\ the\ same\ result\ up\ to\ round-\/off.}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00019}00019\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00020}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{00020}}\ \textcolor{keyword}{enum\ class}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00021}00021\ \{}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00022}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60}{00022}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60}{faceBased}},}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00023}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76}{00023}}\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76}{cellBased}}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00024}00024\ \};}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00025}00025\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00026}00026\ \textcolor{comment}{/*\ @brief\ the\ strategy\ used\ when\ fvSchemes\ selects\ none\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00027}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a25ba9f91eaaa357dd12e59d2a6abe444}{00027}}\ \textcolor{keyword}{inline}\ \textcolor{keyword}{constexpr}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a25ba9f91eaaa357dd12e59d2a6abe444}{defaultLoopStrategy}}\ =\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76}{LoopStrategy::cellBased}};}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00028}00028\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00029}00029\ \textcolor{comment}{/*\ @brief\ the\ keyword\ of\ a\ strategy:\ "{}faceBased"{}\ or\ "{}cellBased"{}\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00030}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a5ef70b61257ec3e8e351b89dec0952d2}{00030}}\ std::string\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a5ef70b61257ec3e8e351b89dec0952d2}{toString}}(\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ strategy);}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00031}00031\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00032}00032\ \textcolor{comment}{/*\ @brief\ the\ strategy\ named\ by\ a\ keyword,\ throws\ for\ an\ unknown\ keyword\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00033}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a9c7b246d4c5504554289520eb8e0cfb5}{00033}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a9c7b246d4c5504554289520eb8e0cfb5}{loopStrategyFromString}}(\textcolor{keyword}{const}\ std::string\&\ keyword);}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00034}00034\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00035}00035\ \textcolor{comment}{/*\ @brief\ the\ strategy\ of\ the\ operators\ of\ one\ schemes\ subdictionary\ of\ fvSchemes}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00036}00036\ \textcolor{comment}{\ *}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00037}00037\ \textcolor{comment}{\ *\ Looks\ up\ the\ entry\ \`{}strategy\ faceBased;`\ or\ \`{}strategy\ cellBased;`\ in\ the\ subdictionary}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00038}00038\ \textcolor{comment}{\ *\ fvSchemes.subDict\ (e.g.\ "{}divSchemes"{}),\ then\ at\ the\ top\ level\ of\ fvSchemes,\ and\ returns}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00039}00039\ \textcolor{comment}{\ *\ defaultLoopStrategy\ if\ neither\ has\ one.\ An\ empty\ subDict\ looks\ only\ at\ the\ top\ level.}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00040}00040\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00041}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a23ebd6af99b9d22c23a11179aeb9c5a3}{00041}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a23ebd6af99b9d22c23a11179aeb9c5a3}{readLoopStrategy}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\&\ fvSchemes,\ \textcolor{keyword}{const}\ std::string\&\ subDict\ =\ \textcolor{stringliteral}{"{}"{}});}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00042}00042\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00043}00043\ \textcolor{comment}{/*\ @brief\ the\ strategy\ of\ the\ fused\ div+Laplacian\ operators:\ divSchemes.strategy,\ else}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00044}00044\ \textcolor{comment}{\ *\ laplacianSchemes.strategy,\ else\ the\ top-\/level\ strategy,\ else\ defaultLoopStrategy}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00045}00045\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00046}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_affd1485f6779c05262651976ffccbc28}{00046}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_affd1485f6779c05262651976ffccbc28}{readFusedLoopStrategy}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\&\ fvSchemes);}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00047}00047\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00048}00048\ \textcolor{comment}{/*\ @brief\ the\ strategy\ of\ the\ Dictionary\ input\ of\ an\ operator\ factory:\ its\ key\ \`{}strategy`,\ else}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00049}00049\ \textcolor{comment}{\ *\ fallback;\ for\ a\ TokenList\ input\ always\ fallback}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00050}00050\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00051}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a376f47d72745e9c7866c024c06dadce1}{00051}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a376f47d72745e9c7866c024c06dadce1}{readFactoryLoopStrategy}}(\textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a7832dfa5a418fe87dc2e3de60259dfbf}{Input}}\&\ input,\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ fallback);}
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00052}00052\ }
+\DoxyCodeLine{\Hypertarget{loopStrategy_8hpp_source_l00053}00053\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred}}
 
 \end{DoxyCode}

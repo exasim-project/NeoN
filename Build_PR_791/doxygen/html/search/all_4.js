@@ -33,9 +33,8 @@ var searchData=
   ['expression_2ehpp_30',['expression.hpp',['../expression_8hpp.html',1,'']]],
   ['expressiontype_31',['ExpressionType',['../classNeoN_1_1dsl_1_1Equation.html#a745144d32c5b10e80a559a2bdce13534',1,'NeoN::dsl::Equation']]],
   ['expressionvaluetype_32',['ExpressionValueType',['../classNeoN_1_1dsl_1_1Equation.html#a8a15add83f25fc3551a058b5a12b4576',1,'NeoN::dsl::Equation::ExpressionValueType'],['../classNeoN_1_1dsl_1_1Expression.html#aeb9bec48f7e365d70344838d18cdb6ae',1,'NeoN::dsl::Expression::ExpressionValueType']]],
-  ['extractloopstrategy_33',['extractLoopStrategy',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred.html#af0eaf14a9bfb006c3d751c4a26b3f619',1,'NeoN::finiteVolume::cellCentred']]],
-  ['extrapolated_34',['Extrapolated',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated.html',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::Extrapolated&lt; ValueType &gt;'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated.html#a340bd68a2f070e9700823ec19a977dda',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::Extrapolated::Extrapolated()']]],
-  ['extrapolated_2ehpp_35',['extrapolated.hpp',['../extrapolated_8hpp.html',1,'']]],
-  ['extrapolatedtype_36',['ExtrapolatedType',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated.html#a8067013f72e53e76a45ae0138fcbd7c4',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::Extrapolated']]],
-  ['extrapolatevalue_37',['extrapolateValue',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail.html#a2864d5431aa5578080a90ff1e791f389',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::detail']]]
+  ['extrapolated_33',['Extrapolated',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated.html',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::Extrapolated&lt; ValueType &gt;'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated.html#a340bd68a2f070e9700823ec19a977dda',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::Extrapolated::Extrapolated()']]],
+  ['extrapolated_2ehpp_34',['extrapolated.hpp',['../extrapolated_8hpp.html',1,'']]],
+  ['extrapolatedtype_35',['ExtrapolatedType',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated.html#a8067013f72e53e76a45ae0138fcbd7c4',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::Extrapolated']]],
+  ['extrapolatevalue_36',['extrapolateValue',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1detail.html#a2864d5431aa5578080a90ff1e791f389',1,'NeoN::finiteVolume::cellCentred::volumeBoundary::detail']]]
 ];

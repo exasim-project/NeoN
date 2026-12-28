@@ -349,18 +349,27 @@ the off-diagonal entry of each of its faces in its own row.</p>
 </dd>
 </dl>
 <p>Both give the same result up to round-off. Boundary and processor faces have a single local
-cell and are always visited face by face. The strategy is selected in <code class="docutils literal notranslate"><span class="pre">fvSchemes</span></code>, globally
-by a top-level entry and per operator by a trailing keyword of the scheme entry, which wins:</p>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">loopStrategy</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w">          </span><span class="c1">// default cellBased</span>
+cell and are always visited face by face. The strategy is selected in <code class="docutils literal notranslate"><span class="pre">fvSchemes</span></code> by a
+<code class="docutils literal notranslate"><span class="pre">strategy</span></code> entry, in a schemes subdictionary (<code class="docutils literal notranslate"><span class="pre">gradSchemes</span></code>, <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">laplacianSchemes</span></code>) for its operators, else at the top level for all of them:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">strategy</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w">          </span><span class="c1">// all operators; default cellBased</span>
 
-<span class="n">gradSchemes</span><span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="n">grad</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="w"> </span><span class="n">cellBased</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<span class="n">divSchemes</span><span class="w">       </span><span class="p">{</span><span class="w"> </span><span class="n">div</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span><span class="n">U</span><span class="p">)</span><span class="w"> </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linearUpwind</span><span class="w"> </span><span class="n">grad</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="w"> </span><span class="n">cellBased</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<span class="n">laplacianSchemes</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">laplacian</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span><span class="n">U</span><span class="p">)</span><span class="w"> </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="w"> </span><span class="n">corrected</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="n">gradSchemes</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">strategy</span><span class="w">  </span><span class="n">cellBased</span><span class="p">;</span><span class="w">     </span><span class="c1">// overrides the top-level entry for the gradients</span>
+<span class="w">    </span><span class="n">grad</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w">   </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="p">;</span>
+<span class="w">    </span><span class="n">grad</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="w">   </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">divSchemes</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">div</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span><span class="n">U</span><span class="p">)</span><span class="w"> </span><span class="n">bounded</span><span class="w"> </span><span class="n">Gauss</span><span class="w"> </span><span class="n">upwind</span><span class="p">;</span><span class="w">   </span><span class="c1">// faceBased, from the top level</span>
+<span class="p">}</span>
 </pre></div>
 </div>
-<p>The fused div+Laplacian operators take the keyword of the div entry, else that of the
-laplacian entry, else the global entry. <code class="docutils literal notranslate"><span class="pre">surfaceIntegrate</span></code> takes the global entry;
-<code class="docutils literal notranslate"><span class="pre">reconstruct</span></code> and <code class="docutils literal notranslate"><span class="pre">computeCoNum</span></code> take a <code class="docutils literal notranslate"><span class="pre">LoopStrategy</span></code> argument.</p>
+<p>The fused div+Laplacian operators take the entry of <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>, else that of
+<code class="docutils literal notranslate"><span class="pre">laplacianSchemes</span></code>, else the top-level one. <code class="docutils literal notranslate"><span class="pre">surfaceIntegrate</span></code> takes the top-level entry;
+<code class="docutils literal notranslate"><span class="pre">reconstruct</span></code> and <code class="docutils literal notranslate"><span class="pre">computeCoNum</span></code> take a <code class="docutils literal notranslate"><span class="pre">LoopStrategy</span></code> argument, and the operator
+factories’ <code class="docutils literal notranslate"><span class="pre">create</span></code> an optional one.</p>
 </section>
 <section id="gaussgreengrad-explicit-only">
 <h2>gaussGreenGrad — Explicit Only<a class="headerlink" href="#gaussgreengrad-explicit-only" title="Link to this heading">¶</a></h2>
