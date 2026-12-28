@@ -343,7 +343,7 @@ TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "
     }
 }
 
-// The trailing strategy keyword of the scheme selects faceBased or cellBased accumulation; both
+// The strategy entry of laplacianSchemes selects faceBased or cellBased accumulation; both
 // agree to round-off for the explicit Laplacian and the implicit assembly, with a non-uniform
 // gamma and operator coefficient.
 TEMPLATE_TEST_CASE(
@@ -371,12 +371,17 @@ TEMPLATE_TEST_CASE(
 
     auto makeOp = [&](const std::string& strategy, dsl::Operator::Type type)
     {
-        fvcc::LaplacianOperator<TestType> op(
-            type,
-            gamma,
-            phi,
-            TokenList({std::string("Gauss"), std::string("linear"), snGrad, strategy})
+        Dictionary fvSchemes;
+        fvSchemes.insert(
+            "laplacianSchemes",
+            Dictionary(
+                {{"strategy", strategy},
+                 {"laplacian(gamma,phi)",
+                  TokenList({std::string("Gauss"), std::string("linear"), snGrad})}}
+            )
         );
+        fvcc::LaplacianOperator<TestType> op(type, gamma, phi);
+        op.read(fvSchemes);
         op.getCoefficient() = dsl::Coeff(coeffField);
         return op;
     };

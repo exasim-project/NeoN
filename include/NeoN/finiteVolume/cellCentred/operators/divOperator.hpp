@@ -32,18 +32,16 @@ public:
         const Executor& exec,
         const UnstructuredMesh& uMesh,
         const Input& inputs,
-        LoopStrategy fallback = defaultLoopStrategy
+        LoopStrategy strategy = defaultLoopStrategy
     )
     {
-        auto [schemeInputs, strategy] = splitLoopStrategy(inputs, fallback);
-        std::string key = (std::holds_alternative<Dictionary>(schemeInputs))
-                            ? std::get<Dictionary>(schemeInputs).get<std::string>("DivOperator")
-                            : std::get<TokenList>(schemeInputs).next<std::string>();
+        std::string key = (std::holds_alternative<Dictionary>(inputs))
+                            ? std::get<Dictionary>(inputs).get<std::string>("DivOperator")
+                            : std::get<TokenList>(inputs).next<std::string>();
         DivOperatorFactory<FieldValueType, AssemblyType>::keyExistsOrError(key);
-        auto op = DivOperatorFactory<FieldValueType, AssemblyType>::table().at(key)(
-            exec, uMesh, schemeInputs
-        );
-        op->setLoopStrategy(strategy);
+        auto op =
+            DivOperatorFactory<FieldValueType, AssemblyType>::table().at(key)(exec, uMesh, inputs);
+        op->setLoopStrategy(readFactoryLoopStrategy(inputs, strategy));
         return op;
     }
 
@@ -186,11 +184,11 @@ public:
     {
         const UnstructuredMesh& mesh = this->getVector().mesh();
         NeoN::TokenList tokens;
-        auto fallback = defaultLoopStrategy;
+        auto strategy = defaultLoopStrategy;
         if (std::holds_alternative<NeoN::Dictionary>(input))
         {
             auto dict = std::get<NeoN::Dictionary>(input);
-            fallback = readLoopStrategy(dict);
+            strategy = readLoopStrategy(dict, "divSchemes");
             std::string schemeName = "div(" + faceFlux_.name + "," + this->getVector().name + ")";
             tokens = dict.subDict("divSchemes").get<NeoN::TokenList>(schemeName);
         }
@@ -199,13 +197,13 @@ public:
             tokens = std::get<NeoN::TokenList>(input);
         }
         sameTypeStrategy_ = DivOperatorFactory<FieldValueType, FieldValueType>::create(
-            this->exec(), mesh, tokens, fallback
+            this->exec(), mesh, tokens, strategy
         );
         if constexpr (!std::is_same_v<FieldValueType, scalar>)
         {
             tokens.reset();
             scalarMtxStrategy_ = DivOperatorFactory<FieldValueType, scalar>::create(
-                this->exec(), mesh, tokens, fallback
+                this->exec(), mesh, tokens, strategy
             );
         }
     }

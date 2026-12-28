@@ -266,7 +266,7 @@ TEST_CASE("DivOperator implicit matches explicit for boundary conditions")
     }
 }
 
-// The trailing strategy keyword of the scheme selects faceBased or cellBased accumulation; both
+// The strategy entry of divSchemes selects faceBased or cellBased accumulation; both
 // agree to round-off for the explicit div and the implicit assembly (including the deferred
 // correction of linearUpwind), with a flux of both signs and a non-uniform operator coefficient.
 TEMPLATE_TEST_CASE(
@@ -299,9 +299,15 @@ TEMPLATE_TEST_CASE(
 
     auto makeOp = [&](const std::string& strategy, Operator::Type type)
     {
-        fvcc::DivOperator<TestType> op(
-            type, faceFlux, phi, TokenList({std::string("Gauss"), scheme, strategy})
+        Dictionary fvSchemes;
+        fvSchemes.insert(
+            "divSchemes",
+            Dictionary(
+                {{"strategy", strategy}, {"div(phi,U)", TokenList({std::string("Gauss"), scheme})}}
+            )
         );
+        fvcc::DivOperator<TestType> op(type, faceFlux, phi);
+        op.read(fvSchemes);
         op.getCoefficient() = dsl::Coeff(coeffField);
         return op;
     };

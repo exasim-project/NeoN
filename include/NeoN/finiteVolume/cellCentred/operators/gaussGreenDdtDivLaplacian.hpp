@@ -55,9 +55,7 @@ public:
             std::string divSchemeName = "div(" + flux_.name + "," + this->getVector().name + ")";
             laplTokens = dict.subDict("laplacianSchemes").get<NeoN::TokenList>(lapSchemeName);
             divTokens = dict.subDict("divSchemes").get<NeoN::TokenList>(divSchemeName);
-            // as GaussGreenDivLaplacian: div entry, else laplacian entry, else global
-            const auto lapStrategy = extractLoopStrategy(laplTokens, readLoopStrategy(dict));
-            loopStrategy_ = extractLoopStrategy(divTokens, lapStrategy);
+            loopStrategy_ = readFusedLoopStrategy(dict);
         }
         else
         {

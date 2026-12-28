@@ -34,16 +34,15 @@ public:
         const Executor& exec,
         const UnstructuredMesh& uMesh,
         const Input& inputs,
-        LoopStrategy fallback = defaultLoopStrategy
+        LoopStrategy strategy = defaultLoopStrategy
     )
     {
-        auto [schemeInputs, strategy] = splitLoopStrategy(inputs, fallback);
-        std::string key = (std::holds_alternative<Dictionary>(schemeInputs))
-                            ? std::get<Dictionary>(schemeInputs).get<std::string>("GradOperator")
-                            : std::get<TokenList>(schemeInputs).next<std::string>();
+        std::string key = (std::holds_alternative<Dictionary>(inputs))
+                            ? std::get<Dictionary>(inputs).get<std::string>("GradOperator")
+                            : std::get<TokenList>(inputs).next<std::string>();
         GradOperatorFactory<ValueType>::keyExistsOrError(key);
-        auto op = GradOperatorFactory<ValueType>::table().at(key)(exec, uMesh, schemeInputs);
-        op->setLoopStrategy(strategy);
+        auto op = GradOperatorFactory<ValueType>::table().at(key)(exec, uMesh, inputs);
+        op->setLoopStrategy(readFactoryLoopStrategy(inputs, strategy));
         return op;
     }
 
@@ -196,7 +195,7 @@ public:
             std::string schemeName = "grad(" + this->getVector().name + ")";
             auto tokens = dict.subDict("gradSchemes").get<NeoN::TokenList>(schemeName);
             gradOperatorStrategy_ = GradOperatorFactory<ValueType>::create(
-                this->exec(), mesh, tokens, readLoopStrategy(dict)
+                this->exec(), mesh, tokens, readLoopStrategy(dict, "gradSchemes")
             );
         }
         else
