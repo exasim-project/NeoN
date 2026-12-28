@@ -12,6 +12,7 @@
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/error.hpp"
@@ -29,7 +30,6 @@
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/linearAlgebra/matrix.hpp"
-#include "NeoN/linearAlgebra/meshIterationStrategies.hpp"
 #include "NeoN/mesh/unstructured/boundaryMesh.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 
@@ -56,7 +56,8 @@ void computeLaplacianExp(
     const SurfaceField<scalar>& gamma,
     const VolumeField<ValueType>& phi,
     Vector<ValueType>& lapPhi,
-    const dsl::Coeff operatorScaling
+    const dsl::Coeff operatorScaling,
+    const LoopStrategy loopStrategy
 )
 {
     const UnstructuredMesh& mesh = phi.mesh();
@@ -64,8 +65,7 @@ void computeLaplacianExp(
 
     SurfaceField<ValueType> faceNormalGrad = faceNormalGradient.faceNormalGrad(phi);
 
-    const auto [owners, neighbors, boundaryFaceOwners] =
-        views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
+    const auto boundaryFaceOwners = mesh.boundaryMesh().faceOwners().view();
 
     const auto [result, faceAreas, fnGrad, vol, gammaV] = views(
         lapPhi,
@@ -77,7 +77,6 @@ void computeLaplacianExp(
     const auto [fnGradB, gammaB] =
         views(faceNormalGrad.boundaryData().value(), gamma.boundaryData().value());
 
-    auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
 
     // Green-Gauss Laplacian: ∇·(γ∇φ)_C = (1/V_C) * sum_f γ_f * |S_f| * (∂φ/∂n)_f
@@ -90,20 +89,17 @@ void computeLaplacianExp(
     //             → diffusion takes φ from neighbour → negative Laplacian at neighbour
     //
     // This computes +∇·(γ∇φ) (positive Laplacian form).
-    // TODO use NeoN::add and sub
-    const auto atomic = atomicOps(exec);
-    parallelFor(
+    // +γ_f|S_f| * fnGrad for the owner (outward gradient), −γ_f|S_f| * fnGrad for the neighbour
+    accumulateFaceFluxes(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx i) {
-            ValueType flux = gammaV[i] * faceAreas[i] * fnGrad[i];
-            // +γ_f|S_f| * fnGrad (outward gradient from owner)
-            atomic(result[owners[i]]) += flux;
-            // −γ_f|S_f| * fnGrad (inward gradient for neighbour)
-            atomic(result[neighbors[i]]) -= flux;
-        },
+        loopStrategy,
+        mesh,
+        result,
+        NEON_LAMBDA(const localIdx i) { return ValueType(gammaV[i] * faceAreas[i] * fnGrad[i]); },
         "computeLaplacianExplicitInternal"
     );
+
+    const auto atomic = atomicOps(exec);
 
     // Physical (non-proc) boundary faces: only the owner cell is on this rank.
     // For non-proc patches the mesh's full face index and NeoN's compressed
@@ -339,7 +335,8 @@ void computeLaplacianNonOrthCorrImpl(
     const SurfaceField<scalar>& gamma,
     const VolumeField<FieldValueType>& phi,
     const dsl::Coeff coeff,
-    const FaceNormalGradient<FieldValueType>& faceNormalGradient
+    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
+    const LoopStrategy loopStrategy
 )
 {
     if (!faceNormalGradient.hasImplicitCorrection()) return;
@@ -348,7 +345,6 @@ void computeLaplacianNonOrthCorrImpl(
     const auto exec = phi.exec();
     const auto nInternalFaces = mesh.nInternalFaces();
 
-    const auto [ownV, neiV] = views(mesh.faceOwners(), mesh.faceNeighbors());
     const auto [gammaV, magFaceArea] = views(gamma.internalVector(), mesh.faceAreas());
 
     SurfaceField<FieldValueType> corrField(
@@ -392,23 +388,23 @@ void computeLaplacianNonOrthCorrImpl(
     // diverges. With the consistent sign below NeoFOAM converges on par with OpenFOAM.
     //   rhs[own] -= corr[f] * γ_f * |S_f| * coeff[own]
     //   rhs[nei] += corr[f] * γ_f * |S_f| * coeff[nei]
-    parallelFor(
+    accumulateFaceContributions(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
+        loopStrategy,
+        mesh,
+        rhs,
+        NEON_LAMBDA(const localIdx facei, const localIdx celli, const bool isOwner) {
             auto corrFlux = corrV[facei] * gammaV[facei] * magFaceArea[facei];
-            auto own = ownV[facei];
-            auto nei = neiV[facei];
-            atomic(rhs[own]) -= FieldValueType(corrFlux * coeff[own]);
-            atomic(rhs[nei]) += FieldValueType(corrFlux * coeff[nei]);
             // Plain runtime branch (not if-constexpr): nvcc forbids an extended device lambda
             // from first-capturing a variable inside an if-constexpr context. storeFfc already
             // folds in (FieldValueType == scalar), so it is compile-time false for Vec3 systems
             // and this write is dead-code-eliminated there.
-            if (storeFfc)
+            if (storeFfc && isOwner)
             {
-                ffc[facei] = corrFlux * coeff[own];
+                ffc[facei] = corrFlux * coeff[celli];
             }
+            const scalar sign = isOwner ? scalar(-1) : scalar(1);
+            return FieldValueType(corrFlux * (sign * coeff[celli]));
         },
         "computeLaplacianImplicitCorrection"
     );
@@ -447,109 +443,37 @@ void computeLaplacianIntImpl(
     const SurfaceField<scalar>& gamma,
     const VolumeField<FieldValueType>& phi,
     const dsl::Coeff coeff,
-    const FaceNormalGradient<FieldValueType>& faceNormalGradient
+    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
+    const LoopStrategy loopStrategy
 )
 {
     const UnstructuredMesh& mesh = phi.mesh();
     const auto exec = phi.exec();
-    const auto matIt = ls.faceToMatrixAddress();
-    const auto [ownV, neiV, boundaryFaceOwners] =
-        views(mesh.faceOwners(), mesh.faceNeighbors(), mesh.boundaryMesh().faceOwners());
 
     const auto [gammaV, deltaCoeffs, magFaceArea] = views(
         gamma.internalVector(), faceNormalGradient.deltaCoeffs().internalVector(), mesh.faceAreas()
     );
 
     auto values = ls.matrix().values().view();
-    const auto atomic = atomicOps(exec);
-
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
 
-    const auto nInternalFaces = mesh.nInternalFaces();
-    parallelFor(
+    // Laplacian face coefficient δ_f · γ_f · |S_f|, the same for owner and neighbour (S_f points
+    // from owner to neighbour by construction). Each cell writes it, scaled by its operator
+    // coefficient, to the off-diagonal entry of the face in its own row (owner -> upper,
+    // neighbour -> lower) and subtracts it from its diagonal.
+    accumulateFaceContributions(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            // row and column indices
-            auto ownRow = ownV[facei];
-            auto neiRow = neiV[facei];
-
-            // operator sign coefficient  handles: = +/- laplacian
-            auto ownCoeff = coeff[ownRow];
-            auto neiCoeff = coeff[neiRow];
-
-            // Laplacian face coefficient: δ_f · γ_f · |S_f|
-            // The Laplacian is symmetric — the same flux value enters both owner and neighbour rows
-            // with opposite signs (diffusion out of one cell = diffusion into the other).
-            // S_f points from owner to neighbour by construction.
-            auto flux =
-                deltaCoeffs[facei] * gammaV[facei] * magFaceArea[facei] * one<AssemblyType>();
-
-            // triangular coefficients - neighbour -> lower, owner -> upper
-            values[ma.lowerIdx(neiRow, facei)] += flux * neiCoeff;
-            values[ma.upperIdx(ownRow, facei)] += flux * ownCoeff;
-
-            // diagonal contribution is negative sum of offdiagonal coefficients
-            atomic(values[ma.diagIdx(ownRow)]) -= flux * ownCoeff;
-            atomic(values[ma.diagIdx(neiRow)]) -= flux * neiCoeff;
+        loopStrategy,
+        mesh,
+        values,
+        NEON_LAMBDA(const localIdx facei, const localIdx celli, const bool isOwner) {
+            const auto offDiag = deltaCoeffs[facei] * gammaV[facei] * magFaceArea[facei]
+                               * coeff[celli] * one<AssemblyType>();
+            values[isOwner ? ma.upperIdx(celli, facei) : ma.lowerIdx(celli, facei)] += offDiag;
+            return AssemblyType(offDiag * scalar(-1));
         },
-        "computeLocalLaplacianCoefficients"
-    );
-}
-
-template<typename FieldValueType, typename AssemblyType = FieldValueType>
-void computeLaplacianIntCellBasedImpl(
-    la::LinearSystem<AssemblyType, FieldValueType>& ls,
-    const SurfaceField<scalar>& gamma,
-    const VolumeField<FieldValueType>& phi,
-    const dsl::Coeff coeff,
-    const FaceNormalGradient<FieldValueType>& faceNormalGradient
-)
-{
-    const UnstructuredMesh& mesh = phi.mesh();
-    const auto exec = phi.exec();
-
-    const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    auto iterator = std::dynamic_pointer_cast<la::CellBasedIterator>(ls.getMeshIterator()->get());
-
-    const auto [gammaV, deltaCoeffs, magFaceArea] = views(
-        gamma.internalVector(), faceNormalGradient.deltaCoeffs().internalVector(), mesh.faceAreas()
-    );
-
-    auto cellBasedData = iterator->getCellBasedData();
-    NF_ASSERT(
-        cellBasedData != nullptr,
-        "CellBasedData not initialized - call setComputeCellBasedData before invoking the "
-        "cell-based kernel"
-    );
-    auto [cellFacesValues, cellFacesSegments] = cellBasedData->cellFaces.views();
-    auto matrixColumnIdxV = cellBasedData->matrixColumnIdx.view();
-
-    auto values = ls.matrix().values().view();
-
-    parallelFor(
-        exec,
-        {0, iterator->size()},
-        NEON_LAMBDA(const localIdx celli) {
-            auto diagValue = zero<AssemblyType>();
-            const auto numFaces = cellFacesSegments[celli + 1] - cellFacesSegments[celli];
-            const auto startIdx = cellFacesSegments[celli];
-            const auto cellCoeff = coeff[celli];
-
-            for (localIdx i = 0; i < numFaces; ++i)
-            {
-                const auto faceIdx = cellFacesValues[startIdx + i];
-                // Laplacian is symmetric: flux contribution is identical for owner and neighbor
-                const auto offDiag = deltaCoeffs[faceIdx] * gammaV[faceIdx] * magFaceArea[faceIdx]
-                                   * cellCoeff * one<AssemblyType>();
-
-                values[matrixColumnIdxV[startIdx + i]] += offDiag;
-                diagValue -= offDiag;
-            }
-
-            values[ma.diagIdx(celli)] += diagValue;
-        },
-        "cellBasedLaplacian::cellLoop"
+        "computeLocalLaplacianCoefficients",
+        MatrixDiagIndex {ma}
     );
 }
 
@@ -562,7 +486,7 @@ void GaussGreenLaplacian<FieldValueType, AssemblyType>::laplacian(
 )
 {
     computeLaplacianExp<FieldValueType>(
-        faceNormalGradient_, gamma, phi, lapPhi.internalVector(), coeff
+        faceNormalGradient_, gamma, phi, lapPhi.internalVector(), coeff, this->loopStrategy_
     );
 }
 
@@ -583,7 +507,7 @@ VolumeField<FieldValueType> GaussGreenLaplacian<FieldValueType, AssemblyType>::l
     NeoN::fill(lapPhi.internalVector(), zero<FieldValueType>());
     NeoN::fill(lapPhi.boundaryData().value(), zero<FieldValueType>());
     computeLaplacianExp<FieldValueType>(
-        faceNormalGradient_, gamma, phi, lapPhi.internalVector(), coeff
+        faceNormalGradient_, gamma, phi, lapPhi.internalVector(), coeff, this->loopStrategy_
     );
     return lapPhi;
 }
@@ -596,7 +520,9 @@ void GaussGreenLaplacian<FieldValueType, AssemblyType>::laplacian(
     const dsl::Coeff coeff
 )
 {
-    computeLaplacianExp<FieldValueType>(faceNormalGradient_, gamma, phi, lapPhi, coeff);
+    computeLaplacianExp<FieldValueType>(
+        faceNormalGradient_, gamma, phi, lapPhi, coeff, this->loopStrategy_
+    );
 }
 
 template<typename FieldValueType, typename AssemblyType>
@@ -607,22 +533,11 @@ void GaussGreenLaplacian<FieldValueType, AssemblyType>::laplacian(
     const dsl::Coeff coeff
 )
 {
-    if (auto* cellIter = dynamic_cast<la::CellBasedIterator*>(ls.getMeshIterator()->get().get()))
-    {
-        if (!cellIter->getCellBasedData())
-        {
-            cellIter->setComputeCellBasedData(
-                phi.mesh(), ls.matrix().sparsity(), ls.faceToMatrixAddress()
-            );
-        }
-        computeLaplacianIntCellBasedImpl(ls, gamma, phi, coeff, faceNormalGradient_);
-    }
-    else
-    {
-        computeLaplacianIntImpl(ls, gamma, phi, coeff, faceNormalGradient_);
-    }
+    computeLaplacianIntImpl(ls, gamma, phi, coeff, faceNormalGradient_, this->loopStrategy_);
     computeLaplacianBoundImpl(ls, gamma, phi, coeff, faceNormalGradient_);
-    computeLaplacianNonOrthCorrImpl(ls, gamma, phi, coeff, faceNormalGradient_);
+    computeLaplacianNonOrthCorrImpl(
+        ls, gamma, phi, coeff, faceNormalGradient_, this->loopStrategy_
+    );
     computeLaplacianProcBoundImpl(ls, gamma, phi, coeff, faceNormalGradient_);
 }
 
@@ -631,15 +546,30 @@ template class GaussGreenLaplacian<scalar>;
 template class GaussGreenLaplacian<Vec3>;
 template class GaussGreenLaplacian<Vec3, scalar>;
 
-template void computeLaplacianNonOrthCorrImpl<
-    scalar,
-    scalar>(la::LinearSystem<scalar, scalar>&, const SurfaceField<scalar>&, const VolumeField<scalar>&, dsl::Coeff, const FaceNormalGradient<scalar>&);
-template void computeLaplacianNonOrthCorrImpl<
-    Vec3,
-    Vec3>(la::LinearSystem<Vec3, Vec3>&, const SurfaceField<scalar>&, const VolumeField<Vec3>&, dsl::Coeff, const FaceNormalGradient<Vec3>&);
-template void computeLaplacianNonOrthCorrImpl<
-    Vec3,
-    scalar>(la::LinearSystem<scalar, Vec3>&, const SurfaceField<scalar>&, const VolumeField<Vec3>&, dsl::Coeff, const FaceNormalGradient<Vec3>&);
+template void computeLaplacianNonOrthCorrImpl<scalar, scalar>(
+    la::LinearSystem<scalar, scalar>&,
+    const SurfaceField<scalar>&,
+    const VolumeField<scalar>&,
+    dsl::Coeff,
+    const FaceNormalGradient<scalar>&,
+    LoopStrategy
+);
+template void computeLaplacianNonOrthCorrImpl<Vec3, Vec3>(
+    la::LinearSystem<Vec3, Vec3>&,
+    const SurfaceField<scalar>&,
+    const VolumeField<Vec3>&,
+    dsl::Coeff,
+    const FaceNormalGradient<Vec3>&,
+    LoopStrategy
+);
+template void computeLaplacianNonOrthCorrImpl<Vec3, scalar>(
+    la::LinearSystem<scalar, Vec3>&,
+    const SurfaceField<scalar>&,
+    const VolumeField<Vec3>&,
+    dsl::Coeff,
+    const FaceNormalGradient<Vec3>&,
+    LoopStrategy
+);
 
 template void computeLaplacianImplicitTransformDiagImpl<
     Vec3,

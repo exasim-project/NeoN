@@ -8,6 +8,7 @@
 #include "NeoN/linearAlgebra/linearSystem.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/input.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp"
 #include "NeoN/dsl/spatialOperator.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/finiteVolume/cellCentred/interpolation/surfaceInterpolation.hpp"
@@ -27,16 +28,23 @@ class DivOperatorFactory :
 
 public:
 
-    static std::unique_ptr<DivOperatorFactory<FieldValueType, AssemblyType>>
-    create(const Executor& exec, const UnstructuredMesh& uMesh, const Input& inputs)
+    static std::unique_ptr<DivOperatorFactory<FieldValueType, AssemblyType>> create(
+        const Executor& exec,
+        const UnstructuredMesh& uMesh,
+        const Input& inputs,
+        LoopStrategy fallback = defaultLoopStrategy
+    )
     {
-        std::string key = (std::holds_alternative<Dictionary>(inputs))
-                            ? std::get<Dictionary>(inputs).get<std::string>("DivOperator")
-                            : std::get<TokenList>(inputs).next<std::string>();
+        auto [schemeInputs, strategy] = splitLoopStrategy(inputs, fallback);
+        std::string key = (std::holds_alternative<Dictionary>(schemeInputs))
+                            ? std::get<Dictionary>(schemeInputs).get<std::string>("DivOperator")
+                            : std::get<TokenList>(schemeInputs).next<std::string>();
         DivOperatorFactory<FieldValueType, AssemblyType>::keyExistsOrError(key);
-        return DivOperatorFactory<FieldValueType, AssemblyType>::table().at(key)(
-            exec, uMesh, inputs
+        auto op = DivOperatorFactory<FieldValueType, AssemblyType>::table().at(key)(
+            exec, uMesh, schemeInputs
         );
+        op->setLoopStrategy(strategy);
+        return op;
     }
 
     static std::string name() { return "DivOperatorFactory"; }
@@ -69,6 +77,11 @@ public:
         const VolumeField<FieldValueType>& phi,
         const dsl::Coeff operatorScaling) const = 0;
 
+    /* @brief selects the face- or cell-based accumulation of the face contributions */
+    virtual void setLoopStrategy(LoopStrategy strategy) { loopStrategy_ = strategy; }
+
+    LoopStrategy loopStrategy() const { return loopStrategy_; }
+
     // Pure virtual function for cloning
     virtual std::unique_ptr<DivOperatorFactory<FieldValueType, AssemblyType>> clone() const = 0;
 
@@ -77,6 +90,8 @@ protected:
     const Executor exec_;
 
     const UnstructuredMesh& mesh_;
+
+    LoopStrategy loopStrategy_ = defaultLoopStrategy;
 };
 
 template<typename FieldValueType>
@@ -171,9 +186,11 @@ public:
     {
         const UnstructuredMesh& mesh = this->getVector().mesh();
         NeoN::TokenList tokens;
+        auto fallback = defaultLoopStrategy;
         if (std::holds_alternative<NeoN::Dictionary>(input))
         {
             auto dict = std::get<NeoN::Dictionary>(input);
+            fallback = readLoopStrategy(dict);
             std::string schemeName = "div(" + faceFlux_.name + "," + this->getVector().name + ")";
             tokens = dict.subDict("divSchemes").get<NeoN::TokenList>(schemeName);
         }
@@ -181,13 +198,15 @@ public:
         {
             tokens = std::get<NeoN::TokenList>(input);
         }
-        sameTypeStrategy_ =
-            DivOperatorFactory<FieldValueType, FieldValueType>::create(this->exec(), mesh, tokens);
+        sameTypeStrategy_ = DivOperatorFactory<FieldValueType, FieldValueType>::create(
+            this->exec(), mesh, tokens, fallback
+        );
         if constexpr (!std::is_same_v<FieldValueType, scalar>)
         {
             tokens.reset();
-            scalarMtxStrategy_ =
-                DivOperatorFactory<FieldValueType, scalar>::create(this->exec(), mesh, tokens);
+            scalarMtxStrategy_ = DivOperatorFactory<FieldValueType, scalar>::create(
+                this->exec(), mesh, tokens, fallback
+            );
         }
     }
 

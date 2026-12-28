@@ -6,6 +6,7 @@
 
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/input.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp"
 #include "NeoN/core/runtimeSelectionFactory.hpp"
 #include "NeoN/core/vector/vector.hpp"
 #include "NeoN/dsl/operator.hpp"
@@ -29,16 +30,24 @@ class LaplacianOperatorFactory :
 
 public:
 
-    static std::unique_ptr<LaplacianOperatorFactory<FieldValueType, AssemblyType>>
-    create(const Executor& exec, const UnstructuredMesh& mesh, const Input& inputs)
+    static std::unique_ptr<LaplacianOperatorFactory<FieldValueType, AssemblyType>> create(
+        const Executor& exec,
+        const UnstructuredMesh& mesh,
+        const Input& inputs,
+        LoopStrategy fallback = defaultLoopStrategy
+    )
     {
-        std::string key = (std::holds_alternative<Dictionary>(inputs))
-                            ? std::get<Dictionary>(inputs).get<std::string>("LaplacianOperator")
-                            : std::get<TokenList>(inputs).next<std::string>();
+        auto [schemeInputs, strategy] = splitLoopStrategy(inputs, fallback);
+        std::string key =
+            (std::holds_alternative<Dictionary>(schemeInputs))
+                ? std::get<Dictionary>(schemeInputs).get<std::string>("LaplacianOperator")
+                : std::get<TokenList>(schemeInputs).next<std::string>();
         LaplacianOperatorFactory<FieldValueType, AssemblyType>::keyExistsOrError(key);
-        return LaplacianOperatorFactory<FieldValueType, AssemblyType>::table().at(key)(
-            exec, mesh, inputs
+        auto op = LaplacianOperatorFactory<FieldValueType, AssemblyType>::table().at(key)(
+            exec, mesh, schemeInputs
         );
+        op->setLoopStrategy(strategy);
+        return op;
     }
 
     static std::string name() { return "LaplacianOperatorFactory"; }
@@ -75,6 +84,11 @@ public:
         const dsl::Coeff operatorScaling
     ) = 0;
 
+    /* @brief selects the face- or cell-based accumulation of the face contributions */
+    virtual void setLoopStrategy(LoopStrategy strategy) { loopStrategy_ = strategy; }
+
+    LoopStrategy loopStrategy() const { return loopStrategy_; }
+
     // Pure virtual function for cloning
     virtual std::unique_ptr<LaplacianOperatorFactory<FieldValueType, AssemblyType>>
     clone() const = 0;
@@ -84,6 +98,8 @@ protected:
     const Executor exec_;
 
     const UnstructuredMesh& mesh_;
+
+    LoopStrategy loopStrategy_ = defaultLoopStrategy;
 };
 
 template<typename FieldValueType>
@@ -179,9 +195,11 @@ public:
     {
         const UnstructuredMesh& mesh = this->field_.mesh();
         NeoN::TokenList tokens;
+        auto fallback = defaultLoopStrategy;
         if (std::holds_alternative<NeoN::Dictionary>(input))
         {
             auto dict = std::get<NeoN::Dictionary>(input);
+            fallback = readLoopStrategy(dict);
             std::string schemeName = "laplacian(" + gamma_.name + "," + this->field_.name + ")";
             tokens = dict.subDict("laplacianSchemes").get<NeoN::TokenList>(schemeName);
         }
@@ -190,13 +208,13 @@ public:
             tokens = std::get<NeoN::TokenList>(input);
         }
         sameTypeStrategy_ = LaplacianOperatorFactory<FieldValueType, FieldValueType>::create(
-            this->exec(), mesh, tokens
+            this->exec(), mesh, tokens, fallback
         );
         if constexpr (!std::is_same_v<FieldValueType, scalar>)
         {
             tokens.reset();
             scalarMtxStrategy_ = LaplacianOperatorFactory<FieldValueType, scalar>::create(
-                this->exec(), mesh, tokens
+                this->exec(), mesh, tokens, fallback
             );
         }
     }

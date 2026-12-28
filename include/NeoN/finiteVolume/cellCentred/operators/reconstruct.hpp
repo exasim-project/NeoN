@@ -7,6 +7,7 @@
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp"
 
 namespace NeoN
 {
@@ -32,8 +33,10 @@ namespace NeoN::finiteVolume::cellCentred
  * symmetric 3×3 matrix is inverted analytically.
  *
  * @param ssf [in] - surface scalar flux to reconstruct
+ * @param loopStrategy [in] - face- or cell-based accumulation of the internal faces
  * @return the reconstructed cell-centred vector field (calculated BCs, corrected)
  */
-VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf);
+VolumeField<Vec3>
+reconstruct(const SurfaceField<scalar>& ssf, LoopStrategy loopStrategy = defaultLoopStrategy);
 
 } // namespace NeoN::finiteVolume::cellCentred

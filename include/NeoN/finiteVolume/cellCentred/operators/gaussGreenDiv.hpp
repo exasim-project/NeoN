@@ -85,26 +85,30 @@ void addDivCorrectionToRhs(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const SurfaceField<FieldValueType>& correction,
-    const dsl::Coeff operatorScaling
+    const dsl::Coeff operatorScaling,
+    const LoopStrategy loopStrategy
 );
 
 extern template void addDivCorrectionToRhs(
     la::LinearSystem<scalar, scalar>&,
     const SurfaceField<scalar>&,
     const SurfaceField<scalar>&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 extern template void addDivCorrectionToRhs(
     la::LinearSystem<Vec3, Vec3>&,
     const SurfaceField<scalar>&,
     const SurfaceField<Vec3>&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 extern template void addDivCorrectionToRhs(
     la::LinearSystem<scalar, Vec3>&,
     const SurfaceField<scalar>&,
     const SurfaceField<Vec3>&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 
 } // namespace NeoN

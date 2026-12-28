@@ -10,20 +10,21 @@
 #include "NeoN/dsl/operator.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp"
 
 namespace NeoN::finiteVolume::cellCentred
 {
 
+/* @brief res = operatorScaling / V * sum_f flux_f, with +flux for the owner and -flux for the
+ * neighbour of an internal face and +flux for the owner of a boundary face
+ */
 template<typename ValueType>
 void surfaceIntegrate(
     const Executor& exec,
-    localIdx nInternalFaces,
-    View<const label> internalFaceNeighbors,
-    View<const label> internalFaceOwners,
-    View<const label> boundaryFaceOwners,
+    const UnstructuredMesh& mesh,
+    const LoopStrategy loopStrategy,
     View<const ValueType> flux,
     View<const ValueType> bFlux,
-    View<const scalar> v,
     View<ValueType> res,
     const dsl::Coeff operatorScaling
 );
@@ -37,14 +38,22 @@ public:
     using VectorValueType = ValueType;
 
     SurfaceIntegrate(const SurfaceField<ValueType>& flux)
-        : flux_(flux), type_(dsl::Operator::Type::Explicit), coeffs_(1.0) {};
+        : flux_(flux), type_(dsl::Operator::Type::Explicit), coeffs_(1.0),
+          loopStrategy_(defaultLoopStrategy) {};
 
     SurfaceIntegrate(const SurfaceIntegrate& surfaceIntegrate)
         : flux_(surfaceIntegrate.flux_), type_(surfaceIntegrate.type_),
-          coeffs_(surfaceIntegrate.coeffs_) {};
+          coeffs_(surfaceIntegrate.coeffs_), loopStrategy_(surfaceIntegrate.loopStrategy_) {};
 
 
-    void read(const Input&) {}
+    /* @brief takes the global loopStrategy of an fvSchemes dictionary */
+    void read(const Input& input)
+    {
+        if (std::holds_alternative<Dictionary>(input))
+        {
+            loopStrategy_ = readLoopStrategy(std::get<Dictionary>(input));
+        }
+    }
 
     void explicitOperation(Vector<ValueType>& source) const
     {
@@ -54,16 +63,12 @@ public:
         const UnstructuredMesh& mesh = flux_.mesh();
         const auto exec = flux_.exec();
 
-        auto nInternalFaces = mesh.nInternalFaces();
         surfaceIntegrate<ValueType>(
             exec,
-            nInternalFaces,
-            mesh.faceNeighbors().view(),
-            mesh.faceOwners().view(),
-            mesh.boundaryMesh().faceOwners().view(),
+            mesh,
+            loopStrategy_,
             this->flux_.internalVector().view(),
             this->flux_.boundaryData().value().view(),
-            mesh.cellVolumes().view(),
             tmpsource.view(),
             operatorScaling
         );
@@ -87,6 +92,7 @@ private:
     const SurfaceField<ValueType>& flux_;
     dsl::Operator::Type type_;
     dsl::Coeff coeffs_;
+    LoopStrategy loopStrategy_;
 };
 
 

@@ -78,6 +78,7 @@ set(NeoN_SRCS
     "finiteVolume/cellCentred/fields/surfaceField.cpp"
     "finiteVolume/cellCentred/fields/volumeField.cpp"
     "finiteVolume/cellCentred/operators/gaussGreenGrad.cpp"
+    "finiteVolume/cellCentred/operators/loopStrategy.cpp"
     "finiteVolume/cellCentred/operators/cellLimitedGrad.cpp"
     "finiteVolume/cellCentred/operators/gaussGreenDiv.cpp"
     "finiteVolume/cellCentred/operators/boundedDiv.cpp"
