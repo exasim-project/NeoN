@@ -476,3 +476,28 @@ def test_dictionary_names_the_key_of_an_unsupported_value(value):
 def test_dictionary_keys_must_be_strings():
     with pytest.raises(TypeError, match="must be str, not 1"):
         neon.Dictionary({1: "a"})
+
+
+def test_dictionary_takes_numpy_scalars():
+    np = pytest.importorskip("numpy")
+    d = neon.Dictionary({"n": np.int64(3), "tol": np.float32(0.5), "list": [np.int32(1), np.float64(2.5)]})
+    assert d.entryType("n") == "int"
+    assert d.get_int("n") == 3
+    assert d.entryType("tol") == "double"
+    assert d.get_double("tol") == 0.5
+    tokens = d.get_token_list("list")
+    assert [tokens.type_name(i) for i in range(tokens.size())] == ["int", "double"]
+
+
+def test_dictionary_rejects_a_value_that_contains_itself():
+    d = {}
+    d["self"] = d
+    with pytest.raises(ValueError, match="key 'self' contains itself"):
+        neon.Dictionary(d)
+    lst = [1]
+    lst.append(lst)
+    with pytest.raises(ValueError, match="key 'l' contains itself"):
+        neon.Dictionary({"l": lst})
+    # the same object twice side by side is fine
+    shared = {"a": 1}
+    assert neon.Dictionary({"x": shared, "y": shared}).subDict("y").get_int("a") == 1

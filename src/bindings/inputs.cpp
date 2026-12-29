@@ -7,9 +7,11 @@
 #include <nanobind/stl/vector.h>
 #include <nanobind/stl/unordered_map.h>
 
+#include <algorithm>
 #include <any>
 #include <string>
 #include <typeinfo>
+#include <vector>
 
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/tokenList.hpp"
@@ -138,40 +140,67 @@ bool parseSwitch(const std::string& word, bool& out)
     return false;
 }
 
-NeoN::Dictionary toDictionary(const nb::dict& values);
+// The dicts and lists being converted, innermost last: a value that is one of them contains
+// itself, e.g. d["self"] = d, and would recurse without end.
+using OpenContainers = std::vector<PyObject*>;
+
+// isinstance(value, numbers.<abc>): also true for the NumPy scalars, e.g. np.int64, np.float32
+bool isNumber(nb::handle value, const char* abc)
+{
+    return nb::isinstance(value, nb::module_::import_("numbers").attr(abc));
+}
+
+NeoN::Dictionary toDictionary(const nb::dict& values, OpenContainers& open);
 
 /* @brief A Python value as the C++ type insert_* stores; key names it in the error message */
-std::any toAny(nb::handle value, const std::string& key)
+std::any toAny(nb::handle value, const std::string& key, OpenContainers& open)
 {
     // bool before int: True is also an int in Python
     if (nb::isinstance<nb::bool_>(value)) return nb::cast<bool>(value);
-    if (nb::isinstance<nb::int_>(value))
+    if (nb::isinstance<nb::str>(value)) return nb::cast<std::string>(value);
+    if (nb::isinstance<NeoN::Vec3>(value)) return nb::cast<NeoN::Vec3>(value);
+    if (nb::isinstance<NeoN::TokenList>(value)) return nb::cast<NeoN::TokenList>(value);
+    if (nb::isinstance<NeoN::Dictionary>(value)) return nb::cast<NeoN::Dictionary>(value);
+    if (nb::isinstance<nb::dict>(value) || nb::isinstance<nb::list>(value))
+    {
+        if (std::find(open.begin(), open.end(), value.ptr()) != open.end())
+        {
+            throw nb::value_error(("Value for key '" + key + "' contains itself").c_str());
+        }
+        open.push_back(value.ptr());
+        std::any result;
+        if (nb::isinstance<nb::dict>(value))
+        {
+            result = toDictionary(nb::borrow<nb::dict>(value), open);
+        }
+        else
+        {
+            NeoN::TokenList tokens;
+            for (nb::handle token : nb::borrow<nb::list>(value))
+            {
+                tokens.insert(toAny(token, key, open));
+            }
+            result = std::move(tokens);
+        }
+        open.pop_back();
+        return result;
+    }
+    if (nb::isinstance<nb::int_>(value) || isNumber(value, "Integral"))
     {
         int i = 0;
         if (nb::try_cast(value, i)) return i;
         throw nb::type_error(("Value for key '" + key + "' does not fit into an int").c_str());
     }
-    if (nb::isinstance<nb::float_>(value)) return nb::cast<double>(value);
-    if (nb::isinstance<nb::str>(value)) return nb::cast<std::string>(value);
-    if (nb::isinstance<NeoN::Vec3>(value)) return nb::cast<NeoN::Vec3>(value);
-    if (nb::isinstance<NeoN::TokenList>(value)) return nb::cast<NeoN::TokenList>(value);
-    if (nb::isinstance<NeoN::Dictionary>(value)) return nb::cast<NeoN::Dictionary>(value);
-    if (nb::isinstance<nb::dict>(value)) return toDictionary(nb::borrow<nb::dict>(value));
-    if (nb::isinstance<nb::list>(value))
+    if (nb::isinstance<nb::float_>(value) || isNumber(value, "Real"))
     {
-        NeoN::TokenList tokens;
-        for (nb::handle token : nb::borrow<nb::list>(value))
-        {
-            tokens.insert(toAny(token, key));
-        }
-        return tokens;
+        return PyFloat_AsDouble(value.ptr());
     }
     throw nb::type_error(("Value for key '" + key + "' has the unsupported type "
                           + nb::cast<std::string>(nb::str(value.type())))
                              .c_str());
 }
 
-NeoN::Dictionary toDictionary(const nb::dict& values)
+NeoN::Dictionary toDictionary(const nb::dict& values, OpenContainers& open)
 {
     NeoN::Dictionary dict;
     for (auto [key, value] : values)
@@ -183,9 +212,15 @@ NeoN::Dictionary toDictionary(const nb::dict& values)
             );
         }
         const auto name = nb::cast<std::string>(key);
-        dict.insert(name, toAny(value, name));
+        dict.insert(name, toAny(value, name, open));
     }
     return dict;
+}
+
+NeoN::Dictionary toDictionary(const nb::dict& values)
+{
+    OpenContainers open {values.ptr()};
+    return toDictionary(values, open);
 }
 
 bool isBuiltin(nb::handle type, PyTypeObject* builtin)
