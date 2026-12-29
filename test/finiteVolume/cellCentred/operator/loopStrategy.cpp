@@ -77,6 +77,41 @@ TEST_CASE("loopStrategy lookup in fvSchemes")
         REQUIRE(fvcc::readFusedLoopStrategy(makeSchemes("cellBased", "faceBased", "")) == face);
     }
 
+    SECTION("the per-entry override strategy(<entry>) beats the subdictionary entry")
+    {
+        auto schemes = makeSchemes("cellBased", "cellBased", "cellBased");
+        schemes.subDict("divSchemes").insert("strategy(div(phi,T))", std::string("faceBased"));
+        REQUIRE(fvcc::readLoopStrategy(schemes, "divSchemes", "div(phi,T)") == face);
+        // other entries and calls without an entry name keep the subdictionary strategy
+        REQUIRE(fvcc::readLoopStrategy(schemes, "divSchemes", "div(phi,U)") == cell);
+        REQUIRE(fvcc::readLoopStrategy(schemes, "divSchemes") == cell);
+        // the override applies only in its own subdictionary
+        REQUIRE(fvcc::readLoopStrategy(schemes, "laplacianSchemes", "div(phi,T)") == cell);
+
+        auto faceSchemes = makeSchemes("faceBased", "");
+        faceSchemes.insert(
+            "gradSchemes", Dictionary({{"strategy(grad(U))", std::string("cellBased")}})
+        );
+        REQUIRE(fvcc::readLoopStrategy(faceSchemes, "gradSchemes", "grad(U)") == cell);
+        REQUIRE(fvcc::readLoopStrategy(faceSchemes, "gradSchemes", "grad(p)") == face);
+        REQUIRE_THROWS(fvcc::readLoopStrategy(
+            Dictionary({{"gradSchemes", Dictionary({{"strategy(grad(U))", std::string("x")}})}}),
+            "gradSchemes",
+            "grad(U)"
+        ));
+    }
+
+    SECTION("the fused operators take the div override, then the laplacian override")
+    {
+        auto schemes = makeSchemes("cellBased", "cellBased", "cellBased");
+        REQUIRE(fvcc::readFusedLoopStrategy(schemes, "div(phi,T)", "laplacian(gamma,T)") == cell);
+        schemes.subDict("laplacianSchemes")
+            .insert("strategy(laplacian(gamma,T))", std::string("faceBased"));
+        REQUIRE(fvcc::readFusedLoopStrategy(schemes, "div(phi,T)", "laplacian(gamma,T)") == face);
+        schemes.subDict("divSchemes").insert("strategy(div(phi,T))", std::string("cellBased"));
+        REQUIRE(fvcc::readFusedLoopStrategy(schemes, "div(phi,T)", "laplacian(gamma,T)") == cell);
+    }
+
     SECTION("an unknown value throws")
     {
         REQUIRE_THROWS(fvcc::readLoopStrategy(makeSchemes("vertexBased", "")));
@@ -204,6 +239,14 @@ TEST_CASE("loopStrategy from fvSchemes reaches the operators")
     REQUIRE_FALSE(usedCellBased(makeSchemes("cellBased", "faceBased"))); // divSchemes wins
     REQUIRE_FALSE(usedCellBased(makeSchemes("", "faceBased")));          // divSchemes
     REQUIRE(usedCellBased(makeSchemes("", "", "faceBased")));            // not laplacianSchemes
+
+    // the per-entry override selects the strategy of this one operator
+    auto faceForT = makeSchemes("", "cellBased");
+    faceForT.subDict("divSchemes").insert("strategy(div(phi,T))", std::string("faceBased"));
+    REQUIRE_FALSE(usedCellBased(faceForT));
+    auto faceForU = makeSchemes("", "cellBased");
+    faceForU.subDict("divSchemes").insert("strategy(div(phi,U))", std::string("faceBased"));
+    REQUIRE(usedCellBased(faceForU));
 }
 
 // SurfaceIntegrate has no scheme entry; it takes the top-level strategy of fvSchemes.

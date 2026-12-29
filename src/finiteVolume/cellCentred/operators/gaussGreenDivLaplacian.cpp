@@ -395,7 +395,7 @@ void GaussGreenDivLaplacian<ValueType>::read(const Input& input)
         std::string divSchemeName = "div(" + flux_.name + "," + this->getVector().name + ")";
         laplTokens = dict.subDict("laplacianSchemes").get<NeoN::TokenList>(lapSchemeName);
         divTokens = dict.subDict("divSchemes").get<NeoN::TokenList>(divSchemeName);
-        loopStrategy_ = readFusedLoopStrategy(dict);
+        loopStrategy_ = readFusedLoopStrategy(dict, divSchemeName, lapSchemeName);
     }
     else
     {

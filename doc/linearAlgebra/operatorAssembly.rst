@@ -82,7 +82,8 @@ loops, both through ``accumulateFaceContributions`` / ``accumulateFaceFluxes``
 
 Both give the same result up to round-off. Boundary and processor faces have a single local
 cell and are always visited face by face. The strategy is selected in ``fvSchemes`` by a
-``strategy`` entry, in a schemes subdictionary (``gradSchemes``, ``divSchemes``,
+``strategy`` entry: ``strategy(<entry>)`` in a schemes subdictionary for the operator of that
+one scheme entry, else ``strategy`` in the subdictionary (``gradSchemes``, ``divSchemes``,
 ``laplacianSchemes``) for its operators, else at the top level for all of them:
 
 .. code-block:: cpp
@@ -94,13 +95,15 @@ cell and are always visited face by face. The strategy is selected in ``fvScheme
         strategy  cellBased;     // overrides the top-level entry for the gradients
         grad(p)   Gauss linear;
         grad(U)   Gauss linear;
+        strategy(grad(p)) faceBased;  // overrides the subdictionary entry for grad(p) only
     }
     divSchemes
     {
         div(phi,U) bounded Gauss upwind;   // faceBased, from the top level
     }
 
-The fused div+Laplacian operators take the entry of ``divSchemes``, else that of
+The fused div+Laplacian operators take the ``strategy(<entry>)`` override of their div entry,
+else that of their Laplacian entry, else the entry of ``divSchemes``, else that of
 ``laplacianSchemes``, else the top-level one. ``surfaceIntegrate`` takes the top-level entry;
 ``reconstruct`` and ``computeCoNum`` take a ``LoopStrategy`` argument, and the operator
 factories' ``create`` an optional one.

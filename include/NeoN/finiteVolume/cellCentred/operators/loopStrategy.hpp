@@ -32,18 +32,29 @@ std::string toString(LoopStrategy strategy);
 /* @brief the strategy named by a keyword, throws for an unknown keyword */
 LoopStrategy loopStrategyFromString(const std::string& keyword);
 
-/* @brief the strategy of the operators of one schemes subdictionary of fvSchemes
+/* @brief the strategy of one operator of a schemes subdictionary of fvSchemes
  *
- * Looks up the entry `strategy faceBased;` or `strategy cellBased;` in the subdictionary
- * fvSchemes.subDict (e.g. "divSchemes"), then at the top level of fvSchemes, and returns
- * DEFAULT_LOOP_STRATEGY if neither has one. An empty subDict looks only at the top level.
+ * Looks up, in this order:
+ * - the per-entry override `strategy(<entry>) faceBased;` in fvSchemes.subDict, e.g.
+ *   `strategy(grad(p)) faceBased;` in gradSchemes for entry "grad(p)";
+ * - the entry `strategy faceBased;` or `strategy cellBased;` in fvSchemes.subDict;
+ * - the entry `strategy` at the top level of fvSchemes;
+ * and returns DEFAULT_LOOP_STRATEGY if none is present. An empty subDict looks only at the
+ * top level, an empty entry skips the per-entry override.
  */
-LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& subDict = "");
+LoopStrategy readLoopStrategy(
+    const Dictionary& fvSchemes, const std::string& subDict = "", const std::string& entry = ""
+);
 
-/* @brief the strategy of the fused div+Laplacian operators: divSchemes.strategy, else
- * laplacianSchemes.strategy, else the top-level strategy, else DEFAULT_LOOP_STRATEGY
+/* @brief the strategy of the fused div+Laplacian operators: the override strategy(<divEntry>)
+ * in divSchemes, else strategy(<laplacianEntry>) in laplacianSchemes, else divSchemes.strategy,
+ * else laplacianSchemes.strategy, else the top-level strategy, else DEFAULT_LOOP_STRATEGY
  */
-LoopStrategy readFusedLoopStrategy(const Dictionary& fvSchemes);
+LoopStrategy readFusedLoopStrategy(
+    const Dictionary& fvSchemes,
+    const std::string& divEntry = "",
+    const std::string& laplacianEntry = ""
+);
 
 /* @brief the strategy of the Dictionary input of an operator factory: its key `strategy`, else
  * fallback; for a TokenList input always fallback
