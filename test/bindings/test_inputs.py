@@ -501,3 +501,17 @@ def test_dictionary_rejects_a_value_that_contains_itself():
     # the same object twice side by side is fine
     shared = {"a": 1}
     assert neon.Dictionary({"x": shared, "y": shared}).subDict("y").get_int("a") == 1
+
+
+@pytest.mark.parametrize("container", ["dict", "list"])
+def test_dictionary_rejects_too_deep_nesting(container):
+    value = 1.0
+    for _ in range(100000):
+        value = {"a": value} if container == "dict" else [value]
+    with pytest.raises(RecursionError, match="key 'a'"):
+        neon.Dictionary({"a": value})
+    # a moderately nested value still converts
+    nested = {"x": 1}
+    for _ in range(50):
+        nested = {"a": nested}
+    assert neon.Dictionary(nested).subDict("a").isDict("a")
