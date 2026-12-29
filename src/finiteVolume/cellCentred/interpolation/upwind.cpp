@@ -75,7 +75,8 @@ void computeUpwindInterpolation(
     auto nProcBoundaryFaces = dst.mesh().nProcBoundaryFaces();
     if (nProcBoundaryFaces > 0)
     {
-        const auto bfOwners = dst.mesh().boundaryMesh().faceOwners().view();
+        const auto [bfOwners, bNormalSignV] =
+            views(dst.mesh().boundaryMesh().faceOwners(), dst.mesh().boundaryMesh().weights());
         const auto bFluxV = flux.boundaryData().value().view();
         parallelFor(
             exec,
@@ -83,7 +84,10 @@ void computeUpwindInterpolation(
             NEON_LAMBDA(const localIdx procFacei) {
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = bfOwners[bcfacei];
-                dstB[bcfacei] = bFluxV[bcfacei] >= 0 ? srcS[own] : boundS[bcfacei];
+                // the local cell is upwind if the flux points out of it
+                const scalar outwardFlux =
+                    bNormalSignV[bcfacei] > scalar(0) ? bFluxV[bcfacei] : -bFluxV[bcfacei];
+                dstB[bcfacei] = outwardFlux >= 0 ? srcS[own] : boundS[bcfacei];
             },
             "computeUpwindInterpolationProcBoundary"
         );

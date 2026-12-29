@@ -137,6 +137,117 @@ TEMPLATE_TEST_CASE("laplacianOperator fixedValue", "[template]", scalar, Vec3)
     }
 }
 
+// face-varying gamma and phi of "explicit laplacianOperator scales with gamma", usable on host
+// and device
+NEON_INLINE_FUNCTION scalar gammaTestInternal(const localIdx facei)
+{
+    return scalar(1.5) + scalar(0.5) * scalar(facei);
+}
+NEON_INLINE_FUNCTION scalar gammaTestBoundary(const localIdx bfi)
+{
+    return scalar(3.0) + scalar(2.0) * scalar(bfi);
+}
+NEON_INLINE_FUNCTION scalar gammaTestPhi(const localIdx celli)
+{
+    return scalar((celli + 1) * (celli + 1));
+}
+
+TEMPLATE_TEST_CASE("explicit laplacianOperator scales with gamma", "[template]", scalar, Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    auto snGradScheme = GENERATE(std::string("uncorrected"), std::string("corrected"));
+
+    const NeoN::localIdx nCells = 10;
+    const scalar cellWidth = 1.0 / scalar(nCells);
+    auto mesh = create1DUniformMesh(exec, nCells);
+
+    // A gamma of 1 hides a laplacian that drops gamma, and a uniform gamma hides one that reads
+    // gamma at the wrong face, so every internal and boundary face gets its own value.
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
+    parallelFor(
+        gamma.internalVector(),
+        NEON_LAMBDA(const localIdx facei) { return gammaTestInternal(facei); }
+    );
+    parallelFor(
+        gamma.boundaryData().value(),
+        NEON_LAMBDA(const localIdx bfi) { return gammaTestBoundary(bfi); }
+    );
+
+    std::vector<fvcc::VolumeBoundary<TestType>> bcs;
+    for (localIdx patchi = 0; patchi < 2; patchi++)
+    {
+        bcs.push_back(fvcc::VolumeBoundary<TestType>(
+            mesh,
+            Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", zero<TestType>()}}),
+            patchi
+        ));
+    }
+
+    auto phi = fvcc::VolumeField<TestType>(exec, "phi", mesh, bcs);
+    parallelFor(
+        phi.internalVector(),
+        NEON_LAMBDA(const localIdx i) { return gammaTestPhi(i) * one<TestType>(); }
+    );
+    phi.correctBoundaryConditions();
+
+    // Reference on the host, face by face: gamma_f |S_f| snGrad_f added to the owner and
+    // subtracted from the neighbour, divided by the cell volume. The mesh is orthogonal, so the
+    // corrected scheme adds nothing. The fixedValue (0) faces are half a cell from the cell centre.
+    std::vector<scalar> expected(static_cast<size_t>(nCells), 0.0);
+    {
+        auto ownersH = mesh.faceOwners().copyToHost();
+        auto neighboursH = mesh.faceNeighbors().copyToHost();
+        auto areasH = mesh.faceAreas().copyToHost();
+        auto bOwnersH = mesh.boundaryMesh().faceOwners().copyToHost();
+        auto bAreasH = mesh.boundaryMesh().faceAreas().copyToHost();
+        auto volsH = mesh.cellVolumes().copyToHost();
+        const auto [owners, neighbours, areas, bOwners, bAreas, vols] =
+            views(ownersH, neighboursH, areasH, bOwnersH, bAreasH, volsH);
+        for (localIdx facei = 0; facei < mesh.nInternalFaces(); facei++)
+        {
+            const auto own = owners[facei];
+            const auto nei = neighbours[facei];
+            const scalar flux = gammaTestInternal(facei) * areas[facei]
+                              * (gammaTestPhi(nei) - gammaTestPhi(own)) / cellWidth;
+            expected[static_cast<size_t>(own)] += flux;
+            expected[static_cast<size_t>(nei)] -= flux;
+        }
+        for (localIdx bfi = 0; bfi < mesh.nBoundaryFaces(); bfi++)
+        {
+            const auto own = bOwners[bfi];
+            expected[static_cast<size_t>(own)] +=
+                gammaTestBoundary(bfi) * bAreas[bfi] * (0.0 - gammaTestPhi(own)) * 2.0 / cellWidth;
+        }
+        for (localIdx celli = 0; celli < nCells; celli++)
+        {
+            expected[static_cast<size_t>(celli)] /= vols[celli];
+        }
+    }
+
+    SECTION("Gauss linear " + snGradScheme + " on " + execName)
+    {
+        dsl::SpatialOperator lapOp = dsl::exp::laplacian(gamma, phi);
+        lapOp.read(TokenList({std::string("Gauss"), std::string("linear"), snGradScheme}));
+        Vector<TestType> source(exec, nCells, zero<TestType>());
+        lapOp.explicitOperation(source);
+
+        auto sourceHost = source.copyToHost();
+        auto sourceV = sourceHost.view();
+        // every cell, including the two next to the fixedValue patches, so the boundary-face
+        // gamma is covered as well
+        for (localIdx i = 0; i < nCells; i++)
+        {
+            const scalar e = expected[static_cast<size_t>(i)];
+            INFO("cell " << i << ", expected " << e);
+            REQUIRE(
+                mag(sourceV[i] - e * one<TestType>())
+                == Catch::Approx(0.0).margin(1e-10 * std::max(scalar(1), std::abs(e)))
+            );
+        }
+    }
+}
+
 TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "[template]", scalar)
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
@@ -195,8 +306,8 @@ TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "
 
             for (localIdx i = 0; i < bValuesFirstV.size(); i++)
             {
-                // fixedValue BC: boundary contribution to diagonal is positive (atomic_sub
-                // counterpart stored in bValues with matching sign)
+                // fixedValue BC: boundary contribution to diagonal is positive (the value
+                // subtracted from the diagonal, stored in bValues with matching sign)
                 REQUIRE(bValuesFirstV[i] > 0);
                 REQUIRE(bValuesSecondV[i] == Catch::Approx(2.0 * bValuesFirstV[i]).margin(1e-8));
             }
@@ -232,41 +343,72 @@ TEMPLATE_TEST_CASE("laplacianOperator boundary contributions are accumulated", "
     }
 }
 
+// The strategy entry of laplacianSchemes selects faceBased or cellBased accumulation; both
+// agree to round-off for the explicit Laplacian and the implicit assembly, with a non-uniform
+// gamma and operator coefficient.
 TEMPLATE_TEST_CASE(
-    "Face based and cellbased iteration give same results", "[template]", NeoN::scalar
+    "LaplacianOperator faceBased and cellBased loop strategies agree", "[template]", scalar, Vec3
 )
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const std::string snGrad = GENERATE(std::string("uncorrected"), std::string("corrected"));
+    INFO("executor: " << execName << ", snGrad: " << snGrad);
 
-    const localIdx nCells = 10;
-    auto mesh = create1DUniformMesh(exec, nCells);
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
 
     auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
     fvcc::SurfaceField<scalar> gamma(exec, "gamma", mesh, surfaceBCs);
-    fill(gamma.internalVector(), 1.0);
-    fill(gamma.boundaryData().value(), 1.0);
+    Catch::randomizeVector(gamma.internalVector());
+    Catch::randomizeVector(gamma.boundaryData().value());
 
     auto volumeBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(mesh);
     fvcc::VolumeField<TestType> phi(exec, "phi", mesh, volumeBCs);
     Catch::randomizeVector(phi);
     phi.correctBoundaryConditions();
 
-    Input input =
-        TokenList({std::string("Gauss"), std::string("linear"), std::string("uncorrected")});
+    Vector<scalar> coeffField(exec, mesh.nCells());
+    Catch::randomizeVector(coeffField);
+
+    auto makeOp = [&](const std::string& strategy, dsl::Operator::Type type)
+    {
+        Dictionary fvSchemes;
+        fvSchemes.insert(
+            "laplacianSchemes",
+            Dictionary(
+                {{"strategy", strategy},
+                 {"laplacian(gamma,phi)",
+                  TokenList({std::string("Gauss"), std::string("linear"), snGrad})}}
+            )
+        );
+        fvcc::LaplacianOperator<TestType> op(type, gamma, phi);
+        op.read(fvSchemes);
+        op.getCoefficient() = dsl::Coeff(coeffField);
+        return op;
+    };
+
+    Vector<TestType> faceBasedExp(exec, mesh.nCells(), zero<TestType>());
+    Vector<TestType> cellBasedExp(exec, mesh.nCells(), zero<TestType>());
+    makeOp("faceBased", dsl::Operator::Type::Explicit).explicitOperation(faceBasedExp);
+    makeOp("cellBased", dsl::Operator::Type::Explicit).explicitOperation(cellBasedExp);
+    REQUIRE_THAT(cellBasedExp, Equals(faceBasedExp, RoundOff {}));
 
     auto lsFaceBased = la::createEmptyLinearSystem<TestType>(mesh);
+    auto lsCellBased = la::createEmptyLinearSystem<TestType>(mesh);
+    makeOp("faceBased", dsl::Operator::Type::Implicit).implicitOperation(lsFaceBased);
+    makeOp("cellBased", dsl::Operator::Type::Implicit).implicitOperation(lsCellBased);
+    REQUIRE_THAT(lsCellBased.matrix().values(), Equals(lsFaceBased.matrix().values(), RoundOff {}));
+    REQUIRE_THAT(lsCellBased.rhs(), Equals(lsFaceBased.rhs(), RoundOff {}));
 
-    auto cellIterator = std::make_shared<la::CellBasedIterator>();
-    auto lsCellBased = la::createEmptyLinearSystem<TestType>(mesh, cellIterator);
-
-    dsl::SpatialOperator lapOp = dsl::imp::laplacian(gamma, phi);
-    lapOp.read(input);
-    lapOp.implicitOperation(lsFaceBased);
-    lapOp.implicitOperation(lsCellBased);
-
-    REQUIRE_THAT(
-        lsFaceBased.matrix().values(), Equals(lsCellBased.matrix().values(), Approx {1e-12})
-    );
+    if constexpr (std::is_same_v<TestType, Vec3>)
+    {
+        // segregated form: scalar matrix, Vec3 rhs
+        auto lsFace = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        auto lsCell = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        makeOp("faceBased", dsl::Operator::Type::Implicit).implicitOperation(lsFace);
+        makeOp("cellBased", dsl::Operator::Type::Implicit).implicitOperation(lsCell);
+        REQUIRE_THAT(lsCell.matrix().values(), Equals(lsFace.matrix().values(), RoundOff {}));
+        REQUIRE_THAT(lsCell.rhs(), Equals(lsFace.rhs(), RoundOff {}));
+    }
 }
 
 // Implicit slip/symmetry: the scalar-matrix Vec3 Laplacian assembly must populate the linear

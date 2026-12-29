@@ -1,0 +1,154 @@
+name: Patch release
+
+# When a PR labelled `patch-release` is merged into develop, release its fix as the next patch
+# version of the latest stable release:
+#   1. apply the PR's diff to release/vX.Y.x (created from the latest vX.Y.Z tag if missing),
+#   2. bump the version in pyproject.toml, CITATION.cff and CHANGELOG.md, tag vX.Y.(Z+1) and push,
+#   3. create the GitHub release and dispatch the conda (prefix.dev), wheel (PyPI) and Zenodo
+#      workflows for the tag.
+# Only the PR's own changes go into the patch release, not everything else merged into develop
+# since the last tag. Tags and releases created with GITHUB_TOKEN do not trigger other workflows,
+# hence the explicit dispatches. If the diff does not apply, the job fails and comments on the PR;
+# resolve it by hand on release/vX.Y.x and rerun via workflow_dispatch, or tag manually.
+# Runs as pull_request_target so fork PRs get a writable token; it never checks out PR code, it
+# only applies the merged diff from the API.
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Number of the merged PR to release as a patch"
+        required: true
+        type: string
+
+permissions:
+  contents: write # push the release branch and tag, create the release
+  actions: write # dispatch the packaging workflows
+  pull-requests: write # comment on the PR
+
+concurrency:
+  group: patch-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >
+      github.repository == 'exasim-project/NeoN' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged &&
+      contains(github.event.pull_request.labels.*.name, 'patch-release')))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Check the PR
+        run: |
+          state="$(gh pr view "${PR}" --json state --jq .state)"
+          if [[ "${state}" != MERGED ]]; then
+            echo "::error::PR #${PR} is ${state}, not merged"
+            exit 1
+          fi
+          {
+            echo "PR_TITLE=$(gh pr view "${PR}" --json title --jq .title)"
+            echo "PR_URL=$(gh pr view "${PR}" --json url --jq .url)"
+          } >> "${GITHUB_ENV}"
+
+      - name: Resolve versions
+        run: |
+          # The latest stable tag decides the series, e.g. v0.3.0 -> release/v0.3.x
+          latest="$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
+          if [[ -z "${latest}" ]]; then
+            echo "::error::No stable vX.Y.Z tag found"
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          version="${major}.${minor}.$((patch + 1))"
+          if git rev-parse -q --verify "refs/tags/v${version}" > /dev/null; then
+            echo "::error::Tag v${version} exists already"
+            exit 1
+          fi
+          {
+            echo "BASE_TAG=${latest}"
+            echo "VERSION=${version}"
+            echo "TAG=v${version}"
+            echo "BRANCH=release/v${major}.${minor}.x"
+          } >> "${GITHUB_ENV}"
+          echo "Releasing #${PR} as v${version} on release/v${major}.${minor}.x (from ${latest})"
+
+      - name: Apply the PR to the release branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "${BRANCH}" > /dev/null; then
+            git switch -C "${BRANCH}" "origin/${BRANCH}"
+          else
+            git switch -c "${BRANCH}" "${BASE_TAG}"
+          fi
+          # CHANGELOG.md gets its own patch-release section below
+          gh pr diff "${PR}" > pr.diff
+          if ! git apply --3way --index --exclude=CHANGELOG.md pr.diff; then
+            git status --short
+            echo "PATCH_FAILED=1" >> "${GITHUB_ENV}"
+            echo "::error::PR #${PR} does not apply to ${BRANCH}"
+            exit 1
+          fi
+          rm pr.diff
+          git commit -m "${PR_TITLE} (#${PR})" -m "Backport of ${PR_URL} for ${TAG}."
+
+      - name: Bump version and changelog
+        run: |
+          python3 scripts/set_package_version.py "${VERSION}"
+          sed -i -E "s/^version: .*/version: ${TAG}/; s/^date-released: .*/date-released: '$(date -u +%F)'/" CITATION.cff
+          python3 - <<'EOF'
+          import os
+          from pathlib import Path
+          path = Path("CHANGELOG.md")
+          section = (
+              f"# Version {os.environ['VERSION']} ({os.popen('date -u +%Y/%m/%d').read().strip()})\n"
+              "## Fixes\n"
+              f"- {os.environ['PR_TITLE']} [#{os.environ['PR']}]({os.environ['PR_URL']})\n\n"
+          )
+          path.write_text(section + path.read_text(encoding="utf-8"), encoding="utf-8")
+          Path("release-notes.md").write_text(section, encoding="utf-8")
+          EOF
+          git add pyproject.toml CITATION.cff CHANGELOG.md
+          git commit -m "release: ${TAG}"
+          git tag -a "${TAG}" -m "NeoN ${TAG}"
+          git push origin "${BRANCH}" "${TAG}"
+
+      - name: Create GitHub release
+        run: |
+          gh release create "${TAG}" --verify-tag --title "NeoN ${TAG}" \
+            --notes-file release-notes.md --latest
+
+      # Run from the tag, so they build the release branch and treat it as a stable release
+      - name: Dispatch packaging workflows
+        run: |
+          gh workflow run conda_packages.yaml --ref "${TAG}" \
+            -f build_cpu=true -f build_cuda=true -f publish=true
+          gh workflow run python_wheels.yaml --ref "${TAG}" \
+            -f build_wheels=true -f build_cpu=true -f build_gpu=true
+          # Zenodo runs from develop for the current script and CITATION.cff, see zenodo_release.yaml
+          gh workflow run zenodo_release.yaml --ref develop -f tag="${TAG}" -f publish=true
+
+      - name: Comment on the PR
+        if: always() && env.TAG != ''
+        run: |
+          if [[ "${{ job.status }}" == success ]]; then
+            body="Released as [${TAG}](https://github.com/${GH_REPO}/releases/tag/${TAG}) from \`${BRANCH}\`. Conda packages, wheels and the Zenodo record are being published by the dispatched workflows."
+          elif [[ "${PATCH_FAILED:-}" == 1 ]]; then
+            body="The patch release ${TAG} failed: this PR does not apply cleanly to \`${BRANCH}\`. Backport it there by hand and tag ${TAG}, see ${GITHUB_SERVER_URL}/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}."
+          else
+            body="The patch release ${TAG} failed, see ${GITHUB_SERVER_URL}/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}."
+          fi
+          gh pr comment "${PR}" --body "${body}"

@@ -55,6 +55,7 @@ public:
             std::string divSchemeName = "div(" + flux_.name + "," + this->getVector().name + ")";
             laplTokens = dict.subDict("laplacianSchemes").get<NeoN::TokenList>(lapSchemeName);
             divTokens = dict.subDict("divSchemes").get<NeoN::TokenList>(divSchemeName);
+            loopStrategy_ = readFusedLoopStrategy(dict, divSchemeName, lapSchemeName);
         }
         else
         {
@@ -89,6 +90,8 @@ private:
     std::shared_ptr<SurfaceInterpolation<ValueType>> divSurfaceInterpolation_;
     // std::shared_ptr<SurfaceInterpolation<scalar>> lapSurfaceInterpolation_;
     std::shared_ptr<FaceNormalGradient<ValueType>> faceNormalGradient_;
+
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 extern template class GaussGreenDdtDivLaplacian<scalar>;

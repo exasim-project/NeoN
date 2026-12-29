@@ -37,6 +37,29 @@ TEST_CASE("Distributed2D")
         REQUIRE(meshPart.nBoundaryFaces() == 2 * nCells);
     }
 
+    SECTION("Has consistent local boundary geometry " + execName)
+    {
+        const scalar tol = 100 * std::numeric_limits<scalar>::epsilon();
+        const auto& bMesh = meshPart.boundaryMesh();
+        const auto owners = bMesh.faceOwners().copyToHost();
+        const auto faceCenters = bMesh.faceCenters().copyToHost();
+        const auto ownerCenters = bMesh.ownerCellCenters().copyToHost();
+        const auto normals = bMesh.faceNormals().copyToHost();
+        const auto delta = bMesh.delta().copyToHost();
+        const auto deltaCoeffs = bMesh.deltaCoeffs().copyToHost();
+        const auto cellCenters = meshPart.cellCenters().copyToHost();
+
+        for (localIdx bfi = 0; bfi < meshPart.nBoundaryFaces() + meshPart.nProcBoundaryFaces();
+             ++bfi)
+        {
+            const auto d = faceCenters.view()[bfi] - ownerCenters.view()[bfi];
+            REQUIRE(mag(ownerCenters.view()[bfi] - cellCenters.view()[owners.view()[bfi]]) < tol);
+            REQUIRE(mag(delta.view()[bfi] - d) < tol);
+            REQUIRE((d & normals.view()[bfi]) > 0);
+            REQUIRE(deltaCoeffs.view()[bfi] * mag(d) == Catch::Approx(1.0));
+        }
+    }
+
     SECTION("Has correct processor neighbours " + execName)
     {
         // Processor patches are ordered following the base patch order [xmin, xmax, ymin, ymax],

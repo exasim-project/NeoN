@@ -363,3 +363,60 @@ TEST_CASE("Unstructured Mesh")
         }
     }
 }
+
+TEST_CASE("BoundaryMesh validate")
+{
+    using namespace NeoN;
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    // one regular face at x = 0 and one processor face at x = 1 of the unit cell
+    auto create = [exec](
+                      scalar weight,
+                      Vec3 procDelta,
+                      scalar procDeltaCoeff,
+                      std::vector<localIdx> offset = {0, 1, 2},
+                      std::vector<localIdx> neighbourRank = {1}
+                  )
+    {
+        return BoundaryMesh(
+            exec,
+            {exec, {0, 0}},
+            {exec, {{0.0, 0.5, 0.5}, {1.0, 0.5, 0.5}}},
+            {exec, {{0.5, 0.5, 0.5}, {0.5, 0.5, 0.5}}},
+            {exec, {{-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}}},
+            {exec, {1.0, 1.0}},
+            {exec, {{-1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}}},
+            {exec, {{-0.5, 0.0, 0.0}, procDelta}},
+            {exec, {1.0, weight}},
+            {exec, {2.0, procDeltaCoeff}},
+            offset,
+            1,
+            neighbourRank
+        );
+    };
+
+    SECTION("accepts both processor face conventions " + execName)
+    {
+        // NeoFOAM: interpolation weight, centre-to-centre delta, skewed neighbour
+        REQUIRE_NOTHROW(create(0.4, {1.0, 0.3, 0.0}, 1.0));
+        // NeoN synthetic partition: +-1 weight, face-to-owner delta
+        REQUIRE_NOTHROW(create(-1.0, {0.5, 0.0, 0.0}, 2.0));
+    }
+
+    SECTION("rejects inconsistent sizes " + execName)
+    {
+        REQUIRE_THROWS(create(0.5, {1.0, 0.0, 0.0}, 1.0, {0, 1, 3}));
+        REQUIRE_THROWS(create(0.5, {1.0, 0.0, 0.0}, 1.0, {0, 1, 2}, {}));
+    }
+
+#ifdef NF_DEBUG
+    SECTION("rejects inconsistent processor faces " + execName)
+    {
+        REQUIRE_THROWS(create(0.0, {1.0, 0.0, 0.0}, 1.0));  // weight zero
+        REQUIRE_THROWS(create(1.5, {1.0, 0.0, 0.0}, 1.0));  // weight above one
+        REQUIRE_THROWS(create(0.5, {-1.0, 0.0, 0.0}, 1.0)); // delta into the owner
+        REQUIRE_THROWS(create(0.5, {1.0, 0.0, 0.0}, 0.5));  // deltaCoeffs below 1/mag(delta)
+        REQUIRE_THROWS(create(0.5, {1.0, 0.0, 0.0}, 2.0));  // deltaCoeffs above 1/(n & delta)
+    }
+#endif
+}

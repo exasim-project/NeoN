@@ -193,40 +193,148 @@ TEST_CASE("DivOperator implicit boundary contributions are accumulated")
     }
 }
 
-TEMPLATE_TEST_CASE(
-    "Face based and cellbased iteration give same results", "[template]", NeoN::scalar
-)
+TEST_CASE("DivOperator implicit matches explicit for boundary conditions")
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
+    // fixedValue, fixedGradient and zeroGradient (a fixedGradient of 0) on each patch
+    auto makeBoundaryDict = [](const int type)
+    {
+        if (type == 0)
+        {
+            return Dictionary({{"type", std::string("fixedValue")}, {"fixedValue", scalar(0.5)}});
+        }
+        const scalar gradient = type == 1 ? scalar(3.0) : scalar(0.0);
+        return Dictionary({{"type", std::string("fixedGradient")}, {"fixedGradient", gradient}});
+    };
+    const int type0 = GENERATE(0, 1, 2);
+    const int type1 = GENERATE(0, 1, 2);
+    // a flux and an operator coefficient other than 1, so a term missing either factor shows up
+    const scalar coeff = GENERATE(scalar(1.0), scalar(-2.5));
+    const scalar flux = 2.0;
+
     const localIdx nCells = 10;
     auto mesh = create1DUniformMesh(exec, nCells);
-    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    std::vector<fvcc::VolumeBoundary<scalar>> bcs;
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type0), 0));
+    bcs.push_back(fvcc::VolumeBoundary<scalar>(mesh, makeBoundaryDict(type1), 1));
+    fvcc::VolumeField<scalar> phi(exec, "phi", mesh, bcs);
+    // a non-uniform field, so the face values differ from face to face
+    auto phiV = phi.internalVector().view();
+    parallelFor(
+        exec,
+        {0, nCells},
+        NEON_LAMBDA(const localIdx celli) { phiV[celli] = scalar(1) + scalar(celli * celli) / 10; }
+    );
+    phi.correctBoundaryConditions();
 
-    fvcc::SurfaceField<NeoN::scalar> faceFlux(exec, "sf", mesh, surfaceBCs);
-    fill(faceFlux.internalVector(), 1.0);
-    fill(faceFlux.boundaryData().value(), 1.0);
+    // uniform flow in +x: inflow through patch 0, outflow through patch 1
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    fill(faceFlux.internalVector(), flux);
+    parallelFor(
+        faceFlux.boundaryData().value(),
+        NEON_LAMBDA(const localIdx bfi) { return bfi == 0 ? -flux : flux; }
+    );
 
-    Input input = TokenList({std::string("Gauss"), std::string("linear")});
+    Input input = TokenList({std::string("Gauss"), std::string("upwind")});
 
-    auto lsFaceBased = NeoN::la::createEmptyLinearSystem<NeoN::scalar>(mesh);
+    // implicit: A*phi - b is the sum of the face fluxes F*phi_f of each cell
+    auto ls = la::createEmptyLinearSystem<scalar>(mesh);
+    dsl::SpatialOperator divImp = coeff * dsl::imp::div(faceFlux, phi);
+    divImp.read(input);
+    divImp.implicitOperation(ls);
+    auto res = Vector<scalar>(exec, nCells, 0.0);
+    computeResidual(ls.matrix(), ls.rhs(), phi.internalVector(), res);
 
-    auto cellIterator = std::make_shared<NeoN::la::CellBasedIterator>();
-    auto lsCellBased = NeoN::la::createEmptyLinearSystem<NeoN::scalar>(mesh, cellIterator);
+    // explicit: the same sum, divided by the cell volume, with phi_f taken from the boundary values
+    auto result = Vector<scalar>(exec, nCells, 0.0);
+    dsl::SpatialOperator divExp = coeff * dsl::exp::div(faceFlux, phi);
+    divExp.read(input);
+    divExp.explicitOperation(result);
+
+    auto resHost = res.copyToHost();
+    auto resultHost = result.copyToHost();
+    auto volHost = mesh.cellVolumes().copyToHost();
+    auto [resV, resultV, volV] = views(resHost, resultHost, volHost);
+
+    INFO("patch types " << type0 << ", " << type1 << "; coeff " << coeff << "; " << execName);
+    for (localIdx celli = 0; celli < nCells; celli++)
+    {
+        INFO("cell " << celli);
+        REQUIRE(resV[celli] == Catch::Approx(resultV[celli] * volV[celli]).margin(1e-12));
+    }
+}
+
+// The strategy entry of divSchemes selects faceBased or cellBased accumulation; both
+// agree to round-off for the explicit div and the implicit assembly (including the deferred
+// correction of linearUpwind), with a flux of both signs and a non-uniform operator coefficient.
+TEMPLATE_TEST_CASE(
+    "DivOperator faceBased and cellBased loop strategies agree", "[template]", scalar, Vec3
+)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    const std::string scheme =
+        GENERATE(std::string("linear"), std::string("upwind"), std::string("linearUpwind"));
+    INFO("executor: " << execName << ", scheme: " << scheme);
+
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+
+    fvcc::SurfaceField<scalar> faceFlux(exec, "phi", mesh, surfaceBCs);
+    Catch::randomizeVector(faceFlux.internalVector());
+    Catch::randomizeVector(faceFlux.boundaryData().value());
+    auto fluxV = faceFlux.internalVector().view();
+    parallelFor(
+        exec, {0, mesh.nInternalFaces()}, NEON_LAMBDA(const localIdx i) { fluxV[i] -= scalar(1.5); }
+    );
 
     auto volumeBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(mesh);
-    fvcc::VolumeField<TestType> phi(exec, "sf", mesh, volumeBCs);
+    fvcc::VolumeField<TestType> phi(exec, "U", mesh, volumeBCs);
     Catch::randomizeVector(phi);
     phi.correctBoundaryConditions();
 
-    dsl::SpatialOperator divOp = dsl::imp::div(faceFlux, phi);
-    divOp.read(input);
-    divOp.implicitOperation(lsFaceBased);
-    divOp.implicitOperation(lsCellBased);
+    Vector<scalar> coeffField(exec, mesh.nCells());
+    Catch::randomizeVector(coeffField);
 
-    REQUIRE_THAT(
-        lsFaceBased.matrix().values(), Equals(lsCellBased.matrix().values(), Approx {1e-12})
-    );
+    auto makeOp = [&](const std::string& strategy, Operator::Type type)
+    {
+        Dictionary fvSchemes;
+        fvSchemes.insert(
+            "divSchemes",
+            Dictionary(
+                {{"strategy", strategy}, {"div(phi,U)", TokenList({std::string("Gauss"), scheme})}}
+            )
+        );
+        fvcc::DivOperator<TestType> op(type, faceFlux, phi);
+        op.read(fvSchemes);
+        op.getCoefficient() = dsl::Coeff(coeffField);
+        return op;
+    };
+
+    Vector<TestType> faceBasedExp(exec, mesh.nCells(), zero<TestType>());
+    Vector<TestType> cellBasedExp(exec, mesh.nCells(), zero<TestType>());
+    makeOp("faceBased", Operator::Type::Explicit).explicitOperation(faceBasedExp);
+    makeOp("cellBased", Operator::Type::Explicit).explicitOperation(cellBasedExp);
+    REQUIRE_THAT(cellBasedExp, Equals(faceBasedExp, RoundOff {}));
+
+    auto lsFaceBased = la::createEmptyLinearSystem<TestType>(mesh);
+    auto lsCellBased = la::createEmptyLinearSystem<TestType>(mesh);
+    makeOp("faceBased", Operator::Type::Implicit).implicitOperation(lsFaceBased);
+    makeOp("cellBased", Operator::Type::Implicit).implicitOperation(lsCellBased);
+    REQUIRE_THAT(lsCellBased.matrix().values(), Equals(lsFaceBased.matrix().values(), RoundOff {}));
+    REQUIRE_THAT(lsCellBased.rhs(), Equals(lsFaceBased.rhs(), RoundOff {}));
+
+    if constexpr (std::is_same_v<TestType, Vec3>)
+    {
+        // segregated form: scalar matrix, Vec3 rhs
+        auto lsFace = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        auto lsCell = la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        makeOp("faceBased", Operator::Type::Implicit).implicitOperation(lsFace);
+        makeOp("cellBased", Operator::Type::Implicit).implicitOperation(lsCell);
+        REQUIRE_THAT(lsCell.matrix().values(), Equals(lsFace.matrix().values(), RoundOff {}));
+        REQUIRE_THAT(lsCell.rhs(), Equals(lsFace.rhs(), RoundOff {}));
+    }
 }
 
 } // namespace NeoN

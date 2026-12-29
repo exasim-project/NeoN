@@ -314,11 +314,45 @@ void computeLimitedCorrectionTerm(
             },
             "computeLimitedCorrectionTermInternal"
         );
-        // The Laplacian RHS update consumes only internal-face correction terms
-        // (corrField.boundaryData() is never read). Make that contract explicit and
-        // safe rather than relying on zero-init: zero the boundary so a future RHS
-        // change that iterates boundary faces reads a defined value.
+        // no correction on physical boundaries, processor faces are treated like internal faces
         NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
+        const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+        if (nProcBoundaryFaces > 0)
+        {
+            const auto nBoundaryFaces = mesh.nBoundaryFaces();
+            gradPhi.correctBoundaryConditions();
+            const auto
+                [corrfB, phiBCValue, nonOrthDeltaCoeffsB, weightsB, corrVecB, gradNeiV, bOwn] =
+                    views(
+                        corrField.boundaryData().value(),
+                        volField.boundaryData().value(),
+                        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value(),
+                        geometryScheme->weights().boundaryData().value(),
+                        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
+                        gradPhi.boundaryData().value(),
+                        mesh.boundaryMesh().faceOwners()
+                    );
+            NeoN::parallelFor(
+                exec,
+                {0, nProcBoundaryFaces},
+                NEON_LAMBDA(const localIdx procFacei) {
+                    auto bcfacei = nBoundaryFaces + procFacei;
+                    auto own = bOwn[bcfacei];
+                    scalar ortho = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
+                    Vec3 interpGrad = weightsB[bcfacei] * gradPhiV[own]
+                                    + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
+                    scalar corr = corrVecB[bcfacei] & interpGrad;
+                    scalar absCorr = std::abs(corr);
+                    scalar limiter =
+                        (absCorr > scalar(0)) ? std::min(
+                            lc * std::abs(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
+                        )
+                                              : scalar(1);
+                    corrfB[bcfacei] = limiter * corr;
+                },
+                "computeLimitedCorrectionTermProc"
+            );
+        }
     }
     else if constexpr (std::is_same_v<ValueType, Vec3>)
     {
@@ -363,8 +397,45 @@ void computeLimitedCorrectionTerm(
             },
             "computeLimitedCorrectionTermInternalVec3"
         );
-        // boundary correction not consumed by the Laplacian RHS; zero it explicitly
+        // same as for scalars
         NeoN::fill(corrField.boundaryData().value(), zero<ValueType>());
+        const auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
+        if (nProcBoundaryFaces > 0)
+        {
+            const auto nBoundaryFaces = mesh.nBoundaryFaces();
+            gradPhi.correctBoundaryConditions();
+            const auto
+                [corrfB, phiBCValue, nonOrthDeltaCoeffsB, weightsB, corrVecB, gradNeiV, bOwn] =
+                    views(
+                        corrField.boundaryData().value(),
+                        volField.boundaryData().value(),
+                        geometryScheme->nonOrthDeltaCoeffs().boundaryData().value(),
+                        geometryScheme->weights().boundaryData().value(),
+                        geometryScheme->nonOrthCorrectionVec3s().boundaryData().value(),
+                        gradPhi.boundaryData().value(),
+                        mesh.boundaryMesh().faceOwners()
+                    );
+            NeoN::parallelFor(
+                exec,
+                {0, nProcBoundaryFaces},
+                NEON_LAMBDA(const localIdx procFacei) {
+                    auto bcfacei = nBoundaryFaces + procFacei;
+                    auto own = bOwn[bcfacei];
+                    Vec3 ortho = nonOrthDeltaCoeffsB[bcfacei] * (phiBCValue[bcfacei] - phi[own]);
+                    Tensor interpGrad = weightsB[bcfacei] * gradPhiV[own]
+                                      + (scalar(1) - weightsB[bcfacei]) * gradNeiV[bcfacei];
+                    Vec3 corr = interpGrad & corrVecB[bcfacei];
+                    scalar absCorr = mag(corr);
+                    scalar limiter =
+                        (absCorr > scalar(0)) ? std::min(
+                            lc * mag(ortho) / (oneMinusLc * absCorr + ROOTVSMALL), scalar(1)
+                        )
+                                              : scalar(1);
+                    corrfB[bcfacei] = limiter * corr;
+                },
+                "computeLimitedCorrectionTermProcVec3"
+            );
+        }
     }
 }
 
