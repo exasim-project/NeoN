@@ -26,7 +26,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="84" column="20" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="84" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="96" column="20" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="96" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ae0c604dba85d00bf849883f22c17f6a1" prot="protected" static="no" mutable="no">
         <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
@@ -40,14 +40,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="86" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="86" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="98" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="98" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a0c66148ee200b20caae26c6c9dfd4c0d" prot="protected" static="no" mutable="no">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory&lt; FieldValueType, AssemblyType &gt;::loopStrategy_</definition>
+        <argsstring></argsstring>
+        <name>loopStrategy_</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::loopStrategy_</qualifiedname>
+        <initializer>= <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref></initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="100" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="100" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
-      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a6ed718b69671e07cec282efd23d98e75" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a3f59bfcb0ef7b004836419edf1183f3c" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>std::unique_ptr&lt; <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1af02aa5849800a6c3ba67242119948ae3" kindref="member">LaplacianOperatorFactory</ref>&lt; FieldValueType, AssemblyType &gt; &gt;</type>
         <definition>static std::unique_ptr&lt; LaplacianOperatorFactory&lt; FieldValueType, AssemblyType &gt; &gt; NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory&lt; FieldValueType, AssemblyType &gt;::create</definition>
-        <argsstring>(const Executor &amp;exec, const UnstructuredMesh &amp;mesh, const Input &amp;inputs)</argsstring>
+        <argsstring>(const Executor &amp;exec, const UnstructuredMesh &amp;mesh, const Input &amp;inputs, LoopStrategy strategy=DEFAULT_LOOP_STRATEGY)</argsstring>
         <name>create</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::create</qualifiedname>
         <param>
@@ -62,13 +77,18 @@
           <type>const <ref refid="namespaceNeoN_1a7832dfa5a418fe87dc2e3de60259dfbf" kindref="member">Input</ref> &amp;</type>
           <declname>inputs</declname>
         </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
+          <defval><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref></defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="33" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="33" bodyend="42"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="33" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="33" bodyend="49"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ac446ae59f0990e0dc7bd510c6e088de4" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>std::string</type>
@@ -82,7 +102,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="44" column="24" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="44" bodyend="44"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="51" column="24" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="51" bodyend="51"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -106,7 +126,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="46" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="46" bodyend="47"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="53" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="53" bodyend="54"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1abff0eedb9d54be748dfcb0f20b7abb54" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type></type>
@@ -120,7 +140,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="49" column="13" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="49" bodyend="49"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="56" column="13" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="56" bodyend="56"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1aa219ae34f6f2dd9217e93a5e27ba9526" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -150,7 +170,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="51" column="18"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="58" column="18"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a5d2ab3adb0e560851f2877cc56007173" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField</ref>&lt; FieldValueType &gt;</type>
@@ -176,7 +196,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="58" column="25"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="65" column="25"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a6533b8afad56922e659caf520f79d596" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -206,7 +226,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="64" column="18"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="71" column="18"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a34b076cfe36a26f0c0116cbf30e9a1ed" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -236,7 +256,39 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="71" column="18"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="78" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a8a1cbbe7a88f1b4a2672b39d37d5c289" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+        <type>void</type>
+        <definition>virtual void NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory&lt; FieldValueType, AssemblyType &gt;::setLoopStrategy</definition>
+        <argsstring>(LoopStrategy strategy)</argsstring>
+        <name>setLoopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::setLoopStrategy</qualifiedname>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="86" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="86" bodyend="86"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ae8f42cfbc2eac291e39af799925e961b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory&lt; FieldValueType, AssemblyType &gt;::loopStrategy</definition>
+        <argsstring>() const</argsstring>
+        <name>loopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::loopStrategy</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="88" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="88" bodyend="88"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a1465e80f2a38ec72d22cfcbb19f6b115" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type>std::unique_ptr&lt; <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1af02aa5849800a6c3ba67242119948ae3" kindref="member">LaplacianOperatorFactory</ref>&lt; FieldValueType, AssemblyType &gt; &gt;</type>
@@ -250,7 +302,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="80" column="5"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="92" column="5"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -288,18 +340,21 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="24" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="28" bodyend="87"/>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" line="25" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/laplacianOperator.hpp" bodystart="29" bodyend="101"/>
     <listofallmembers>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a1465e80f2a38ec72d22cfcbb19f6b115" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>clone</name></member>
-      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a6ed718b69671e07cec282efd23d98e75" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>create</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a3f59bfcb0ef7b004836419edf1183f3c" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>create</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a9ab2ceceeaeea057bd0e6f8dd52c18b9" prot="protected" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>exec_</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1aa219ae34f6f2dd9217e93a5e27ba9526" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>laplacian</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a5d2ab3adb0e560851f2877cc56007173" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>laplacian</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a6533b8afad56922e659caf520f79d596" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>laplacian</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a34b076cfe36a26f0c0116cbf30e9a1ed" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>laplacian</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1af02aa5849800a6c3ba67242119948ae3" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>LaplacianOperatorFactory</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ae8f42cfbc2eac291e39af799925e961b" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>loopStrategy</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a0c66148ee200b20caae26c6c9dfd4c0d" prot="protected" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>loopStrategy_</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ae0c604dba85d00bf849883f22c17f6a1" prot="protected" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>mesh_</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ac446ae59f0990e0dc7bd510c6e088de4" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>name</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a8a1cbbe7a88f1b4a2672b39d37d5c289" prot="public" virt="virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>setLoopStrategy</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1abff0eedb9d54be748dfcb0f20b7abb54" prot="public" virt="virtual"><scope>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</scope><name>~LaplacianOperatorFactory</name></member>
     </listofallmembers>
   </compounddef>

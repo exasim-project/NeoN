@@ -64,6 +64,50 @@ Assembly calling order
     For implicit operators: internal faces → physical boundary faces.
     The physical boundary loop runs over ``facei ∈ [nInternalFaces, sGamma.size())``.
 
+Loop strategy
+-------------
+
+The internal faces contribute to two cells. Every operator accumulates them with one of two
+loops, both through ``accumulateFaceContributions`` / ``accumulateFaceFluxes``
+(``include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp``):
+
+``faceBased``
+    one thread per face adds to the owner and the neighbour cell with atomic updates
+    (``atomicOps``).
+
+``cellBased`` (default)
+    one thread per cell sums the faces of the cell from the cached cell-to-face stencil
+    (``readOrCreateCellFaces``), without atomics. In an implicit operator each cell also writes
+    the off-diagonal entry of each of its faces in its own row.
+
+Both give the same result up to round-off. Boundary and processor faces have a single local
+cell and are always visited face by face. The strategy is selected in ``fvSchemes`` by a
+``strategy`` entry: ``strategy(<entry>)`` in a schemes subdictionary for the operator of that
+one scheme entry, else ``strategy`` in the subdictionary (``gradSchemes``, ``divSchemes``,
+``laplacianSchemes``) for its operators, else at the top level for all of them:
+
+.. code-block:: cpp
+
+    strategy faceBased;          // all operators; default cellBased
+
+    gradSchemes
+    {
+        strategy  cellBased;     // overrides the top-level entry for the gradients
+        grad(p)   Gauss linear;
+        grad(U)   Gauss linear;
+        strategy(grad(p)) faceBased;  // overrides the subdictionary entry for grad(p) only
+    }
+    divSchemes
+    {
+        div(phi,U) bounded Gauss upwind;   // faceBased, from the top level
+    }
+
+The fused div+Laplacian operators take the ``strategy(<entry>)`` override of their div entry,
+else that of their Laplacian entry, else the entry of ``divSchemes``, else that of
+``laplacianSchemes``, else the top-level one. ``surfaceIntegrate`` takes the top-level entry;
+``reconstruct`` and ``computeCoNum`` take a ``LoopStrategy`` argument, and the operator
+factories' ``create`` an optional one.
+
 gaussGreenGrad — Explicit Only
 ------------------------------
 

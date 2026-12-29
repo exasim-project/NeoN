@@ -43,9 +43,14 @@ var searchData=
   ['logoutrange_40',['logOutRange',['../namespaceNeoN.html#ae6c3ff7eb69df45b568b04b852294339',1,'NeoN::logOutRange(const std::out_of_range &amp;e, const std::string &amp;key, const std::unordered_map&lt; std::string, std::any &gt; &amp;data)'],['../namespaceNeoN.html#a2a753e92d5783a08e980821367a780ac',1,'NeoN::logOutRange(const std::out_of_range &amp;e, const sizeType &amp;key, const std::vector&lt; std::any &gt; &amp;data)']]],
   ['lookuptable_41',['LookupTable',['../classNeoN_1_1BaseClassDocumentation.html#ae8dbaa02f8e669f6e1afc6036a4df08a',1,'NeoN::BaseClassDocumentation::LookupTable'],['../classNeoN_1_1RuntimeSelectionFactory_3_01Base_00_01Parameters_3_01Args_8_8_8_01_4_01_4.html#ab138b1d1464fcf7432645c68aa2ecb3f',1,'NeoN::RuntimeSelectionFactory&lt; Base, Parameters&lt; Args... &gt; &gt;::LookupTable']]],
   ['loop_42',['loop',['../classNeoN_1_1Time.html#a50c8d60e419bde0da395859da9e38b23',1,'NeoN::Time']]],
-  ['lor_43',['Lor',['../namespaceNeoN_1_1mpi.html#ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5',1,'NeoN::mpi']]],
-  ['loweridx_44',['lowerIdx',['../structNeoN_1_1la_1_1FaceToMatrixView.html#a22ca2d20507e6a0b2e07ca7499260bb6',1,'NeoN::la::FaceToMatrixView']]],
-  ['lx_45',['Lx',['../structNeoN_1_1detail_1_1MeshParams.html#acca6fb1b0a1ad9093ce541eb3238d5e7',1,'NeoN::detail::MeshParams']]],
-  ['ly_46',['Ly',['../structNeoN_1_1detail_1_1MeshParams.html#a3a54c2a75a2808618da9fda37a32b3fe',1,'NeoN::detail::MeshParams']]],
-  ['lz_47',['Lz',['../structNeoN_1_1detail_1_1MeshParams.html#a905d93fcf475c523e19cf645f060ac19',1,'NeoN::detail::MeshParams']]]
+  ['loopstrategy_43',['LoopStrategy',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred.html#ab5e029b59d525b3ac1e112d0d52af5aa',1,'NeoN::finiteVolume::cellCentred']]],
+  ['loopstrategy_44',['loopStrategy',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory.html#a5d6471d2a8ba94fb76f98ecec81a2153',1,'NeoN::finiteVolume::cellCentred::DivOperatorFactory::loopStrategy()'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory.html#a2c62063f687cc8dee3ec4fa4634b1c78',1,'NeoN::finiteVolume::cellCentred::GradOperatorFactory::loopStrategy()'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory.html#ae8f42cfbc2eac291e39af799925e961b',1,'NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::loopStrategy()']]],
+  ['loopstrategy_2ehpp_45',['loopStrategy.hpp',['../loopStrategy_8hpp.html',1,'']]],
+  ['loopstrategy_5f_46',['loopStrategy_',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory.html#a6c61bcb6cc4e43c3c730668ab2f8429f',1,'NeoN::finiteVolume::cellCentred::DivOperatorFactory::loopStrategy_'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory.html#ab1798487e0feba1be09f770fe3e4666b',1,'NeoN::finiteVolume::cellCentred::GradOperatorFactory::loopStrategy_'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory.html#a0c66148ee200b20caae26c6c9dfd4c0d',1,'NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::loopStrategy_']]],
+  ['loopstrategyfromstring_47',['loopStrategyFromString',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred.html#a9c7b246d4c5504554289520eb8e0cfb5',1,'NeoN::finiteVolume::cellCentred']]],
+  ['lor_48',['Lor',['../namespaceNeoN_1_1mpi.html#ab6f22bad62bfdb5baf3e55f11e5d383aa8595fb71a368d49d1ce5eead7f7ec7a5',1,'NeoN::mpi']]],
+  ['loweridx_49',['lowerIdx',['../structNeoN_1_1la_1_1FaceToMatrixView.html#a22ca2d20507e6a0b2e07ca7499260bb6',1,'NeoN::la::FaceToMatrixView']]],
+  ['lx_50',['Lx',['../structNeoN_1_1detail_1_1MeshParams.html#acca6fb1b0a1ad9093ce541eb3238d5e7',1,'NeoN::detail::MeshParams']]],
+  ['ly_51',['Ly',['../structNeoN_1_1detail_1_1MeshParams.html#a3a54c2a75a2808618da9fda37a32b3fe',1,'NeoN::detail::MeshParams']]],
+  ['lz_52',['Lz',['../structNeoN_1_1detail_1_1MeshParams.html#a905d93fcf475c523e19cf645f060ac19',1,'NeoN::detail::MeshParams']]]
 ];

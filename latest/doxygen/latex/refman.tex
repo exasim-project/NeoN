@@ -278,6 +278,7 @@
 \input{namespaceNeoN_1_1dsl_1_1temporal}
 \input{namespaceNeoN_1_1finiteVolume}
 \input{namespaceNeoN_1_1finiteVolume_1_1cellCentred}
+\input{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail}
 \input{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1detail}
 \input{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1surfaceBoundary}
 \input{namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1surfaceBoundary_1_1detail}
@@ -327,7 +328,9 @@
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Calculated}
 \input{structNeoN_1_1la_1_1CellBasedIterator_1_1CellBasedData}
 \input{classNeoN_1_1la_1_1CellBasedIterator}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel}
 \input{structNeoN_1_1detail_1_1CellData}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellToFaceStencil}
 \input{classNeoN_1_1dsl_1_1Coeff}
@@ -363,6 +366,7 @@
 \input{classNeoN_1_1dsl_1_1Expression}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1Extrapolated}
 \input{classNeoN_1_1la_1_1FaceBasedIterator}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel}
 \input{structNeoN_1_1detail_1_1FaceData}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FaceNormalGradient}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1FaceNormalGradientFactory}
@@ -378,6 +382,8 @@
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1surfaceBoundary_1_1FixedValue}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1FixedValue}
 \input{classNeoN_1_1dsl_1_1FixedValueConstraints}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel}
 \input{classNeoN_1_1timeIntegration_1_1ForwardEuler}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDiv}
@@ -409,10 +415,13 @@
 \input{classNeoN_1_1Logging_1_1Logger}
 \input{structNeoN_1_1detail_1_1MapKernel}
 \input{classNeoN_1_1la_1_1Matrix}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex}
 \input{structNeoN_1_1la_1_1MatrixView}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp}
 \input{classNeoN_1_1la_1_1MeshIterationStrategy}
 \input{classNeoN_1_1la_1_1MeshIteratorContext}
 \input{structNeoN_1_1detail_1_1MeshParams}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp}
 \input{classNeoN_1_1NeoNException}
 \input{structNeoN_1_1NoWaitAccess}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1OldTimeCollection}
@@ -446,6 +455,7 @@
 \input{structNeoN_1_1la_1_1SparsityView}
 \input{classNeoN_1_1dsl_1_1SpatialOperator}
 \input{classNeoN_1_1timeIntegration_1_1SteadyState}
+\input{structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp}
 \input{classNeoN_1_1SupportsCopyTo}
 \input{classNeoN_1_1Logging_1_1SupportsLoggingMixin}
 \input{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceBoundary}
@@ -684,6 +694,8 @@
 \input{surfaceInterpolation_8hpp_source}
 \input{upwind_8hpp}
 \input{upwind_8hpp_source}
+\input{accumulateFaces_8hpp}
+\input{accumulateFaces_8hpp_source}
 \input{boundedDiv_8hpp}
 \input{boundedDiv_8hpp_source}
 \input{cellLimitedGrad_8hpp}
@@ -708,6 +720,8 @@
 \input{gradOperator_8hpp_source}
 \input{laplacianOperator_8hpp}
 \input{laplacianOperator_8hpp_source}
+\input{loopStrategy_8hpp}
+\input{loopStrategy_8hpp_source}
 \input{reconstruct_8hpp}
 \input{reconstruct_8hpp_source}
 \input{sourceTerm_8hpp}

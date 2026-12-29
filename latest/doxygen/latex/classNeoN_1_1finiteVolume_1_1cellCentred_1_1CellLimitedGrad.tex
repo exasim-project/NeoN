@@ -23,6 +23,8 @@ virtual void \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLi
 \item 
 void \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_a5c7881c667afd7b0ff2c60da6a988559}{grad\+Tensor}} (const \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField}{Volume\+Field}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ \&u, \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField}{Volume\+Field}}$<$ \mbox{\hyperlink{classNeoN_1_1Tensor}{Tensor}} $>$ \&gradU, const \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl\+::\+Coeff}} operator\+Scaling) const override
 \item 
+void \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_ad1c4de5a3584094380e1522b0726d807}{set\+Loop\+Strategy}} (\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{Loop\+Strategy}} strategy) override
+\item 
 virtual std\+::unique\+\_\+ptr$<$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ad69e8a6c56980eb97e2c98203e1c63e0}{Grad\+Operator\+Factory}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ $>$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_a86d9cf4e97f09ca27676ae2063a5e673}{clone}} () const override
 \end{DoxyCompactItemize}
 \doxysubsection*{Public Member Functions inherited from \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::template Register$<$ Cell\+Limited\+Grad $>$}}}
@@ -31,6 +33,8 @@ virtual std\+::unique\+\_\+ptr$<$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1
 \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ad69e8a6c56980eb97e2c98203e1c63e0}{Grad\+Operator\+Factory}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&mesh)
 \item 
 virtual \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_a47a20b9769c3c596dc33ee0e3892750d}{\texorpdfstring{$\sim$}{\string~}\+Grad\+Operator\+Factory}} ()=default
+\item 
+\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{Loop\+Strategy}} \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_a2c62063f687cc8dee3ec4fa4634b1c78}{loop\+Strategy}} () const
 \end{DoxyCompactItemize}
 \doxysubsubsection*{Static Public Member Functions}
 \begin{DoxyCompactItemize}
@@ -44,7 +48,7 @@ static std\+::string \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1
 \doxysubsection*{Static Public Member Functions inherited from \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::template Register$<$ Cell\+Limited\+Grad $>$}}}
 \begin{DoxyCompactItemize}
 \item 
-static std\+::unique\+\_\+ptr$<$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ad69e8a6c56980eb97e2c98203e1c63e0}{Grad\+Operator\+Factory}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ $>$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_a217945b9c46929fa56dcbddd201c9c4f}{create}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&u\+Mesh, const \mbox{\hyperlink{namespaceNeoN_a7832dfa5a418fe87dc2e3de60259dfbf}{Input}} \&inputs)
+static std\+::unique\+\_\+ptr$<$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ad69e8a6c56980eb97e2c98203e1c63e0}{Grad\+Operator\+Factory}}$<$ \mbox{\hyperlink{classNeoN_1_1Vec3}{Vec3}} $>$ $>$ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_a9e29d3dc54f11a56b1076b4ec49b11d7}{create}} (const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \&exec, const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \&u\+Mesh, const \mbox{\hyperlink{namespaceNeoN_a7832dfa5a418fe87dc2e3de60259dfbf}{Input}} \&inputs, \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{Loop\+Strategy}} strategy=\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a4e8932b3bdcb4b9d87a75118471e8b02}{DEFAULT\+\_\+\+LOOP\+\_\+\+STRATEGY}})
 \item 
 static std\+::string \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_aa4385eb4014bbb179891594ae704b8a2}{name}} ()
 \end{DoxyCompactItemize}
@@ -55,6 +59,8 @@ static std\+::string \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1
 const \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}} \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ac594dc3a7e6def8f10162bc6bec89c6c}{exec\+\_\+}}
 \item 
 const \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{Unstructured\+Mesh}} \& \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ae31ec604c4c376767e79c3c30a4e7f14}{mesh\+\_\+}}
+\item 
+\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{Loop\+Strategy}} \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_ab1798487e0feba1be09f770fe3e4666b}{loop\+Strategy\+\_\+}}
 \end{DoxyCompactItemize}
 
 
@@ -91,7 +97,7 @@ Implements \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOper
 
 
 
-Definition at line \mbox{\hyperlink{cellLimitedGrad_8hpp_source_l00113}{113}} of file \mbox{\hyperlink{cellLimitedGrad_8hpp_source}{cell\+Limited\+Grad.\+hpp}}.
+Definition at line \mbox{\hyperlink{cellLimitedGrad_8hpp_source_l00116}{116}} of file \mbox{\hyperlink{cellLimitedGrad_8hpp_source}{cell\+Limited\+Grad.\+hpp}}.
 
 \Hypertarget{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_ab6d5469dd27e4f0f3b49c93a1cb3ff4e}\index{NeoN::finiteVolume::cellCentred::CellLimitedGrad@{NeoN::finiteVolume::cellCentred::CellLimitedGrad}!doc@{doc}}
 \index{doc@{doc}!NeoN::finiteVolume::cellCentred::CellLimitedGrad@{NeoN::finiteVolume::cellCentred::CellLimitedGrad}}
@@ -166,6 +172,16 @@ std\+::string Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+Cell\+Limited\+Grad
 
 
 Definition at line \mbox{\hyperlink{cellLimitedGrad_8hpp_source_l00087}{87}} of file \mbox{\hyperlink{cellLimitedGrad_8hpp_source}{cell\+Limited\+Grad.\+hpp}}.
+
+\Hypertarget{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_ad1c4de5a3584094380e1522b0726d807}\index{NeoN::finiteVolume::cellCentred::CellLimitedGrad@{NeoN::finiteVolume::cellCentred::CellLimitedGrad}!setLoopStrategy@{setLoopStrategy}}
+\index{setLoopStrategy@{setLoopStrategy}!NeoN::finiteVolume::cellCentred::CellLimitedGrad@{NeoN::finiteVolume::cellCentred::CellLimitedGrad}}
+\doxysubsubsection{\texorpdfstring{setLoopStrategy()}{setLoopStrategy()}}
+{\footnotesize\ttfamily \label{classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_ad1c4de5a3584094380e1522b0726d807} 
+void Neo\+N\+::finite\+Volume\+::cell\+Centred\+::\+Cell\+Limited\+Grad\+::set\+Loop\+Strategy (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{Loop\+Strategy}}}]{strategy}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [override]}, {\ttfamily [virtual]}}
+
+
+
+Reimplemented from \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_a91573bdf2766ccfc24a067b1f75e4f58}{Neo\+N\+::finite\+Volume\+::cell\+Centred\+::template Register$<$ Cell\+Limited\+Grad $>$}}.
 
 
 

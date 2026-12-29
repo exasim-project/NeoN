@@ -334,6 +334,46 @@ The physical boundary loop runs over <code class="docutils literal notranslate">
 </dd>
 </dl>
 </section>
+<section id="loop-strategy">
+<h2>Loop strategy<a class="headerlink" href="#loop-strategy" title="Link to this heading">¶</a></h2>
+<p>The internal faces contribute to two cells. Every operator accumulates them with one of two
+loops, both through <code class="docutils literal notranslate"><span class="pre">accumulateFaceContributions</span></code> / <code class="docutils literal notranslate"><span class="pre">accumulateFaceFluxes</span></code>
+(<code class="docutils literal notranslate"><span class="pre">include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp</span></code>):</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">faceBased</span></code></dt><dd><p>one thread per face adds to the owner and the neighbour cell with atomic updates
+(<code class="docutils literal notranslate"><span class="pre">atomicOps</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cellBased</span></code> (default)</dt><dd><p>one thread per cell sums the faces of the cell from the cached cell-to-face stencil
+(<code class="docutils literal notranslate"><span class="pre">readOrCreateCellFaces</span></code>), without atomics. In an implicit operator each cell also writes
+the off-diagonal entry of each of its faces in its own row.</p>
+</dd>
+</dl>
+<p>Both give the same result up to round-off. Boundary and processor faces have a single local
+cell and are always visited face by face. The strategy is selected in <code class="docutils literal notranslate"><span class="pre">fvSchemes</span></code> by a
+<code class="docutils literal notranslate"><span class="pre">strategy</span></code> entry: <code class="docutils literal notranslate"><span class="pre">strategy(&lt;entry&gt;)</span></code> in a schemes subdictionary for the operator of that
+one scheme entry, else <code class="docutils literal notranslate"><span class="pre">strategy</span></code> in the subdictionary (<code class="docutils literal notranslate"><span class="pre">gradSchemes</span></code>, <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">laplacianSchemes</span></code>) for its operators, else at the top level for all of them:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">strategy</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w">          </span><span class="c1">// all operators; default cellBased</span>
+
+<span class="n">gradSchemes</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">strategy</span><span class="w">  </span><span class="n">cellBased</span><span class="p">;</span><span class="w">     </span><span class="c1">// overrides the top-level entry for the gradients</span>
+<span class="w">    </span><span class="n">grad</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w">   </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="p">;</span>
+<span class="w">    </span><span class="n">grad</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="w">   </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="p">;</span>
+<span class="w">    </span><span class="n">strategy</span><span class="p">(</span><span class="n">grad</span><span class="p">(</span><span class="n">p</span><span class="p">))</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w">  </span><span class="c1">// overrides the subdictionary entry for grad(p) only</span>
+<span class="p">}</span>
+<span class="n">divSchemes</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">div</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span><span class="n">U</span><span class="p">)</span><span class="w"> </span><span class="n">bounded</span><span class="w"> </span><span class="n">Gauss</span><span class="w"> </span><span class="n">upwind</span><span class="p">;</span><span class="w">   </span><span class="c1">// faceBased, from the top level</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The fused div+Laplacian operators take the <code class="docutils literal notranslate"><span class="pre">strategy(&lt;entry&gt;)</span></code> override of their div entry,
+else that of their Laplacian entry, else the entry of <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>, else that of
+<code class="docutils literal notranslate"><span class="pre">laplacianSchemes</span></code>, else the top-level one. <code class="docutils literal notranslate"><span class="pre">surfaceIntegrate</span></code> takes the top-level entry;
+<code class="docutils literal notranslate"><span class="pre">reconstruct</span></code> and <code class="docutils literal notranslate"><span class="pre">computeCoNum</span></code> take a <code class="docutils literal notranslate"><span class="pre">LoopStrategy</span></code> argument, and the operator
+factories’ <code class="docutils literal notranslate"><span class="pre">create</span></code> an optional one.</p>
+</section>
 <section id="gaussgreengrad-explicit-only">
 <h2>gaussGreenGrad — Explicit Only<a class="headerlink" href="#gaussgreengrad-explicit-only" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">GaussGreenGrad</span></code> provides only an explicit (field-to-field) gradient.
@@ -836,6 +876,7 @@ contrast, would require a true block matrix and is not supported by this scheme.
             <ul>
 <li><a class="reference internal" href="#">Operator Assembly</a><ul>
 <li><a class="reference internal" href="#conventions">Conventions</a></li>
+<li><a class="reference internal" href="#loop-strategy">Loop strategy</a></li>
 <li><a class="reference internal" href="#gaussgreengrad-explicit-only">gaussGreenGrad — Explicit Only</a><ul>
 <li><a class="reference internal" href="#algorithm">Algorithm</a></li>
 </ul>

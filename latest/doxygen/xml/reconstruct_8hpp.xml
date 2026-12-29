@@ -5,6 +5,7 @@
     <includes refid="scalar_8hpp" local="yes">NeoN/core/primitives/scalar.hpp</includes>
     <includes refid="vec3_8hpp" local="yes">NeoN/core/primitives/vec3.hpp</includes>
     <includes refid="volumeField_8hpp" local="yes">NeoN/finiteVolume/cellCentred/fields/volumeField.hpp</includes>
+    <includes refid="loopStrategy_8hpp" local="yes">NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp</includes>
     <incdepgraph>
       <node id="16">
         <label>NeoN/core/database/collection.hpp</label>
@@ -182,6 +183,16 @@
         <label>info.hpp</label>
         <link refid="info_8hpp"/>
       </node>
+      <node id="67">
+        <label>NeoN/core/input.hpp</label>
+        <link refid="input_8hpp"/>
+        <childnode refid="25" relation="include">
+        </childnode>
+        <childnode refid="53" relation="include">
+        </childnode>
+        <childnode refid="68" relation="include">
+        </childnode>
+      </node>
       <node id="27">
         <label>NeoN/core/logging.hpp</label>
         <link refid="logging_8hpp"/>
@@ -290,6 +301,26 @@
         <childnode refid="33" relation="include">
         </childnode>
         <childnode refid="9" relation="include">
+        </childnode>
+      </node>
+      <node id="68">
+        <label>NeoN/core/tokenList.hpp</label>
+        <link refid="tokenList_8hpp"/>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="54" relation="include">
+        </childnode>
+        <childnode refid="69" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
+        <childnode refid="21" relation="include">
+        </childnode>
+        <childnode refid="9" relation="include">
+        </childnode>
+        <childnode refid="56" relation="include">
+        </childnode>
+        <childnode refid="55" relation="include">
         </childnode>
       </node>
       <node id="43">
@@ -452,6 +483,14 @@
         <childnode refid="22" relation="include">
         </childnode>
       </node>
+      <node id="66">
+        <label>NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp</label>
+        <link refid="loopStrategy_8hpp"/>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="67" relation="include">
+        </childnode>
+      </node>
       <node id="1">
         <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/reconstruct.hpp</label>
         <link refid="reconstruct_8hpp"/>
@@ -460,6 +499,8 @@
         <childnode refid="5" relation="include">
         </childnode>
         <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="66" relation="include">
         </childnode>
       </node>
       <node id="48">
@@ -539,6 +580,9 @@
       <node id="20">
         <label>functional</label>
       </node>
+      <node id="69">
+        <label>initializer_list</label>
+      </node>
       <node id="7">
         <label>iosfwd</label>
       </node>
@@ -611,36 +655,39 @@
 <codeline lineno="7"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="scalar_8hpp" kindref="compound">NeoN/core/primitives/scalar.hpp</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="8"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="vec3_8hpp" kindref="compound">NeoN/core/primitives/vec3.hpp</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="9"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="volumeField_8hpp" kindref="compound">NeoN/finiteVolume/cellCentred/fields/volumeField.hpp</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="10"><highlight class="normal"></highlight></codeline>
-<codeline lineno="11"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN" kindref="compound">NeoN</ref></highlight></codeline>
-<codeline lineno="12"><highlight class="normal">{</highlight></codeline>
-<codeline lineno="13"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume" kindref="compound">finiteVolume</ref></highlight></codeline>
-<codeline lineno="14"><highlight class="normal">{</highlight></codeline>
-<codeline lineno="15"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred" kindref="compound">cellCentred</ref></highlight></codeline>
-<codeline lineno="16"><highlight class="normal">{</highlight></codeline>
-<codeline lineno="17"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal">&lt;</highlight><highlight class="keyword">typename</highlight><highlight class="normal"><sp/>ValueType&gt;</highlight></codeline>
-<codeline lineno="18"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>;</highlight></codeline>
-<codeline lineno="19"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>cellCentred</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="20"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>finiteVolume</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="21"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>NeoN</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="22"><highlight class="normal"></highlight></codeline>
-<codeline lineno="23"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred" kindref="compound">NeoN::finiteVolume::cellCentred</ref></highlight></codeline>
-<codeline lineno="24"><highlight class="normal">{</highlight></codeline>
-<codeline lineno="25"><highlight class="normal"></highlight></codeline>
-<codeline lineno="26"><highlight class="normal"></highlight><highlight class="comment">/*<sp/>@brief<sp/>explicit<sp/>reconstruction<sp/>of<sp/>a<sp/>cell<sp/>vector<sp/>field<sp/>from<sp/>a<sp/>surface<sp/>scalar<sp/>flux.</highlight></codeline>
-<codeline lineno="27"><highlight class="comment"><sp/>*</highlight></codeline>
-<codeline lineno="28"><highlight class="comment"><sp/>*<sp/>Computes<sp/>the<sp/>least-squares<sp/>cell<sp/>vector<sp/>whose<sp/>face<sp/>projections<sp/>reproduce<sp/>the<sp/>flux:</highlight></codeline>
-<codeline lineno="29"><highlight class="comment"><sp/>*<sp/><sp/><sp/>reconstruct(ssf)_C<sp/>=<sp/>inv(<sp/>Σ_f<sp/>Sf⊗Sf<sp/>/<sp/>|Sf|<sp/>)<sp/>&amp;<sp/>Σ_f<sp/>(Sf<sp/>/<sp/>|Sf|)<sp/>·<sp/>ssf_f</highlight></codeline>
-<codeline lineno="30"><highlight class="comment"><sp/>*<sp/>with<sp/>surfaceSum<sp/>semantics<sp/>—<sp/>each<sp/>internal<sp/>face<sp/>contributes<sp/>to<sp/>both<sp/>its<sp/>owner<sp/>and</highlight></codeline>
-<codeline lineno="31"><highlight class="comment"><sp/>*<sp/>neighbour<sp/>cell,<sp/>each<sp/>boundary<sp/>face<sp/>contributes<sp/>to<sp/>its<sp/>owner<sp/>cell.<sp/>The<sp/>per-cell</highlight></codeline>
-<codeline lineno="32"><highlight class="comment"><sp/>*<sp/>symmetric<sp/>3×3<sp/>matrix<sp/>is<sp/>inverted<sp/>analytically.</highlight></codeline>
-<codeline lineno="33"><highlight class="comment"><sp/>*</highlight></codeline>
-<codeline lineno="34"><highlight class="comment"><sp/>*<sp/>@param<sp/>ssf<sp/>[in]<sp/>-<sp/>surface<sp/>scalar<sp/>flux<sp/>to<sp/>reconstruct</highlight></codeline>
-<codeline lineno="35"><highlight class="comment"><sp/>*<sp/>@return<sp/>the<sp/>reconstructed<sp/>cell-centred<sp/>vector<sp/>field<sp/>(calculated<sp/>BCs,<sp/>corrected)</highlight></codeline>
-<codeline lineno="36"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="37" refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a8cefb24542c6975b722d2814028ebd41" refkind="member"><highlight class="normal"><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField&lt;Vec3&gt;</ref><sp/><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a8cefb24542c6975b722d2814028ebd41" kindref="member">reconstruct</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField&lt;scalar&gt;</ref>&amp;<sp/>ssf);</highlight></codeline>
-<codeline lineno="38"><highlight class="normal"></highlight></codeline>
-<codeline lineno="39"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>NeoN::finiteVolume::cellCentred</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="10"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&quot;<ref refid="loopStrategy_8hpp" kindref="compound">NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp</ref>&quot;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="11"><highlight class="normal"></highlight></codeline>
+<codeline lineno="12"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN" kindref="compound">NeoN</ref></highlight></codeline>
+<codeline lineno="13"><highlight class="normal">{</highlight></codeline>
+<codeline lineno="14"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume" kindref="compound">finiteVolume</ref></highlight></codeline>
+<codeline lineno="15"><highlight class="normal">{</highlight></codeline>
+<codeline lineno="16"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred" kindref="compound">cellCentred</ref></highlight></codeline>
+<codeline lineno="17"><highlight class="normal">{</highlight></codeline>
+<codeline lineno="18"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal">&lt;</highlight><highlight class="keyword">typename</highlight><highlight class="normal"><sp/>ValueType&gt;</highlight></codeline>
+<codeline lineno="19"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>;</highlight></codeline>
+<codeline lineno="20"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>cellCentred</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>finiteVolume</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="22"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>NeoN</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="23"><highlight class="normal"></highlight></codeline>
+<codeline lineno="24"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred" kindref="compound">NeoN::finiteVolume::cellCentred</ref></highlight></codeline>
+<codeline lineno="25"><highlight class="normal">{</highlight></codeline>
+<codeline lineno="26"><highlight class="normal"></highlight></codeline>
+<codeline lineno="27"><highlight class="normal"></highlight><highlight class="comment">/*<sp/>@brief<sp/>explicit<sp/>reconstruction<sp/>of<sp/>a<sp/>cell<sp/>vector<sp/>field<sp/>from<sp/>a<sp/>surface<sp/>scalar<sp/>flux.</highlight></codeline>
+<codeline lineno="28"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="29"><highlight class="comment"><sp/>*<sp/>Computes<sp/>the<sp/>least-squares<sp/>cell<sp/>vector<sp/>whose<sp/>face<sp/>projections<sp/>reproduce<sp/>the<sp/>flux:</highlight></codeline>
+<codeline lineno="30"><highlight class="comment"><sp/>*<sp/><sp/><sp/>reconstruct(ssf)_C<sp/>=<sp/>inv(<sp/>Σ_f<sp/>Sf⊗Sf<sp/>/<sp/>|Sf|<sp/>)<sp/>&amp;<sp/>Σ_f<sp/>(Sf<sp/>/<sp/>|Sf|)<sp/>·<sp/>ssf_f</highlight></codeline>
+<codeline lineno="31"><highlight class="comment"><sp/>*<sp/>with<sp/>surfaceSum<sp/>semantics<sp/>—<sp/>each<sp/>internal<sp/>face<sp/>contributes<sp/>to<sp/>both<sp/>its<sp/>owner<sp/>and</highlight></codeline>
+<codeline lineno="32"><highlight class="comment"><sp/>*<sp/>neighbour<sp/>cell,<sp/>each<sp/>boundary<sp/>face<sp/>contributes<sp/>to<sp/>its<sp/>owner<sp/>cell.<sp/>The<sp/>per-cell</highlight></codeline>
+<codeline lineno="33"><highlight class="comment"><sp/>*<sp/>symmetric<sp/>3×3<sp/>matrix<sp/>is<sp/>inverted<sp/>analytically.</highlight></codeline>
+<codeline lineno="34"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="35"><highlight class="comment"><sp/>*<sp/>@param<sp/>ssf<sp/>[in]<sp/>-<sp/>surface<sp/>scalar<sp/>flux<sp/>to<sp/>reconstruct</highlight></codeline>
+<codeline lineno="36"><highlight class="comment"><sp/>*<sp/>@param<sp/>loopStrategy<sp/>[in]<sp/>-<sp/>face-<sp/>or<sp/>cell-based<sp/>accumulation<sp/>of<sp/>the<sp/>internal<sp/>faces</highlight></codeline>
+<codeline lineno="37"><highlight class="comment"><sp/>*<sp/>@return<sp/>the<sp/>reconstructed<sp/>cell-centred<sp/>vector<sp/>field<sp/>(calculated<sp/>BCs,<sp/>corrected)</highlight></codeline>
+<codeline lineno="38"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="39"><highlight class="normal"><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField&lt;Vec3&gt;</ref></highlight></codeline>
+<codeline lineno="40" refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a58136d138061f720328bc06bda440a32" refkind="member"><highlight class="normal"><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a58136d138061f720328bc06bda440a32" kindref="member">reconstruct</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField&lt;scalar&gt;</ref>&amp;<sp/>ssf,<sp/><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref><sp/>loopStrategy<sp/>=<sp/><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref>);</highlight></codeline>
+<codeline lineno="41"><highlight class="normal"></highlight></codeline>
+<codeline lineno="42"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>NeoN::finiteVolume::cellCentred</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>
     <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/reconstruct.hpp"/>
   </compounddef>

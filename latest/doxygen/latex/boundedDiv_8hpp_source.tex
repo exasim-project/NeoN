@@ -96,37 +96,41 @@
 \DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00092}00092\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField}{VolumeField<FieldValueType>}}\&\ phi,}
 \DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00093}00093\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ operatorScaling)\ \textcolor{keyword}{const\ override};}
 \DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00094}00094\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00095}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_a3ac4434f3247dec9931202ab20235b62}{00095}}\ \ \ \ \ std::unique\_ptr<DivOperatorFactory<FieldValueType,\ AssemblyType>>\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_a3ac4434f3247dec9931202ab20235b62}{clone}}()\ \textcolor{keyword}{const\ override};}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00096}00096\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00097}00097\ \textcolor{keyword}{private}:}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00098}00098\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00099}00099\ \ \ \ \ \textcolor{comment}{/*\ @brief\ Wraps\ an\ already-\/built\ inner\ div\ scheme,\ used\ by\ clone().\ */}}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00100}00100\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_a7b1848ff0f9d74820b5f331a4f5e8927}{BoundedDiv}}(}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00101}00101\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec,}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00102}00102\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00103}00103\ \ \ \ \ \ \ \ \ std::unique\_ptr<\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory}{DivOperatorFactory<FieldValueType,\ AssemblyType>}}>\ inner}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00104}00104\ \ \ \ \ );}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00105}00105\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00106}00106\ \ \ \ \ std::unique\_ptr<DivOperatorFactory<FieldValueType,\ AssemblyType>>\ inner\_;}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00107}00107\ \};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00095}00095\ \ \ \ \ \textcolor{comment}{/*\ @brief\ sets\ the\ loop\ strategy\ of\ this\ wrapper\ and\ of\ the\ inner\ scheme\ */}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00096}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_aa243c277ded12f4abfeca5fc005bf185}{00096}}\ \ \ \ \ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_aa243c277ded12f4abfeca5fc005bf185}{setLoopStrategy}}(\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ strategy)\ \textcolor{keyword}{override};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00097}00097\ }
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00098}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_a3ac4434f3247dec9931202ab20235b62}{00098}}\ \ \ \ \ std::unique\_ptr<DivOperatorFactory<FieldValueType,\ AssemblyType>>\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_a3ac4434f3247dec9931202ab20235b62}{clone}}()\ \textcolor{keyword}{const\ override};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00099}00099\ }
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00100}00100\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00101}00101\ }
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00102}00102\ \ \ \ \ \textcolor{comment}{/*\ @brief\ Wraps\ an\ already-\/built\ inner\ div\ scheme,\ used\ by\ clone().\ */}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00103}00103\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_a7b1848ff0f9d74820b5f331a4f5e8927}{BoundedDiv}}(}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00104}00104\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_a1100afa054a40cdbc07e3f94b712f389}{Executor}}\&\ exec,}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00105}00105\ \ \ \ \ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00106}00106\ \ \ \ \ \ \ \ \ std::unique\_ptr<\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory}{DivOperatorFactory<FieldValueType,\ AssemblyType>}}>\ inner}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00107}00107\ \ \ \ \ );}
 \DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00108}00108\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00109}00109\ \textcolor{comment}{/*\ @brief\ Applies\ the\ bounded-\/convection\ Sp\ diagonal\ correction,}}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00110}00110\ \textcolor{comment}{\ *\ A[i,i]\ -\/=\ (sum\ of\ faceFlux\ over\ cell\ i)\ *\ scaling[i],\ over\ internal,}}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00111}00111\ \textcolor{comment}{\ *\ physical-\/boundary\ and\ processor-\/boundary\ faces\ to\ an\ already-\/assembled}}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00112}00112\ \textcolor{comment}{\ *\ linear\ system.}}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00113}00113\ \textcolor{comment}{\ */}}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00114}00114\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ FieldValueType,\ \textcolor{keyword}{typename}\ AssemblyType\ =\ FieldValueType>}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00115}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a874efa37685f89531c6d737b118fddf7}{00115}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a874efa37685f89531c6d737b118fddf7}{applyBoundedDivDiagonal}}(}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00116}00116\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<AssemblyType,\ FieldValueType>}}\&\ ls,}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00117}00117\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ faceFlux,}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00118}00118\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00119}00119\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ scaling}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00120}00120\ );}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00121}00121\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00122}00122\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv}{BoundedDiv<scalar>}};}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00123}00123\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv}{BoundedDiv<Vec3>}};}
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00124}00124\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv}{BoundedDiv<Vec3,\ scalar>}};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00109}00109\ \ \ \ \ std::unique\_ptr<DivOperatorFactory<FieldValueType,\ AssemblyType>>\ inner\_;}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00110}00110\ \};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00111}00111\ }
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00112}00112\ \textcolor{comment}{/*\ @brief\ Applies\ the\ bounded-\/convection\ Sp\ diagonal\ correction,}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00113}00113\ \textcolor{comment}{\ *\ A[i,i]\ -\/=\ (sum\ of\ faceFlux\ over\ cell\ i)\ *\ scaling[i],\ over\ internal,}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00114}00114\ \textcolor{comment}{\ *\ physical-\/boundary\ and\ processor-\/boundary\ faces\ to\ an\ already-\/assembled}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00115}00115\ \textcolor{comment}{\ *\ linear\ system.}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00116}00116\ \textcolor{comment}{\ */}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00117}00117\ \textcolor{keyword}{template}<\textcolor{keyword}{typename}\ FieldValueType,\ \textcolor{keyword}{typename}\ AssemblyType\ =\ FieldValueType>}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00118}\mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a676ebb25c0e900ea1ee815c2193c45d3}{00118}}\ \textcolor{keywordtype}{void}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a676ebb25c0e900ea1ee815c2193c45d3}{applyBoundedDivDiagonal}}(}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00119}00119\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1la_1_1LinearSystem}{la::LinearSystem<AssemblyType,\ FieldValueType>}}\&\ ls,}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00120}00120\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ faceFlux,}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00121}00121\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1UnstructuredMesh}{UnstructuredMesh}}\&\ mesh,}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00122}00122\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ scaling,}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00123}00123\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ loopStrategy}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00124}00124\ );}
 \DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00125}00125\ }
-\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00126}00126\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred}}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00126}00126\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv}{BoundedDiv<scalar>}};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00127}00127\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv}{BoundedDiv<Vec3>}};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00128}00128\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv}{BoundedDiv<Vec3,\ scalar>}};}
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00129}00129\ }
+\DoxyCodeLine{\Hypertarget{boundedDiv_8hpp_source_l00130}00130\ \}\ \textcolor{comment}{//\ namespace\ NeoN::finiteVolume::cellCentred}}
 
 \end{DoxyCode}

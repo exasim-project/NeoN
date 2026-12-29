@@ -32,6 +32,11 @@
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceInterpolationFactory" prot="public">NeoN::finiteVolume::cellCentred::SurfaceInterpolationFactory</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceInterpolation" prot="public">NeoN::finiteVolume::cellCentred::SurfaceInterpolation</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1Upwind" prot="public">NeoN::finiteVolume::cellCentred::Upwind</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp" prot="public">NeoN::finiteVolume::cellCentred::SumOp</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp" prot="public">NeoN::finiteVolume::cellCentred::MaxOp</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp" prot="public">NeoN::finiteVolume::cellCentred::MinOp</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex" prot="public">NeoN::finiteVolume::cellCentred::CellIndex</innerclass>
+    <innerclass refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex" prot="public">NeoN::finiteVolume::cellCentred::MatrixDiagIndex</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv" prot="public">NeoN::finiteVolume::cellCentred::BoundedDiv</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad" prot="public">NeoN::finiteVolume::cellCentred::CellLimitedGrad</innerclass>
     <innerclass refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DdtOperator" prot="public">NeoN::finiteVolume::cellCentred::DdtOperator</innerclass>
@@ -56,6 +61,7 @@
     <innernamespace refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary">NeoN::finiteVolume::cellCentred::volumeBoundary</innernamespace>
     <innernamespace refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeFieldDetail">NeoN::finiteVolume::cellCentred::volumeFieldDetail</innernamespace>
     <innernamespace refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1detail">NeoN::finiteVolume::cellCentred::detail</innernamespace>
+    <innernamespace refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail">NeoN::finiteVolume::cellCentred::accumulateDetail</innernamespace>
     <sectiondef kind="enum">
       <memberdef kind="enum" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a629e77bbe66a0a80dd0fbda8fe6821e8" prot="public" static="no" strong="yes">
         <type></type>
@@ -96,6 +102,32 @@
         <inbodydescription>
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/ddtOperator.hpp" line="19" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/ddtOperator.hpp" bodystart="20" bodyend="25"/>
+      </memberdef>
+      <memberdef kind="enum" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" prot="public" static="no" strong="yes">
+        <type></type>
+        <name>LoopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::LoopStrategy</qualifiedname>
+        <enumvalue id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60" prot="public">
+          <name>faceBased</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <enumvalue id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76" prot="public">
+          <name>cellBased</name>
+          <briefdescription>
+          </briefdescription>
+          <detaileddescription>
+          </detaileddescription>
+        </enumvalue>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="20" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" bodystart="21" bodyend="24"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="typedef">
@@ -154,6 +186,23 @@
         <inbodydescription>
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/ddtFluxCorr.hpp" line="19" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/ddtFluxCorr.hpp" bodystart="19" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="var">
+      <memberdef kind="variable" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" prot="public" static="no" constexpr="yes" mutable="no">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::DEFAULT_LOOP_STRATEGY</definition>
+        <argsstring></argsstring>
+        <name>DEFAULT_LOOP_STRATEGY</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::DEFAULT_LOOP_STRATEGY</qualifiedname>
+        <initializer>= <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76" kindref="member">LoopStrategy::cellBased</ref></initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="27" column="31" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" bodystart="27" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="func">
@@ -354,10 +403,10 @@
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/core/database/oldTimeCollection.hpp" line="249" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/core/database/oldTimeCollection.hpp" declline="249" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a751725b9a4effad3dcab6822807b10e1" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab19b573a31f88fa60b3b91d78c59c353" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>std::pair&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref>, <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt;</type>
         <definition>std::pair&lt; scalar, scalar &gt; NeoN::finiteVolume::cellCentred::computeCoNum</definition>
-        <argsstring>(const SurfaceField&lt; scalar &gt; &amp;faceFlux, const scalar dt)</argsstring>
+        <argsstring>(const SurfaceField&lt; scalar &gt; &amp;faceFlux, const scalar dt, const LoopStrategy loopStrategy=DEFAULT_LOOP_STRATEGY)</argsstring>
         <name>computeCoNum</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::computeCoNum</qualifiedname>
         <param>
@@ -368,13 +417,18 @@
           <type>const <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref></type>
           <declname>dt</declname>
         </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
+          <defval><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref></defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp" line="17" column="11" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp" declline="17" declcolumn="11"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp" line="19" column="11" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp" declline="19" declcolumn="11"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab918b7425253d07393f1e18b71aa4e22" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1120,7 +1174,112 @@
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/upwind.hpp" line="41" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/interpolation/upwind.hpp" declline="41" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a874efa37685f89531c6d737b118fddf7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a757d958cd16bb4af557b9a41af1c41e7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename Op</type>
+            <defval>SumOp</defval>
+          </param>
+          <param>
+            <type>typename ValueType</type>
+          </param>
+          <param>
+            <type>typename Contribution</type>
+          </param>
+          <param>
+            <type>typename Index</type>
+            <defval>CellIndex</defval>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::finiteVolume::cellCentred::accumulateFaceContributions</definition>
+        <argsstring>(const Executor &amp;exec, LoopStrategy strategy, const UnstructuredMesh &amp;mesh, View&lt; ValueType &gt; out, const Contribution &amp;contribution, const std::string &amp;name, const Index &amp;index={})</argsstring>
+        <name>accumulateFaceContributions</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::accumulateFaceContributions</qualifiedname>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1a1100afa054a40cdbc07e3f94b712f389" kindref="member">Executor</ref> &amp;</type>
+          <declname>exec</declname>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
+          <declname>mesh</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; ValueType &gt;</type>
+          <declname>out</declname>
+        </param>
+        <param>
+          <type>const Contribution &amp;</type>
+          <declname>contribution</declname>
+        </param>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>name</declname>
+        </param>
+        <param>
+          <type>const Index &amp;</type>
+          <declname>index</declname>
+          <defval>{}</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp" line="195" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp" bodystart="195" bodyend="233"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a406c654c94d89ea10e2924d4dfe45de5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename ValueType</type>
+          </param>
+          <param>
+            <type>typename Flux</type>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::finiteVolume::cellCentred::accumulateFaceFluxes</definition>
+        <argsstring>(const Executor &amp;exec, LoopStrategy strategy, const UnstructuredMesh &amp;mesh, View&lt; ValueType &gt; out, const Flux &amp;flux, const std::string &amp;name)</argsstring>
+        <name>accumulateFaceFluxes</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::accumulateFaceFluxes</qualifiedname>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1a1100afa054a40cdbc07e3f94b712f389" kindref="member">Executor</ref> &amp;</type>
+          <declname>exec</declname>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
+          <declname>mesh</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; ValueType &gt;</type>
+          <declname>out</declname>
+        </param>
+        <param>
+          <type>const Flux &amp;</type>
+          <declname>flux</declname>
+        </param>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>name</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp" line="244" column="6" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp" bodystart="244" bodyend="268"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a676ebb25c0e900ea1ee815c2193c45d3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
             <type>typename FieldValueType</type>
@@ -1132,7 +1291,7 @@
         </templateparamlist>
         <type>void</type>
         <definition>void NeoN::finiteVolume::cellCentred::applyBoundedDivDiagonal</definition>
-        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;faceFlux, const UnstructuredMesh &amp;mesh, const dsl::Coeff scaling)</argsstring>
+        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;faceFlux, const UnstructuredMesh &amp;mesh, const dsl::Coeff scaling, const LoopStrategy loopStrategy)</argsstring>
         <name>applyBoundedDivDiagonal</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::applyBoundedDivDiagonal</qualifiedname>
         <param>
@@ -1151,13 +1310,17 @@
           <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
           <declname>scaling</declname>
         </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp" line="115" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp" declline="115" declcolumn="6"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp" line="118" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp" declline="118" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ae2be2580a8248d415eadc502ceebcf95" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a5fca028bdf41fbfaa14978cd43f76a76" kindref="member">SurfScalarField</ref></type>
@@ -1189,7 +1352,7 @@
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/ddtFluxCorr.hpp" line="53" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/ddtFluxCorr.hpp" bodystart="53" bodyend="88"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a655723b74791ab94830593ccae60bb9e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a8febf9035c7e25264072d464f366036f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
             <type>typename FieldValueType</type>
@@ -1200,7 +1363,7 @@
         </templateparamlist>
         <type>void</type>
         <definition>void NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</definition>
-        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;faceFlux, const SurfaceField&lt; FieldValueType &gt; &amp;correction, const dsl::Coeff operatorScaling)</argsstring>
+        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;faceFlux, const SurfaceField&lt; FieldValueType &gt; &amp;correction, const dsl::Coeff operatorScaling, const LoopStrategy loopStrategy)</argsstring>
         <name>addDivCorrectionToRhs</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</qualifiedname>
         <param>
@@ -1219,6 +1382,10 @@
           <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
           <declname>operatorScaling</declname>
         </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -1227,10 +1394,10 @@
         </inbodydescription>
         <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="84" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="84" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1acc9cb8ccd4becd6fca6b27878029e1af" prot="public" static="no" extern="yes" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a157856bf412cf6645871bc7cf5f53c19" prot="public" static="no" extern="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>template void</type>
         <definition>template void NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</definition>
-        <argsstring>(la::LinearSystem&lt; scalar, scalar &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const dsl::Coeff)</argsstring>
+        <argsstring>(la::LinearSystem&lt; scalar, scalar &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const dsl::Coeff, const LoopStrategy)</argsstring>
         <name>addDivCorrectionToRhs</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</qualifiedname>
         <param>
@@ -1245,18 +1412,21 @@
         <param>
           <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
         </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="91" column="22" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="91" declcolumn="22"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="92" column="22" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="92" declcolumn="22"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a3bd96e0c8137cbaf0a4e24d4c4f48f76" prot="public" static="no" extern="yes" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ad2f3688972f782501d414026fd52683f" prot="public" static="no" extern="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>template void</type>
         <definition>template void NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</definition>
-        <argsstring>(la::LinearSystem&lt; Vec3, Vec3 &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const SurfaceField&lt; Vec3 &gt; &amp;, const dsl::Coeff)</argsstring>
+        <argsstring>(la::LinearSystem&lt; Vec3, Vec3 &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const SurfaceField&lt; Vec3 &gt; &amp;, const dsl::Coeff, const LoopStrategy)</argsstring>
         <name>addDivCorrectionToRhs</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</qualifiedname>
         <param>
@@ -1271,18 +1441,21 @@
         <param>
           <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
         </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="97" column="22" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="97" declcolumn="22"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="99" column="22" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="99" declcolumn="22"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ae5461c8baf9da045ef94157a975a19fb" prot="public" static="no" extern="yes" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1af8f780ee45085d6cf9662ebf4da0cc9b" prot="public" static="no" extern="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>template void</type>
         <definition>template void NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</definition>
-        <argsstring>(la::LinearSystem&lt; scalar, Vec3 &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const SurfaceField&lt; Vec3 &gt; &amp;, const dsl::Coeff)</argsstring>
+        <argsstring>(la::LinearSystem&lt; scalar, Vec3 &gt; &amp;, const SurfaceField&lt; scalar &gt; &amp;, const SurfaceField&lt; Vec3 &gt; &amp;, const dsl::Coeff, const LoopStrategy)</argsstring>
         <name>addDivCorrectionToRhs</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::addDivCorrectionToRhs</qualifiedname>
         <param>
@@ -1297,15 +1470,68 @@
         <param>
           <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
         </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="103" column="22" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="103" declcolumn="22"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" line="106" column="22" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDiv.hpp" declline="106" declcolumn="22"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a1ab8cccbcf567aaed5e41b65ad937f66" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1aead0e2d3ad62017147b26f5182e11809" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename FieldValueType</type>
+          </param>
+          <param>
+            <type>typename AssemblyType</type>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::finiteVolume::cellCentred::computeDivLaplacianIntImpl</definition>
+        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;phi, const SurfaceField&lt; scalar &gt; &amp;gamma, const FaceNormalGradient&lt; FieldValueType &gt; &amp;faceNormalGradient, const dsl::Coeff coeffA, const dsl::Coeff coeffB, const LoopStrategy loopStrategy)</argsstring>
+        <name>computeDivLaplacianIntImpl</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::computeDivLaplacianIntImpl</qualifiedname>
+        <param>
+          <type><ref refid="classNeoN_1_1la_1_1LinearSystem" kindref="compound">la::LinearSystem</ref>&lt; AssemblyType, FieldValueType &gt; &amp;</type>
+          <declname>ls</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt; &amp;</type>
+          <declname>phi</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt; &amp;</type>
+          <declname>gamma</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1FaceNormalGradient" kindref="compound">FaceNormalGradient</ref>&lt; FieldValueType &gt; &amp;</type>
+          <declname>faceNormalGradient</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
+          <declname>coeffA</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
+          <declname>coeffB</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDivLaplacian.hpp" line="21" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenDivLaplacian.hpp" declline="21" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a9a711951314a9c017512975a5bb0a39c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
             <type>typename FieldValueType</type>
@@ -1317,7 +1543,7 @@
         </templateparamlist>
         <type>void</type>
         <definition>void NeoN::finiteVolume::cellCentred::computeLaplacianNonOrthCorrImpl</definition>
-        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;gamma, const VolumeField&lt; FieldValueType &gt; &amp;phi, const dsl::Coeff coeff, const FaceNormalGradient&lt; FieldValueType &gt; &amp;faceNormalGradient)</argsstring>
+        <argsstring>(la::LinearSystem&lt; AssemblyType, FieldValueType &gt; &amp;ls, const SurfaceField&lt; scalar &gt; &amp;gamma, const VolumeField&lt; FieldValueType &gt; &amp;phi, const dsl::Coeff coeff, const FaceNormalGradient&lt; FieldValueType &gt; &amp;faceNormalGradient, const LoopStrategy loopStrategy)</argsstring>
         <name>computeLaplacianNonOrthCorrImpl</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::computeLaplacianNonOrthCorrImpl</qualifiedname>
         <param>
@@ -1339,6 +1565,10 @@
         <param>
           <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1FaceNormalGradient" kindref="compound">FaceNormalGradient</ref>&lt; FieldValueType &gt; &amp;</type>
           <declname>faceNormalGradient</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -1389,17 +1619,17 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp" line="35" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp" declline="35" declcolumn="6"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp" line="36" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/gaussGreenLaplacian.hpp" declline="36" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a8cefb24542c6975b722d2814028ebd41" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField</ref>&lt; <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &gt;</type>
-        <definition>VolumeField&lt; Vec3 &gt; NeoN::finiteVolume::cellCentred::reconstruct</definition>
-        <argsstring>(const SurfaceField&lt; scalar &gt; &amp;ssf)</argsstring>
-        <name>reconstruct</name>
-        <qualifiedname>NeoN::finiteVolume::cellCentred::reconstruct</qualifiedname>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a5ef70b61257ec3e8e351b89dec0952d2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>std::string</type>
+        <definition>std::string NeoN::finiteVolume::cellCentred::toString</definition>
+        <argsstring>(LoopStrategy strategy)</argsstring>
+        <name>toString</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::toString</qualifiedname>
         <param>
-          <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt; &amp;</type>
-          <declname>ssf</declname>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -1407,7 +1637,173 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/reconstruct.hpp" line="37" column="13" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/reconstruct.hpp" declline="37" declcolumn="13"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="30" column="13" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" declline="30" declcolumn="13"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a9c7b246d4c5504554289520eb8e0cfb5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::loopStrategyFromString</definition>
+        <argsstring>(const std::string &amp;keyword)</argsstring>
+        <name>loopStrategyFromString</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::loopStrategyFromString</qualifiedname>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>keyword</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="33" column="14" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" declline="33" declcolumn="14"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a1fdde02d7de6bf6e7bdee7b91bd79b82" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::readLoopStrategy</definition>
+        <argsstring>(const Dictionary &amp;fvSchemes, const std::string &amp;subDict=&quot;&quot;, const std::string &amp;entry=&quot;&quot;)</argsstring>
+        <name>readLoopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::readLoopStrategy</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Dictionary" kindref="compound">Dictionary</ref> &amp;</type>
+          <declname>fvSchemes</declname>
+        </param>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>subDict</declname>
+          <defval>&quot;&quot;</defval>
+        </param>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>entry</declname>
+          <defval>&quot;&quot;</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="45" column="14" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" declline="45" declcolumn="14"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a6c32c283ff23167859a282fd0d695685" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::readFusedLoopStrategy</definition>
+        <argsstring>(const Dictionary &amp;fvSchemes, const std::string &amp;divEntry=&quot;&quot;, const std::string &amp;laplacianEntry=&quot;&quot;)</argsstring>
+        <name>readFusedLoopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::readFusedLoopStrategy</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1Dictionary" kindref="compound">Dictionary</ref> &amp;</type>
+          <declname>fvSchemes</declname>
+        </param>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>divEntry</declname>
+          <defval>&quot;&quot;</defval>
+        </param>
+        <param>
+          <type>const std::string &amp;</type>
+          <declname>laplacianEntry</declname>
+          <defval>&quot;&quot;</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="53" column="14" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" declline="53" declcolumn="14"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a376f47d72745e9c7866c024c06dadce1" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::readFactoryLoopStrategy</definition>
+        <argsstring>(const Input &amp;input, LoopStrategy fallback)</argsstring>
+        <name>readFactoryLoopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::readFactoryLoopStrategy</qualifiedname>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1a7832dfa5a418fe87dc2e3de60259dfbf" kindref="member">Input</ref> &amp;</type>
+          <declname>input</declname>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>fallback</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" line="62" column="14" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp" declline="62" declcolumn="14"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a58136d138061f720328bc06bda440a32" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField</ref>&lt; <ref refid="classNeoN_1_1Vec3" kindref="compound">Vec3</ref> &gt;</type>
+        <definition>VolumeField&lt; Vec3 &gt; NeoN::finiteVolume::cellCentred::reconstruct</definition>
+        <argsstring>(const SurfaceField&lt; scalar &gt; &amp;ssf, LoopStrategy loopStrategy=DEFAULT_LOOP_STRATEGY)</argsstring>
+        <name>reconstruct</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::reconstruct</qualifiedname>
+        <param>
+          <type>const <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField" kindref="compound">SurfaceField</ref>&lt; <ref refid="namespaceNeoN_1a93c8d00d3aa9fc6f9271c4c0b4f0da97" kindref="member">scalar</ref> &gt; &amp;</type>
+          <declname>ssf</declname>
+        </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
+          <defval><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref></defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/reconstruct.hpp" line="40" column="1" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/reconstruct.hpp" declline="40" declcolumn="1"/>
+      </memberdef>
+      <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a95033c7a3fb5e2e6e9ec7f5dc035c68f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>typename ValueType</type>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void NeoN::finiteVolume::cellCentred::surfaceIntegrate</definition>
+        <argsstring>(const Executor &amp;exec, const UnstructuredMesh &amp;mesh, const LoopStrategy loopStrategy, View&lt; const ValueType &gt; flux, View&lt; const ValueType &gt; bFlux, View&lt; ValueType &gt; res, const dsl::Coeff operatorScaling)</argsstring>
+        <name>surfaceIntegrate</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::surfaceIntegrate</qualifiedname>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1a1100afa054a40cdbc07e3f94b712f389" kindref="member">Executor</ref> &amp;</type>
+          <declname>exec</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
+          <declname>mesh</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>loopStrategy</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; const ValueType &gt;</type>
+          <declname>flux</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; const ValueType &gt;</type>
+          <declname>bFlux</declname>
+        </param>
+        <param>
+          <type><ref refid="classNeoN_1_1View" kindref="compound">View</ref>&lt; ValueType &gt;</type>
+          <declname>res</declname>
+        </param>
+        <param>
+          <type>const <ref refid="classNeoN_1_1dsl_1_1Coeff" kindref="compound">dsl::Coeff</ref></type>
+          <declname>operatorScaling</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" line="22" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" declline="22" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1af02168defd7e04fdafb8ac0477e8ec1c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -1466,7 +1862,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" line="18" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" declline="18" declcolumn="6"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" line="36" column="6" declfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp" declline="36" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a80e0eca94695c87a941e550bb85c7cc7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>std::shared_ptr&lt; const <ref refid="classNeoN_1_1SegmentedVector" kindref="compound">SegmentedVector</ref>&lt; <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref>, <ref refid="namespaceNeoN_1abecc224e396bf3a6a3a52c2e0d36fa80" kindref="member">localIdx</ref> &gt; &gt;</type>

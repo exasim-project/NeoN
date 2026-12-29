@@ -10,6 +10,7 @@
     <includes refid="scalar_8hpp" local="yes">NeoN/core/primitives/scalar.hpp</includes>
     <includes refid="tensor_8hpp" local="yes">NeoN/core/primitives/tensor.hpp</includes>
     <includes refid="vec3_8hpp" local="yes">NeoN/core/primitives/vec3.hpp</includes>
+    <includedby refid="accumulateFaces_8hpp" local="yes">/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp</includedby>
     <incdepgraph>
       <node id="1">
         <label>/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp</label>
@@ -332,6 +333,18 @@
         <label>variant</label>
       </node>
     </incdepgraph>
+    <invincdepgraph>
+      <node id="1">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/core/atomicOps.hpp</label>
+        <link refid="atomicOps_8hpp"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp</label>
+        <link refid="accumulateFaces_8hpp"/>
+      </node>
+    </invincdepgraph>
     <innerclass refid="classNeoN_1_1AtomicRef" prot="public">NeoN::AtomicRef</innerclass>
     <innerclass refid="classNeoN_1_1AtomicOps" prot="public">NeoN::AtomicOps</innerclass>
     <innernamespace refid="namespaceNeoN">NeoN</innernamespace>

@@ -59,45 +59,48 @@
 \DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00055}00055\ \ \ \ \ \ \ \ \ \ \ \ \ std::string\ divSchemeName\ =\ \textcolor{stringliteral}{"{}div("{}}\ +\ flux\_.name\ +\ \textcolor{stringliteral}{"{},"{}}\ +\ this-\/>\mbox{\hyperlink{classNeoN_1_1dsl_1_1OperatorMixin_a96bb88b69c5edfc0b903346b2b7280a9}{getVector}}().name\ +\ \textcolor{stringliteral}{"{})"{}};}
 \DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00056}00056\ \ \ \ \ \ \ \ \ \ \ \ \ laplTokens\ =\ dict.subDict(\textcolor{stringliteral}{"{}laplacianSchemes"{}}).\mbox{\hyperlink{classNeoN_1_1TokenList_a2782d86dd2d3d19c39d4cccd4d8b2f46}{get}}<\mbox{\hyperlink{classNeoN_1_1TokenList}{NeoN::TokenList}}>(lapSchemeName);}
 \DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00057}00057\ \ \ \ \ \ \ \ \ \ \ \ \ divTokens\ =\ dict.subDict(\textcolor{stringliteral}{"{}divSchemes"{}}).\mbox{\hyperlink{classNeoN_1_1TokenList_a2782d86dd2d3d19c39d4cccd4d8b2f46}{get}}<\mbox{\hyperlink{classNeoN_1_1TokenList}{NeoN::TokenList}}>(divSchemeName);}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00059}00059\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00060}00060\ \ \ \ \ \ \ \ \ \{}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00061}00061\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{error_8hpp_a8b8fc4329e5e6dfc3731ca28605a8a49}{NF\_ERROR\_EXIT}}(\textcolor{stringliteral}{"{}only\ dictionary\ input\ supported"{}});}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00062}00062\ \ \ \ \ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00063}00063\ \ \ \ \ \ \ \ \ laplTokens.\mbox{\hyperlink{classNeoN_1_1TokenList_a2057da4f640d7c7543ade7f4bf6e4a5a}{remove}}(0);}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00064}00064\ \ \ \ \ \ \ \ \ divTokens.\mbox{\hyperlink{classNeoN_1_1TokenList_a2057da4f640d7c7543ade7f4bf6e4a5a}{remove}}(0);}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00065}00065\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ \ \ \ \ lapSurfaceInterpolation\_\ =}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ \ \ \ \ \ \ \ \ std::make\_shared<SurfaceInterpolation<ValueType>>(this-\/>exec(),\ mesh,}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00067}00067\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ \ \ \ \ \ \ \ \ laplTokens);}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00068}00068\ \ \ \ \ \ \ \ \ divSurfaceInterpolation\_\ =}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00069}00069\ \ \ \ \ \ \ \ \ \ \ \ \ std::make\_shared<SurfaceInterpolation<ValueType>>(this-\/>\mbox{\hyperlink{classNeoN_1_1dsl_1_1OperatorMixin_a0de3b4d1a53e4d2f2da658917d6addbf}{field\_}}.exec(),\ mesh,\ divTokens);}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00070}00070\ \ \ \ \ \ \ \ \ laplTokens.\mbox{\hyperlink{classNeoN_1_1TokenList_a2057da4f640d7c7543ade7f4bf6e4a5a}{remove}}(0);}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00071}00071\ \ \ \ \ \ \ \ \ faceNormalGradient\_\ =}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00072}00072\ \ \ \ \ \ \ \ \ \ \ \ \ std::make\_shared<FaceNormalGradient<ValueType>>(this-\/>\mbox{\hyperlink{classNeoN_1_1dsl_1_1OperatorMixin_a0de3b4d1a53e4d2f2da658917d6addbf}{field\_}}.exec(),\ mesh,\ laplTokens);}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00073}00073\ \ \ \ \ \}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00074}00074\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00075}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_a4e4beb9ea98f5ee98b62ecd15ab96cab}{00075}}\ \ \ \ \ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_a4e4beb9ea98f5ee98b62ecd15ab96cab}{getName}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}FusedDivLapOperator"{}};\ \}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00076}00076\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00077}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_af522819a98fa8ac5ae34d2f7485f5638}{00077}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_af522819a98fa8ac5ae34d2f7485f5638}{getConfig}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \{\};\ \}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00078}00078\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00079}00079\ \textcolor{keyword}{private}:}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00080}00080\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00081}00081\ \ \ \ \ \textcolor{comment}{//\ SurfaceInterpolation<ValueType>\ surfaceInterpolation\_;}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00082}00082\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00083}00083\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ coeffA\_;\ \textcolor{comment}{//\ div\ coeff}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00084}00084\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ coeffB\_;\ \textcolor{comment}{//\ lap\ coeff}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00085}00085\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00086}00086\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ gamma\_;}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00087}00087\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ flux\_;}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00088}00088\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00089}00089\ \ \ \ \ std::shared\_ptr<SurfaceInterpolation<ValueType>>\ divSurfaceInterpolation\_;}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00090}00090\ \ \ \ \ \textcolor{comment}{//\ std::shared\_ptr<SurfaceInterpolation<scalar>>\ lapSurfaceInterpolation\_;}}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00091}00091\ \ \ \ \ std::shared\_ptr<FaceNormalGradient<ValueType>>\ faceNormalGradient\_;}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00092}00092\ \};}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00058}00058\ \ \ \ \ \ \ \ \ \ \ \ \ loopStrategy\_\ =\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a6c32c283ff23167859a282fd0d695685}{readFusedLoopStrategy}}(dict,\ divSchemeName,\ lapSchemeName);}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00059}00059\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00060}00060\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{else}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00061}00061\ \ \ \ \ \ \ \ \ \{}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00062}00062\ \ \ \ \ \ \ \ \ \ \ \ \ \mbox{\hyperlink{error_8hpp_a8b8fc4329e5e6dfc3731ca28605a8a49}{NF\_ERROR\_EXIT}}(\textcolor{stringliteral}{"{}only\ dictionary\ input\ supported"{}});}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00063}00063\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00064}00064\ \ \ \ \ \ \ \ \ laplTokens.\mbox{\hyperlink{classNeoN_1_1TokenList_a2057da4f640d7c7543ade7f4bf6e4a5a}{remove}}(0);}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00065}00065\ \ \ \ \ \ \ \ \ divTokens.\mbox{\hyperlink{classNeoN_1_1TokenList_a2057da4f640d7c7543ade7f4bf6e4a5a}{remove}}(0);}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00066}00066\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ \ \ \ \ lapSurfaceInterpolation\_\ =}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00067}00067\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ \ \ \ \ \ \ \ \ std::make\_shared<SurfaceInterpolation<ValueType>>(this-\/>exec(),\ mesh,}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00068}00068\ \ \ \ \ \ \ \ \ \textcolor{comment}{//\ \ \ \ \ \ \ \ \ \ \ laplTokens);}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00069}00069\ \ \ \ \ \ \ \ \ divSurfaceInterpolation\_\ =}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00070}00070\ \ \ \ \ \ \ \ \ \ \ \ \ std::make\_shared<SurfaceInterpolation<ValueType>>(this-\/>\mbox{\hyperlink{classNeoN_1_1dsl_1_1OperatorMixin_a0de3b4d1a53e4d2f2da658917d6addbf}{field\_}}.exec(),\ mesh,\ divTokens);}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00071}00071\ \ \ \ \ \ \ \ \ laplTokens.\mbox{\hyperlink{classNeoN_1_1TokenList_a2057da4f640d7c7543ade7f4bf6e4a5a}{remove}}(0);}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00072}00072\ \ \ \ \ \ \ \ \ faceNormalGradient\_\ =}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00073}00073\ \ \ \ \ \ \ \ \ \ \ \ \ std::make\_shared<FaceNormalGradient<ValueType>>(this-\/>\mbox{\hyperlink{classNeoN_1_1dsl_1_1OperatorMixin_a0de3b4d1a53e4d2f2da658917d6addbf}{field\_}}.exec(),\ mesh,\ laplTokens);}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00074}00074\ \ \ \ \ \}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00075}00075\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00076}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_a4e4beb9ea98f5ee98b62ecd15ab96cab}{00076}}\ \ \ \ \ std::string\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_a4e4beb9ea98f5ee98b62ecd15ab96cab}{getName}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \textcolor{stringliteral}{"{}FusedDivLapOperator"{}};\ \}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00077}00077\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00078}\mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_af522819a98fa8ac5ae34d2f7485f5638}{00078}}\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1Dictionary}{Dictionary}}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_af522819a98fa8ac5ae34d2f7485f5638}{getConfig}}()\textcolor{keyword}{\ const\ }\{\ \textcolor{keywordflow}{return}\ \{\};\ \}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00079}00079\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00080}00080\ \textcolor{keyword}{private}:}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00081}00081\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00082}00082\ \ \ \ \ \textcolor{comment}{//\ SurfaceInterpolation<ValueType>\ surfaceInterpolation\_;}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00083}00083\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00084}00084\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ coeffA\_;\ \textcolor{comment}{//\ div\ coeff}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00085}00085\ \ \ \ \ \mbox{\hyperlink{classNeoN_1_1dsl_1_1Coeff}{dsl::Coeff}}\ coeffB\_;\ \textcolor{comment}{//\ lap\ coeff}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00086}00086\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00087}00087\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ gamma\_;}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00088}00088\ \ \ \ \ \textcolor{keyword}{const}\ \mbox{\hyperlink{classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceField}{SurfaceField<scalar>}}\&\ flux\_;}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00089}00089\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00090}00090\ \ \ \ \ std::shared\_ptr<SurfaceInterpolation<ValueType>>\ divSurfaceInterpolation\_;}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00091}00091\ \ \ \ \ \textcolor{comment}{//\ std::shared\_ptr<SurfaceInterpolation<scalar>>\ lapSurfaceInterpolation\_;}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00092}00092\ \ \ \ \ std::shared\_ptr<FaceNormalGradient<ValueType>>\ faceNormalGradient\_;}
 \DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00093}00093\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00094}00094\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }GaussGreenDdtDivLaplacian<scalar>;}
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00095}00095\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }GaussGreenDdtDivLaplacian<Vec3>;}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00094}00094\ \ \ \ \ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_ab5e029b59d525b3ac1e112d0d52af5aa}{LoopStrategy}}\ loopStrategy\_\ =\ \mbox{\hyperlink{namespaceNeoN_1_1finiteVolume_1_1cellCentred_a4e8932b3bdcb4b9d87a75118471e8b02}{DEFAULT\_LOOP\_STRATEGY}};}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00095}00095\ \};}
 \DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00096}00096\ }
-\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00097}00097\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00097}00097\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }GaussGreenDdtDivLaplacian<scalar>;}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00098}00098\ \textcolor{keyword}{extern}\ \textcolor{keyword}{template}\ \textcolor{keyword}{class\ }GaussGreenDdtDivLaplacian<Vec3>;}
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00099}00099\ }
+\DoxyCodeLine{\Hypertarget{gaussGreenDdtDivLaplacian_8hpp_source_l00100}00100\ \}\ \textcolor{comment}{//\ namespace\ NeoN}}
 
 \end{DoxyCode}

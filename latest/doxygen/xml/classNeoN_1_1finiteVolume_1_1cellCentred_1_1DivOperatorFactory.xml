@@ -26,7 +26,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="77" column="20" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="77" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="88" column="20" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="88" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ac73affd63898907434805a28f853816f" prot="protected" static="no" mutable="no">
         <type>const <ref refid="classNeoN_1_1UnstructuredMesh" kindref="compound">UnstructuredMesh</ref> &amp;</type>
@@ -40,14 +40,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="79" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="79" bodyend="-1"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="90" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="90" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a6c61bcb6cc4e43c3c730668ab2f8429f" prot="protected" static="no" mutable="no">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::DivOperatorFactory&lt; FieldValueType, AssemblyType &gt;::loopStrategy_</definition>
+        <argsstring></argsstring>
+        <name>loopStrategy_</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::DivOperatorFactory::loopStrategy_</qualifiedname>
+        <initializer>= <ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref></initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="92" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="92" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
-      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a76f5923094126e31c31104e6a9bcbdf6" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ae0b0eaff39a938f80d57522878c850e8" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>std::unique_ptr&lt; <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a1bdf827f2500714d1f4f1d361c5cbc1c" kindref="member">DivOperatorFactory</ref>&lt; FieldValueType, AssemblyType &gt; &gt;</type>
         <definition>static std::unique_ptr&lt; DivOperatorFactory&lt; FieldValueType, AssemblyType &gt; &gt; NeoN::finiteVolume::cellCentred::DivOperatorFactory&lt; FieldValueType, AssemblyType &gt;::create</definition>
-        <argsstring>(const Executor &amp;exec, const UnstructuredMesh &amp;uMesh, const Input &amp;inputs)</argsstring>
+        <argsstring>(const Executor &amp;exec, const UnstructuredMesh &amp;uMesh, const Input &amp;inputs, LoopStrategy strategy=DEFAULT_LOOP_STRATEGY)</argsstring>
         <name>create</name>
         <qualifiedname>NeoN::finiteVolume::cellCentred::DivOperatorFactory::create</qualifiedname>
         <param>
@@ -62,13 +77,18 @@
           <type>const <ref refid="namespaceNeoN_1a7832dfa5a418fe87dc2e3de60259dfbf" kindref="member">Input</ref> &amp;</type>
           <declname>inputs</declname>
         </param>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
+          <defval><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kindref="member">DEFAULT_LOOP_STRATEGY</ref></defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="31" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="31" bodyend="40"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="31" column="28" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="31" bodyend="46"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ad6ac8d017b27879239ff51a8ed1f7d0c" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>std::string</type>
@@ -82,7 +102,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="42" column="24" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="42" bodyend="42"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="48" column="24" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="48" bodyend="48"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -106,7 +126,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="44" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="44" bodyend="45"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="50" column="5" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="50" bodyend="51"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a22a88083addb53cd02a3d46117e9c24b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type></type>
@@ -120,7 +140,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="47" column="13" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="47" bodyend="47"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="53" column="13" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="53" bodyend="53"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ad0e4df6ec3ebf3319f79aea141df971b" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -150,7 +170,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="50" column="5"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="56" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a441932a76b8ea52fc514b1f18724a358" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -180,7 +200,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="56" column="5"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="62" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ab593184b8a3d86e42cc0316b1b2c7a1f" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -210,7 +230,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="62" column="5"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="68" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a839eed0fd9bdafc4bd68590d45cf3842" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type><ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1VolumeField" kindref="compound">VolumeField</ref>&lt; FieldValueType &gt;</type>
@@ -236,7 +256,39 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="68" column="5"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="74" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a6cf8f454160b9858667e7686d3e52145" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+        <type>void</type>
+        <definition>virtual void NeoN::finiteVolume::cellCentred::DivOperatorFactory&lt; FieldValueType, AssemblyType &gt;::setLoopStrategy</definition>
+        <argsstring>(LoopStrategy strategy)</argsstring>
+        <name>setLoopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::DivOperatorFactory::setLoopStrategy</qualifiedname>
+        <param>
+          <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+          <declname>strategy</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="79" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="79" bodyend="79"/>
+      </memberdef>
+      <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a5d6471d2a8ba94fb76f98ecec81a2153" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type><ref refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kindref="member">LoopStrategy</ref></type>
+        <definition>LoopStrategy NeoN::finiteVolume::cellCentred::DivOperatorFactory&lt; FieldValueType, AssemblyType &gt;::loopStrategy</definition>
+        <argsstring>() const</argsstring>
+        <name>loopStrategy</name>
+        <qualifiedname>NeoN::finiteVolume::cellCentred::DivOperatorFactory::loopStrategy</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="81" column="18" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="81" bodyend="81"/>
       </memberdef>
       <memberdef kind="function" id="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a7d21463e22a5528ce7145102b803f83f" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type>std::unique_ptr&lt; <ref refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a1bdf827f2500714d1f4f1d361c5cbc1c" kindref="member">DivOperatorFactory</ref>&lt; FieldValueType, AssemblyType &gt; &gt;</type>
@@ -250,7 +302,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="73" column="29"/>
+        <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="84" column="29"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -288,18 +340,21 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="22" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="26" bodyend="80"/>
+    <location file="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" line="23" column="1" bodyfile="/home/runner/work/NeoN/NeoN/include/NeoN/finiteVolume/cellCentred/operators/divOperator.hpp" bodystart="27" bodyend="93"/>
     <listofallmembers>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a7d21463e22a5528ce7145102b803f83f" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>clone</name></member>
-      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a76f5923094126e31c31104e6a9bcbdf6" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>create</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ae0b0eaff39a938f80d57522878c850e8" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>create</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ad0e4df6ec3ebf3319f79aea141df971b" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>div</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a441932a76b8ea52fc514b1f18724a358" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>div</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ab593184b8a3d86e42cc0316b1b2c7a1f" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>div</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a839eed0fd9bdafc4bd68590d45cf3842" prot="public" virt="pure-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>div</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a1bdf827f2500714d1f4f1d361c5cbc1c" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>DivOperatorFactory</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a9d2cf16a6e0d6a7629372cd28aa0cba0" prot="protected" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>exec_</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a5d6471d2a8ba94fb76f98ecec81a2153" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>loopStrategy</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a6c61bcb6cc4e43c3c730668ab2f8429f" prot="protected" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>loopStrategy_</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ac73affd63898907434805a28f853816f" prot="protected" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>mesh_</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ad6ac8d017b27879239ff51a8ed1f7d0c" prot="public" virt="non-virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>name</name></member>
+      <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a6cf8f454160b9858667e7686d3e52145" prot="public" virt="virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>setLoopStrategy</name></member>
       <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a22a88083addb53cd02a3d46117e9c24b" prot="public" virt="virtual"><scope>NeoN::finiteVolume::cellCentred::DivOperatorFactory</scope><name>~DivOperatorFactory</name></member>
     </listofallmembers>
   </compounddef>

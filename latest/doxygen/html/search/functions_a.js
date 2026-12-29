@@ -20,5 +20,7 @@ var searchData=
   ['logimpl_17',['logImpl',['../namespaceNeoN_1_1Logging.html#af557590585d10fa3012ddd3beb9078e0',1,'NeoN::Logging']]],
   ['logoutrange_18',['logOutRange',['../namespaceNeoN.html#ae6c3ff7eb69df45b568b04b852294339',1,'NeoN::logOutRange(const std::out_of_range &amp;e, const std::string &amp;key, const std::unordered_map&lt; std::string, std::any &gt; &amp;data)'],['../namespaceNeoN.html#a2a753e92d5783a08e980821367a780ac',1,'NeoN::logOutRange(const std::out_of_range &amp;e, const sizeType &amp;key, const std::vector&lt; std::any &gt; &amp;data)']]],
   ['loop_19',['loop',['../classNeoN_1_1Time.html#a50c8d60e419bde0da395859da9e38b23',1,'NeoN::Time']]],
-  ['loweridx_20',['lowerIdx',['../structNeoN_1_1la_1_1FaceToMatrixView.html#a22ca2d20507e6a0b2e07ca7499260bb6',1,'NeoN::la::FaceToMatrixView']]]
+  ['loopstrategy_20',['loopStrategy',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory.html#a5d6471d2a8ba94fb76f98ecec81a2153',1,'NeoN::finiteVolume::cellCentred::DivOperatorFactory::loopStrategy()'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory.html#a2c62063f687cc8dee3ec4fa4634b1c78',1,'NeoN::finiteVolume::cellCentred::GradOperatorFactory::loopStrategy()'],['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory.html#ae8f42cfbc2eac291e39af799925e961b',1,'NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory::loopStrategy()']]],
+  ['loopstrategyfromstring_21',['loopStrategyFromString',['../namespaceNeoN_1_1finiteVolume_1_1cellCentred.html#a9c7b246d4c5504554289520eb8e0cfb5',1,'NeoN::finiteVolume::cellCentred']]],
+  ['loweridx_22',['lowerIdx',['../structNeoN_1_1la_1_1FaceToMatrixView.html#a22ca2d20507e6a0b2e07ca7499260bb6',1,'NeoN::la::FaceToMatrixView']]]
 ];

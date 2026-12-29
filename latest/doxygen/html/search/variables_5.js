@@ -16,5 +16,6 @@ var searchData=
   ['fieldcollectionname_13',['fieldCollectionName',['../classNeoN_1_1finiteVolume_1_1cellCentred_1_1FieldDatabaseMixin.html#a08e0e8c5a92c42724988f72bb7e6cb42',1,'NeoN::finiteVolume::cellCentred::FieldDatabaseMixin']]],
   ['finalresnorm_14',['finalResNorm',['../structNeoN_1_1la_1_1SolverStatsEntry.html#a026a040331e54ab553c8f44fc3357b55',1,'NeoN::la::SolverStatsEntry']]],
   ['fixesvalue_15',['fixesValue',['../structNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundaryAttributes.html#a6ca8948d47e0dfa00ff58b533d830b2c',1,'NeoN::finiteVolume::cellCentred::BoundaryAttributes']]],
-  ['fmt_16',['fmt',['../structNeoN_1_1Logging_1_1detail_1_1FatalFormat.html#ac0c9b58e3f9aecefa089a551162bff0a',1,'NeoN::Logging::detail::FatalFormat']]]
+  ['flux_16',['flux',['../structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel.html#a1bb0fdbe6dfa064190e47d402ab6dd2c',1,'NeoN::finiteVolume::cellCentred::accumulateDetail::FluxFaceBasedKernel::flux'],['../structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution.html#affa05f96b862e388d15e70e70b9b4b8d',1,'NeoN::finiteVolume::cellCentred::accumulateDetail::FluxContribution::flux']]],
+  ['fmt_17',['fmt',['../structNeoN_1_1Logging_1_1detail_1_1FatalFormat.html#ac0c9b58e3f9aecefa089a551162bff0a',1,'NeoN::Logging::detail::FatalFormat']]]
 ];

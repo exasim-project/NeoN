@@ -251,6 +251,7 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_1ac4fb4e21b8f66f35e2483d79dd230f94" kind="function"><name>div</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_1a6732fb7083c4136332a7ec4d47438d74" kind="function"><name>div</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_1a8c29013cf3d32e58db8bb6aeac0c3a87" kind="function"><name>div</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_1aa243c277ded12f4abfeca5fc005bf185" kind="function"><name>setLoopStrategy</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_1a3ac4434f3247dec9931202ab20235b62" kind="function"><name>clone</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1BoundedDiv_1a6065adc9ee337bc9d10b45036ae2ea8f" kind="function"><name>BoundedDiv</name></member>
   </compound>
@@ -294,9 +295,22 @@
     <member refid="classNeoN_1_1la_1_1CellBasedIterator_1afe16a5570875797c59ad783bef6cbf94" kind="function"><name>setComputeCellBasedData</name></member>
     <member refid="classNeoN_1_1la_1_1CellBasedIterator_1a76bfb5ea98094fe35ec7c9eb67c18801" kind="function"><name>computeCellBasedData</name></member>
   </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel" kind="struct"><name>NeoN::finiteVolume::cellCentred::accumulateDetail::CellBasedKernel</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1a076730365d128a62a0250255f2c549f8" kind="variable"><name>owner</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1afefb717fbaabfc38c76ca8050b060a25" kind="variable"><name>cellFaces</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1a01f58d07e63b581ae24467538a4bbd1b" kind="variable"><name>cellFaceOffsets</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1af87d421744390a9e58340477bb3b9976" kind="variable"><name>nInternalFaces</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1a633559d1ab144951d64ed82d1346c77e" kind="variable"><name>out</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1a86b2a838ef30529762dc312768c6e57c" kind="variable"><name>contribution</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1a5cd634d7d94f6e9c74e38ddbfb3d347f" kind="variable"><name>index</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1CellBasedKernel_1a7408bc3a52b0f8ecefe32b021701d11e" kind="function"><name>operator()</name></member>
+  </compound>
   <compound refid="structNeoN_1_1detail_1_1CellData" kind="struct"><name>NeoN::detail::CellData</name>
     <member refid="structNeoN_1_1detail_1_1CellData_1acc2645265e4ac1ac8cbd74f3281de40a" kind="variable"><name>volumes</name></member>
     <member refid="structNeoN_1_1detail_1_1CellData_1ab0b25763674ccfa97d6e305901e5b2af" kind="variable"><name>centers</name></member>
+  </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex" kind="struct"><name>NeoN::finiteVolume::cellCentred::CellIndex</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1CellIndex_1aabc74f719785170c6caeaad3472dc268" kind="function"><name>operator()</name></member>
   </compound>
   <compound refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad" kind="class"><name>NeoN::finiteVolume::cellCentred::CellLimitedGrad</name>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a0aa9cfb92b7e271f6cd0ddb4147c32fb" kind="typedef"><name>Base</name></member>
@@ -304,7 +318,6 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1ad8154601e34710c9a1a17c0cf18531aa" kind="variable"><name>baseGradScheme_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a560c829518398b9632454c02a8de89ae" kind="variable"><name>coeff_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1af85c6f7932014647d66843d2750ce65b" kind="variable"><name>geometryScheme_</name></member>
-    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a0db8a227148e412d06228cbf40e8ff29" kind="variable"><name>cellInternalFaces_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a252db2d94cb239051d759d3df6a000be" kind="function"><name>name</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1ab6d5469dd27e4f0f3b49c93a1cb3ff4e" kind="function"><name>doc</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a7bb10d2864a91eefa97cd91a9f3f07e6" kind="function"><name>schema</name></member>
@@ -313,6 +326,7 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a73843026ee03407aa42be2eb8ceae7ec" kind="function"><name>grad</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a707598205fb2c761b8ddae94c420e2cd" kind="function"><name>grad</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a5c7881c667afd7b0ff2c60da6a988559" kind="function"><name>gradTensor</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1ad1c4de5a3584094380e1522b0726d807" kind="function"><name>setLoopStrategy</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a86d9cf4e97f09ca27676ae2063a5e673" kind="function"><name>clone</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a3c7de0dd881131fdfd6b17b4bc8a5dd7" kind="function"><name>readCoeff</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1CellLimitedGrad_1a1a7f74520b5aade33f76a6f142b1b5f8" kind="function"><name>readBaseGradScheme</name></member>
@@ -582,7 +596,8 @@
   <compound refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory" kind="class"><name>NeoN::finiteVolume::cellCentred::DivOperatorFactory</name>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a9d2cf16a6e0d6a7629372cd28aa0cba0" kind="variable"><name>exec_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ac73affd63898907434805a28f853816f" kind="variable"><name>mesh_</name></member>
-    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a76f5923094126e31c31104e6a9bcbdf6" kind="function"><name>create</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a6c61bcb6cc4e43c3c730668ab2f8429f" kind="variable"><name>loopStrategy_</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ae0b0eaff39a938f80d57522878c850e8" kind="function"><name>create</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ad6ac8d017b27879239ff51a8ed1f7d0c" kind="function"><name>name</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a1bdf827f2500714d1f4f1d361c5cbc1c" kind="function"><name>DivOperatorFactory</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a22a88083addb53cd02a3d46117e9c24b" kind="function"><name>~DivOperatorFactory</name></member>
@@ -590,6 +605,8 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a441932a76b8ea52fc514b1f18724a358" kind="function"><name>div</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1ab593184b8a3d86e42cc0316b1b2c7a1f" kind="function"><name>div</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a839eed0fd9bdafc4bd68590d45cf3842" kind="function"><name>div</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a6cf8f454160b9858667e7686d3e52145" kind="function"><name>setLoopStrategy</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a5d6471d2a8ba94fb76f98ecec81a2153" kind="function"><name>loopStrategy</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1DivOperatorFactory_1a7d21463e22a5528ce7145102b803f83f" kind="function"><name>clone</name></member>
   </compound>
   <compound refid="classNeoN_1_1Document" kind="class"><name>NeoN::Document</name>
@@ -720,6 +737,15 @@
     <member refid="classNeoN_1_1la_1_1FaceBasedIterator_1ae454dc0ad934fb949acdda414bfb1f68" kind="function"><name>name</name></member>
     <member refid="classNeoN_1_1la_1_1FaceBasedIterator_1aa7e6a810380afb58a6c09eaa53dc6c32" kind="function"><name>size</name></member>
     <member refid="classNeoN_1_1la_1_1FaceBasedIterator_1a7adf4830f092313424f091c091e6bb37" kind="function"><name>~FaceBasedIterator</name></member>
+  </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel" kind="struct"><name>NeoN::finiteVolume::cellCentred::accumulateDetail::FaceBasedKernel</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1ad12bead0dcaa2993980a7e25fbca04b8" kind="variable"><name>owner</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1a7ac617db97739e74712bf2e37d41374c" kind="variable"><name>neighbour</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1ad4292b2571744da0cfe0b29a810675d6" kind="variable"><name>out</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1a4160ed9fba7eabbf9de6b5055c2dbebb" kind="variable"><name>contribution</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1abe5dd3f59199e1b39ebe48ce4c1f6f8e" kind="variable"><name>index</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1a112ca1b242c13361ccd442c58e8515b4" kind="variable"><name>atomic</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FaceBasedKernel_1a8ae9cc66d2d5666976f434b126ca1752" kind="function"><name>operator()</name></member>
   </compound>
   <compound refid="structNeoN_1_1detail_1_1FaceData" kind="struct"><name>NeoN::detail::FaceData</name>
     <member refid="structNeoN_1_1detail_1_1FaceData_1a725af2dde576e866edb25454a4d9d441" kind="variable"><name>normals</name></member>
@@ -878,6 +904,18 @@
     <member refid="classNeoN_1_1dsl_1_1FixedValueConstraints_1aa0f467ac39675f57a4dfc63d05097f83" kind="function"><name>FixedValueConstraints</name></member>
     <member refid="classNeoN_1_1dsl_1_1FixedValueConstraints_1a756ecb34596254c9b253def7ef6c8d2d" kind="function"><name>operator()</name></member>
   </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution" kind="struct"><name>NeoN::finiteVolume::cellCentred::accumulateDetail::FluxContribution</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_1affa05f96b862e388d15e70e70b9b4b8d" kind="variable"><name>flux</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxContribution_1af3261629e9e6351f749829ae8b421f9a" kind="function"><name>operator()</name></member>
+  </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel" kind="struct"><name>NeoN::finiteVolume::cellCentred::accumulateDetail::FluxFaceBasedKernel</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_1a4d2bb0eb96a57e1a355f59a25367bd44" kind="variable"><name>owner</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_1a15f8d6426c8fee820a03d69053723f12" kind="variable"><name>neighbour</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_1a10178e7a6ea72b95a650e794da7d5476" kind="variable"><name>out</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_1a1bb0fdbe6dfa064190e47d402ab6dd2c" kind="variable"><name>flux</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_1aefc1fdc7cbe56febf28d6ade7e2ccfc1" kind="variable"><name>atomic</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1_1FluxFaceBasedKernel_1aacebf78687e143c4f3716898577682a3" kind="function"><name>operator()</name></member>
+  </compound>
   <compound refid="classNeoN_1_1timeIntegration_1_1ForwardEuler" kind="class"><name>NeoN::timeIntegration::ForwardEuler</name>
     <member refid="classNeoN_1_1timeIntegration_1_1ForwardEuler_1af623b11ec5336dc5ece3b5c276a34bd6" kind="typedef"><name>ValueType</name></member>
     <member refid="classNeoN_1_1timeIntegration_1_1ForwardEuler_1afbd3f5e6b5de640045d9fbdc6b14a7da" kind="typedef"><name>Base</name></member>
@@ -896,6 +934,7 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1a2c64a0e1c6cb842514da947b3ac838b5" kind="variable"><name>flux_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1a882fc44c314fb2f26a2a64beb18386e1" kind="variable"><name>divSurfaceInterpolation_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1a0bdea26a7eea313ff8b4a9bea81526c0" kind="variable"><name>faceNormalGradient_</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1a818e1c07ed7acc130867fc5617e45bc2" kind="variable"><name>loopStrategy_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1a632dbb31d92288780a9c8724d95e0998" kind="function"><name>GaussGreenDdtDivLaplacian</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1af644ca5d9f134cc296966afd4037f7a5" kind="function"><name>explicitOperation</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDdtDivLaplacian_1ad7d4833d6c0fa3e1857436d21bfbf8d4" kind="function"><name>implicitOperation</name></member>
@@ -925,6 +964,7 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1a96351a106ad44f1d6156412f48426874" kind="variable"><name>divSurfaceInterpolation_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1a664a8b9c87628c8e69d3363140aa9be8" kind="variable"><name>faceNormalGradient_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1a9df1fdd0c6aaf2240053be9d78b458e3" kind="variable"><name>bounded_</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1ac4d681490196037adfc936c1772c7806" kind="variable"><name>loopStrategy_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1abecec3533f911dbf61de37bd4b56c533" kind="function"><name>GaussGreenDivLaplacian</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1acf8465ff7ef9ece3a95c7395fe371bc5" kind="function"><name>explicitOperation</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GaussGreenDivLaplacian_1a56c94ac6f978f443557c31a7c60c3717" kind="function"><name>implicitOperation</name></member>
@@ -1028,7 +1068,8 @@
   <compound refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory" kind="class"><name>NeoN::finiteVolume::cellCentred::GradOperatorFactory</name>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1ac594dc3a7e6def8f10162bc6bec89c6c" kind="variable"><name>exec_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1ae31ec604c4c376767e79c3c30a4e7f14" kind="variable"><name>mesh_</name></member>
-    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a217945b9c46929fa56dcbddd201c9c4f" kind="function"><name>create</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1ab1798487e0feba1be09f770fe3e4666b" kind="variable"><name>loopStrategy_</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a9e29d3dc54f11a56b1076b4ec49b11d7" kind="function"><name>create</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1aa4385eb4014bbb179891594ae704b8a2" kind="function"><name>name</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1ad69e8a6c56980eb97e2c98203e1c63e0" kind="function"><name>GradOperatorFactory</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a47a20b9769c3c596dc33ee0e3892750d" kind="function"><name>~GradOperatorFactory</name></member>
@@ -1036,6 +1077,8 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a3067c0516545619d0c7068bdd107da86" kind="function"><name>grad</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1ab48a77d3ce3b1d49a299bded320bbbcc" kind="function"><name>grad</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1aa957ceaa4ea9620b5fff4abb3ecbcd66" kind="function"><name>gradTensor</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a91573bdf2766ccfc24a067b1f75e4f58" kind="function"><name>setLoopStrategy</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a2c62063f687cc8dee3ec4fa4634b1c78" kind="function"><name>loopStrategy</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1GradOperatorFactory_1a1c1cb19fc919dbc0429ee91cf8f492cf" kind="function"><name>clone</name></member>
   </compound>
   <compound refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1volumeBoundary_1_1InletOutlet" kind="class"><name>NeoN::finiteVolume::cellCentred::volumeBoundary::InletOutlet</name>
@@ -1087,7 +1130,8 @@
   <compound refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory" kind="class"><name>NeoN::finiteVolume::cellCentred::LaplacianOperatorFactory</name>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a9ab2ceceeaeea057bd0e6f8dd52c18b9" kind="variable"><name>exec_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ae0c604dba85d00bf849883f22c17f6a1" kind="variable"><name>mesh_</name></member>
-    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a6ed718b69671e07cec282efd23d98e75" kind="function"><name>create</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a0c66148ee200b20caae26c6c9dfd4c0d" kind="variable"><name>loopStrategy_</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a3f59bfcb0ef7b004836419edf1183f3c" kind="function"><name>create</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ac446ae59f0990e0dc7bd510c6e088de4" kind="function"><name>name</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1af02aa5849800a6c3ba67242119948ae3" kind="function"><name>LaplacianOperatorFactory</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1abff0eedb9d54be748dfcb0f20b7abb54" kind="function"><name>~LaplacianOperatorFactory</name></member>
@@ -1095,6 +1139,8 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a5d2ab3adb0e560851f2877cc56007173" kind="function"><name>laplacian</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a6533b8afad56922e659caf520f79d596" kind="function"><name>laplacian</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a34b076cfe36a26f0c0116cbf30e9a1ed" kind="function"><name>laplacian</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a8a1cbbe7a88f1b4a2672b39d37d5c289" kind="function"><name>setLoopStrategy</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1ae8f42cfbc2eac291e39af799925e961b" kind="function"><name>loopStrategy</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LaplacianOperatorFactory_1a1465e80f2a38ec72d22cfcbb19f6b115" kind="function"><name>clone</name></member>
   </compound>
   <compound refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1LimitedCorrected" kind="class"><name>NeoN::finiteVolume::cellCentred::LimitedCorrected</name>
@@ -1276,6 +1322,10 @@
     <member refid="classNeoN_1_1la_1_1Matrix_1a488a97b44869a29e6e0e901f8be3497f" kind="function"><name>view</name></member>
     <member refid="classNeoN_1_1la_1_1Matrix_1a979c3429572d3ca0afad7dc8acf90475" kind="function"><name>diag</name></member>
   </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex" kind="struct"><name>NeoN::finiteVolume::cellCentred::MatrixDiagIndex</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_1a2892804595179c4d87e39959f91b07ab" kind="variable"><name>ma</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MatrixDiagIndex_1aab3f702ea8f69f7456ce5b3794ad5d74" kind="function"><name>operator()</name></member>
+  </compound>
   <compound refid="structNeoN_1_1la_1_1MatrixView" kind="struct"><name>NeoN::la::MatrixView</name>
     <member refid="structNeoN_1_1la_1_1MatrixView_1a233fe4d9be8c549e05266e85b836a2cc" kind="variable"><name>values</name></member>
     <member refid="structNeoN_1_1la_1_1MatrixView_1ab2d07a7f12d5a63c838b283c6a6d28ac" kind="variable"><name>sparsity</name></member>
@@ -1283,6 +1333,10 @@
     <member refid="structNeoN_1_1la_1_1MatrixView_1a69c25474692c27f30ccef2b89c6cbbbb" kind="function"><name>~MatrixView</name></member>
     <member refid="structNeoN_1_1la_1_1MatrixView_1a3420061108084be413f6292d6d06d3ec" kind="function"><name>entry</name></member>
     <member refid="structNeoN_1_1la_1_1MatrixView_1a53263a5d50c2ecb832f9fe3b9cb871dc" kind="function"><name>entry</name></member>
+  </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp" kind="struct"><name>NeoN::finiteVolume::cellCentred::MaxOp</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp_1aabb7669f502151c494322f78f7eeacbb" kind="function"><name>combine</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MaxOp_1a5b4452378fd834cbbb2b5320e3c387f1" kind="function"><name>combineAtomic</name></member>
   </compound>
   <compound refid="classNeoN_1_1la_1_1MeshIterationStrategy" kind="class"><name>NeoN::la::MeshIterationStrategy</name>
     <member refid="classNeoN_1_1la_1_1MeshIterationStrategy_1a1da28dca539a766ed516cd072cf80f29" kind="function"><name>name</name></member>
@@ -1307,6 +1361,10 @@
     <member refid="structNeoN_1_1detail_1_1MeshParams_1a5802612e5de5960e0a1b6b2a808667a4" kind="function"><name>dz</name></member>
     <member refid="structNeoN_1_1detail_1_1MeshParams_1a6483d44181fe20198608e2e9469b662f" kind="function"><name>cellIdx</name></member>
     <member refid="structNeoN_1_1detail_1_1MeshParams_1ae9b3cda13124d37f27a61b121076f75b" kind="function"><name>ptIdx</name></member>
+  </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp" kind="struct"><name>NeoN::finiteVolume::cellCentred::MinOp</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp_1a7807155edaed7735c93bd390dc1e47b5" kind="function"><name>combine</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1MinOp_1a993b5724ecc62700c9f22d515468b71e" kind="function"><name>combineAtomic</name></member>
   </compound>
   <compound refid="classNeoN_1_1NeoNException" kind="class"><name>NeoN::NeoNException</name>
     <member refid="classNeoN_1_1NeoNException_1aeabed249d6ec860d410fea3263b0d655" kind="variable"><name>message_</name></member>
@@ -1636,6 +1694,10 @@
     <member refid="classNeoN_1_1timeIntegration_1_1SteadyState_1a4b56cc5d75e3fe120db9631e863af5f7" kind="function"><name>doc</name></member>
     <member refid="classNeoN_1_1timeIntegration_1_1SteadyState_1a6d65bd6923f73dbde24571dfa6385193" kind="function"><name>schema</name></member>
   </compound>
+  <compound refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp" kind="struct"><name>NeoN::finiteVolume::cellCentred::SumOp</name>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp_1a6738a74527bbeeae84f804f728fe92f8" kind="function"><name>combine</name></member>
+    <member refid="structNeoN_1_1finiteVolume_1_1cellCentred_1_1SumOp_1a8f1dbca93ee312df1b488a63ac67109d" kind="function"><name>combineAtomic</name></member>
+  </compound>
   <compound refid="classNeoN_1_1SupportsCopyTo" kind="class"><name>NeoN::SupportsCopyTo</name>
     <member refid="classNeoN_1_1SupportsCopyTo_1a93a822c7f2d48dc0cfbbae226c8ab586" kind="function"><name>~SupportsCopyTo</name></member>
     <member refid="classNeoN_1_1SupportsCopyTo_1ad54623a2d9533dc70f4d609714209967" kind="function"><name>copyToExecutor</name></member>
@@ -1681,9 +1743,10 @@
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a1d65e0790fbe4fdd805a83ae216fbf3f" kind="variable"><name>flux_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1aa0361e92b6dcd4ac49b96184e21c356b" kind="variable"><name>type_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a2f96e8151050cf9a64624be3262ee4c8" kind="variable"><name>coeffs_</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a0deb039782ecfcb6c91894f2d2cfbd0a" kind="variable"><name>loopStrategy_</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a033f760870b404638d56d2015d40851c" kind="function"><name>SurfaceIntegrate</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a71393b48c572e749ec32c47415f41f8c" kind="function"><name>SurfaceIntegrate</name></member>
-    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a7521f2c01cea48b5f44328c04183a17d" kind="function"><name>read</name></member>
+    <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1af1a98c46ba65540aef57f1c8234e429a" kind="function"><name>read</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a59ac788d0e9ab43dfd8f3a2e9ae336dc" kind="function"><name>explicitOperation</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1abd60ac286bc26dde697977833c807dc8" kind="function"><name>exec</name></member>
     <member refid="classNeoN_1_1finiteVolume_1_1cellCentred_1_1SurfaceIntegrate_1a4791f13355fd85a542a49735566dc54d" kind="function"><name>getCoefficient</name></member>
@@ -2467,15 +2530,19 @@
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a629e77bbe66a0a80dd0fbda8fe6821e8a936336a4a2b22a66aca8458db0cf9a85" kind="enumvalue"><name>SteadyState</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a629e77bbe66a0a80dd0fbda8fe6821e8abbec671208b40d67e1f5ae9ef82c3377" kind="enumvalue"><name>BDF1</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a629e77bbe66a0a80dd0fbda8fe6821e8abbee23d8755020956d188ee92325ce09" kind="enumvalue"><name>BDF2</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aa" kind="enum"><name>LoopStrategy</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aaae03e22cda48de108e892e4d4f41f9e60" kind="enumvalue"><name>faceBased</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab5e029b59d525b3ac1e112d0d52af5aaaaca02fb03d310c060969ded08be8ce76" kind="enumvalue"><name>cellBased</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a79046110289be56d9fa8eeff18891a48" kind="typedef"><name>CreateFunction</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab51a9c0a27243d5c72ee1e2c9ab1947d" kind="typedef"><name>VolVectorField</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a5fca028bdf41fbfaa14978cd43f76a76" kind="typedef"><name>SurfScalarField</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a4e8932b3bdcb4b9d87a75118471e8b02" kind="variable"><name>DEFAULT_LOOP_STRATEGY</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a34a1d22b91181a05aa59fa643255245f" kind="function"><name>validateVectorDoc</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1af177c363435f0b7c6f48fb197a62df1c" kind="function"><name>oldTime</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1aff55801e0df1fcf7be8f26668fa963e5" kind="function"><name>oldTime</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a51914b93645b7482628ef0fc97f75df0" kind="function"><name>oldTimeLevel</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a564c89c16f64e7d3a9de82d871ea3170" kind="function"><name>rotateOldTimes</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a751725b9a4effad3dcab6822807b10e1" kind="function"><name>computeCoNum</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab19b573a31f88fa60b3b91d78c59c353" kind="function"><name>computeCoNum</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ab918b7425253d07393f1e18b71aa4e22" kind="function"><name>createCalculatedBCs</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a414c82b2d4caf60720f2acddb8cb7749" kind="function"><name>createCalculatedProcBCs</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ac219f7675251df9d46327915c48c74e4" kind="function"><name>createExtrapolatedBCs</name></member>
@@ -2501,17 +2568,29 @@
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a80e27af4add7143ad6dca84c12b57818" kind="function"><name>computeLinearUpwindCorrection</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1aa9d7a25056cb046afef32003276efb73" kind="function"><name>computeUpwindInterpolation</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a097f320c9bd5c29ce0f05c1de7ea047f" kind="function"><name>computeUpwindInterpolationWeights</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a874efa37685f89531c6d737b118fddf7" kind="function"><name>applyBoundedDivDiagonal</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a757d958cd16bb4af557b9a41af1c41e7" kind="function"><name>accumulateFaceContributions</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a406c654c94d89ea10e2924d4dfe45de5" kind="function"><name>accumulateFaceFluxes</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a676ebb25c0e900ea1ee815c2193c45d3" kind="function"><name>applyBoundedDivDiagonal</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ae2be2580a8248d415eadc502ceebcf95" kind="function"><name>ddtFluxCorr</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a655723b74791ab94830593ccae60bb9e" kind="function"><name>addDivCorrectionToRhs</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1acc9cb8ccd4becd6fca6b27878029e1af" kind="function"><name>addDivCorrectionToRhs</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a3bd96e0c8137cbaf0a4e24d4c4f48f76" kind="function"><name>addDivCorrectionToRhs</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ae5461c8baf9da045ef94157a975a19fb" kind="function"><name>addDivCorrectionToRhs</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a1ab8cccbcf567aaed5e41b65ad937f66" kind="function"><name>computeLaplacianNonOrthCorrImpl</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a8febf9035c7e25264072d464f366036f" kind="function"><name>addDivCorrectionToRhs</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a157856bf412cf6645871bc7cf5f53c19" kind="function"><name>addDivCorrectionToRhs</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1ad2f3688972f782501d414026fd52683f" kind="function"><name>addDivCorrectionToRhs</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1af8f780ee45085d6cf9662ebf4da0cc9b" kind="function"><name>addDivCorrectionToRhs</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1aead0e2d3ad62017147b26f5182e11809" kind="function"><name>computeDivLaplacianIntImpl</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a9a711951314a9c017512975a5bb0a39c" kind="function"><name>computeLaplacianNonOrthCorrImpl</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1acceb30bee57562fde29ade477a2b69af" kind="function"><name>computeLaplacianImplicitTransformDiagImpl</name></member>
-    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a8cefb24542c6975b722d2814028ebd41" kind="function"><name>reconstruct</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a5ef70b61257ec3e8e351b89dec0952d2" kind="function"><name>toString</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a9c7b246d4c5504554289520eb8e0cfb5" kind="function"><name>loopStrategyFromString</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a1fdde02d7de6bf6e7bdee7b91bd79b82" kind="function"><name>readLoopStrategy</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a6c32c283ff23167859a282fd0d695685" kind="function"><name>readFusedLoopStrategy</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a376f47d72745e9c7866c024c06dadce1" kind="function"><name>readFactoryLoopStrategy</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a58136d138061f720328bc06bda440a32" kind="function"><name>reconstruct</name></member>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a95033c7a3fb5e2e6e9ec7f5dc035c68f" kind="function"><name>surfaceIntegrate</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1af02168defd7e04fdafb8ac0477e8ec1c" kind="function"><name>surfaceIntegrate</name></member>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1a80e0eca94695c87a941e550bb85c7cc7" kind="function"><name>readOrCreateCellFaces</name></member>
+  </compound>
+  <compound refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail" kind="namespace"><name>NeoN::finiteVolume::cellCentred::accumulateDetail</name>
+    <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1accumulateDetail_1a3d21deae44b4e49ebceea2fb10471089" kind="function"><name>kernelName</name></member>
   </compound>
   <compound refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1detail" kind="namespace"><name>NeoN::finiteVolume::cellCentred::detail</name>
     <member refid="namespaceNeoN_1_1finiteVolume_1_1cellCentred_1_1detail_1a3ab3efbc6f9cb22226affb2305cc93a5" kind="function"><name>ddtFluxCorrBDF1Kernel</name></member>
@@ -2867,6 +2946,8 @@
   </compound>
   <compound refid="upwind_8hpp" kind="file"><name>upwind.hpp</name>
   </compound>
+  <compound refid="accumulateFaces_8hpp" kind="file"><name>accumulateFaces.hpp</name>
+  </compound>
   <compound refid="boundedDiv_8hpp" kind="file"><name>boundedDiv.hpp</name>
   </compound>
   <compound refid="cellLimitedGrad_8hpp" kind="file"><name>cellLimitedGrad.hpp</name>
@@ -2890,6 +2971,8 @@
   <compound refid="gradOperator_8hpp" kind="file"><name>gradOperator.hpp</name>
   </compound>
   <compound refid="laplacianOperator_8hpp" kind="file"><name>laplacianOperator.hpp</name>
+  </compound>
+  <compound refid="loopStrategy_8hpp" kind="file"><name>loopStrategy.hpp</name>
   </compound>
   <compound refid="reconstruct_8hpp" kind="file"><name>reconstruct.hpp</name>
   </compound>
