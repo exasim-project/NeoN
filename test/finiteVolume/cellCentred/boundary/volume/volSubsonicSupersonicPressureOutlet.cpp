@@ -7,129 +7,167 @@
 
 #include "NeoN/NeoN.hpp"
 
-namespace fvcc = NeoN::finiteVolume::cellCentred;
+#include <cmath>
 
-// Face-flux phi whose boundary faces all carry `flux`; its sign selects inflow/outflow.
-fvcc::SurfaceField<NeoN::scalar>
-makeFlux(const NeoN::Executor& exec, const NeoN::UnstructuredMesh& mesh, NeoN::scalar flux)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
-    fvcc::SurfaceField<NeoN::scalar> phi(exec, "phi", mesh, bcs);
-    NeoN::fill(phi.internalVector(), flux);
-    NeoN::fill(phi.boundaryData().value(), flux);
-    return phi;
-}
-
-// Volume field whose internal and boundary values all carry `v`.
-template<typename ValueType>
-fvcc::VolumeField<ValueType> makeVolume(
-    const NeoN::Executor& exec,
-    const NeoN::UnstructuredMesh& mesh,
-    const std::string& name,
-    ValueType v
-)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<ValueType>>(mesh);
-    fvcc::VolumeField<ValueType> f(exec, name, mesh, bcs);
-    NeoN::fill(f.internalVector(), v);
-    NeoN::fill(f.boundaryData().value(), v);
-    return f;
-}
+#include "boundaryTestFields.hpp"
 
 TEST_CASE("subsonicSupersonicPressureOutlet_volume")
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
 
-    // c = sqrt(gamma/psi) = sqrt(1.4/1.2) = 1.08.
-    // Subsonic (|U| < c): p = p0/(1 + 0.5 psi magSqr(U) (1 - pos(phi))), fixed value.
-    // Supersonic (|U| >= c): zero gradient.
+    // c^2 = gamma/psi = 1.25/0.3125 = 4 exactly, so |U| = c = 2 is representable.
+    // Subsonic: p0 on outflow, p0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2)^(gamma/(gamma - 1)) on
+    // inflow, fixed value. Supersonic (|U| >= c): zero gradient.
     const NeoN::scalar p0 = 2.0;
-    const NeoN::scalar psi = 1.2;
-    const NeoN::scalar gamma = 1.4;
+    const NeoN::scalar psi = 0.3125;
+    const NeoN::scalar gamma = 1.25;
     const NeoN::scalar internal = 7.0;
-    const NeoN::Vec3 slow {0.3, 0.4, 0.0}; // |U| = 0.5, magSqr = 0.25
+    const NeoN::Vec3 slow {0.6, 0.8, 0.0}; // |U| = 1
+    const NeoN::Vec3 sonic {2.0, 0.0, 0.0};
     const NeoN::Vec3 fast {3.0, 4.0, 0.0}; // |U| = 5
+    const NeoN::scalar inflowP =
+        p0 / std::pow(1 + 0.5 * psi * (gamma - 1) / gamma * 1.0, gamma / (gamma - 1));
 
-    struct Result
-    {
-        std::vector<NeoN::scalar> value;
-        std::vector<NeoN::scalar> valueFraction;
-    };
+    auto mesh = NeoN::createSingleCellMesh(exec); // four patches of one face each
+    const auto nPatches = NeoN::localIdx(mesh.boundaryMesh().offset().size() - 1);
 
-    auto evaluate = [&](NeoN::Vec3 u, NeoN::scalar flux, bool withContext)
+    auto makeDict = [&]()
     {
-        auto mesh = NeoN::createSingleCellMesh(exec);
         NeoN::Dictionary dict;
         dict.insert("type", std::string("subsonicSupersonicPressureOutlet"));
         dict.insert("p0", p0);
-        auto boundary = fvcc::VolumeBoundaryFactory<NeoN::scalar>::create(
-            "subsonicSupersonicPressureOutlet", mesh, dict, 0
-        );
-        REQUIRE(boundary->attributes().fixesValue == false);
-
+        dict.insert("gamma", gamma);
+        return dict;
+    };
+    auto makeField = [&]()
+    {
         auto field = NeoN::Field<NeoN::scalar>(exec, mesh.nCells(), mesh.boundaryMesh().offset());
         NeoN::fill(field.internalVector(), internal);
+        return field;
+    };
+    // corrects every patch, returns value and valueFraction of every boundary face
+    auto correctAll =
+        [&](NeoN::Field<NeoN::scalar>& field, const NeoN::Dictionary& dict, auto&& correct)
+    {
+        for (NeoN::localIdx patch = 0; patch < nPatches; ++patch)
+        {
+            auto boundary = fvcc::VolumeBoundaryFactory<NeoN::scalar>::create(
+                "subsonicSupersonicPressureOutlet", mesh, dict, patch
+            );
+            REQUIRE(boundary->attributes().fixesValue == false);
+            correct(*boundary, field);
+        }
+        auto [valueH, fractionH] =
+            copyToHosts(field.boundaryData().value(), field.boundaryData().valueFraction());
+        std::vector<NeoN::scalar> value, fraction;
+        for (auto v : valueH.view())
+            value.push_back(v);
+        for (auto f : fractionH.view())
+            fraction.push_back(f);
+        return std::pair {value, fraction};
+    };
 
+    // u: velocity per boundary face
+    auto evaluate = [&](std::vector<NeoN::Vec3> u, NeoN::scalar flux)
+    {
         auto phi = makeFlux(exec, mesh, flux);
-        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", NeoN::Vec3 {});
+        vel.boundaryData().value() = NeoN::Vector<NeoN::Vec3>(exec, u);
         auto psiField = makeVolume<NeoN::scalar>(exec, mesh, "psi", psi);
-        auto gammaField = makeVolume<NeoN::scalar>(exec, mesh, "gamma", gamma);
         fvcc::BoundaryContext ctx;
         ctx.insert("phi", phi);
         ctx.insert("U", vel);
         ctx.insert("psi", psiField);
-        ctx.insert("gamma", gammaField);
-
-        if (withContext) boundary->correctBoundaryCondition(field, ctx);
-        else
-            boundary->correctBoundaryCondition(field);
-
-        auto [valuesH, valueFractionH] =
-            copyToHosts(field.boundaryData().value(), field.boundaryData().valueFraction());
-        Result r;
-        for (auto& v : valuesH.view(boundary->range()))
-            r.value.push_back(v);
-        for (auto& f : valueFractionH.view(boundary->range()))
-            r.valueFraction.push_back(f);
-        return r;
+        auto field = makeField();
+        return correctAll(
+            field, makeDict(), [&](auto& bc, auto& f) { bc.correctBoundaryCondition(f, ctx); }
+        );
     };
 
-    SECTION("subsonic inflow subtracts the dynamic head " + execName)
+    SECTION("subsonic inflow imposes the isentropic static pressure " + execName)
     {
-        const auto r = evaluate(slow, -1.0, true);
-        for (auto v : r.value)
-            REQUIRE(v == Catch::Approx(p0 / (1 + 0.5 * psi * 0.25)));
-        for (auto f : r.valueFraction)
-            REQUIRE(f == Catch::Approx(1.0));
+        const auto [value, fraction] = evaluate({slow, slow, slow, slow}, -1.0);
+        for (auto v : value)
+            REQUIRE(v == Catch::Approx(inflowP));
+        for (auto f : fraction)
+            REQUIRE(f == 1.0);
     }
 
     SECTION("subsonic outflow keeps p0 " + execName)
     {
-        const auto r = evaluate(slow, 1.0, true);
-        for (auto v : r.value)
-            REQUIRE(v == Catch::Approx(p0));
-        for (auto f : r.valueFraction)
-            REQUIRE(f == Catch::Approx(1.0));
+        const auto [value, fraction] = evaluate({slow, slow, slow, slow}, 1.0);
+        for (auto v : value)
+            REQUIRE(v == p0);
+        for (auto f : fraction)
+            REQUIRE(f == 1.0);
     }
 
-    SECTION("supersonic faces are zero gradient " + execName)
+    SECTION("sonic and supersonic faces are zero gradient " + execName)
     {
         for (const NeoN::scalar flux : {-1.0, 1.0})
         {
-            const auto r = evaluate(fast, flux, true);
-            for (auto v : r.value)
-                REQUIRE(v == Catch::Approx(internal));
-            for (auto f : r.valueFraction)
-                REQUIRE(f == Catch::Approx(0.0));
+            const auto [value, fraction] = evaluate({sonic, fast, sonic, fast}, flux);
+            for (auto v : value)
+                REQUIRE(v == internal);
+            for (auto f : fraction)
+                REQUIRE(f == 0.0);
         }
     }
 
-    SECTION("no context degenerates to a fixedValue at p0 " + execName)
+    SECTION("subsonic and supersonic faces side by side " + execName)
     {
-        const auto r = evaluate(fast, -1.0, false);
-        for (auto v : r.value)
-            REQUIRE(v == Catch::Approx(p0));
-        for (auto f : r.valueFraction)
-            REQUIRE(f == Catch::Approx(1.0));
+        const auto [value, fraction] = evaluate({slow, fast, slow, sonic}, -1.0);
+        REQUIRE(value[0] == Catch::Approx(inflowP));
+        REQUIRE(value[1] == internal);
+        REQUIRE(value[2] == Catch::Approx(inflowP));
+        REQUIRE(value[3] == internal);
+        REQUIRE(fraction == std::vector<NeoN::scalar> {1.0, 0.0, 1.0, 0.0});
+    }
+
+    SECTION("field names from the dictionary " + execName)
+    {
+        auto dict = makeDict();
+        dict.insert("phi", std::string("flux"));
+        dict.insert("U", std::string("velocity"));
+        dict.insert("psi", std::string("thermo:psi"));
+        auto phi = makeFlux(exec, mesh, -1.0);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "velocity", slow);
+        auto psiField = makeVolume<NeoN::scalar>(exec, mesh, "thermo:psi", psi);
+        fvcc::BoundaryContext ctx;
+        ctx.insert("flux", phi);
+        ctx.insert("velocity", vel);
+        ctx.insert("thermo:psi", psiField);
+        auto field = makeField();
+        const auto [value, fraction] = correctAll(
+            field, dict, [&](auto& bc, auto& f) { bc.correctBoundaryCondition(f, ctx); }
+        );
+        for (auto v : value)
+            REQUIRE(v == Catch::Approx(inflowP));
+    }
+
+    SECTION("a context without psi is an error " + execName)
+    {
+        auto phi = makeFlux(exec, mesh, -1.0);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", slow);
+        fvcc::BoundaryContext ctx;
+        ctx.insert("phi", phi);
+        ctx.insert("U", vel);
+        auto boundary = fvcc::VolumeBoundaryFactory<NeoN::scalar>::create(
+            "subsonicSupersonicPressureOutlet", mesh, makeDict(), 0
+        );
+        auto field = makeField();
+        REQUIRE_THROWS_AS(boundary->correctBoundaryCondition(field, ctx), NeoN::NeoNException);
+    }
+
+    SECTION("no context is a fixedValue at p0 " + execName)
+    {
+        auto field = makeField();
+        const auto [value, fraction] = correctAll(
+            field, makeDict(), [](auto& bc, auto& f) { bc.correctBoundaryCondition(f); }
+        );
+        for (auto v : value)
+            REQUIRE(v == p0);
+        for (auto f : fraction)
+            REQUIRE(f == 1.0);
     }
 }

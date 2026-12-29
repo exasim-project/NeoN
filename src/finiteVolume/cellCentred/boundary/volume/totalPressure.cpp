@@ -28,16 +28,18 @@ void setTotalPressureValue(
     bool hasVelocity,
     View<const NeoN::scalar> boundaryPsi,
     bool hasPsi,
-    NeoN::scalar gamma
+    NeoN::scalar gamma,
+    bool supersonicZeroGradient
 )
 {
-    auto [refGradV, valueV, valueFractionV, refValueV] = views(
+    auto [refGradV, valueV, valueFractionV, refValueV, internalV, ownersV] = views(
         domainVector.boundaryData().refGrad(),
         domainVector.boundaryData().value(),
         domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue()
+        domainVector.boundaryData().refValue(),
+        domainVector.internalVector(),
+        mesh.boundaryMesh().faceOwners()
     );
-    (void)mesh;
 
     NeoN::parallelFor(
         domainVector.exec(),
@@ -52,17 +54,22 @@ void setTotalPressureValue(
             [[maybe_unused]] const bool psiKnown = hasPsi;
             [[maybe_unused]] const View<const NeoN::scalar> psi = boundaryPsi;
             [[maybe_unused]] const NeoN::scalar g = gamma;
+            [[maybe_unused]] const bool zeroGradientIfSupersonic = supersonicZeroGradient;
 
             // pos0(phi): 1 on outflow (phi >= 0), 0 on inflow.
             const bool inflow = hasFlux && boundaryFlux[i] < NeoN::scalar(0);
 
             ValueType p = p0;
+            bool supersonic = false;
             if constexpr (std::is_same<ValueType, NeoN::scalar>::value)
             {
-                if (inflow && velocityKnown)
+                const NeoN::scalar magSqrU =
+                    velocityKnown ? (velocity[i] & velocity[i]) : NeoN::scalar(0);
+                // M^2 = psi |U|^2/gamma >= 1
+                supersonic =
+                    zeroGradientIfSupersonic && velocityKnown && psiKnown && psi[i] * magSqrU >= g;
+                if (inflow && velocityKnown && !supersonic)
                 {
-                    const Vec3 u = velocity[i];
-                    const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
                     const NeoN::scalar dynHead = NeoN::scalar(0.5) * magSqrU;
                     if (!psiKnown)
                     {
@@ -83,10 +90,10 @@ void setTotalPressureValue(
                 }
             }
 
-            valueFractionV[i] = NeoN::scalar(1);
+            valueFractionV[i] = supersonic ? NeoN::scalar(0) : NeoN::scalar(1);
             refValueV[i] = p;
             refGradV[i] = NeoN::zero<ValueType>();
-            valueV[i] = p;
+            valueV[i] = supersonic ? internalV[ownersV[i]] : p;
         },
         "setTotalPressureValue"
     );
@@ -103,7 +110,8 @@ template void setTotalPressureValue<scalar>(
     bool,
     View<const NeoN::scalar>,
     bool,
-    NeoN::scalar
+    NeoN::scalar,
+    bool
 );
 template void setTotalPressureValue<Vec3>(
     Field<Vec3>&,
@@ -116,7 +124,8 @@ template void setTotalPressureValue<Vec3>(
     bool,
     View<const NeoN::scalar>,
     bool,
-    NeoN::scalar
+    NeoN::scalar,
+    bool
 );
 
 } // namespace NeoN::finiteVolume::cellCentred::volumeBoundary::detail

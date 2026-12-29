@@ -4,91 +4,25 @@
 
 #pragma once
 
-#include <Kokkos_Core.hpp>
-
-#include "NeoN/fields/field.hpp"
-#include "NeoN/finiteVolume/cellCentred/boundary/volumeBoundaryFactory.hpp"
-#include "NeoN/finiteVolume/cellCentred/boundary/boundaryContext.hpp"
-#include "NeoN/finiteVolume/cellCentred/fields/surfaceField.hpp"
-#include "NeoN/finiteVolume/cellCentred/fields/volumeField.hpp"
-#include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
-#include "NeoN/core/parallelAlgorithms.hpp"
+#include "NeoN/core/error.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp"
 
 namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 {
 
-namespace detail
-{
-
-// Per face, c = sqrt(gamma/psi):
-//   |U| <  c (subsonic):   fixed value p0 / (1 + 0.5 psi magSqr(U) (1 - pos(phi)))
-//   |U| >= c (supersonic): zero gradient
-// pos(phi) is 1 for phi > 0 only, as in the original. Without the fields (hasFields == false)
-// every face is a fixed value p0.
-inline void setSubsonicSupersonicPressureValue(
-    Field<NeoN::scalar>& domainVector,
-    const UnstructuredMesh& mesh,
-    std::pair<localIdx, localIdx> range,
-    NeoN::scalar p0,
-    bool hasFields,
-    View<const NeoN::scalar> boundaryFlux,
-    View<const Vec3> boundaryVelocity,
-    View<const NeoN::scalar> boundaryPsi,
-    View<const NeoN::scalar> boundaryGamma
-)
-{
-    const auto internalV = domainVector.internalVector().view();
-    auto [refGradV, valueV, valueFractionV, refValueV, ownersV] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue(),
-        mesh.boundaryMesh().faceOwners()
-    );
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            NeoN::scalar valueFraction = NeoN::scalar(1);
-            NeoN::scalar refValue = p0;
-            if (hasFields)
-            {
-                const Vec3 u = boundaryVelocity[i];
-                const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
-                const NeoN::scalar c = Kokkos::sqrt(boundaryGamma[i] / boundaryPsi[i]);
-                if (Kokkos::sqrt(magSqrU) < c)
-                {
-                    const NeoN::scalar notOut =
-                        boundaryFlux[i] > NeoN::scalar(0) ? NeoN::scalar(0) : NeoN::scalar(1);
-                    refValue =
-                        p0
-                        / (NeoN::scalar(1) + boundaryPsi[i] * magSqrU * NeoN::scalar(0.5) * notOut);
-                }
-                else
-                {
-                    valueFraction = NeoN::scalar(0);
-                }
-            }
-
-            valueFractionV[i] = valueFraction;
-            refValueV[i] = refValue;
-            refGradV[i] = NeoN::scalar(0);
-            valueV[i] = valueFraction * refValue
-                      + (NeoN::scalar(1) - valueFraction) * internalV[ownersV[i]];
-        },
-        "setSubsonicSupersonicPressureValue"
-    );
-}
-
-} // namespace detail
-
-// subsonicSupersonicPressureOutlet (hybridCentralSolvers): a mixed pressure condition that is the
-// compressible total pressure p0/(1 + 0.5 psi |U|^2 (1 - pos(phi))) on subsonic faces and zero
-// gradient on supersonic faces (|U| >= c, c = sqrt(gamma/psi)). phi, U, psi and gamma are looked
-// up by name in the BoundaryContext (dictionary keys phi, U, psi and gammaField; defaults "phi",
-// "U", "psi" and "gamma"); gamma is a field, as the original takes it from the thermophysical
-// model. Without them the patch is a fixedValue at p0. Not modelled: a non-uniform p0.
+// subsonicSupersonicPressureOutlet: a pressure condition for patches crossed by flow of any Mach
+// number. With c^2 = gamma/psi (psi = rho/p, so c^2 = gamma R T for a perfect gas), per face:
+//
+//   subsonic   (|U| < c):  the total pressure p0, i.e. p0 on outflow and the isentropic
+//                          stagnation relation p0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2)^(gamma/
+//                          (gamma - 1)) on inflow, as totalPressure with psi and gamma
+//   supersonic (|U| >= c): zero gradient, since no information travels upstream through the face
+//
+// The zero gradient is the right condition on a supersonic outflow face only; a supersonic inflow
+// face would need every quantity prescribed. phi, U and psi are looked up by name in the
+// BoundaryContext (dictionary keys phi, U and psi; defaults "phi", "U" and "psi"); gamma is a
+// required dictionary entry, as in totalTemperature. Without a context the patch is a fixedValue
+// at p0; a context without phi, U or psi is an error. Not modelled: a non-uniform p0 or gamma.
 template<typename ValueType>
 class SubsonicSupersonicPressureOutlet :
     public VolumeBoundaryFactory<ValueType>::template Register<
@@ -106,42 +40,49 @@ public:
         const UnstructuredMesh& mesh, const Dictionary& dict, localIdx patchID
     )
         : Base(mesh, dict, patchID, {.assignable = true, .fixesValue = false}), mesh_(mesh),
-          p0_(dict.get<NeoN::scalar>("p0")),
+          p0_(dict.get<ValueType>("p0")),
           phiName_(dict.contains("phi") ? dict.get<std::string>("phi") : std::string("phi")),
           uName_(dict.contains("U") ? dict.get<std::string>("U") : std::string("U")),
           psiName_(dict.contains("psi") ? dict.get<std::string>("psi") : std::string("psi")),
-          gammaName_(
-              dict.contains("gammaField") ? dict.get<std::string>("gammaField")
-                                          : std::string("gamma")
-          )
-    {}
+          gamma_(dict.get<NeoN::scalar>("gamma"))
+    {
+        NF_ASSERT(
+            gamma_ > NeoN::scalar(0), "subsonicSupersonicPressureOutlet: gamma must be positive"
+        );
+    }
 
+    // No context => no flux, velocity or psi: a plain fixedValue at p0.
     virtual void correctBoundaryCondition(Field<ValueType>& domainVector) final
     {
-        detail::setSubsonicSupersonicPressureValue(
-            domainVector, mesh_, this->range(), p0_, false, {}, {}, {}, {}
+        detail::setTotalPressureValue(
+            domainVector, mesh_, this->range(), p0_, {}, false, {}, false
         );
     }
 
     virtual void
     correctBoundaryCondition(Field<ValueType>& domainVector, const BoundaryContext& ctx) final
     {
-        if (!(ctx.hasSurfaceScalar(phiName_) && ctx.hasVector(uName_) && ctx.hasScalar(psiName_)
-              && ctx.hasScalar(gammaName_)))
+        if (!(ctx.hasSurfaceScalar(phiName_) && ctx.hasVector(uName_) && ctx.hasScalar(psiName_)))
         {
-            correctBoundaryCondition(domainVector);
-            return;
+            NF_THROW(
+                "subsonicSupersonicPressureOutlet needs the fields '"
+                << phiName_ << "', '" << uName_ << "' and '" << psiName_
+                << "' in the BoundaryContext"
+            );
         }
-        detail::setSubsonicSupersonicPressureValue(
+        detail::setTotalPressureValue(
             domainVector,
             mesh_,
             this->range(),
             p0_,
-            true,
             ctx.surfaceScalarField(phiName_).boundaryData().value().view(),
+            true,
             ctx.vectorFieldPtr(uName_).boundaryData().value().view(),
+            true,
             ctx.scalarFieldPtr(psiName_).boundaryData().value().view(),
-            ctx.scalarFieldPtr(gammaName_).boundaryData().value().view()
+            true,
+            gamma_,
+            true
         );
     }
 
@@ -151,9 +92,10 @@ public:
 
     static std::string doc()
     {
-        return "Compressible total pressure p0 on subsonic faces, zero gradient on supersonic "
-               "faces. Needs phi, U, psi and gamma in the BoundaryContext; without them it is a "
-               "fixedValue at p0.";
+        return "Total pressure p0 on subsonic faces (isentropic stagnation relation on inflow), "
+               "zero gradient on supersonic faces (|U| >= c, c^2 = gamma/psi). Needs phi, U and "
+               "psi in the BoundaryContext and gamma in the dictionary; without a context it is "
+               "a fixedValue at p0.";
     }
 
     static std::string schema() { return "none"; }
@@ -166,11 +108,11 @@ public:
 private:
 
     const UnstructuredMesh& mesh_;
-    NeoN::scalar p0_;
+    ValueType p0_;
     std::string phiName_;
     std::string uName_;
     std::string psiName_;
-    std::string gammaName_;
+    NeoN::scalar gamma_;
 };
 
 } // namespace NeoN::finiteVolume::cellCentred::volumeBoundary
