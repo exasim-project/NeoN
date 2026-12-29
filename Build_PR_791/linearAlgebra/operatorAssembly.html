@@ -350,7 +350,8 @@ the off-diagonal entry of each of its faces in its own row.</p>
 </dl>
 <p>Both give the same result up to round-off. Boundary and processor faces have a single local
 cell and are always visited face by face. The strategy is selected in <code class="docutils literal notranslate"><span class="pre">fvSchemes</span></code> by a
-<code class="docutils literal notranslate"><span class="pre">strategy</span></code> entry, in a schemes subdictionary (<code class="docutils literal notranslate"><span class="pre">gradSchemes</span></code>, <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">strategy</span></code> entry: <code class="docutils literal notranslate"><span class="pre">strategy(&lt;entry&gt;)</span></code> in a schemes subdictionary for the operator of that
+one scheme entry, else <code class="docutils literal notranslate"><span class="pre">strategy</span></code> in the subdictionary (<code class="docutils literal notranslate"><span class="pre">gradSchemes</span></code>, <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>,
 <code class="docutils literal notranslate"><span class="pre">laplacianSchemes</span></code>) for its operators, else at the top level for all of them:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">strategy</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w">          </span><span class="c1">// all operators; default cellBased</span>
 
@@ -359,6 +360,7 @@ cell and are always visited face by face. The strategy is selected in <code clas
 <span class="w">    </span><span class="n">strategy</span><span class="w">  </span><span class="n">cellBased</span><span class="p">;</span><span class="w">     </span><span class="c1">// overrides the top-level entry for the gradients</span>
 <span class="w">    </span><span class="n">grad</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w">   </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="p">;</span>
 <span class="w">    </span><span class="n">grad</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="w">   </span><span class="n">Gauss</span><span class="w"> </span><span class="n">linear</span><span class="p">;</span>
+<span class="w">    </span><span class="n">strategy</span><span class="p">(</span><span class="n">grad</span><span class="p">(</span><span class="n">p</span><span class="p">))</span><span class="w"> </span><span class="n">faceBased</span><span class="p">;</span><span class="w">  </span><span class="c1">// overrides the subdictionary entry for grad(p) only</span>
 <span class="p">}</span>
 <span class="n">divSchemes</span>
 <span class="p">{</span>
@@ -366,7 +368,8 @@ cell and are always visited face by face. The strategy is selected in <code clas
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The fused div+Laplacian operators take the entry of <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>, else that of
+<p>The fused div+Laplacian operators take the <code class="docutils literal notranslate"><span class="pre">strategy(&lt;entry&gt;)</span></code> override of their div entry,
+else that of their Laplacian entry, else the entry of <code class="docutils literal notranslate"><span class="pre">divSchemes</span></code>, else that of
 <code class="docutils literal notranslate"><span class="pre">laplacianSchemes</span></code>, else the top-level one. <code class="docutils literal notranslate"><span class="pre">surfaceIntegrate</span></code> takes the top-level entry;
 <code class="docutils literal notranslate"><span class="pre">reconstruct</span></code> and <code class="docutils literal notranslate"><span class="pre">computeCoNum</span></code> take a <code class="docutils literal notranslate"><span class="pre">LoopStrategy</span></code> argument, and the operator
 factories’ <code class="docutils literal notranslate"><span class="pre">create</span></code> an optional one.</p>
