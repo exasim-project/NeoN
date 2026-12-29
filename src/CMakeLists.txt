@@ -73,6 +73,7 @@ set(NeoN_SRCS
     "finiteVolume/cellCentred/boundary/volume/processor.cpp"
     "finiteVolume/cellCentred/boundary/volume/slipSymmetry.cpp"
     "finiteVolume/cellCentred/boundary/volume/totalPressure.cpp"
+    "finiteVolume/cellCentred/boundary/volume/totalTemperature.cpp"
     "finiteVolume/cellCentred/operators/ddtFluxCorr.cpp"
     "finiteVolume/cellCentred/operators/ddtOperator.cpp"
     "finiteVolume/cellCentred/fields/surfaceField.cpp"

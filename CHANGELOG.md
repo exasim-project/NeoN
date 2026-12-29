@@ -1,5 +1,6 @@
 # Version 0.4.0 (unreleased)
 ## Features
+- Add the `totalTemperature` volume boundary condition: the static temperature is T0 on outflow and T0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2) on inflow, the isentropic stagnation relation of a perfect gas, with phi, U and psi taken from the BoundaryContext; without them it is a fixedValue at T0 [#768](https://github.com/exasim-project/NeoN/pull/768)
 - Add the compressible form of the `totalPressure` volume boundary condition: with the dictionary entries `psi` (name of the compressibility field) and `gamma`, inflow faces impose the isentropic stagnation relation p = p0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2)^(gamma/(gamma - 1)), or p = p0/(1 + 0.5 psi |U|^2) for gamma = 1 [#767](https://github.com/exasim-project/NeoN/pull/767)
 ### Misc
 - Python bindings: `vector[:] = ...` on every vector class takes a NumPy array (also for a vector on the GPU), another vector (also of another executor) or one value, e.g. `U.internal_vector()[:] = array` [#796](https://github.com/exasim-project/NeoN/pull/796)

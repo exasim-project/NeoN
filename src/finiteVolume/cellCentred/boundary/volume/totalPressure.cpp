@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary/volume/totalTemperature.hpp"
 #include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -69,8 +70,11 @@ void setTotalPressureValue(
                     }
                     else if (g > NeoN::scalar(1))
                     {
-                        const NeoN::scalar exponent = g / (g - NeoN::scalar(1));
-                        p = p0 / NeoN::pow(NeoN::scalar(1) + psi[i] * dynHead / exponent, exponent);
+                        p = p0
+                          / NeoN::pow(
+                                stagnationTemperatureRatio(psi[i], magSqrU, g),
+                                g / (g - NeoN::scalar(1))
+                          );
                     }
                     else
                     {
