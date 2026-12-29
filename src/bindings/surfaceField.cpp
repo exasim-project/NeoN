@@ -33,10 +33,8 @@ using VectorSurf = NeoN::finiteVolume::cellCentred::SurfaceField<NeoN::Vec3>;
 // Scale a Vec3 field by a constant.
 VectorSurf mulVectorFieldScalar(const VectorSurf& a, NeoN::scalar s)
 {
-    VectorSurf r(a);
-    r.internalVector() *= s;
-    r.boundaryData().value() *= s;
-    return r;
+    return NeoN::bindings::scaledField<
+        NeoN::finiteVolume::cellCentred::SurfaceBoundary<NeoN::Vec3>>(a, s);
 }
 
 // The face areas as a field. Two sources: mesh.faceAreas() starts with the internal faces, but what
@@ -259,7 +257,8 @@ void registerSurfaceField(nb::module_& m)
         )
         .def(
             "__neg__",
-            [](const ScalarSurf& a) { return NeoN::scalar(-1.0) * a; },
+            [](const ScalarSurf& a)
+            { return NeoN::bindings::scaledField<fvcc::SurfaceBoundary<NeoN::scalar>>(a, -1.0); },
             nb::keep_alive<0, 1>(),
             "Change the sign of a scalar surface field"
         );

@@ -153,6 +153,20 @@ void bindCopy(nanobind::module_& m)
     );
 }
 
+// s * a as a new field with calculated boundary conditions, shared by the volume and surface
+// field classes. Not the copy constructor: it also copies the database key, see copyField.
+template<typename Boundary, typename Field>
+Field scaledField(const Field& a, scalar s)
+{
+    auto bcs = finiteVolume::cellCentred::createCalculatedBCs<Boundary>(a.mesh());
+    Field r(a.exec(), "tmp", a.mesh(), bcs);
+    r.internalVector() = a.internalVector();
+    r.boundaryData().value() = a.boundaryData().value();
+    r.internalVector() *= s;
+    r.boundaryData().value() *= s;
+    return r;
+}
+
 // In-place arithmetic and `[:]` assignment, shared by the volume and surface field classes.
 // Every operation updates internal AND boundary values (like `assign`), and returns the same
 // Python object (rv_policy::none), so `f += g` never rebinds `f` to a new field. Call it after

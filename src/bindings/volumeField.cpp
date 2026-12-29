@@ -532,10 +532,9 @@ VectorVol subVectorFields(const VectorVol& a, const VectorVol& b)
 // Scale a Vec3 field by a constant.
 VectorVol mulVectorFieldScalar(const VectorVol& a, NeoN::scalar s)
 {
-    VectorVol r = seededLike(a);
-    r.internalVector() *= s;
-    r.boundaryData().value() *= s;
-    return r;
+    return NeoN::bindings::scaledField<NeoN::finiteVolume::cellCentred::VolumeBoundary<NeoN::Vec3>>(
+        a, s
+    );
 }
 
 // Scale a Vec3 field cell-by-cell by a scalar field, e.g. rAU*grad(p).

@@ -306,6 +306,23 @@ def test_vec3_field_results_keep_the_mesh_alive(executor, cls):
         assert f.mesh().n_cells() == 6
 
 
+@pytest.mark.parametrize("cls", VEC3_FIELDS)
+def test_vec3_field_results_are_new_fields(executor, cls):
+    """Not copies of the operand: a copy would also take its name and database key."""
+    name, exec = executor
+    u = _field(cls, exec, neon.create_2d_uniform_mesh(exec, 3, 2), 6.0, 60.0)
+    for r in [-u, 2.0 * u, u * 2.0, u / 2.0]:
+        assert r.name == "tmp"
+
+
+def test_negated_scalar_surface_field_is_a_new_field(executor):
+    name, exec = executor
+    f = neon.ScalarSurfaceField(exec, "f", neon.create_2d_uniform_mesh(exec, 3, 2), 2.0)
+    r = -f
+    assert r.name == "tmp"
+    np.testing.assert_array_equal(np.asarray(r.internal_vector().copy_to_host()), -2.0)
+
+
 @pytest.mark.parametrize("cls, scalar_cls", FIELD_TYPES.values(), ids=FIELD_TYPES)
 def test_copy_is_independent(executor, cls, scalar_cls):
     name, exec = executor
