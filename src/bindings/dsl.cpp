@@ -11,6 +11,7 @@
 #include <nanobind/operators.h>
 
 #include <stdexcept>
+#include <type_traits>
 
 #include "NeoN/dsl/equation.hpp"
 #include "NeoN/dsl/expression.hpp"
@@ -167,8 +168,42 @@ void bindEqual()
             },
             nb::keep_alive<0, 1>(),
             nb::keep_alive<0, 2>(),
-            "The equation lhs == rhs"
+            "The equation lhs == rhs. Comparing with an object of another type raises TypeError, "
+            "so `op in ops` can raise too"
         );
+}
+
+// neon.solve(eqn, solution, t, dt, fv_schemes, fv_solution) for an expression or an equation
+template<typename Eqn, typename Field>
+void bindSolve(nb::module_& m)
+{
+    m.def(
+        "solve",
+        [](Eqn& eqn,
+           Field& sol,
+           scalar t,
+           scalar dt,
+           const Dictionary& schemes,
+           const Dictionary& solution)
+        {
+            if constexpr (std::is_same_v<Eqn, dsl::Equation<typename Field::VectorValueType>>)
+            {
+                auto exp = eqn.expression();
+                return dsl::solve(exp, sol, t, dt, schemes, solution);
+            }
+            else
+            {
+                return dsl::solve(eqn, sol, t, dt, schemes, solution);
+            }
+        },
+        "eqn"_a,
+        "solution"_a,
+        "t"_a,
+        "dt"_a,
+        "fv_schemes"_a,
+        "fv_solution"_a,
+        "Solve the equation for the field solution, from time t to t + dt"
+    );
 }
 
 // The scheme of fvc::interpolate(field): interpolationSchemes "interpolate(<name>)", else
@@ -614,80 +649,11 @@ void registerDSL(nb::module_& m)
         nb::keep_alive<0, 2>()
     );
 
-    // solve
-    m.def(
-        "solve",
-        [](dsl::Expression<scalar>& exp,
-           ScalarVolField& sol,
-           scalar t,
-           scalar dt,
-           const Dictionary& schemes,
-           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); },
-        "eqn"_a,
-        "solution"_a,
-        "t"_a,
-        "dt"_a,
-        "fv_schemes"_a,
-        "fv_solution"_a,
-        "Solve the equation for the field solution, from time t to t + dt"
-    );
-    m.def(
-        "solve",
-        [](const dsl::Equation<scalar>& eqn,
-           ScalarVolField& sol,
-           scalar t,
-           scalar dt,
-           const Dictionary& schemes,
-           const Dictionary& solution)
-        {
-            auto exp = eqn.expression();
-            return dsl::solve(exp, sol, t, dt, schemes, solution);
-        },
-        "eqn"_a,
-        "solution"_a,
-        "t"_a,
-        "dt"_a,
-        "fv_schemes"_a,
-        "fv_solution"_a,
-        "Solve the equation for the field solution, from time t to t + dt"
-    );
-
-    m.def(
-        "solve",
-        [](dsl::Expression<Vec3>& exp,
-           VectorVolField& sol,
-           scalar t,
-           scalar dt,
-           const Dictionary& schemes,
-           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); },
-        "eqn"_a,
-        "solution"_a,
-        "t"_a,
-        "dt"_a,
-        "fv_schemes"_a,
-        "fv_solution"_a,
-        "Solve the equation for the field solution, from time t to t + dt"
-    );
-    m.def(
-        "solve",
-        [](const dsl::Equation<Vec3>& eqn,
-           VectorVolField& sol,
-           scalar t,
-           scalar dt,
-           const Dictionary& schemes,
-           const Dictionary& solution)
-        {
-            auto exp = eqn.expression();
-            return dsl::solve(exp, sol, t, dt, schemes, solution);
-        },
-        "eqn"_a,
-        "solution"_a,
-        "t"_a,
-        "dt"_a,
-        "fv_schemes"_a,
-        "fv_solution"_a,
-        "Solve the equation for the field solution, from time t to t + dt"
-    );
+    // solve: one binding each for an expression and an equation, for scalar and Vec3 fields
+    bindSolve<dsl::Expression<scalar>, ScalarVolField>(m);
+    bindSolve<dsl::Equation<scalar>, ScalarVolField>(m);
+    bindSolve<dsl::Expression<Vec3>, VectorVolField>(m);
+    bindSolve<dsl::Equation<Vec3>, VectorVolField>(m);
 
     // Test hook: assemble only the implicit SPATIAL operators of an expression into an empty
     // linear system for `mesh` and hand back the host-side matrix values and rhs. There is no
