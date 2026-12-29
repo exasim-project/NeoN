@@ -6,6 +6,8 @@
 
 #include "NeoN/core/error.hpp"
 
+#include <optional>
+
 namespace NeoN::finiteVolume::cellCentred
 {
 
@@ -23,8 +25,36 @@ LoopStrategy loopStrategyFromString(const std::string& keyword)
     return keyword == "faceBased" ? LoopStrategy::faceBased : LoopStrategy::cellBased;
 }
 
-LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& subDict)
+namespace
 {
+
+/* @brief the per-entry override `strategy(<entry>)` in fvSchemes.subDict, if present */
+std::optional<LoopStrategy> readEntryLoopStrategy(
+    const Dictionary& fvSchemes, const std::string& subDict, const std::string& entry
+)
+{
+    if (subDict.empty() || entry.empty() || !fvSchemes.isDict(subDict))
+    {
+        return std::nullopt;
+    }
+    const auto& dict = fvSchemes.subDict(subDict);
+    const std::string key = "strategy(" + entry + ")";
+    if (!dict.contains(key))
+    {
+        return std::nullopt;
+    }
+    return loopStrategyFromString(dict.get<std::string>(key));
+}
+
+}
+
+LoopStrategy
+readLoopStrategy(const Dictionary& fvSchemes, const std::string& subDict, const std::string& entry)
+{
+    if (auto strategy = readEntryLoopStrategy(fvSchemes, subDict, entry))
+    {
+        return *strategy;
+    }
     if (!subDict.empty() && fvSchemes.isDict(subDict)
         && fvSchemes.subDict(subDict).contains("strategy"))
     {
@@ -37,8 +67,18 @@ LoopStrategy readLoopStrategy(const Dictionary& fvSchemes, const std::string& su
     return DEFAULT_LOOP_STRATEGY;
 }
 
-LoopStrategy readFusedLoopStrategy(const Dictionary& fvSchemes)
+LoopStrategy readFusedLoopStrategy(
+    const Dictionary& fvSchemes, const std::string& divEntry, const std::string& laplacianEntry
+)
 {
+    if (auto strategy = readEntryLoopStrategy(fvSchemes, "divSchemes", divEntry))
+    {
+        return *strategy;
+    }
+    if (auto strategy = readEntryLoopStrategy(fvSchemes, "laplacianSchemes", laplacianEntry))
+    {
+        return *strategy;
+    }
     if (fvSchemes.isDict("divSchemes") && fvSchemes.subDict("divSchemes").contains("strategy"))
     {
         return readLoopStrategy(fvSchemes, "divSchemes");

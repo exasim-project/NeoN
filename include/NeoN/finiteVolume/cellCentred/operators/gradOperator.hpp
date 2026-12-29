@@ -195,7 +195,7 @@ public:
             std::string schemeName = "grad(" + this->getVector().name + ")";
             auto tokens = dict.subDict("gradSchemes").get<NeoN::TokenList>(schemeName);
             gradOperatorStrategy_ = GradOperatorFactory<ValueType>::create(
-                this->exec(), mesh, tokens, readLoopStrategy(dict, "gradSchemes")
+                this->exec(), mesh, tokens, readLoopStrategy(dict, "gradSchemes", schemeName)
             );
         }
         else

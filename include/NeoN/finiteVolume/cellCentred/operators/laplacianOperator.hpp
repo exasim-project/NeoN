@@ -197,8 +197,8 @@ public:
         if (std::holds_alternative<NeoN::Dictionary>(input))
         {
             auto dict = std::get<NeoN::Dictionary>(input);
-            strategy = readLoopStrategy(dict, "laplacianSchemes");
             std::string schemeName = "laplacian(" + gamma_.name + "," + this->field_.name + ")";
+            strategy = readLoopStrategy(dict, "laplacianSchemes", schemeName);
             tokens = dict.subDict("laplacianSchemes").get<NeoN::TokenList>(schemeName);
         }
         else

@@ -188,8 +188,8 @@ public:
         if (std::holds_alternative<NeoN::Dictionary>(input))
         {
             auto dict = std::get<NeoN::Dictionary>(input);
-            strategy = readLoopStrategy(dict, "divSchemes");
             std::string schemeName = "div(" + faceFlux_.name + "," + this->getVector().name + ")";
+            strategy = readLoopStrategy(dict, "divSchemes", schemeName);
             tokens = dict.subDict("divSchemes").get<NeoN::TokenList>(schemeName);
         }
         else
