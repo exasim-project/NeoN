@@ -412,3 +412,106 @@ def test_dictionary_get_str_keeps_embedded_nul():
     d.insert_token_list("words", neon.TokenList(["a\0b", "c"]))
     assert d.get[str]("s") == "left\0right"
     assert d.get[list[str]]("words") == ["a\0b", "c"]
+
+
+# Dictionary from a Python dict
+def test_dictionary_from_a_python_dict():
+    sub = neon.Dictionary({"n": 1})
+    d = neon.Dictionary(
+        {
+            "flag": True,
+            "n": 3,
+            "tol": 1e-6,
+            "scheme": "linear",
+            "U": neon.Vec3(1.0, 2.0, 3.0),
+            "tokens": neon.TokenList(["a", "b"]),
+            "sub": sub,
+        }
+    )
+    assert d.size() == 7
+    # a bool is not stored as an int, nor an int as a double
+    assert d.entryType("flag") == "bool"
+    assert d.get_bool("flag") is True
+    assert d.entryType("n") == "int"
+    assert d.get_int("n") == 3
+    assert d.get_double("tol") == 1e-6
+    assert d.get_string("scheme") == "linear"
+    assert d.get_vec3("U") == neon.Vec3(1.0, 2.0, 3.0)
+    assert d.get_token_list("tokens").get_string(1) == "b"
+    # a Dictionary is copied
+    sub.insert_int("n", 2)
+    assert d.subDict("sub").get_int("n") == 1
+
+
+def test_dictionary_from_a_nested_python_dict():
+    d = neon.Dictionary(
+        {"divSchemes": {"div(phi,U)": ["Gauss", "limitedLinear", 0.5, 1, True]}, "a": {"b": {"c": 1}}}
+    )
+    tokens = d.subDict("divSchemes").get_token_list("div(phi,U)")
+    assert [tokens.type_name(i) for i in range(tokens.size())] == [
+        "string",
+        "string",
+        "double",
+        "int",
+        "bool",
+    ]
+    assert tokens.get_double(2) == 0.5
+    assert d.subDict("a").subDict("b").get_int("c") == 1
+
+
+def test_dictionary_from_an_empty_dict():
+    assert neon.Dictionary({}).empty()
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, (1, 2), 1j, b"linear", 2**40, {"bad": None}, [1.0, None]],
+    ids=["None", "tuple", "complex", "bytes", "large_int", "nested", "in_list"],
+)
+def test_dictionary_names_the_key_of_an_unsupported_value(value):
+    with pytest.raises(TypeError, match="key 'bad'"):
+        neon.Dictionary({"good": 1, "bad": value})
+
+
+def test_dictionary_keys_must_be_strings():
+    with pytest.raises(TypeError, match="must be str, not 1"):
+        neon.Dictionary({1: "a"})
+
+
+def test_dictionary_takes_numpy_scalars():
+    np = pytest.importorskip("numpy")
+    d = neon.Dictionary({"n": np.int64(3), "tol": np.float32(0.5), "list": [np.int32(1), np.float64(2.5)]})
+    assert d.entryType("n") == "int"
+    assert d.get_int("n") == 3
+    assert d.entryType("tol") == "double"
+    assert d.get_double("tol") == 0.5
+    tokens = d.get_token_list("list")
+    assert [tokens.type_name(i) for i in range(tokens.size())] == ["int", "double"]
+
+
+def test_dictionary_rejects_a_value_that_contains_itself():
+    d = {}
+    d["self"] = d
+    with pytest.raises(ValueError, match="key 'self' contains itself"):
+        neon.Dictionary(d)
+    lst = [1]
+    lst.append(lst)
+    with pytest.raises(ValueError, match="key 'l' contains itself"):
+        neon.Dictionary({"l": lst})
+    # the same object twice side by side is fine
+    shared = {"a": 1}
+    assert neon.Dictionary({"x": shared, "y": shared}).subDict("y").get_int("a") == 1
+
+
+@pytest.mark.parametrize("container", ["dict", "list"])
+def test_dictionary_rejects_too_deep_nesting(container):
+    value = 1.0
+    for _ in range(100000):
+        value = {"a": value} if container == "dict" else [value]
+    with pytest.raises(RecursionError, match="key 'a'"):
+        neon.Dictionary({"a": value})
+    # a moderately nested value still converts
+    nested = {"x": 1}
+    for _ in range(50):
+        nested = {"a": nested}
+    assert neon.Dictionary(nested).subDict("a").isDict("a")

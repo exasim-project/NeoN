@@ -7,9 +7,11 @@
 #include <nanobind/stl/vector.h>
 #include <nanobind/stl/unordered_map.h>
 
+#include <algorithm>
 #include <any>
 #include <string>
 #include <typeinfo>
+#include <vector>
 
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/tokenList.hpp"
@@ -136,6 +138,106 @@ bool parseSwitch(const std::string& word, bool& out)
         }
     }
     return false;
+}
+
+// The dicts and lists being converted, innermost last: a value that is one of them contains
+// itself, e.g. d["self"] = d, and would recurse without end.
+using OpenContainers = std::vector<PyObject*>;
+
+// Python's recursion limit for one level of nested dicts and lists: a deeply nested value raises
+// RecursionError instead of exhausting the native stack
+class RecursionGuard
+{
+public:
+
+    explicit RecursionGuard(const std::string& key)
+    {
+        const auto where = " while converting the value for key '" + key + "'";
+        if (Py_EnterRecursiveCall(where.c_str()) != 0) throw nb::python_error();
+    }
+    ~RecursionGuard() { Py_LeaveRecursiveCall(); }
+    RecursionGuard(const RecursionGuard&) = delete;
+    RecursionGuard& operator=(const RecursionGuard&) = delete;
+};
+
+// isinstance(value, numbers.<abc>): also true for the NumPy scalars, e.g. np.int64, np.float32
+bool isNumber(nb::handle value, const char* abc)
+{
+    return nb::isinstance(value, nb::module_::import_("numbers").attr(abc));
+}
+
+NeoN::Dictionary toDictionary(const nb::dict& values, OpenContainers& open);
+
+/* @brief A Python value as the C++ type insert_* stores; key names it in the error message */
+std::any toAny(nb::handle value, const std::string& key, OpenContainers& open)
+{
+    // bool before int: True is also an int in Python
+    if (nb::isinstance<nb::bool_>(value)) return nb::cast<bool>(value);
+    if (nb::isinstance<nb::str>(value)) return nb::cast<std::string>(value);
+    if (nb::isinstance<NeoN::Vec3>(value)) return nb::cast<NeoN::Vec3>(value);
+    if (nb::isinstance<NeoN::TokenList>(value)) return nb::cast<NeoN::TokenList>(value);
+    if (nb::isinstance<NeoN::Dictionary>(value)) return nb::cast<NeoN::Dictionary>(value);
+    if (nb::isinstance<nb::dict>(value) || nb::isinstance<nb::list>(value))
+    {
+        if (std::find(open.begin(), open.end(), value.ptr()) != open.end())
+        {
+            throw nb::value_error(("Value for key '" + key + "' contains itself").c_str());
+        }
+        RecursionGuard guard(key);
+        open.push_back(value.ptr());
+        std::any result;
+        if (nb::isinstance<nb::dict>(value))
+        {
+            result = toDictionary(nb::borrow<nb::dict>(value), open);
+        }
+        else
+        {
+            NeoN::TokenList tokens;
+            for (nb::handle token : nb::borrow<nb::list>(value))
+            {
+                tokens.insert(toAny(token, key, open));
+            }
+            result = std::move(tokens);
+        }
+        open.pop_back();
+        return result;
+    }
+    if (nb::isinstance<nb::int_>(value) || isNumber(value, "Integral"))
+    {
+        int i = 0;
+        if (nb::try_cast(value, i)) return i;
+        throw nb::type_error(("Value for key '" + key + "' does not fit into an int").c_str());
+    }
+    if (nb::isinstance<nb::float_>(value) || isNumber(value, "Real"))
+    {
+        return PyFloat_AsDouble(value.ptr());
+    }
+    throw nb::type_error(("Value for key '" + key + "' has the unsupported type "
+                          + nb::cast<std::string>(nb::str(value.type())))
+                             .c_str());
+}
+
+NeoN::Dictionary toDictionary(const nb::dict& values, OpenContainers& open)
+{
+    NeoN::Dictionary dict;
+    for (auto [key, value] : values)
+    {
+        if (!nb::isinstance<nb::str>(key))
+        {
+            throw nb::type_error(
+                ("Dictionary keys must be str, not " + nb::cast<std::string>(nb::repr(key))).c_str()
+            );
+        }
+        const auto name = nb::cast<std::string>(key);
+        dict.insert(name, toAny(value, name, open));
+    }
+    return dict;
+}
+
+NeoN::Dictionary toDictionary(const nb::dict& values)
+{
+    OpenContainers open {values.ptr()};
+    return toDictionary(values, open);
 }
 
 bool isBuiltin(nb::handle type, PyTypeObject* builtin)
@@ -371,6 +473,14 @@ void registerInputs(nb::module_& m)
     nb::class_<NeoN::Dictionary>(m, "Dictionary", "A dictionary storing key-value pairs")
         .def(nb::init<>(), "Create an empty Dictionary")
         .def(nb::init<const NeoN::Dictionary&>(), "Copy constructor")
+        .def(
+            "__init__",
+            [](NeoN::Dictionary& self, const nb::dict& values)
+            { new (&self) NeoN::Dictionary(toDictionary(values)); },
+            "values"_a,
+            "Create a Dictionary from a Python dict, also a nested one. A value is a bool, int, "
+            "float, str, Vec3, TokenList, Dictionary, dict or list (which becomes a TokenList)"
+        )
         .def("empty", &NeoN::Dictionary::empty, "Check if the dictionary is empty")
         .def(
             "size",

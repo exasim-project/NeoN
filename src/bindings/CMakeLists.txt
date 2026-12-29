@@ -132,6 +132,11 @@ if(DEFINED SKBUILD)
   install(TARGETS _neon LIBRARY DESTINATION neon COMPONENT python)
   install(FILES ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/__init__.py DESTINATION neon)
   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../neon/py.typed DESTINATION neon)
+  # OPTIONAL: a CUDA or Windows build generates no stub, see above
+  install(
+    FILES ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/_neon.pyi
+    DESTINATION neon
+    OPTIONAL)
 else()
   # Standalone installation
   install(TARGETS _neon LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/python/neon)
