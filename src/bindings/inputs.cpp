@@ -144,21 +144,10 @@ bool parseSwitch(const std::string& word, bool& out)
 // itself, e.g. d["self"] = d, and would recurse without end.
 using OpenContainers = std::vector<PyObject*>;
 
-// Python's recursion limit for one level of nested dicts and lists: a deeply nested value raises
-// RecursionError instead of exhausting the native stack
-class RecursionGuard
-{
-public:
-
-    explicit RecursionGuard(const std::string& key)
-    {
-        const auto where = " while converting the value for key '" + key + "'";
-        if (Py_EnterRecursiveCall(where.c_str()) != 0) throw nb::python_error();
-    }
-    ~RecursionGuard() { Py_LeaveRecursiveCall(); }
-    RecursionGuard(const RecursionGuard&) = delete;
-    RecursionGuard& operator=(const RecursionGuard&) = delete;
-};
+// Nesting depth of dicts and lists beyond which the conversion raises RecursionError. A fixed
+// bound rather than Py_EnterRecursiveCall: Python's C recursion limit (8000 levels in 3.12) is
+// deeper than the native stack holds for this recursion, and sys.setrecursionlimit can raise it.
+constexpr std::size_t maxNesting = 100;
 
 // isinstance(value, numbers.<abc>): also true for the NumPy scalars, e.g. np.int64, np.float32
 bool isNumber(nb::handle value, const char* abc)
@@ -183,7 +172,13 @@ std::any toAny(nb::handle value, const std::string& key, OpenContainers& open)
         {
             throw nb::value_error(("Value for key '" + key + "' contains itself").c_str());
         }
-        RecursionGuard guard(key);
+        if (open.size() >= maxNesting)
+        {
+            const auto message = "Value for key '" + key + "' is nested deeper than "
+                               + std::to_string(maxNesting) + " levels";
+            PyErr_SetString(PyExc_RecursionError, message.c_str());
+            throw nb::python_error();
+        }
         open.push_back(value.ptr());
         std::any result;
         if (nb::isinstance<nb::dict>(value))
