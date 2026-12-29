@@ -188,6 +188,17 @@ def test_full_slice_copies_another_vector(executor, cls, values, value):
     np.testing.assert_array_equal(_host(v), values)
 
 
+def test_full_slice_copies_a_vector_of_another_executor(executor):
+    host = neon.ScalarVector(neon.SerialExecutor(), 3)
+    host[:] = np.array([1.0, 2.0, 3.0])
+    v = neon.ScalarVector(executor[1], 3)
+    v[:] = host
+    np.testing.assert_array_equal(_host(v), [1.0, 2.0, 3.0])
+    back = neon.ScalarVector(neon.SerialExecutor(), 3)
+    back[:] = v
+    np.testing.assert_array_equal(_host(back), [1.0, 2.0, 3.0])
+
+
 def test_full_slice_takes_a_strided_array(executor):
     v = neon.ScalarVector(executor[1], 3)
     v[:] = np.arange(6.0)[::2]
@@ -382,6 +393,24 @@ def test_reductions_of_values_with_one_sign(executor):
     assert neon.ScalarVector(executor[1], [3.0, 2.0]).min() == 2.0
     assert neon.LabelVector(executor[1], [-3, -2]).max() == -2
     assert neon.LabelVector(executor[1], [3, 2]).min() == 2
+
+
+def test_max_and_min_reach_infinity_and_skip_nan(executor):
+    inf, nan = float("inf"), float("nan")
+    assert neon.ScalarVector(executor[1], [-inf, -inf]).max() == -inf
+    assert neon.ScalarVector(executor[1], [inf, inf]).min() == inf
+    assert neon.ScalarVector(executor[1], [nan, 1.0, nan, -1.0]).max() == 1.0
+    assert neon.ScalarVector(executor[1], [nan, 1.0, nan, -1.0]).min() == -1.0
+    assert np.isnan(neon.ScalarVector(executor[1], [nan, nan]).max())
+    assert np.isnan(neon.ScalarVector(executor[1], [nan, nan]).min())
+
+
+def test_max_and_min_skip_nan_in_a_large_vector(executor):
+    values = np.sin(np.arange(100_000.0))
+    values[::7] = np.nan
+    v = _vector(neon.ScalarVector, executor[1], values)
+    assert v.max() == np.nanmax(values)
+    assert v.min() == np.nanmin(values)
 
 
 def test_reductions_of_a_large_vector(executor):

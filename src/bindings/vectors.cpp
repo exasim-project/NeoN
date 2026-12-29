@@ -229,27 +229,39 @@ struct WeightedSumKernel
     void operator()(const NeoN::localIdx i, T& sum) const { sum += values[i] * weights[i]; }
 };
 
-template<typename T>
-struct MaxKernel
+// The largest (largest = true) or smallest element that is not nan. A functor with init and
+// join rather than Kokkos::Max or Kokkos::Min: their start value is the largest finite number,
+// so max() of a vector of only -inf gave -1.8e308. `found` stays false if every element is nan.
+template<typename T, bool largest>
+struct ExtremumKernel
 {
+    struct Result
+    {
+        T value;
+        bool found;
+    };
+    using value_type = Result;
+
     NeoN::View<const T> values;
 
     NEON_INLINE_FUNCTION
-    void operator()(const NeoN::localIdx i, T& max) const
+    static bool better(const T a, const T b) { return largest ? a > b : a < b; }
+
+    NEON_INLINE_FUNCTION
+    void init(Result& result) const { result = Result {T {}, false}; }
+
+    NEON_INLINE_FUNCTION
+    void join(Result& dst, const Result& src) const
     {
-        if (values[i] > max) max = values[i];
+        if (src.found && (!dst.found || better(src.value, dst.value))) dst = src;
     }
-};
-
-template<typename T>
-struct MinKernel
-{
-    NeoN::View<const T> values;
 
     NEON_INLINE_FUNCTION
-    void operator()(const NeoN::localIdx i, T& min) const
+    void operator()(const NeoN::localIdx i, Result& result) const
     {
-        if (values[i] < min) min = values[i];
+        const T value = values[i];
+        if (value != value) return; // nan
+        if (!result.found || better(value, result.value)) result = Result {value, true};
     }
 };
 
@@ -260,6 +272,20 @@ void requireNotEmpty(const NeoN::Vector<T>& v, const std::string& op)
     {
         throw std::invalid_argument(op + " of an empty vector");
     }
+}
+
+template<typename T, bool largest>
+T extremum(const NeoN::Vector<T>& self, const std::string& op)
+{
+    requireNotEmpty(self, op);
+    using Kernel = ExtremumKernel<T, largest>;
+    typename Kernel::Result result {T {}, false};
+    NeoN::parallelReduce(self.exec(), self.range(), Kernel {self.view()}, result);
+    if constexpr (std::is_floating_point_v<T>)
+    {
+        if (!result.found) return std::numeric_limits<T>::quiet_NaN();
+    }
+    return result.value;
 }
 
 // Reductions on the executor of the vector; max and min only for numbers.
@@ -306,33 +332,15 @@ void bindReductions(nb::class_<NeoN::Vector<T>>& cls)
     {
         cls.def(
                "max",
-               [](const Vec& self)
-               {
-                   requireNotEmpty(self, "max");
-                   T max = std::numeric_limits<T>::lowest();
-                   Kokkos::Max<T> reducer(max);
-                   NeoN::parallelReduce(
-                       self.exec(), self.range(), MaxKernel<T> {self.view()}, reducer
-                   );
-                   return max;
-               },
-               "The largest element, ignoring nan; ValueError for an empty vector. In a parallel "
-               "run this is the value of one MPI rank only"
+               [](const Vec& self) { return extremum<T, true>(self, "max"); },
+               "The largest element, ignoring nan; nan if every element is nan, ValueError for an "
+               "empty vector. In a parallel run this is the value of one MPI rank only"
         )
             .def(
                 "min",
-                [](const Vec& self)
-                {
-                    requireNotEmpty(self, "min");
-                    T min = std::numeric_limits<T>::max();
-                    Kokkos::Min<T> reducer(min);
-                    NeoN::parallelReduce(
-                        self.exec(), self.range(), MinKernel<T> {self.view()}, reducer
-                    );
-                    return min;
-                },
-                "The smallest element, ignoring nan; ValueError for an empty vector. In a "
-                "parallel run this is the value of one MPI rank only"
+                [](const Vec& self) { return extremum<T, false>(self, "min"); },
+                "The smallest element, ignoring nan; nan if every element is nan, ValueError for "
+                "an empty vector. In a parallel run this is the value of one MPI rank only"
             );
     }
 }
@@ -379,17 +387,12 @@ declare_vector(nb::module_& m, const std::string& name, const std::string& doc =
                 [](NeoN::Vector<T>& self, nb::handle key, const NeoN::Vector<T>& other)
                 {
                     requireFullSlice(key);
-                    if (self.exec() != other.exec())
-                    {
-                        throw std::invalid_argument(
-                            "vector[:] = other: both must live on the same executor"
-                        );
-                    }
                     copyInto(self, other.data(), other.size(), other.exec());
                 },
                 "key"_a,
                 "other"_a,
-                "v[:] = other: copy the values of another vector"
+                "v[:] = other: copy the values of another vector, also from another executor, "
+                "e.g. a host vector to the GPU"
             )
             .def(
                 "__setitem__",
