@@ -76,7 +76,10 @@ Examples how to integrate NeoN into CFD frameworks and how to write applications
 
 ## Documentation
 
-The online documentation can be found [here](https://exasim-project.com/NeoN/latest). Since NeoN is evolving quickly, the documentation might not always reflect the latest state.
+- [User guide](https://exasim-project.com/NeoN/latest): installation, concepts and examples
+- [API reference (Doxygen)](https://exasim-project.com/NeoN/latest/doxygen/html/index.html): classes, functions and headers
+
+Since NeoN is evolving quickly, the documentation might not always reflect the latest state.
 
 ## Contributing and Getting Help
 

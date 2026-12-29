@@ -127,4 +127,21 @@ TEST_CASE("reconstruct")
     }
 }
 
+// faceBased and cellBased accumulate the same face sums, so both agree to round-off.
+TEST_CASE("reconstruct faceBased and cellBased loop strategies agree")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    fvcc::SurfaceField<scalar> phi(exec, "phi", mesh, surfaceBCs);
+    Catch::randomizeVector(phi.internalVector());
+    Catch::randomizeVector(phi.boundaryData().value());
+
+    const auto faceBased = fvcc::reconstruct(phi, fvcc::LoopStrategy::faceBased);
+    const auto cellBased = fvcc::reconstruct(phi, fvcc::LoopStrategy::cellBased);
+    REQUIRE_THAT(cellBased.internalVector(), Equals(faceBased.internalVector(), RoundOff {}));
+}
+
 }

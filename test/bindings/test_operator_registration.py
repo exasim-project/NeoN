@@ -38,8 +38,9 @@ EXPECTED_SCHEMES = {
     "laplacian<Vector,scalar>": {"Gauss"},
     # Surface-interpolation schemes register from their headers, so they are not part of the
     # explicit-instantiation workaround above -- but they share the table with it, and the sets
-    # differ by design (linearUpwindV is vector-only, limitedLinear is scalar-only), so pin both.
-    "surfaceInterpolation<scalar>": {"linear", "upwind", "linearUpwind", "limitedLinear"},
+    # differ by design (linearUpwindV is vector-only; limitedLinear and vanLeer are scalar-only), so
+    # pin both.
+    "surfaceInterpolation<scalar>": {"linear", "upwind", "linearUpwind", "limitedLinear", "vanLeer"},
     "surfaceInterpolation<Vector>": {"linear", "upwind", "linearUpwind", "linearUpwindV"},
 }
 

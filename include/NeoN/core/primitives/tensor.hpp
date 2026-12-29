@@ -8,6 +8,7 @@
 #include <cmath>
 #include <iosfwd>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/primitives/label.hpp"
@@ -211,7 +212,7 @@ scalar mag(const Tensor& t)
     {
         s += t.data()[k] * t.data()[k];
     }
-    return sqrt(s);
+    return NeoN::sqrt(s);
 }
 
 /** @brief Frobenius norm squared */

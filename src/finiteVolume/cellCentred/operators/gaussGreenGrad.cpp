@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/gaussGreenGrad.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -12,7 +13,7 @@
 #include <vector>
 
 #include "NeoN/finiteVolume/cellCentred/interpolation/linear.hpp"
-#include "NeoN/finiteVolume/cellCentred/stencil/cellToFaceStencil.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
@@ -33,37 +34,19 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
-/* @brief returns the internal cell-to-face stencil of the mesh, built once and cached in
-** mesh.stencilDB()
-*/
-std::shared_ptr<const SegmentedVector<localIdx, localIdx>>
-readOrCreateCellFaces(const UnstructuredMesh& mesh)
-{
-    using CellFaces = SegmentedVector<localIdx, localIdx>;
-    auto& db = mesh.stencilDB();
-    if (!db.contains("GaussGreenGradCellFaces"))
-    {
-        db.insert(
-            std::string("GaussGreenGradCellFaces"),
-            std::shared_ptr<const CellFaces>(
-                std::make_shared<CellFaces>(CellToFaceStencil(mesh).computeInternalStencil())
-            )
-        );
-    }
-    return db.get<std::shared_ptr<const CellFaces>>("GaussGreenGradCellFaces");
-}
-
 /* @brief free standing function implementation of the explicit gradient operator
 ** ie computes \sum_f \phi_f
 **
 ** @param[in] in - Vector on which the gradient should be computed
 ** @param[in,out] out - Vector to hold the result
+** @param[in] loopStrategy - face- or cell-based accumulation of the internal faces
 */
 void computeGrad(
     const VolumeField<scalar>& in,
     const SurfaceInterpolation<scalar>& surfInterp,
     Vector<Vec3>& out,
-    const dsl::Coeff operatorScaling
+    const dsl::Coeff operatorScaling,
+    const LoopStrategy loopStrategy
 )
 {
     const UnstructuredMesh& mesh = in.mesh();
@@ -75,55 +58,37 @@ void computeGrad(
 
     auto surfGradPhi = out.view();
 
-    const auto [boundaryFaceOwners, faceOwners, faceNormals, surfV] = views(
-        mesh.boundaryMesh().faceOwners(), mesh.faceOwners(), mesh.faceNormals(), mesh.cellVolumes()
-    );
+    const auto [boundaryFaceOwners, faceNormals, surfV] =
+        views(mesh.boundaryMesh().faceOwners(), mesh.faceNormals(), mesh.cellVolumes());
     const auto surfPhif = phif.internalVector().view();
     const auto surfPhifB = phif.boundaryData().value().view();
 
+    const auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
 
     // Green-Gauss gradient theorem: ∇φ_C = (1/V_C) * sum_f S_f * φ_f
     //
-    // S_f points from owner to neighbour by construction (valid for all internal faces).
-    //   owner cell:     S_f is the outward area vector  →  +S_f * φ_f  (add)
-    //   neighbour cell: S_f points inward to neighbour  → −S_f * φ_f  (subtract)
-    // Each cell sums its own internal faces, so no atomics are needed.
-    const auto cellFaces = readOrCreateCellFaces(mesh);
-    const auto [cellFacesValues, cellFacesSegments] =
-        views(cellFaces->values(), cellFaces->segments());
-    parallelFor(
+    // S_f points from owner to neighbour by construction (valid for all internal faces):
+    // +S_f * φ_f for the owner cell, −S_f * φ_f for the neighbour cell.
+    accumulateFaceFluxes(
         exec,
-        {0, mesh.nCells()},
-        NEON_LAMBDA(const localIdx celli) {
-            Vec3 grad = zero<Vec3>();
-            for (auto i = cellFacesSegments[celli]; i < cellFacesSegments[celli + 1]; ++i)
-            {
-                const auto fi = cellFacesValues[i];
-                const Vec3 flux = faceNormals[fi] * surfPhif[fi];
-                if (faceOwners[fi] == celli)
-                {
-                    grad += flux; // +S_f * φ_f
-                }
-                else
-                {
-                    grad -= flux; // −S_f * φ_f
-                }
-            }
-            surfGradPhi[celli] += grad;
-        },
+        loopStrategy,
+        mesh,
+        surfGradPhi,
+        NEON_LAMBDA(const localIdx facei) { return Vec3(faceNormals[facei] * surfPhif[facei]); },
         "computeGradInternal"
     );
 
     // Boundary faces: only the owner cell is on this rank.
     const auto bFaceNormals = mesh.boundaryMesh().faceNormals().view();
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
         NEON_LAMBDA(const localIdx bfi) {
             auto own = boundaryFaceOwners[bfi];
             Vec3 valueOwn = bFaceNormals[bfi] * surfPhifB[bfi];
-            Kokkos::atomic_add(&surfGradPhi[own], valueOwn);
+            atomic(surfGradPhi[own]) += valueOwn;
         },
         "computeGradBoundary"
     );
@@ -139,7 +104,7 @@ void computeGrad(
                 auto bcfacei = nBoundaryFaces + procFacei;
                 auto own = boundaryFaceOwners[bcfacei];
                 Vec3 flux = bSf[bcfacei] * surfPhifB[bcfacei];
-                Kokkos::atomic_add(&surfGradPhi[own], flux);
+                atomic(surfGradPhi[own]) += flux;
             },
             "computeProcGradBoundary"
         );
@@ -231,7 +196,7 @@ void GaussGreenGrad::grad(
     const VolumeField<scalar>& phi, const dsl::Coeff operatorScaling, Vector<Vec3>& gradPhi
 ) const
 {
-    computeGrad(phi, surfaceInterpolation_, gradPhi, operatorScaling);
+    computeGrad(phi, surfaceInterpolation_, gradPhi, operatorScaling, loopStrategy_);
 };
 
 void GaussGreenGrad::grad(
@@ -240,7 +205,9 @@ void GaussGreenGrad::grad(
 {
     fill(gradPhi.internalVector(), zero<Vec3>());
 
-    computeGrad(phi, surfaceInterpolation_, gradPhi.internalVector(), operatorScaling);
+    computeGrad(
+        phi, surfaceInterpolation_, gradPhi.internalVector(), operatorScaling, loopStrategy_
+    );
     computeBoundaryGrad(phi, gradPhi, operatorScaling);
 }
 
@@ -253,30 +220,36 @@ GaussGreenGrad::grad(const VolumeField<scalar>& phi, const dsl::Coeff operatorSc
     auto gradBCs = createCalculatedProcBCs<VolumeBoundary<Vec3>>(phi.mesh());
     VolumeField<Vec3> gradPhi = VolumeField<Vec3>(phi.exec(), "gradPhi", phi.mesh(), gradBCs);
     fill(gradPhi.internalVector(), zero<Vec3>());
-    computeGrad(phi, surfaceInterpolation_, gradPhi.internalVector(), operatorScaling);
+    computeGrad(
+        phi, surfaceInterpolation_, gradPhi.internalVector(), operatorScaling, loopStrategy_
+    );
     computeBoundaryGrad(phi, gradPhi, operatorScaling);
     return gradPhi;
 }
 
 // ---- Tensor gradient implementation ----------------------------------------
 
-KOKKOS_INLINE_FUNCTION
-void atomicAddTensor(Tensor* target, sizeType row, sizeType col, scalar value)
+// gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
+NEON_INLINE_FUNCTION
+Tensor faceGradTensor(const Vec3& sf, const Vec3& faceU)
 {
-    Kokkos::atomic_add(&(*target)(row, col), value);
-}
-
-KOKKOS_INLINE_FUNCTION
-void atomicSubTensor(Tensor* target, sizeType row, sizeType col, scalar value)
-{
-    Kokkos::atomic_sub(&(*target)(row, col), value);
+    Tensor t;
+    for (sizeType row = 0; row < 3; ++row)
+    {
+        for (sizeType col = 0; col < 3; ++col)
+        {
+            t(row, col) = sf[col] * faceU[row];
+        }
+    }
+    return t;
 }
 
 void computeGradTensor(
     const VolumeField<Vec3>& u,
     const SurfaceInterpolation<Vec3>& surfInterpVec,
     Vector<Tensor>& gradU,
-    const dsl::Coeff operatorScaling
+    const dsl::Coeff operatorScaling,
+    const LoopStrategy loopStrategy
 )
 {
     const UnstructuredMesh& mesh = u.mesh();
@@ -286,39 +259,22 @@ void computeGradTensor(
     surfInterpVec.interpolate(u, uf);
 
     auto gT = gradU.view();
+    const auto atomic = atomicOps(exec);
 
-    const auto [owner, nei, SfAll, V, bFaceCells] = views(
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.faceNormals(),
-        mesh.cellVolumes(),
-        mesh.boundaryMesh().faceOwners()
-    );
+    const auto [SfAll, V, bFaceCells] =
+        views(mesh.faceNormals(), mesh.cellVolumes(), mesh.boundaryMesh().faceOwners());
     const auto ufInt = uf.internalVector().view();
     const auto ufBound = uf.boundaryData().value().view();
 
-    const localIdx nInt = mesh.nInternalFaces();
     const localIdx nBnd = mesh.nBoundaryFaces();
 
-    parallelFor(
+    // S_f points out of the owner and into the neighbour
+    accumulateFaceFluxes(
         exec,
-        {0, nInt},
-        NEON_LAMBDA(const localIdx f) {
-            const Vec3 sf = SfAll[f];
-            const Vec3 faceU = ufInt[f];
-            const auto o = owner[f];
-            const auto n = nei[f];
-            // gradU(row,col) += Sf[col] * U[row]  (Gauss-Green)
-            for (sizeType row = 0; row < 3; ++row)
-            {
-                for (sizeType col = 0; col < 3; ++col)
-                {
-                    const scalar c = sf[col] * faceU[row];
-                    atomicAddTensor(&gT[o], row, col, c);
-                    atomicSubTensor(&gT[n], row, col, c);
-                }
-            }
-        },
+        loopStrategy,
+        mesh,
+        gT,
+        NEON_LAMBDA(const localIdx f) { return faceGradTensor(SfAll[f], ufInt[f]); },
         "computeGradTensorInternal"
     );
 
@@ -327,16 +283,7 @@ void computeGradTensor(
         exec,
         {0, nBnd},
         NEON_LAMBDA(const localIdx bi) {
-            const auto o = bFaceCells[bi];
-            const Vec3 sf = bFaceNormals[bi];
-            const Vec3 faceU = ufBound[bi];
-            for (sizeType row = 0; row < 3; ++row)
-            {
-                for (sizeType col = 0; col < 3; ++col)
-                {
-                    atomicAddTensor(&gT[o], row, col, sf[col] * faceU[row]);
-                }
-            }
+            atomic(gT[bFaceCells[bi]]) += faceGradTensor(bFaceNormals[bi], ufBound[bi]);
         },
         "computeGradTensorBoundary"
     );
@@ -356,16 +303,7 @@ void computeGradTensor(
             {0, nProcBoundaryFaces},
             NEON_LAMBDA(const localIdx procFacei) {
                 const auto bcfacei = nBnd + procFacei;
-                const auto o = bFaceCells[bcfacei];
-                const Vec3 sf = bSf[bcfacei];
-                const Vec3 faceU = ufBound[bcfacei];
-                for (sizeType row = 0; row < 3; ++row)
-                {
-                    for (sizeType col = 0; col < 3; ++col)
-                    {
-                        atomicAddTensor(&gT[o], row, col, sf[col] * faceU[row]);
-                    }
-                }
+                atomic(gT[bFaceCells[bcfacei]]) += faceGradTensor(bSf[bcfacei], ufBound[bcfacei]);
             },
             "computeGradTensorProcBoundary"
         );
@@ -473,7 +411,9 @@ void GaussGreenGrad::gradTensor(
 ) const
 {
     fill(gradU.internalVector(), zero<Tensor>());
-    computeGradTensor(u, surfaceInterpolationVec_, gradU.internalVector(), operatorScaling);
+    computeGradTensor(
+        u, surfaceInterpolationVec_, gradU.internalVector(), operatorScaling, loopStrategy_
+    );
     computeBoundaryGradTensor(u, gradU);
 }
 
@@ -486,7 +426,9 @@ GaussGreenGrad::gradTensor(const VolumeField<Vec3>& u, const dsl::Coeff operator
     VolumeField<Tensor> gradU(u.exec(), "gradU", u.mesh(), calcBC);
     fill(gradU.internalVector(), zero<Tensor>());
 
-    computeGradTensor(u, surfaceInterpolationVec_, gradU.internalVector(), operatorScaling);
+    computeGradTensor(
+        u, surfaceInterpolationVec_, gradU.internalVector(), operatorScaling, loopStrategy_
+    );
     computeBoundaryGradTensor(u, gradU);
     return gradU;
 }

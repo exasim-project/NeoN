@@ -92,6 +92,9 @@ public:
         const VolumeField<FieldValueType>& phi,
         const dsl::Coeff operatorScaling) const override;
 
+    /* @brief sets the loop strategy of this wrapper and of the inner scheme */
+    void setLoopStrategy(LoopStrategy strategy) override;
+
     std::unique_ptr<DivOperatorFactory<FieldValueType, AssemblyType>> clone() const override;
 
 private:
@@ -116,7 +119,8 @@ void applyBoundedDivDiagonal(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const UnstructuredMesh& mesh,
-    const dsl::Coeff scaling
+    const dsl::Coeff scaling,
+    const LoopStrategy loopStrategy
 );
 
 extern template class BoundedDiv<scalar>;
