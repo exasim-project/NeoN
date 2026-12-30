@@ -10,6 +10,7 @@
 #include "NeoN/core/error.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
 #include "NeoN/core/input.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/loopStrategy.hpp"
 #include "NeoN/dsl/spatialOperator.hpp"
 #include "NeoN/mesh/unstructured/unstructuredMesh.hpp"
 #include "NeoN/finiteVolume/cellCentred/interpolation/surfaceInterpolation.hpp"
@@ -29,14 +30,20 @@ class GradOperatorFactory :
 
 public:
 
-    static std::unique_ptr<GradOperatorFactory<ValueType>>
-    create(const Executor& exec, const UnstructuredMesh& uMesh, const Input& inputs)
+    static std::unique_ptr<GradOperatorFactory<ValueType>> create(
+        const Executor& exec,
+        const UnstructuredMesh& uMesh,
+        const Input& inputs,
+        LoopStrategy strategy = DEFAULT_LOOP_STRATEGY
+    )
     {
         std::string key = (std::holds_alternative<Dictionary>(inputs))
                             ? std::get<Dictionary>(inputs).get<std::string>("GradOperator")
                             : std::get<TokenList>(inputs).next<std::string>();
         GradOperatorFactory<ValueType>::keyExistsOrError(key);
-        return GradOperatorFactory<ValueType>::table().at(key)(exec, uMesh, inputs);
+        auto op = GradOperatorFactory<ValueType>::table().at(key)(exec, uMesh, inputs);
+        op->setLoopStrategy(readFactoryLoopStrategy(inputs, strategy));
+        return op;
     }
 
     static std::string name() { return "GradOperatorFactory"; }
@@ -94,6 +101,11 @@ public:
         NF_ERROR_EXIT("gradTensor is not implemented for this gradient scheme");
     }
 
+    /* @brief selects the face- or cell-based accumulation of the face contributions */
+    virtual void setLoopStrategy(LoopStrategy strategy) { loopStrategy_ = strategy; }
+
+    LoopStrategy loopStrategy() const { return loopStrategy_; }
+
     // Pure virtual function for cloning
     virtual std::unique_ptr<GradOperatorFactory<ValueType>> clone() const = 0;
 
@@ -102,6 +114,8 @@ protected:
     const Executor exec_;
 
     const UnstructuredMesh& mesh_;
+
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 template<typename ValueType>
@@ -180,8 +194,9 @@ public:
             auto dict = std::get<NeoN::Dictionary>(input);
             std::string schemeName = "grad(" + this->getVector().name + ")";
             auto tokens = dict.subDict("gradSchemes").get<NeoN::TokenList>(schemeName);
-            gradOperatorStrategy_ =
-                GradOperatorFactory<ValueType>::create(this->exec(), mesh, tokens);
+            gradOperatorStrategy_ = GradOperatorFactory<ValueType>::create(
+                this->exec(), mesh, tokens, readLoopStrategy(dict, "gradSchemes", schemeName)
+            );
         }
         else
         {
