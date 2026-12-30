@@ -1,12 +1,13 @@
 ---
 name: review
-description: Review a NeoN pull request, branch or diff for clean-room provenance (code, comments, commit messages and PR text that derive from or reference OpenFOAM or other GPL source; asks for a literature citation instead) for DRY, concise code (duplicated logic, existing helpers not reused, needless verbosity) and for isolation of third-party components (MPI, Kokkos, Ginkgo, PETSc, SUNDIALS, ...) behind NeoN wrappers. Use when reviewing any PR or change set in NeoN.
+description: Review a NeoN pull request, branch or diff for clean-room provenance (code, comments, commit messages and PR text that derive from or reference OpenFOAM or other GPL source; asks for a literature citation instead), for DRY, concise code (duplicated logic, existing helpers not reused, needless verbosity), for isolation of third-party components (MPI, Kokkos, Ginkgo, PETSc, SUNDIALS, ...) behind NeoN wrappers, and for interface-breaking changes, naming the changes the consumer libraries (NeoFOAM-cpp, NeoFOAM) need. Use when reviewing any PR or change set in NeoN.
 ---
 
-# NeoN review: clean-room provenance, DRY and concise code, third-party isolation
+# NeoN review: clean-room provenance, DRY and concise code, third-party isolation, interface changes
 
-A review covers three checks: clean-room provenance, DRY and concise code, and isolation of
-third-party components. Report all three.
+A review covers four checks: clean-room provenance, DRY and concise code, isolation of
+third-party components, and interface-breaking changes with the changes they require in the
+consumer libraries. Report all four.
 
 ## Scope
 
@@ -136,10 +137,52 @@ git diff <base>...<head> -- include src | grep -nE '^\+' | grep -nE \
 Ignore hits inside the wrapper layers listed above. For each finding name the file and line, the
 third-party symbol and the wrapper to use or extend.
 
+## Interface changes and consumers
+
+NeoN is a library; its consumers break when its interface changes. The consumers to check:
+
+| consumer | uses | repo |
+|---|---|---|
+| NeoFOAM-cpp | the C++ API: solvers (`neoSimpleFoam`, `neoPimpleFoam`), algorithms, readers/writers, function objects | `exasim-project/NeoFOAM-cpp` |
+| NeoFOAM | the Python bindings (`src/bindings`), dictionary keywords, scheme and BC names | `exasim-project/NeoFOAM` |
+
+A change is interface-breaking if it:
+- removes or renames a public symbol (anything declared under `include/NeoN`, or exposed by
+  the Python bindings), or changes its signature, template parameters, return type or header;
+- changes behaviour behind an unchanged signature: the size or layout of a container (e.g.
+  `internalVector()` gaining ghost cells), the face or cell ordering, a sign or orientation
+  convention, which state a call updates or invalidates, or a default value;
+- removes or renames a runtime-selection name, dictionary keyword or file format entry.
+
+Find candidates in the removed and changed declarations:
+
+```bash
+git diff <base>...<head> -- include src/bindings | grep -E '^-[^-]' | grep -vE '^-\s*(//|\*|$)'
+```
+
+For each candidate, search the consumers on their `develop` branches, e.g.
+`gh search code --owner exasim-project '<symbol>'` or `git grep -n '<symbol>'` in a clone, and
+read the call sites: a behaviour change breaks callers that never mention a changed name.
+
+For each break, name the concrete change the consumer needs, e.g.
+- "`createCalculatedProcBCs` removed: NeoFOAM-cpp `examples/neoPimpleFoam/neoPimpleFoam.cpp:80`
+  uses `createCalculatedBCs` and calls `exchangeGhostCells()` after `correctBoundaryConditions()`"
+- "`mpi::reduce(mesh, v, op)` removed: NeoFOAM-cpp `src/algorithms/bound.cpp` uses
+  `mpi::allReduce(v, op)` behind `mesh.isDistributed()`"
+
+Then ask for:
+- a migration note in the PR description listing these changes, and a CHANGELOG entry that says
+  what breaks and what replaces it;
+- a companion PR in the consumer, linked from the NeoN PR, when the break affects code there.
+  If the consumer cannot follow yet, ask whether a deprecated forwarding overload can keep the
+  old interface for one release.
+
 ## Report
 
-Three parts, provenance first. Provenance: one line per finding with `file:line` (or commit hash),
+Four parts, provenance first. Provenance: one line per finding with `file:line` (or commit hash),
 class (Block / Rewrite / OK-but-note), the quoted text and the requested change; Block findings
 first. DRY and concise: one line per finding with both places and the concrete change.
 Third-party isolation: one line per finding with `file:line`, the third-party symbol and the
-wrapper to use or extend. If a part has no findings, say so.
+wrapper to use or extend. Interface changes: one line per break with the NeoN symbol or
+behaviour, old -> new, and per consumer the affected `file:line` and the required change; say
+whether a companion PR exists. If a part has no findings, say so.
