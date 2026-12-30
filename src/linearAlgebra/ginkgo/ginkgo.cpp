@@ -626,9 +626,8 @@ bool onAllRanks(const gko::LinOp* m, bool flag)
     using dist = gko::experimental::distributed::Matrix<scalar, label, gko::int64>;
     if (auto d = dynamic_cast<const dist*>(m))
     {
-        int mine = flag ? 1 : 0;
-        int all = 0;
-        MPI_Allreduce(&mine, &all, 1, MPI_INT, MPI_LAND, d->get_communicator().get());
+        int all = flag ? 1 : 0;
+        d->get_communicator().all_reduce(d->get_executor()->get_host(), &all, 1, MPI_LAND);
         return all != 0;
     }
 #endif
