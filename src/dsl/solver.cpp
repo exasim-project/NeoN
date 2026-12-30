@@ -18,15 +18,15 @@ namespace
 // Positive part of value times sign, per component.
 NEON_INLINE_FUNCTION scalar signedPositivePart(const scalar value, const scalar sign)
 {
-    return Kokkos::max(value * sign, scalar(0));
+    return NeoN::max(value * sign, scalar(0));
 }
 
 NEON_INLINE_FUNCTION Vec3 signedPositivePart(const Vec3& value, const Vec3& sign)
 {
     return Vec3(
-        Kokkos::max(value[0] * sign[0], scalar(0)),
-        Kokkos::max(value[1] * sign[1], scalar(0)),
-        Kokkos::max(value[2] * sign[2], scalar(0))
+        NeoN::max(value[0] * sign[0], scalar(0)),
+        NeoN::max(value[1] * sign[1], scalar(0)),
+        NeoN::max(value[2] * sign[2], scalar(0))
     );
 }
 
@@ -39,19 +39,6 @@ NEON_INLINE_FUNCTION scalar componentMultiply(const scalar lhs, const scalar rhs
 NEON_INLINE_FUNCTION Vec3 componentMultiply(const Vec3& lhs, const Vec3& rhs)
 {
     return Vec3(lhs[0] * rhs[0], lhs[1] * rhs[1], lhs[2] * rhs[2]);
-}
-
-// Atomic add, component by component for a Vec3.
-NEON_INLINE_FUNCTION void atomicAddValue(scalar* dest, const scalar value)
-{
-    Kokkos::atomic_add(dest, value);
-}
-
-NEON_INLINE_FUNCTION void atomicAddValue(Vec3* dest, const Vec3& value)
-{
-    Kokkos::atomic_add(&(*dest)[0], value[0]);
-    Kokkos::atomic_add(&(*dest)[1], value[1]);
-    Kokkos::atomic_add(&(*dest)[2], value[2]);
 }
 
 // Sum of the components.
@@ -200,6 +187,7 @@ void sumBoundaryMagnitudeExcess(
     MatrixValueType convention
 )
 {
+    const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
         {0, nBoundaryFaces},
@@ -207,7 +195,7 @@ void sumBoundaryMagnitudeExcess(
             const auto extra = scalar(2) * signedPositivePart(boundaryValues[bfi], convention);
             if (componentSum(extra) > 0)
             {
-                atomicAddValue(&negBoundary[boundaryCells[bfi]], extra);
+                atomic(negBoundary[boundaryCells[bfi]]) += extra;
             }
         },
         "applyMatrixRelaxationBoundaryMagnitude"
@@ -242,15 +230,14 @@ void relaxDiagonalTransform(
             {
                 if (colIdxs[idx] != celli)
                 {
-                    sumOff += Kokkos::abs(matrixValues[idx]);
+                    sumOff += NeoN::abs(matrixValues[idx]);
                 }
             }
             const auto diagIdx = ma.diagIdx(celli);
             const scalar dAug = matrixValues[diagIdx];
-            const scalar dMag = hasNegBoundary
-                                  ? Kokkos::abs(convention * dAug + negBoundaryV[celli])
-                                  : Kokkos::abs(dAug);
-            const scalar dDom = Kokkos::max(dMag + boundsV[celli][0], sumOff);
+            const scalar dMag = hasNegBoundary ? NeoN::abs(convention * dAug + negBoundaryV[celli])
+                                               : NeoN::abs(dAug);
+            const scalar dDom = NeoN::max(dMag + boundsV[celli][0], sumOff);
             const scalar dRelaxed = convention * (dDom * invAlpha - boundsV[celli][1]);
             matrixValues[diagIdx] = dRelaxed;
             rhs[celli] = rhs[celli] + (dRelaxed - dAug) * field[celli];
