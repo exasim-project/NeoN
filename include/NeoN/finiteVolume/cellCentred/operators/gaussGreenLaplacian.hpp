@@ -24,7 +24,8 @@ void computeLaplacianNonOrthCorrImpl(
     const SurfaceField<scalar>& gamma,
     const VolumeField<FieldValueType>& phi,
     const dsl::Coeff coeff,
-    const FaceNormalGradient<FieldValueType>& faceNormalGradient
+    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
+    const LoopStrategy loopStrategy
 );
 
 // Implicit transform-BC (slip/symmetry "implicit") per-component diagonal of the Laplacian,
