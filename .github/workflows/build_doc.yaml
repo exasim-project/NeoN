@@ -39,6 +39,8 @@ jobs:
     - run: pip install -r doc/requirements.txt
 
     - name: Build docs
+      env:
+        NEON_DOC_VERSION: ${{ github.event_name == 'pull_request' && format('Build_PR_{0}', github.event.number) || github.ref_type == 'tag' && github.ref_name || 'latest' }}
       run: |
         sphinx-build -b html ./doc ./docs_build/
         # Furo renders a red ERROR banner over any `.. contents::` block

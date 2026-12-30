@@ -8,6 +8,7 @@
 #include <cmath>
 #include <iosfwd>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
 #include "NeoN/core/primitives/tensor.hpp"
@@ -208,7 +209,7 @@ KOKKOS_INLINE_FUNCTION
 scalar mag(const SymmTensor& s)
 {
     // off-diagonal entries appear twice
-    return sqrt(
+    return NeoN::sqrt(
         s(0, 0) * s(0, 0) + s(1, 1) * s(1, 1) + s(2, 2) * s(2, 2)
         + scalar(2) * (s(0, 1) * s(0, 1) + s(0, 2) * s(0, 2) + s(1, 2) * s(1, 2))
     );

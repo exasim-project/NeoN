@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "NeoN/finiteVolume/cellCentred/boundary/volume/totalPressure.hpp"
+#include "NeoN/finiteVolume/cellCentred/boundary/volume/totalTemperature.hpp"
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
@@ -23,16 +25,21 @@ void setTotalPressureValue(
     View<const NeoN::scalar> boundaryFlux,
     bool hasFlux,
     View<const Vec3> boundaryVelocity,
-    bool hasVelocity
+    bool hasVelocity,
+    View<const NeoN::scalar> boundaryPsi,
+    bool hasPsi,
+    NeoN::scalar gamma,
+    bool supersonicZeroGradient
 )
 {
-    auto [refGradV, valueV, valueFractionV, refValueV] = views(
+    auto [refGradV, valueV, valueFractionV, refValueV, internalV, ownersV] = views(
         domainVector.boundaryData().refGrad(),
         domainVector.boundaryData().value(),
         domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue()
+        domainVector.boundaryData().refValue(),
+        domainVector.internalVector(),
+        mesh.boundaryMesh().faceOwners()
     );
-    (void)mesh;
 
     NeoN::parallelFor(
         domainVector.exec(),
@@ -44,25 +51,49 @@ void setTotalPressureValue(
             // here; the copies are a bool and a view handle, so this costs nothing.
             [[maybe_unused]] const bool velocityKnown = hasVelocity;
             [[maybe_unused]] const View<const Vec3> velocity = boundaryVelocity;
+            [[maybe_unused]] const bool psiKnown = hasPsi;
+            [[maybe_unused]] const View<const NeoN::scalar> psi = boundaryPsi;
+            [[maybe_unused]] const NeoN::scalar g = gamma;
+            [[maybe_unused]] const bool zeroGradientIfSupersonic = supersonicZeroGradient;
 
             // pos0(phi): 1 on outflow (phi >= 0), 0 on inflow.
             const bool inflow = hasFlux && boundaryFlux[i] < NeoN::scalar(0);
 
             ValueType p = p0;
+            bool supersonic = false;
             if constexpr (std::is_same<ValueType, NeoN::scalar>::value)
             {
-                if (inflow && velocityKnown)
+                const NeoN::scalar magSqrU =
+                    velocityKnown ? (velocity[i] & velocity[i]) : NeoN::scalar(0);
+                // M^2 = psi |U|^2/gamma >= 1
+                supersonic =
+                    zeroGradientIfSupersonic && velocityKnown && psiKnown && psi[i] * magSqrU >= g;
+                if (inflow && velocityKnown && !supersonic)
                 {
-                    const Vec3 u = velocity[i];
-                    const NeoN::scalar magSqrU = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
-                    p = p0 - NeoN::scalar(0.5) * magSqrU;
+                    const NeoN::scalar dynHead = NeoN::scalar(0.5) * magSqrU;
+                    if (!psiKnown)
+                    {
+                        p = p0 - dynHead;
+                    }
+                    else if (g > NeoN::scalar(1))
+                    {
+                        p = p0
+                          / NeoN::pow(
+                                stagnationTemperatureRatio(psi[i], magSqrU, g),
+                                g / (g - NeoN::scalar(1))
+                          );
+                    }
+                    else
+                    {
+                        p = p0 / (NeoN::scalar(1) + psi[i] * dynHead);
+                    }
                 }
             }
 
-            valueFractionV[i] = NeoN::scalar(1);
+            valueFractionV[i] = supersonic ? NeoN::scalar(0) : NeoN::scalar(1);
             refValueV[i] = p;
             refGradV[i] = NeoN::zero<ValueType>();
-            valueV[i] = p;
+            valueV[i] = supersonic ? internalV[ownersV[i]] : p;
         },
         "setTotalPressureValue"
     );
@@ -76,6 +107,10 @@ template void setTotalPressureValue<scalar>(
     View<const NeoN::scalar>,
     bool,
     View<const Vec3>,
+    bool,
+    View<const NeoN::scalar>,
+    bool,
+    NeoN::scalar,
     bool
 );
 template void setTotalPressureValue<Vec3>(
@@ -86,6 +121,10 @@ template void setTotalPressureValue<Vec3>(
     View<const NeoN::scalar>,
     bool,
     View<const Vec3>,
+    bool,
+    View<const NeoN::scalar>,
+    bool,
+    NeoN::scalar,
     bool
 );
 

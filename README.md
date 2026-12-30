@@ -76,10 +76,34 @@ Examples how to integrate NeoN into CFD frameworks and how to write applications
 
 ## Documentation
 
-The online documentation can be found [here](https://exasim-project.com/NeoN/latest). Since NeoN is evolving quickly, the documentation might not always reflect the latest state.
+- [User guide](https://exasim-project.com/NeoN/latest): installation, concepts and examples
+- [API reference (Doxygen)](https://exasim-project.com/NeoN/latest/doxygen/html/index.html): classes, functions and headers
+
+Since NeoN is evolving quickly, the documentation might not always reflect the latest state.
 
 ## Contributing and Getting Help
 
 - **Contributing:** see the [contributing guide](https://exasim-project.com/NeoN/latest/contributing.html) for the code style, the pull request workflow and how to build the documentation.
 - **Reporting bugs and requesting features:** open an issue on the [GitHub issue tracker](https://github.com/exasim-project/NeoN/issues). The contributing guide lists [what to include in a bug report](https://exasim-project.com/NeoN/latest/contributing.html#reporting-issues-and-getting-help).
 - **Questions and help:** ask on [GitHub Discussions](https://github.com/exasim-project/NeoN/discussions) or in the [Gitter chat](https://matrix.to/#/#NeoFOAM:gitter.im).
+
+## Citing NeoN
+
+If you use NeoN in your work, please cite the NeoN paper:
+
+```bibtex
+@misc{neon2026,
+  title         = {{NeoN}: A domain specific language for computational fluid dynamics},
+  author        = {Raghunathan, Dheeraj and Wang, Chih-Ta and Hetmann, Hendrik and Maftei, Andrei and
+                   Niessner, Jakob and Jones, Bevan and Weiss, Gregor and Koch, Marcel and
+                   Tsai, Yu-Hsiang and Scheufler, Henning and Olenik, Gregor},
+  year          = {2026},
+  eprint        = {2612.13273},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.MS},
+  doi           = {10.48550/arXiv.2612.13273},
+  url           = {https://arxiv.org/abs/2612.13273}
+}
+```
+
+To reference the exact NeoN version you used, also cite its software release on Zenodo: [10.5281/zenodo.14608520](https://doi.org/10.5281/zenodo.14608520) resolves to all versions, and each version has its own DOI there. GitHub's "Cite this repository" button, generated from [`CITATION.cff`](CITATION.cff), gives the paper in APA and BibTeX format.

@@ -44,7 +44,7 @@ SolverStats DiagonalSolver::solve(const la::LinearSystem<scalar>& sys, Vector<sc
 
             if (diagIdx < 0)
             {
-                Kokkos::abort("DiagonalSolver: diagonal entry not found");
+                NeoN::abort("DiagonalSolver: diagonal entry not found");
             }
 
             xV[i] = bV[i] / mtxV.values[diagIdx];
@@ -91,7 +91,7 @@ SolverStats DiagonalSolver::solve(const la::LinearSystem<Vec3>& sys, Vector<Vec3
 
             if (diagIdx < 0)
             {
-                Kokkos::abort("DiagonalSolver<Vec3>: diagonal entry not found");
+                NeoN::abort("DiagonalSolver<Vec3>: diagonal entry not found");
             }
 
             const Vec3& a = mtxV.values[diagIdx];

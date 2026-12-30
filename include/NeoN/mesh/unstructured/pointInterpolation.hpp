@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
 #include "NeoN/core/primitives/vec3.hpp"
@@ -94,11 +95,11 @@ KOKKOS_INLINE_FUNCTION ValueType interpolateCellPoint(
             scalar w[4];
             const scalar det =
                 pointToBarycentric(x, cc, m.points[ia], m.points[ib], m.points[ic], w);
-            if (Kokkos::fabs(det / m.cellVolumes[c]) <= tol)
+            if (NeoN::fabs(det / m.cellVolumes[c]) <= tol)
             {
                 continue;
             }
-            const scalar wMin = Kokkos::fmin(Kokkos::fmin(w[0], w[1]), Kokkos::fmin(w[2], w[3]));
+            const scalar wMin = NeoN::fmin(NeoN::fmin(w[0], w[1]), NeoN::fmin(w[2], w[3]));
             if (wMin > bestMin)
             {
                 bestMin = wMin;
