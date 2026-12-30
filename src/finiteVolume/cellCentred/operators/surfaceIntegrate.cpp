@@ -7,6 +7,7 @@
 #include "NeoN/core/atomicOps.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/surfaceIntegrate.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 #include "NeoN/core/executor/executor.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/core/primitives/scalar.hpp"
@@ -20,6 +21,66 @@ class Vec3;
 
 namespace NeoN::finiteVolume::cellCentred
 {
+
+namespace
+{
+
+/* @brief adds the boundary fluxes to their owner cells, then res *= operatorScaling / V */
+template<typename ValueType>
+void addBoundaryAndScale(
+    const Executor& exec,
+    View<const label> boundaryFaceOwners,
+    View<const ValueType> bFlux,
+    View<const scalar> v,
+    View<ValueType> res,
+    const dsl::Coeff operatorScaling
+)
+{
+    const auto atomic = atomicOps(exec);
+    parallelFor(
+        exec,
+        {0, boundaryFaceOwners.size()},
+        NEON_LAMBDA(const localIdx bfi) { atomic(res[boundaryFaceOwners[bfi]]) += bFlux[bfi]; },
+        "surfaceIntegrateBoundaryFaces"
+    );
+    parallelFor(
+        exec,
+        {0, v.size()},
+        NEON_LAMBDA(const localIdx celli) { res[celli] *= operatorScaling[celli] / v[celli]; },
+        "surfaceIntegrateInternalCells"
+    );
+}
+
+}
+
+template<typename ValueType>
+void surfaceIntegrate(
+    const Executor& exec,
+    const UnstructuredMesh& mesh,
+    const LoopStrategy loopStrategy,
+    View<const ValueType> flux,
+    View<const ValueType> bFlux,
+    View<ValueType> res,
+    const dsl::Coeff operatorScaling
+)
+{
+    accumulateFaceFluxes(
+        exec,
+        loopStrategy,
+        mesh,
+        res,
+        NEON_LAMBDA(const localIdx i) { return flux[i]; },
+        "surfaceIntegrateInternalFaces"
+    );
+    addBoundaryAndScale(
+        exec,
+        mesh.boundaryMesh().faceOwners().view(),
+        bFlux,
+        mesh.cellVolumes().view(),
+        res,
+        operatorScaling
+    );
+}
 
 template<typename ValueType>
 void surfaceIntegrate(
@@ -35,8 +96,6 @@ void surfaceIntegrate(
     const dsl::Coeff operatorScaling
 )
 {
-    auto nCells = v.size();
-    const auto nBoundaryFaces = boundaryFaceOwners.size();
     const auto atomic = atomicOps(exec);
     parallelFor(
         exec,
@@ -47,26 +106,19 @@ void surfaceIntegrate(
         },
         "surfaceIntegrateInternalFaces"
     );
-
-    parallelFor(
-        exec,
-        {0, nBoundaryFaces},
-        NEON_LAMBDA(const localIdx bfi) {
-            auto own = boundaryFaceOwners[bfi];
-            atomic(res[own]) += bFlux[bfi];
-        },
-        "surfaceIntegrateBoundaryFaces"
-    );
-
-    parallelFor(
-        exec,
-        {0, nCells},
-        NEON_LAMBDA(const localIdx celli) { res[celli] *= operatorScaling[celli] / v[celli]; },
-        "surfaceIntegrateInternalCells"
-    );
+    addBoundaryAndScale(exec, boundaryFaceOwners, bFlux, v, res, operatorScaling);
 }
 
 #define NF_DECLARE_COMPUTE_IMP_INT(TYPENAME)                                                       \
+    template void surfaceIntegrate<TYPENAME>(                                                      \
+        const Executor&,                                                                           \
+        const UnstructuredMesh&,                                                                   \
+        const LoopStrategy,                                                                        \
+        View<const TYPENAME>,                                                                      \
+        View<const TYPENAME>,                                                                      \
+        View<TYPENAME>,                                                                            \
+        const dsl::Coeff                                                                           \
+    );                                                                                             \
     template void surfaceIntegrate<TYPENAME>(                                                      \
         const Executor&,                                                                           \
         localIdx,                                                                                  \

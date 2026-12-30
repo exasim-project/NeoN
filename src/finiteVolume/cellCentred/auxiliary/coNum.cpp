@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "NeoN/core/atomicOps.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 #include "NeoN/core/containerFreeFunctions.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/finiteVolume/cellCentred/auxiliary/coNum.hpp"
@@ -31,39 +32,36 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
-std::pair<scalar, scalar> computeCoNum(const SurfaceField<scalar>& faceFlux, const scalar dt)
+std::pair<scalar, scalar>
+computeCoNum(const SurfaceField<scalar>& faceFlux, const scalar dt, const LoopStrategy loopStrategy)
 {
     const UnstructuredMesh& mesh = faceFlux.mesh();
     const auto exec = faceFlux.exec();
     VolumeField<scalar> phi(exec, "phi", mesh, createCalculatedBCs<VolumeBoundary<scalar>>(mesh));
     fill(phi.internalVector(), 0.0);
 
-    const auto [boundaryFaceOwners, volPhi, faceOwners, faceNeighbors, cellVolumes] = views(
-        mesh.boundaryMesh().faceOwners(),
-        phi.internalVector(),
-        mesh.faceOwners(),
-        mesh.faceNeighbors(),
-        mesh.cellVolumes()
-    );
+    const auto [boundaryFaceOwners, volPhi, cellVolumes] =
+        views(mesh.boundaryMesh().faceOwners(), phi.internalVector(), mesh.cellVolumes());
     const auto faceFluxes = faceFlux.internalVector().view();
     const auto bFaceFlux = faceFlux.boundaryData().value().view();
-    auto nInternalFaces = mesh.nInternalFaces();
     auto nBoundaryFaces = mesh.nBoundaryFaces();
 
     auto nProcBoundaryFaces = mesh.nProcBoundaryFaces();
     scalar maxCoNum = std::numeric_limits<scalar>::lowest();
     scalar meanCoNum = 0.0;
-    const auto atomic = atomicOps(exec);
-    parallelFor(
+    // every internal face adds |F_f| to both of its cells
+    accumulateFaceContributions(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx i) {
-            scalar flux = NeoN::sqrt(faceFluxes[i] * faceFluxes[i]);
-            atomic(volPhi[faceOwners[i]]) += flux;
-            atomic(volPhi[faceNeighbors[i]]) += flux;
+        loopStrategy,
+        mesh,
+        volPhi,
+        NEON_LAMBDA(const localIdx i, const localIdx, const bool) {
+            return NeoN::sqrt(faceFluxes[i] * faceFluxes[i]);
         },
         "computeCoNum::fluxInternal"
     );
+
+    const auto atomic = atomicOps(exec);
 
     parallelFor(
         exec,

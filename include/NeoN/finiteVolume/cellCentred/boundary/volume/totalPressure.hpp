@@ -40,6 +40,10 @@ namespace detail
 // = psi |U|^2/gamma, see e.g. NACA Report 1135, "Equations, tables, and charts for
 // compressible flow" (Ames Research Staff, 1953). For gamma = 1 it is p0 = p + 0.5 rho |U|^2
 // with rho = psi p, i.e. p = p0/(1 + 0.5 psi |U|^2).
+//
+// With supersonicZeroGradient == true (subsonicSupersonicPressureOutlet) and psi and U known,
+// a face with M^2 = psi |U|^2/gamma >= 1 is zero gradient (valueFraction = 0, value = owner
+// cell value) on inflow and outflow, since no information travels upstream through it.
 template<typename ValueType>
 void setTotalPressureValue(
     Field<ValueType>& domainVector,
@@ -52,7 +56,8 @@ void setTotalPressureValue(
     bool hasVelocity,
     View<const NeoN::scalar> boundaryPsi = {},
     bool hasPsi = false,
-    NeoN::scalar gamma = 1
+    NeoN::scalar gamma = 1,
+    bool supersonicZeroGradient = false
 );
 
 } // namespace detail

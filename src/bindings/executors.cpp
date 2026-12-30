@@ -29,8 +29,11 @@ void registerExecutors(nb::module_& m)
             "__hash__",
             [](const NeoN::SerialExecutor&) { return std::hash<std::string> {}("SerialExecutor"); }
         )
+        // is_operator: comparing with any other type is False instead of a TypeError
         .def(
-            "__eq__", [](const NeoN::SerialExecutor&, const NeoN::SerialExecutor&) { return true; }
+            "__eq__",
+            [](const NeoN::SerialExecutor&, const NeoN::SerialExecutor&) { return true; },
+            nb::is_operator()
         );
 
     nb::class_<NeoN::CPUExecutor>(m, "CPUExecutor", "Executor for multicore CPU parallelization")
@@ -42,7 +45,11 @@ void registerExecutors(nb::module_& m)
             "__hash__",
             [](const NeoN::CPUExecutor&) { return std::hash<std::string> {}("CPUExecutor"); }
         )
-        .def("__eq__", [](const NeoN::CPUExecutor&, const NeoN::CPUExecutor&) { return true; });
+        .def(
+            "__eq__",
+            [](const NeoN::CPUExecutor&, const NeoN::CPUExecutor&) { return true; },
+            nb::is_operator()
+        );
 
     nb::class_<NeoN::GPUExecutor>(m, "GPUExecutor", "Executor for GPU offloading")
         .def(nb::init<>(), "Create a GPU executor")
@@ -58,7 +65,8 @@ void registerExecutors(nb::module_& m)
             [](const NeoN::GPUExecutor&, const NeoN::GPUExecutor&)
             {
                 return true; // All GPUExecutors are equal
-            }
+            },
+            nb::is_operator()
         );
 
     m.def(
@@ -97,6 +105,14 @@ void registerExecutors(nb::module_& m)
         [](const NeoN::Executor& exec) { return std::holds_alternative<NeoN::GPUExecutor>(exec); },
         "exec"_a,
         "Check if an executor is a GPUExecutor"
+    );
+
+    m.def(
+        "fence",
+        [](const NeoN::Executor& exec) { NeoN::fence(exec); },
+        "exec"_a,
+        "Wait until the GPU has finished its work, e.g. to measure a time; returns at once for a "
+        "SerialExecutor or CPUExecutor"
     );
 
     m.def(

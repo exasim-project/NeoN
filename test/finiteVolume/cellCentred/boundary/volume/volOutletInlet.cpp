@@ -7,18 +7,7 @@
 
 #include "NeoN/NeoN.hpp"
 
-namespace fvcc = NeoN::finiteVolume::cellCentred;
-
-// Build a face-flux phi (surface scalar field) whose boundary faces all carry `flux`.
-fvcc::SurfaceField<NeoN::scalar>
-makeFlux(const NeoN::Executor& exec, const NeoN::UnstructuredMesh& mesh, NeoN::scalar flux)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
-    fvcc::SurfaceField<NeoN::scalar> phi(exec, "phi", mesh, bcs);
-    NeoN::fill(phi.internalVector(), flux);
-    NeoN::fill(phi.boundaryData().value(), flux);
-    return phi;
-}
+#include "boundaryTestFields.hpp"
 
 TEST_CASE("outletInlet_volume")
 {

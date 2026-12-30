@@ -55,3 +55,21 @@ def test_executor_equality():
 
     # different types are distinguishable
     assert type(exec1) != type(exec3)
+
+    # comparing different types is False, in both directions
+    assert exec1 != exec3
+    assert exec3 != exec1
+    assert exec1 != neon.GPUExecutor()
+    assert not exec1 == exec3
+    assert exec1 != "SerialExecutor"
+
+    # equal executors have the same hash
+    assert hash(exec1) == hash(exec2)
+    assert len({exec1, exec2, exec3, exec4}) == 2
+
+
+def test_fence(executor):
+    name, exec = executor
+    v = neon.ScalarVector(exec, 1000, 1.0)
+    assert neon.fence(exec) is None
+    assert neon.equal(v, 1.0)

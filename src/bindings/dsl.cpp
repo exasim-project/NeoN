@@ -11,7 +11,9 @@
 #include <nanobind/operators.h>
 
 #include <stdexcept>
+#include <type_traits>
 
+#include "NeoN/dsl/equation.hpp"
 #include "NeoN/dsl/expression.hpp"
 #include "NeoN/dsl/spatialOperator.hpp"
 #include "NeoN/dsl/temporalOperator.hpp"
@@ -113,10 +115,10 @@ namespace fvcc = NeoN::finiteVolume::cellCentred;
 
 // The operators and expressions do not expose their mesh, so only the executor can be checked
 // here; SourceTerm::explicitOperation rejects a field of another mesh size at assembly.
-template<typename Lhs, typename ValueType>
-void requireSameExecutor(const Lhs& lhs, const fvcc::VolumeField<ValueType>& field, const char* op)
+template<typename Lhs, typename Rhs>
+void requireSameExecutor(const Lhs& lhs, const Rhs& rhs, const char* op)
 {
-    if (lhs.exec() != field.exec())
+    if (lhs.exec() != rhs.exec())
     {
         throw std::invalid_argument(std::string(op) + ": operands must live on the same executor");
     }
@@ -149,6 +151,59 @@ void bindFieldSource(nb::handle type)
             nb::keep_alive<0, 1>(),
             nb::keep_alive<0, 2>()
         );
+}
+
+// Not nb::is_operator(): Python would turn its NotImplemented into False for a wrong operand, and
+// an equation would silently be lost. This raises TypeError. Hashing stays by identity.
+template<typename Lhs, typename Rhs>
+void bindEqual()
+{
+    nb::borrow<nb::class_<Lhs>>(nb::type<Lhs>())
+        .def(
+            "__eq__",
+            [](const Lhs& lhs, const Rhs& rhs)
+            {
+                requireSameExecutor(lhs, rhs, "lhs == rhs");
+                return lhs == rhs;
+            },
+            nb::keep_alive<0, 1>(),
+            nb::keep_alive<0, 2>(),
+            "The equation lhs == rhs. Comparing with an object of another type raises TypeError, "
+            "so `op in ops` can raise too"
+        );
+}
+
+// neon.solve(eqn, solution, t, dt, fv_schemes, fv_solution) for an expression or an equation
+template<typename Eqn, typename Field>
+void bindSolve(nb::module_& m)
+{
+    m.def(
+        "solve",
+        [](Eqn& eqn,
+           Field& sol,
+           scalar t,
+           scalar dt,
+           const Dictionary& schemes,
+           const Dictionary& solution)
+        {
+            if constexpr (std::is_same_v<Eqn, dsl::Equation<typename Field::VectorValueType>>)
+            {
+                auto exp = eqn.expression();
+                return dsl::solve(exp, sol, t, dt, schemes, solution);
+            }
+            else
+            {
+                return dsl::solve(eqn, sol, t, dt, schemes, solution);
+            }
+        },
+        "eqn"_a,
+        "solution"_a,
+        "t"_a,
+        "dt"_a,
+        "fv_schemes"_a,
+        "fv_solution"_a,
+        "Solve the equation for the field solution, from time t to t + dt"
+    );
 }
 
 // The scheme of fvc::interpolate(field): interpolationSchemes "interpolate(<name>)", else
@@ -252,6 +307,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
             nb::keep_alive<0, 1>()
         )
         .def(
+            "__neg__",
+            [](const SpatialOp& self) { return scalar(-1.0) * self; },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
             "__add__",
             [](SpatialOp& self, const SpatialOp& rhs) { return self + rhs; },
             nb::is_operator(),
@@ -289,6 +350,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
             nb::keep_alive<0, 1>()
         )
         .def(
+            "__neg__",
+            [](const TemporalOp& self) { return scalar(-1.0) * self; },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
             "__add__",
             [](TemporalOp& self, const TemporalOp& rhs) { return self + rhs; },
             nb::is_operator(),
@@ -322,6 +389,12 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
         .def(
             "__rmul__",
             [](const Expr& self, scalar coeff) { return coeff * self; },
+            nb::is_operator(),
+            nb::keep_alive<0, 1>()
+        )
+        .def(
+            "__neg__",
+            [](const Expr& self) { return scalar(-1.0) * self; },
             nb::is_operator(),
             nb::keep_alive<0, 1>()
         )
@@ -384,6 +457,46 @@ void declare_dsl_components(nb::module_& m, const std::string& suffix)
     bindFieldSource<Expr, ValueType>(nb::type<Expr>());
     bindFieldSource<SpatialOp, ValueType>(nb::type<SpatialOp>());
     bindFieldSource<TemporalOp, ValueType>(nb::type<TemporalOp>());
+
+    using Eqn = dsl::Equation<ValueType>;
+    nb::class_<Eqn>(
+        m, ("Equation" + suffix).c_str(), "An equation lhs == rhs that keeps both sides apart"
+    )
+        .def(
+            "lhs",
+            nb::overload_cast<>(&Eqn::lhs),
+            nb::rv_policy::reference_internal,
+            "The left-hand side"
+        )
+        .def(
+            "rhs",
+            nb::overload_cast<>(&Eqn::rhs),
+            nb::rv_policy::reference_internal,
+            "The right-hand side"
+        )
+        .def(
+            "expression",
+            &Eqn::expression,
+            nb::keep_alive<0, 1>(),
+            "The equation as one expression, lhs - rhs"
+        )
+        .def(
+            "__bool__",
+            [](const Eqn&) -> bool
+            {
+                throw nb::type_error("lhs == rhs is an equation and has no truth value; use 'is' "
+                                     "to compare objects");
+            }
+        );
+    bindEqual<SpatialOp, SpatialOp>();
+    bindEqual<SpatialOp, TemporalOp>();
+    bindEqual<SpatialOp, Expr>();
+    bindEqual<TemporalOp, SpatialOp>();
+    bindEqual<TemporalOp, TemporalOp>();
+    bindEqual<TemporalOp, Expr>();
+    bindEqual<Expr, SpatialOp>();
+    bindEqual<Expr, TemporalOp>();
+    bindEqual<Expr, Expr>();
 }
 
 void registerDSL(nb::module_& m)
@@ -501,6 +614,13 @@ void registerDSL(nb::module_& m)
     );
     exp_m.def(
         "div",
+        [](const ScalarSurfField& flux, const VectorVolField& phi)
+        { return dsl::exp::div(flux, phi); },
+        nb::keep_alive<0, 1>(),
+        nb::keep_alive<0, 2>()
+    );
+    exp_m.def(
+        "div",
         [](const ScalarSurfField& flux) { return dsl::exp::div(flux); },
         nb::keep_alive<0, 1>()
     );
@@ -530,26 +650,11 @@ void registerDSL(nb::module_& m)
         nb::keep_alive<0, 2>()
     );
 
-    // solve
-    m.def(
-        "solve",
-        [](dsl::Expression<scalar>& exp,
-           ScalarVolField& sol,
-           scalar t,
-           scalar dt,
-           const Dictionary& schemes,
-           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); }
-    );
-
-    m.def(
-        "solve",
-        [](dsl::Expression<Vec3>& exp,
-           VectorVolField& sol,
-           scalar t,
-           scalar dt,
-           const Dictionary& schemes,
-           const Dictionary& solution) { return dsl::solve(exp, sol, t, dt, schemes, solution); }
-    );
+    // solve: one binding each for an expression and an equation, for scalar and Vec3 fields
+    bindSolve<dsl::Expression<scalar>, ScalarVolField>(m);
+    bindSolve<dsl::Equation<scalar>, ScalarVolField>(m);
+    bindSolve<dsl::Expression<Vec3>, VectorVolField>(m);
+    bindSolve<dsl::Equation<Vec3>, VectorVolField>(m);
 
     // Test hook: assemble only the implicit SPATIAL operators of an expression into an empty
     // linear system for `mesh` and hand back the host-side matrix values and rhs. There is no
