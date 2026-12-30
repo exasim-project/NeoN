@@ -119,13 +119,16 @@ public:
 
 protected:
 
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* b, gko::AbstractMultiVector* x) const override
     {
         this->get_composition()->apply(b, x);
     }
 
     void apply_impl(
-        const gko::LinOp* alpha, const gko::LinOp* b, const gko::LinOp* beta, gko::LinOp* x
+        const gko::AbstractMultiVector* alpha,
+        const gko::AbstractMultiVector* b,
+        const gko::AbstractMultiVector* beta,
+        gko::AbstractMultiVector* x
     ) const override
     {
         this->get_composition()->apply(alpha, b, beta, x);
@@ -216,12 +219,8 @@ private:
             prolong = p;
         }
         // P^T (A P)
-        auto ap = csr::create(exec, prolong->get_size());
-        A->apply(prolong, ap);
-        auto coarseOp = gko::share(
-            csr::create(exec, gko::dim<2> {prolong->get_size()[1], prolong->get_size()[1]})
-        );
-        restrict->apply(ap, coarseOp);
+        auto ap = A->multiply(prolong);
+        auto coarseOp = gko::share(restrict->multiply(ap));
         this->set_multigrid_level(prolong, coarseOp, restrict);
         if (reuseData && !reuseData->initialized_)
         {
@@ -321,7 +320,7 @@ private:
         using dist = gko::experimental::distributed::Matrix<ValueType, IndexType, G>;
         using gko::experimental::distributed::build_partition_from_local_size;
         auto exec = this->get_executor();
-        auto host = exec->get_master();
+        auto host = exec->get_host();
         auto comm = matrix->get_communicator();
         const int rank = comm.rank();
         const auto nGlobal = matrix->get_size()[0];
@@ -690,7 +689,7 @@ private:
     /** Coarsening and interpolation on the host; returns P (rows x C points) there. */
     std::unique_ptr<csr> interpolation(const csr* matrix) const
     {
-        auto host = this->get_executor()->get_master();
+        auto host = this->get_executor()->get_host();
         auto aHost = gko::clone(host, matrix);
         const auto n = static_cast<IndexType>(aHost->get_size()[0]);
         const auto* rp = aHost->get_const_row_ptrs();
