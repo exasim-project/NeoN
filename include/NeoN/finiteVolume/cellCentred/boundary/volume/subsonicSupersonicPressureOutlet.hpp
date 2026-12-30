@@ -25,6 +25,11 @@ namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 // at p0; a context without phi, U or psi is an error. Not modelled: a non-uniform p0 or gamma.
 //
 // References:
+// - The condition itself (a mixed outlet condition: free outflow where the Mach number is >= 1,
+//   the total pressure of the ambient medium otherwise; section 6.11 and table 7, supersonic
+//   nozzle jet): M.V. Kraposhin, "Study of capabilities of hybrid scheme for advection terms
+//   approximation in mathematical models of compressible flows", Proceedings of ISP RAS 28(3)
+//   (2016) 267-326, doi:10.15514/ISPRAS-2016-28(3)-16
 // - Choice of the condition by the number of incoming characteristics (static pressure prescribed
 //   at a subsonic outflow, every quantity extrapolated at a supersonic one): J. Blazek,
 //   "Computational Fluid Dynamics: Principles and Applications", 3rd ed., Butterworth-Heinemann,
