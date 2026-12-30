@@ -148,6 +148,118 @@ TEMPLATE_TEST_CASE("SourceTerm", "[template]", NeoN::scalar, NeoN::Vec3)
     }
 }
 
+// The segregated vector-solve form the DSL assembles a momentum equation in: a scalar matrix
+// shared by the components and a Vec3 right-hand side.
+TEST_CASE("SourceTerm of a vector field in the scalar-matrix form", "[sourceTerm]")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    // cells of volume 0.25, so that a missing volume factor shows
+    const NeoN::localIdx nCells = 4;
+    auto mesh = NeoN::create1DUniformMesh(exec, nCells);
+    {
+        const auto volH = mesh.cellVolumes().copyToHost();
+        REQUIRE(volH.view()[0] != Catch::Approx(1.0));
+    }
+
+    // the diagonal of every row holds expected and every other entry is zero
+    auto requireDiagonal = [&](const auto& lsHost, const scalar expected)
+    {
+        const auto& values = lsHost.matrix().values().view();
+        NeoN::localIdx nSet = 0;
+        for (NeoN::localIdx ii = 0; ii < values.size(); ++ii)
+        {
+            if (values[ii] != 0.0)
+            {
+                REQUIRE(values[ii] == Catch::Approx(expected));
+                ++nSet;
+            }
+        }
+        REQUIRE(nSet == (expected == 0.0 ? 0 : nCells));
+    };
+
+    auto coeffBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh);
+    fvcc::VolumeField<scalar> coeff(exec, "coeff", mesh, coeffBCs);
+    fill(coeff.internalVector(), 2.0);
+    fill(coeff.boundaryData().value(), 0.0);
+    coeff.correctBoundaryConditions();
+
+    const Vec3 phiValue(10.0, 20.0, -30.0);
+    auto volumeBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Vec3>>(mesh);
+    fvcc::VolumeField<Vec3> phi(exec, "sf", mesh, volumeBCs);
+    fill(phi.internalVector(), phiValue);
+    fill(phi.boundaryData().value(), zero<Vec3>());
+    phi.correctBoundaryConditions();
+
+    SECTION("Sp goes on the shared diagonal on " + execName)
+    {
+        fvcc::SourceTerm<Vec3> sTerm(Operator::Type::Implicit, coeff, phi);
+
+        auto ls = NeoN::la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        sTerm.implicitOperation(ls);
+        auto [lsHost, vol] = copyToHosts(ls, mesh.cellVolumes());
+        const auto& rhs = lsHost.rhs().view();
+
+        requireDiagonal(lsHost, 2.0 * vol.view()[0]);
+        for (NeoN::localIdx c = 0; c < nCells; ++c)
+        {
+            REQUIRE(rhs[c] == zero<Vec3>());
+        }
+    }
+
+    SECTION("SuSp with a negative coefficient goes on the right-hand side on " + execName)
+    {
+        // coeff = -3: nothing on the diagonal, rhs -= min(coeff, 0) * vol * phi per component
+        fill(coeff.internalVector(), -3.0);
+        fvcc::SourceTerm<Vec3> sTerm(Operator::Type::Implicit, coeff, phi, /*suSp=*/true);
+
+        auto ls = NeoN::la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        sTerm.implicitOperation(ls);
+        auto [lsHost, vol] = copyToHosts(ls, mesh.cellVolumes());
+        const auto& rhs = lsHost.rhs().view();
+
+        requireDiagonal(lsHost, 0.0);
+        for (NeoN::localIdx c = 0; c < nCells; ++c)
+        {
+            for (int d = 0; d < 3; ++d)
+            {
+                const auto di = static_cast<std::size_t>(d);
+                REQUIRE(rhs[c][di] == Catch::Approx(3.0 * vol.view()[c] * phiValue[di]));
+            }
+        }
+    }
+
+    SECTION("SuSp with a positive coefficient and a negative scaling on " + execName)
+    {
+        // the split is taken on the raw coefficient: -1 * SuSp(+2) negates the diagonal entry
+        fvcc::SourceTerm<Vec3> sTerm(Operator::Type::Implicit, coeff, phi, /*suSp=*/true);
+        sTerm.getCoefficient() = dsl::Coeff(-1.0);
+
+        auto ls = NeoN::la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        sTerm.implicitOperation(ls);
+        auto [lsHost, vol] = copyToHosts(ls, mesh.cellVolumes());
+        const auto& rhs = lsHost.rhs().view();
+
+        requireDiagonal(lsHost, -2.0 * vol.view()[0]);
+        for (NeoN::localIdx c = 0; c < nCells; ++c)
+        {
+            REQUIRE(rhs[c] == zero<Vec3>());
+        }
+    }
+
+    SECTION("an implicit source of a vector equation assembles through the DSL on " + execName)
+    {
+        // the path a momentum equation takes: Expression<Vec3> with a scalar matrix
+        dsl::Expression<Vec3> eqn(dsl::imp::source(coeff, phi));
+
+        auto ls = NeoN::la::createEmptyLinearSystem<scalar, Vec3>(mesh);
+        eqn.assembleSpatialOperator(ls);
+        auto [lsHost, vol] = copyToHosts(ls, mesh.cellVolumes());
+
+        requireDiagonal(lsHost, 2.0 * vol.view()[0]);
+    }
+}
+
 TEMPLATE_TEST_CASE("SourceTerm Su constructor", "[template]", NeoN::scalar, NeoN::Vec3)
 {
     auto [execName, exec] = GENERATE(allAvailableExecutor());
