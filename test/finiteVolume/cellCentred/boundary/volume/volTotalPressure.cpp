@@ -9,45 +9,7 @@
 
 #include <cmath>
 
-namespace fvcc = NeoN::finiteVolume::cellCentred;
-
-// Face-flux phi whose boundary faces all carry `flux`; its sign is what selects the
-// inflow/outflow branch.
-fvcc::SurfaceField<NeoN::scalar>
-makeFlux(const NeoN::Executor& exec, const NeoN::UnstructuredMesh& mesh, NeoN::scalar flux)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
-    fvcc::SurfaceField<NeoN::scalar> phi(exec, "phi", mesh, bcs);
-    NeoN::fill(phi.internalVector(), flux);
-    NeoN::fill(phi.boundaryData().value(), flux);
-    return phi;
-}
-
-// Velocity whose boundary faces all carry `u`; only its magnitude enters the dynamic head.
-fvcc::VolumeField<NeoN::Vec3>
-makeVelocity(const NeoN::Executor& exec, const NeoN::UnstructuredMesh& mesh, NeoN::Vec3 u)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::Vec3>>(mesh);
-    fvcc::VolumeField<NeoN::Vec3> vel(exec, "U", mesh, bcs);
-    NeoN::fill(vel.internalVector(), u);
-    NeoN::fill(vel.boundaryData().value(), u);
-    return vel;
-}
-
-// Scalar volume field whose boundary faces all carry `v`, e.g. the compressibility psi.
-fvcc::VolumeField<NeoN::scalar> makeScalar(
-    const NeoN::Executor& exec,
-    const NeoN::UnstructuredMesh& mesh,
-    const std::string& name,
-    NeoN::scalar v
-)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::scalar>>(mesh);
-    fvcc::VolumeField<NeoN::scalar> f(exec, name, mesh, bcs);
-    NeoN::fill(f.internalVector(), v);
-    NeoN::fill(f.boundaryData().value(), v);
-    return f;
-}
+#include "boundaryTestFields.hpp"
 
 TEST_CASE("totalPressure_volume")
 {
@@ -78,7 +40,7 @@ TEST_CASE("totalPressure_volume")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, 2.0); // outflow
-        auto vel = makeVelocity(exec, mesh, u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
         fvcc::BoundaryContext ctx;
         ctx.insert("phi", phi);
         ctx.insert("U", vel);
@@ -112,7 +74,7 @@ TEST_CASE("totalPressure_volume")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, -2.0); // inflow
-        auto vel = makeVelocity(exec, mesh, u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
         fvcc::BoundaryContext ctx;
         ctx.insert("phi", phi);
         ctx.insert("U", vel);
@@ -194,7 +156,7 @@ TEST_CASE("totalPressure_volume")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, -2.0);
-        auto vel = makeVelocity(exec, mesh, u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
 
         // Registered under the default names: the BC must NOT find them, so it falls back.
         {
@@ -256,8 +218,8 @@ TEST_CASE("totalPressure_volume_compressible")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, flux);
-        auto vel = makeVelocity(exec, mesh, u);
-        auto psiField = makeScalar(exec, mesh, "thermo:psi", psi);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
+        auto psiField = makeVolume<NeoN::scalar>(exec, mesh, "thermo:psi", psi);
         fvcc::BoundaryContext ctx;
         ctx.insert("phi", phi);
         ctx.insert("U", vel);

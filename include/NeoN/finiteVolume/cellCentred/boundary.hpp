@@ -21,6 +21,7 @@
 #include "boundary/volume/inletOutlet.hpp"
 #include "boundary/volume/outletInlet.hpp"
 #include "boundary/volume/totalPressure.hpp"
+#include "boundary/volume/subsonicSupersonicPressureOutlet.hpp"
 #include "boundary/volume/totalTemperature.hpp"
 #include "boundary/surface/empty.hpp"
 #include "boundary/surface/calculated.hpp"
@@ -157,6 +158,7 @@ extern template class fvcc::volumeBoundary::InletOutlet<Vec3>;
 extern template class fvcc::volumeBoundary::OutletInlet<scalar>;
 extern template class fvcc::volumeBoundary::OutletInlet<Vec3>;
 extern template class fvcc::volumeBoundary::TotalPressure<scalar>;
+extern template class fvcc::volumeBoundary::SubsonicSupersonicPressureOutlet<scalar>;
 extern template class fvcc::volumeBoundary::TotalTemperature<scalar>;
 
 extern template class fvcc::SurfaceBoundaryFactory<scalar>;
