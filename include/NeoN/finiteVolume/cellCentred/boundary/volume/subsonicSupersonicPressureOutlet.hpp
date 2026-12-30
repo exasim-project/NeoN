@@ -31,7 +31,8 @@ namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 //   2015, chapter 8 "Boundary Conditions", doi:10.1016/B978-0-08-099995-1.00008-7
 // - Isentropic stagnation relation: NACA Report 1135, "Equations, tables, and charts for
 //   compressible flow" (Ames Research Staff, 1953)
-// - The all-Mach pressure-based solver this condition is meant for: M. Kraposhin, A. Bovtrikova,
+// - The all-Mach pressure-based solver this condition is meant for, and c = sqrt(gamma R T)
+//   (eq. 8) with psi = 1/(R T) (eq. 14), i.e. c^2 = gamma/psi: M. Kraposhin, A. Bovtrikova,
 //   S. Strijhak, "Adaptation of Kurganov-Tadmor numerical scheme for applying in combination with
 //   the PISO method in numerical simulation of flows in a wide range of Mach numbers", Procedia
 //   Computer Science 66 (2015) 43-52, doi:10.1016/j.procs.2015.11.007
