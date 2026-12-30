@@ -44,6 +44,9 @@ void computeFaceDeltaVectors(
     auto dNei = faceDeltaNeighbour.internalVector().view();
     const auto [faceCenters, cellCenters, owners, neighbors] =
         views(mesh.faceCenters(), mesh.cellCenters(), mesh.faceOwners(), mesh.faceNeighbors());
+    // periodic faces: the neighbour centre as seen across the face
+    const auto shift = mesh.neighbourCentreShift().view();
+    const bool shifted = mesh.neighbourCentreShift().size() > 0;
 
     parallelFor(
         exec,
@@ -52,6 +55,7 @@ void computeFaceDeltaVectors(
             const Vec3 cf = faceCenters[facei];
             dOwn[facei] = cf - cellCenters[owners[facei]];
             dNei[facei] = cf - cellCenters[neighbors[facei]];
+            if (shifted) dNei[facei] -= shift[facei];
         },
         "computeFaceDeltaVectors"
     );
