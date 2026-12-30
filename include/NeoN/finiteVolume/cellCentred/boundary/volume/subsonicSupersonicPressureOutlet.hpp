@@ -23,6 +23,18 @@ namespace NeoN::finiteVolume::cellCentred::volumeBoundary
 // BoundaryContext (dictionary keys phi, U and psi; defaults "phi", "U" and "psi"); gamma is a
 // required dictionary entry, as in totalTemperature. Without a context the patch is a fixedValue
 // at p0; a context without phi, U or psi is an error. Not modelled: a non-uniform p0 or gamma.
+//
+// References:
+// - Choice of the condition by the number of incoming characteristics (static pressure prescribed
+//   at a subsonic outflow, every quantity extrapolated at a supersonic one): J. Blazek,
+//   "Computational Fluid Dynamics: Principles and Applications", 3rd ed., Butterworth-Heinemann,
+//   2015, chapter 8 "Boundary Conditions", doi:10.1016/B978-0-08-099995-1.00008-7
+// - Isentropic stagnation relation: NACA Report 1135, "Equations, tables, and charts for
+//   compressible flow" (Ames Research Staff, 1953)
+// - The all-Mach pressure-based solver this condition is meant for: M. Kraposhin, A. Bovtrikova,
+//   S. Strijhak, "Adaptation of Kurganov-Tadmor numerical scheme for applying in combination with
+//   the PISO method in numerical simulation of flows in a wide range of Mach numbers", Procedia
+//   Computer Science 66 (2015) 43-52, doi:10.1016/j.procs.2015.11.007
 template<typename ValueType>
 class SubsonicSupersonicPressureOutlet :
     public VolumeBoundaryFactory<ValueType>::template Register<
