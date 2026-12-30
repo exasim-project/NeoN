@@ -38,3 +38,21 @@ TEST_CASE("Courant Number")
         REQUIRE(maxCoNum == 0.04);
     }
 }
+
+TEST_CASE("Courant Number faceBased and cellBased loop strategies agree")
+{
+    namespace fvcc = NeoN::finiteVolume::cellCentred;
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = NeoN::create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
+    fvcc::SurfaceField<NeoN::scalar> sf(exec, "sf", mesh, bcs);
+    Catch::randomizeVector(sf.internalVector());
+    Catch::randomizeVector(sf.boundaryData().value());
+
+    const auto [maxFace, meanFace] = fvcc::computeCoNum(sf, 0.01, fvcc::LoopStrategy::faceBased);
+    const auto [maxCell, meanCell] = fvcc::computeCoNum(sf, 0.01, fvcc::LoopStrategy::cellBased);
+    REQUIRE(RoundOff {}(maxFace, maxCell));
+    REQUIRE(RoundOff {}(meanFace, meanCell));
+}

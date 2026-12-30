@@ -60,4 +60,32 @@ TEMPLATE_TEST_CASE("linear", "", NeoN::scalar, NeoN::Vec3)
         REQUIRE(outBHost.view()[i] == one<TestType>());
     }
 }
+
+// w*P + (1 - w)*N rounds away from P == N for some weights; w*(P - N) + N cannot.
+TEMPLATE_TEST_CASE("linear returns equal cell values exactly", "", NeoN::scalar, NeoN::Vec3)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = create1DUniformMesh(exec, 100);
+    auto weights = SurfaceField<scalar>(exec, "weights", mesh, {});
+    auto w = weights.internalVector().view();
+    parallelFor(
+        exec,
+        {0, mesh.nInternalFaces()},
+        NEON_LAMBDA(const localIdx facei) { w[facei] = scalar(facei + 1) / scalar(100); }
+    );
+    const TestType value = scalar(0.1) * one<TestType>();
+    auto in = VolumeField<TestType>(exec, "in", mesh, {});
+    auto out = SurfaceField<TestType>(exec, "out", mesh, {});
+    fill(in.internalVector(), value);
+
+    fvcc::computeLinearInterpolation(in, weights, out);
+
+    auto outHost = out.internalVector().copyToHost();
+    for (localIdx i = 0; i < mesh.nInternalFaces(); i++)
+    {
+        REQUIRE(outHost.view()[i] == value);
+    }
+}
 }

@@ -10,6 +10,9 @@
 #include <unordered_map>
 #include <utility>
 
+#include "NeoN/core/atomicOps.hpp"
+#include "NeoN/core/primitives/tensor.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 #include "NeoN/finiteVolume/cellCentred/boundary.hpp"
 #include "NeoN/core/parallelAlgorithms.hpp"
 #include "NeoN/core/vector/vector.hpp"
@@ -24,58 +27,74 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
-VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
+/* @brief Sf (x) Sf / |Sf|, the contribution of a face to the tensor of reconstruct */
+NEON_INLINE_FUNCTION
+Tensor faceTensor(const Vec3& sf, const scalar magSf)
+{
+    const scalar im = 1.0 / magSf;
+    Tensor t;
+    for (sizeType i = 0; i < 3; ++i)
+    {
+        for (sizeType j = 0; j < 3; ++j)
+        {
+            t(i, j) = sf[i] * sf[j] * im;
+        }
+    }
+    return t;
+}
+
+VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf, const LoopStrategy loopStrategy)
 {
     const auto& mesh = ssf.mesh();
     const auto exec = ssf.exec();
     const auto nCells = mesh.nCells();
-    const auto nInt = mesh.nInternalFaces();
     const auto nBnd = mesh.nBoundaryFaces();
     const auto nProc = mesh.nProcBoundaryFaces();
 
     const auto sf = mesh.faceNormals().view();  // Vec3 area vectors
     const auto magSf = mesh.faceAreas().view(); // |Sf|
-    const auto own = mesh.faceOwners().view();
-    const auto nei = mesh.faceNeighbors().view();
     const auto ssfI = ssf.internalVector().view();
     const auto bOwn = mesh.boundaryMesh().faceOwners().view();
     const auto bSf = mesh.boundaryMesh().faceNormals().view();
     const auto bMag = mesh.boundaryMesh().faceAreas().view();
     const auto ssfB = ssf.boundaryData().value().view();
 
-    // Per-cell symmetric 3x3 accumulators (6 comps) + rhs Vec3.
-    NeoN::Vector<NeoN::scalar> gxxVec(exec, nCells, 0.0), gxyVec(exec, nCells, 0.0),
-        gxzVec(exec, nCells, 0.0), gyyVec(exec, nCells, 0.0), gyzVec(exec, nCells, 0.0),
-        gzzVec(exec, nCells, 0.0);
+    // Per-cell symmetric 3x3 accumulator and rhs Vec3.
+    NeoN::Vector<Tensor> gVec(exec, nCells, zero<Tensor>());
     NeoN::Vector<NeoN::Vec3> b(exec, nCells, NeoN::Vec3 {0.0, 0.0, 0.0});
-    auto gxx = gxxVec.view(), gxy = gxyVec.view(), gxz = gxzVec.view(), gyy = gyyVec.view(),
-         gyz = gyzVec.view(), gzz = gzzVec.view();
+    auto gv = gVec.view();
     auto bv = b.view();
+    const auto atomic = atomicOps(exec);
+
+    // surfaceSum: every internal face adds the same value to its owner and its neighbour
+    accumulateFaceContributions(
+        exec,
+        loopStrategy,
+        mesh,
+        gv,
+        NEON_LAMBDA(const localIdx f, const localIdx, const bool) {
+            return faceTensor(sf[f], magSf[f]);
+        },
+        "reconstruct::tensorInternal"
+    );
+    accumulateFaceContributions(
+        exec,
+        loopStrategy,
+        mesh,
+        bv,
+        NEON_LAMBDA(const localIdx f, const localIdx, const bool) {
+            return NeoN::Vec3(sf[f] * (1.0 / magSf[f]) * ssfI[f]);
+        },
+        "reconstruct::rhsInternal"
+    );
 
     auto scatter =
         NEON_LAMBDA(const NeoN::localIdx c, const NeoN::Vec3& sf, NeoN::scalar mg, NeoN::scalar val)
     {
-        const NeoN::scalar im = 1.0 / mg;
-        Kokkos::atomic_add(&gxx[c], sf[0] * sf[0] * im);
-        Kokkos::atomic_add(&gxy[c], sf[0] * sf[1] * im);
-        Kokkos::atomic_add(&gxz[c], sf[0] * sf[2] * im);
-        Kokkos::atomic_add(&gyy[c], sf[1] * sf[1] * im);
-        Kokkos::atomic_add(&gyz[c], sf[1] * sf[2] * im);
-        Kokkos::atomic_add(&gzz[c], sf[2] * sf[2] * im);
-        Kokkos::atomic_add(&bv[c][0], sf[0] * im * val);
-        Kokkos::atomic_add(&bv[c][1], sf[1] * im * val);
-        Kokkos::atomic_add(&bv[c][2], sf[2] * im * val);
+        atomic(gv[c]) += faceTensor(sf, mg);
+        atomic(bv[c]) += sf * (1.0 / mg) * val;
     };
 
-    NeoN::parallelFor(
-        exec,
-        {0, nInt},
-        NEON_LAMBDA(const NeoN::localIdx f) {
-            scatter(own[f], sf[f], magSf[f], ssfI[f]); // surfaceSum: +owner
-            scatter(nei[f], sf[f], magSf[f], ssfI[f]); // surfaceSum: +neighbour
-        },
-        "reconstruct::scatterInternal"
-    );
     // Physical boundary faces: bSf points out of the owner cell and the stored face value is
     // already the outward flux, so no sign correction is needed.
     NeoN::parallelFor(
@@ -120,8 +139,9 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
         {0, nCells},
         NEON_LAMBDA(const NeoN::localIdx c) {
             // invert symmetric [[a,d,e],[d,ff,g],[e,g,h]] & b
-            const NeoN::scalar a0 = gxx[c], f0 = gyy[c], h0 = gzz[c];
-            const NeoN::scalar d = gxy[c], e = gxz[c], g = gyz[c];
+            const Tensor gc = gv[c];
+            const NeoN::scalar a0 = gc(0, 0), f0 = gc(1, 1), h0 = gc(2, 2);
+            const NeoN::scalar d = gc(0, 1), e = gc(0, 2), g = gc(1, 2);
             const NeoN::scalar tr = a0 + f0 + h0;
             const NeoN::Vec3 rhs = bv[c];
 
@@ -145,7 +165,7 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
             // case: it is rotation invariant and perturbs the well-resolved directions by only
             // O(1e-8) relative, while the (numerically ~zero) null component stays negligible.
             // Without it det==0 and the whole cell would be forced to zero.
-            if (!(Kokkos::fabs(det) > 1e-12 * tr * tr * tr))
+            if (!(NeoN::fabs(det) > 1e-12 * tr * tr * tr))
             {
                 const NeoN::scalar ridge = 1e-8 * tr;
                 a = a0 + ridge;
@@ -157,7 +177,7 @@ VolumeField<Vec3> reconstruct(const SurfaceField<scalar>& ssf)
             const NeoN::scalar c00 = ff * h - g * g;
             const NeoN::scalar c01 = e * g - d * h;
             const NeoN::scalar c02 = d * g - e * ff;
-            const NeoN::scalar id = (Kokkos::fabs(det) > 1e-300) ? 1.0 / det : 0.0;
+            const NeoN::scalar id = (NeoN::fabs(det) > 1e-300) ? 1.0 / det : 0.0;
             const NeoN::scalar c11 = a * h - e * e;
             const NeoN::scalar c12 = e * d - a * g;
             const NeoN::scalar c22 = a * ff - d * d;

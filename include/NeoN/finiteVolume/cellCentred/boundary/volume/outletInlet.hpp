@@ -38,36 +38,7 @@ void setOutletInletValue(
     ValueType outletValue,
     View<const NeoN::scalar> boundaryFlux,
     bool hasFlux
-)
-{
-    const auto internalV = domainVector.internalVector().view();
-
-    auto [refGradV, valueV, valueFractionV, refValueV, boundaryFaceOwnersV] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue(),
-        mesh.boundaryMesh().faceOwners()
-    );
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            const localIdx owner = boundaryFaceOwnersV[i];
-            const auto internal = internalV[owner];
-
-            // Outflow where the face flux is non-negative; otherwise inflow (zero-gradient).
-            const NeoN::scalar valueFraction = (hasFlux && boundaryFlux[i] >= 0.0) ? 1.0 : 0.0;
-
-            valueFractionV[i] = valueFraction;
-            refValueV[i] = outletValue;
-            refGradV[i] = NeoN::zero<ValueType>();
-            valueV[i] = outletValue * valueFraction + internal * (1.0 - valueFraction);
-        },
-        "setOutletInletValue"
-    );
-}
+);
 
 }
 

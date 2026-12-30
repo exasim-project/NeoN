@@ -7,30 +7,9 @@
 
 #include "NeoN/NeoN.hpp"
 
-namespace fvcc = NeoN::finiteVolume::cellCentred;
+#include <cmath>
 
-// Face-flux phi whose boundary faces all carry `flux`; its sign is what selects the
-// inflow/outflow branch.
-fvcc::SurfaceField<NeoN::scalar>
-makeFlux(const NeoN::Executor& exec, const NeoN::UnstructuredMesh& mesh, NeoN::scalar flux)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<NeoN::scalar>>(mesh);
-    fvcc::SurfaceField<NeoN::scalar> phi(exec, "phi", mesh, bcs);
-    NeoN::fill(phi.internalVector(), flux);
-    NeoN::fill(phi.boundaryData().value(), flux);
-    return phi;
-}
-
-// Velocity whose boundary faces all carry `u`; only its magnitude enters the dynamic head.
-fvcc::VolumeField<NeoN::Vec3>
-makeVelocity(const NeoN::Executor& exec, const NeoN::UnstructuredMesh& mesh, NeoN::Vec3 u)
-{
-    auto bcs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<NeoN::Vec3>>(mesh);
-    fvcc::VolumeField<NeoN::Vec3> vel(exec, "U", mesh, bcs);
-    NeoN::fill(vel.internalVector(), u);
-    NeoN::fill(vel.boundaryData().value(), u);
-    return vel;
-}
+#include "boundaryTestFields.hpp"
 
 TEST_CASE("totalPressure_volume")
 {
@@ -61,7 +40,7 @@ TEST_CASE("totalPressure_volume")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, 2.0); // outflow
-        auto vel = makeVelocity(exec, mesh, u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
         fvcc::BoundaryContext ctx;
         ctx.insert("phi", phi);
         ctx.insert("U", vel);
@@ -95,7 +74,7 @@ TEST_CASE("totalPressure_volume")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, -2.0); // inflow
-        auto vel = makeVelocity(exec, mesh, u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
         fvcc::BoundaryContext ctx;
         ctx.insert("phi", phi);
         ctx.insert("U", vel);
@@ -177,7 +156,7 @@ TEST_CASE("totalPressure_volume")
         NeoN::fill(field.internalVector(), 1.0);
 
         auto phi = makeFlux(exec, mesh, -2.0);
-        auto vel = makeVelocity(exec, mesh, u);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
 
         // Registered under the default names: the BC must NOT find them, so it falls back.
         {
@@ -214,5 +193,90 @@ TEST_CASE("totalPressure_volume")
         REQUIRE_THROWS(
             fvcc::VolumeBoundaryFactory<NeoN::scalar>::create("totalPressure", mesh, dict, 0)
         );
+    }
+}
+
+TEST_CASE("totalPressure_volume_compressible")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+
+    // Inflow: p = p0/(1 + 0.5 psi (gamma - 1)/gamma |U|^2)^(gamma/(gamma - 1)), and
+    // p = p0/(1 + 0.5 psi |U|^2) for gamma = 1; outflow: p = p0.
+    const NeoN::scalar p0 = 1e5;
+    const NeoN::scalar psi = 1.2;
+    const NeoN::Vec3 u {3.0, 4.0, 0.0}; // magSqr = 25
+
+    auto evaluate = [&](NeoN::Dictionary dict, NeoN::scalar flux, bool withPsi)
+    {
+        auto mesh = NeoN::createSingleCellMesh(exec);
+        dict.insert("type", std::string("totalPressure"));
+        dict.insert("p0", p0);
+        auto boundary =
+            fvcc::VolumeBoundaryFactory<NeoN::scalar>::create("totalPressure", mesh, dict, 0);
+
+        auto field = NeoN::Field<NeoN::scalar>(exec, mesh.nCells(), mesh.boundaryMesh().offset());
+        NeoN::fill(field.internalVector(), 1.0);
+
+        auto phi = makeFlux(exec, mesh, flux);
+        auto vel = makeVolume<NeoN::Vec3>(exec, mesh, "U", u);
+        auto psiField = makeVolume<NeoN::scalar>(exec, mesh, "thermo:psi", psi);
+        fvcc::BoundaryContext ctx;
+        ctx.insert("phi", phi);
+        ctx.insert("U", vel);
+        if (withPsi) ctx.insert("thermo:psi", psiField);
+
+        boundary->correctBoundaryCondition(field, ctx);
+
+        auto [valuesH, valueFractionH] =
+            copyToHosts(field.boundaryData().value(), field.boundaryData().valueFraction());
+        std::vector<NeoN::scalar> values;
+        for (auto& v : valuesH.view(boundary->range()))
+            values.push_back(v);
+        for (auto& f : valueFractionH.view(boundary->range()))
+            REQUIRE(f == Catch::Approx(1.0));
+        return values;
+    };
+
+    SECTION("inflow, gamma > 1 " + execName)
+    {
+        const NeoN::scalar gamma = 1.4;
+        const NeoN::scalar exponent = gamma / (gamma - 1);
+        NeoN::Dictionary dict;
+        dict.insert("psi", std::string("thermo:psi"));
+        dict.insert("gamma", gamma);
+
+        const NeoN::scalar expected = p0 / std::pow(1 + 0.5 * psi * 25.0 / exponent, exponent);
+        for (auto v : evaluate(dict, -2.0, true))
+            REQUIRE(v == Catch::Approx(expected));
+    }
+
+    SECTION("outflow keeps p0 " + execName)
+    {
+        NeoN::Dictionary dict;
+        dict.insert("psi", std::string("thermo:psi"));
+        dict.insert("gamma", NeoN::scalar(1.4));
+
+        for (auto v : evaluate(dict, 2.0, true))
+            REQUIRE(v == Catch::Approx(p0));
+    }
+
+    SECTION("inflow, gamma = 1 " + execName)
+    {
+        NeoN::Dictionary dict;
+        dict.insert("psi", std::string("thermo:psi"));
+        dict.insert("gamma", NeoN::scalar(1.0));
+
+        for (auto v : evaluate(dict, -2.0, true))
+            REQUIRE(v == Catch::Approx(p0 / (1 + 0.5 * psi * 25.0)));
+    }
+
+    SECTION("psi missing from the context falls back to the incompressible form " + execName)
+    {
+        NeoN::Dictionary dict;
+        dict.insert("psi", std::string("thermo:psi"));
+        dict.insert("gamma", NeoN::scalar(1.4));
+
+        for (auto v : evaluate(dict, -2.0, false))
+            REQUIRE(v == Catch::Approx(p0 - 0.5 * 25.0));
     }
 }

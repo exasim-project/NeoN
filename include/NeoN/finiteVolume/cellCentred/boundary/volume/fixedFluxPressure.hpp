@@ -25,31 +25,7 @@ void applyFixedFluxPressure(
     Field<ValueType>& domainVector,
     const UnstructuredMesh& mesh,
     std::pair<localIdx, localIdx> range
-)
-{
-    const auto iVector = domainVector.internalVector().view();
-
-    auto [refGradient, value, valueFraction, refValue, boundaryFaceOwners, deltaCoeffs] = views(
-        domainVector.boundaryData().refGrad(),
-        domainVector.boundaryData().value(),
-        domainVector.boundaryData().valueFraction(),
-        domainVector.boundaryData().refValue(),
-        mesh.boundaryMesh().faceOwners(),
-        mesh.boundaryMesh().deltaCoeffs()
-    );
-
-    NeoN::parallelFor(
-        domainVector.exec(),
-        range,
-        NEON_LAMBDA(const localIdx i) {
-            // reads (does not write) refGradient[i], set externally by constrainPressure
-            value[i] = iVector[boundaryFaceOwners[i]] + refGradient[i] * (1 / deltaCoeffs[i]);
-            valueFraction[i] = 0.0;          // only use refGrad
-            refValue[i] = zero<ValueType>(); // not used
-        },
-        "applyFixedFluxPressure"
-    );
-}
+);
 }
 
 /* @brief Fixed-flux pressure wall boundary condition.

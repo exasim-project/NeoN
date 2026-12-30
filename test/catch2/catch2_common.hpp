@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cmath>
+
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_template_test_macros.hpp>
@@ -93,6 +96,39 @@ struct Approx
     bool operator()(double rhs, double lhs) const
     {
         return Catch::Approx(rhs).margin(margin) == lhs;
+    }
+};
+
+/** @brief Predicate for values that agree to round-off: |rhs - lhs| <= tol * max(1, |rhs|), per
+ * component for Vec3 and Tensor.
+ *
+ * Unlike @ref Approx, which keeps Catch::Approx's default relative tolerance of about 1e-5, this
+ * also bounds the relative difference by tol.
+ */
+struct RoundOff
+{
+    NeoN::scalar tol = 1e-12; ///< Relative tolerance, absolute below magnitude 1.
+
+    bool operator()(double rhs, double lhs) const
+    {
+        return std::abs(rhs - lhs) <= tol * std::max(1.0, std::abs(rhs));
+    }
+
+    bool operator()(const NeoN::Vec3& rhs, const NeoN::Vec3& lhs) const
+    {
+        return (*this)(rhs[0], lhs[0]) && (*this)(rhs[1], lhs[1]) && (*this)(rhs[2], lhs[2]);
+    }
+
+    bool operator()(const NeoN::Tensor& rhs, const NeoN::Tensor& lhs) const
+    {
+        for (NeoN::sizeType i = 0; i < 3; ++i)
+        {
+            for (NeoN::sizeType j = 0; j < 3; ++j)
+            {
+                if (!(*this)(rhs(i, j), lhs(i, j))) return false;
+            }
+        }
+        return true;
     }
 };
 

@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "NeoN/core/atomicOps.hpp"
 #include "NeoN/finiteVolume/cellCentred/operators/boundedDiv.hpp"
+#include "NeoN/finiteVolume/cellCentred/operators/accumulateFaces.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -33,34 +35,27 @@ void applyBoundedDiagInternal(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const UnstructuredMesh& mesh,
-    const dsl::Coeff scaling
+    const dsl::Coeff scaling,
+    const LoopStrategy loopStrategy
 )
 {
     const auto exec = ls.exec();
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
-    const auto [fluxV, ownV, neiV] =
-        views(faceFlux.internalVector(), mesh.faceOwners(), mesh.faceNeighbors());
+    const auto fluxV = faceFlux.internalVector().view();
     auto values = ls.matrix().values().view();
-    const auto nInternalFaces = mesh.nInternalFaces();
 
-    parallelFor(
+    // diag[O] -= φ_f * scaling[O], diag[N] += φ_f * scaling[N]  (φ_f is -outflow for N)
+    accumulateFaceContributions(
         exec,
-        {0, nInternalFaces},
-        NEON_LAMBDA(const localIdx facei) {
-            const auto ownRow = ownV[facei];
-            const auto neiRow = neiV[facei];
-            const auto phiF = fluxV[facei];
-
-            // diag[O] -= φ_f * scaling[O]
-            Kokkos::atomic_sub(
-                &values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>()
-            );
-            // diag[N] += φ_f * scaling[N]  (φ_f is -outflow for N)
-            Kokkos::atomic_add(
-                &values[ma.diagIdx(neiRow)], phiF * scaling[neiRow] * one<AssemblyType>()
-            );
+        loopStrategy,
+        mesh,
+        values,
+        NEON_LAMBDA(const localIdx facei, const localIdx celli, const bool isOwner) {
+            const scalar sign = isOwner ? scalar(-1) : scalar(1);
+            return AssemblyType(sign * fluxV[facei] * scaling[celli] * one<AssemblyType>());
         },
-        "BoundedDiv::applyBoundedDiagInternal"
+        "BoundedDiv::applyBoundedDiagInternal",
+        MatrixDiagIndex {ma}
     );
 }
 
@@ -79,6 +74,7 @@ void applyBoundedDiagBoundary(
     const auto ma = ls.faceToMatrixAddress()->view(ls.matrix().sparsity()->rowOffs().view());
     const auto ownV = mesh.boundaryMesh().faceOwners().view();
     const auto bFluxV = faceFlux.boundaryData().value().view();
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
     const auto nBoundaryFaces = mesh.nBoundaryFaces();
 
@@ -88,9 +84,7 @@ void applyBoundedDiagBoundary(
         NEON_LAMBDA(const localIdx bfi) {
             const auto ownRow = ownV[bfi];
             const auto phiF = bFluxV[bfi];
-            Kokkos::atomic_sub(
-                &values[ma.diagIdx(ownRow)], phiF * scaling[ownRow] * one<AssemblyType>()
-            );
+            atomic(values[ma.diagIdx(ownRow)]) -= phiF * scaling[ownRow] * one<AssemblyType>();
         },
         "BoundedDiv::applyBoundedDiagBoundary"
     );
@@ -117,6 +111,7 @@ void applyBoundedDiagProcBoundary(
     const auto ownV = mesh.boundaryMesh().faceOwners().view();
     const auto isOwnerV = mesh.boundaryMesh().weights().view();
     const auto bFluxV = faceFlux.boundaryData().value().view();
+    const auto atomic = atomicOps(exec);
     auto values = ls.matrix().values().view();
 
     parallelFor(
@@ -128,9 +123,7 @@ void applyBoundedDiagProcBoundary(
             const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
             const auto phiF = bFluxV[bcfacei];
             const auto outflow = isOwnerFace ? phiF : -phiF;
-            Kokkos::atomic_sub(
-                &values[ma.diagIdx(cell)], outflow * scaling[cell] * one<AssemblyType>()
-            );
+            atomic(values[ma.diagIdx(cell)]) -= outflow * scaling[cell] * one<AssemblyType>();
         },
         "BoundedDiv::applyBoundedDiagProcBoundary"
     );
@@ -145,7 +138,8 @@ void applyBoundedExplicit(
     const SurfaceField<scalar>& faceFlux,
     const VolumeField<FieldValueType>& phi,
     const UnstructuredMesh& mesh,
-    const dsl::Coeff scaling
+    const dsl::Coeff scaling,
+    const LoopStrategy loopStrategy
 )
 {
     const auto exec = phi.exec();
@@ -159,18 +153,16 @@ void applyBoundedExplicit(
     // first keeps the (Σ φ) × ψ scaling correct under any face order.
     Vector<scalar> sumPhi(exec, result.size(), scalar(0));
     auto sumPhiV = sumPhi.view();
+    const auto atomic = atomicOps(exec);
 
     {
-        const auto [fluxV, ownV, neiV] =
-            views(faceFlux.internalVector(), mesh.faceOwners(), mesh.faceNeighbors());
-        parallelFor(
+        const auto fluxV = faceFlux.internalVector().view();
+        accumulateFaceFluxes(
             exec,
-            {0, mesh.nInternalFaces()},
-            NEON_LAMBDA(const localIdx facei) {
-                const auto phiF = fluxV[facei];
-                Kokkos::atomic_add(&sumPhiV[ownV[facei]], phiF);
-                Kokkos::atomic_sub(&sumPhiV[neiV[facei]], phiF);
-            },
+            loopStrategy,
+            mesh,
+            sumPhiV,
+            NEON_LAMBDA(const localIdx facei) { return fluxV[facei]; },
             "BoundedDiv::accumulateSumPhiInternal"
         );
     }
@@ -181,9 +173,7 @@ void applyBoundedExplicit(
         parallelFor(
             exec,
             {0, mesh.nBoundaryFaces()},
-            NEON_LAMBDA(const localIdx bfi) {
-                Kokkos::atomic_add(&sumPhiV[ownV[bfi]], bFluxV[bfi]);
-            },
+            NEON_LAMBDA(const localIdx bfi) { atomic(sumPhiV[ownV[bfi]]) += bFluxV[bfi]; },
             "BoundedDiv::accumulateSumPhiBoundary"
         );
     }
@@ -203,7 +193,7 @@ void applyBoundedExplicit(
                 const auto cell = ownV[bcfacei];
                 const auto isOwnerFace = isOwnerV[bcfacei] > 0.0;
                 const auto phiF = bFluxV[bcfacei];
-                Kokkos::atomic_add(&sumPhiV[cell], isOwnerFace ? phiF : -phiF);
+                atomic(sumPhiV[cell]) += isOwnerFace ? phiF : -phiF;
             },
             "BoundedDiv::accumulateSumPhiProc"
         );
@@ -259,7 +249,7 @@ void BoundedDiv<FieldValueType, AssemblyType>::div(
 {
     inner_->div(divPhi, faceFlux, phi, operatorScaling);
     applyBoundedExplicit<FieldValueType>(
-        divPhi.internalVector(), faceFlux, phi, this->mesh_, operatorScaling
+        divPhi.internalVector(), faceFlux, phi, this->mesh_, operatorScaling, this->loopStrategy_
     );
 }
 
@@ -272,7 +262,9 @@ void BoundedDiv<FieldValueType, AssemblyType>::div(
 ) const
 {
     inner_->div(divPhi, faceFlux, phi, operatorScaling);
-    applyBoundedExplicit<FieldValueType>(divPhi, faceFlux, phi, this->mesh_, operatorScaling);
+    applyBoundedExplicit<FieldValueType>(
+        divPhi, faceFlux, phi, this->mesh_, operatorScaling, this->loopStrategy_
+    );
 }
 
 template<typename FieldValueType, typename AssemblyType>
@@ -285,7 +277,7 @@ void BoundedDiv<FieldValueType, AssemblyType>::div(
 {
     inner_->div(ls, faceFlux, phi, operatorScaling);
     applyBoundedDivDiagonal<FieldValueType, AssemblyType>(
-        ls, faceFlux, this->mesh_, operatorScaling
+        ls, faceFlux, this->mesh_, operatorScaling, this->loopStrategy_
     );
 }
 
@@ -298,9 +290,16 @@ VolumeField<FieldValueType> BoundedDiv<FieldValueType, AssemblyType>::div(
 {
     auto divPhi = inner_->div(faceFlux, phi, operatorScaling);
     applyBoundedExplicit<FieldValueType>(
-        divPhi.internalVector(), faceFlux, phi, this->mesh_, operatorScaling
+        divPhi.internalVector(), faceFlux, phi, this->mesh_, operatorScaling, this->loopStrategy_
     );
     return divPhi;
+}
+
+template<typename FieldValueType, typename AssemblyType>
+void BoundedDiv<FieldValueType, AssemblyType>::setLoopStrategy(LoopStrategy strategy)
+{
+    Base::setLoopStrategy(strategy);
+    inner_->setLoopStrategy(strategy);
 }
 
 template<typename FieldValueType, typename AssemblyType>
@@ -310,9 +309,11 @@ BoundedDiv<FieldValueType, AssemblyType>::clone() const
     // Custom clone — BoundedDiv owns a unique_ptr<inner> which can't be
     // default-copied, so we deep-copy via the inner factory's clone() and
     // hand the result to the private inner-bypassing constructor.
-    return std::unique_ptr<DivOperatorFactory<FieldValueType, AssemblyType>>(
+    auto copy = std::unique_ptr<DivOperatorFactory<FieldValueType, AssemblyType>>(
         new BoundedDiv(this->exec_, this->mesh_, inner_->clone())
     );
+    copy->setLoopStrategy(this->loopStrategy_);
+    return copy;
 }
 
 template<typename FieldValueType, typename AssemblyType>
@@ -320,10 +321,13 @@ void applyBoundedDivDiagonal(
     la::LinearSystem<AssemblyType, FieldValueType>& ls,
     const SurfaceField<scalar>& faceFlux,
     const UnstructuredMesh& mesh,
-    const dsl::Coeff scaling
+    const dsl::Coeff scaling,
+    const LoopStrategy loopStrategy
 )
 {
-    applyBoundedDiagInternal<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
+    applyBoundedDiagInternal<FieldValueType, AssemblyType>(
+        ls, faceFlux, mesh, scaling, loopStrategy
+    );
     applyBoundedDiagBoundary<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
     applyBoundedDiagProcBoundary<FieldValueType, AssemblyType>(ls, faceFlux, mesh, scaling);
 }
@@ -336,19 +340,22 @@ template void applyBoundedDivDiagonal<scalar, scalar>(
     la::LinearSystem<scalar, scalar>&,
     const SurfaceField<scalar>&,
     const UnstructuredMesh&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 template void applyBoundedDivDiagonal<Vec3, Vec3>(
     la::LinearSystem<Vec3, Vec3>&,
     const SurfaceField<scalar>&,
     const UnstructuredMesh&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 template void applyBoundedDivDiagonal<Vec3, scalar>(
     la::LinearSystem<scalar, Vec3>&,
     const SurfaceField<scalar>&,
     const UnstructuredMesh&,
-    const dsl::Coeff
+    const dsl::Coeff,
+    const LoopStrategy
 );
 
 } // namespace NeoN::finiteVolume::cellCentred

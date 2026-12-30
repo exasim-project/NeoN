@@ -12,6 +12,7 @@ from __future__ import annotations
 from importlib import metadata
 from pathlib import Path
 import re
+import sys
 
 import neon
 
@@ -44,6 +45,11 @@ def main() -> None:
 
     if not neon.__has_serial__:
         raise SystemExit("Installed wheel does not report serial executor support")
+
+    # the build generates no stub on Windows and for CUDA
+    stub = Path(neon.__file__).with_name("_neon.pyi")
+    if sys.platform != "win32" and not neon.__has_gpu__ and not stub.is_file():
+        raise SystemExit(f"Installed wheel has no type stub {stub.name}")
 
 
 if __name__ == "__main__":

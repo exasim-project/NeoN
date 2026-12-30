@@ -13,6 +13,16 @@ import numpy as np
 import pytest
 
 
+def _host(v):
+    """The values of a vector as a NumPy array, also for a vector on the GPU."""
+    return np.asarray(v.copy_to_host())
+
+
+def _is_gpu(name):
+    """np.asarray(v) is a view of the vector memory, which only host vectors have."""
+    return name == "gpu"
+
+
 def test_container_imports():
     """Test that all container-related functions can be accessed."""
     assert hasattr(neon, 'fill')
@@ -34,7 +44,13 @@ def test_fill_scalar_vector(executor):
 
     # Verify all elements are filled
     assert neon.equal(v, 3.14)
+    assert np.allclose(_host(v), 3.14)
+    if _is_gpu(name):
+        with pytest.raises(RuntimeError, match="only works for CPU vectors"):
+            np.asarray(v)
+        return
 
+    # writing through the NumPy view changes the vector
     np_v = np.asarray(v)
     assert np_v.shape == (10,)
     np_v[0:4] = 42.0
@@ -55,7 +71,7 @@ def test_fill_range_scalar_vector(executor):
     neon.fill_range(v, 5.0, 2, 7)
     assert not neon.equal(v, 0.0)
 
-    np_v = np.asarray(v)
+    np_v = _host(v)
     assert np.allclose(np_v[0:2], 0.0)  # The elements at indices 0-1 should be 0.0
     assert np.allclose(np_v[2:7], 5.0)
 
@@ -73,6 +89,11 @@ def test_fill_vector_vector(executor):
     fill_value = neon.Vec3(1.0, 2.0, 3.0)
     neon.fill(v, fill_value)
     assert neon.equal(v, fill_value)
+    assert np.allclose(_host(v), [1.0, 2.0, 3.0])
+    if _is_gpu(name):
+        return
+
+    # writing through the NumPy view changes the vector
     np_vec3 = np.asarray(v)
     assert np_vec3.shape == (10, 3)
     np_vec3[0:4, :] = np.array([42.0, 42.0, 42.0])
@@ -94,7 +115,7 @@ def test_fill_range_vector_vector(executor):
     fill_value = neon.Vec3(1.0, 1.0, 1.0)
     neon.fill_range(v, fill_value, 3, 8)
 
-    np_v = np.asarray(v)
+    np_v = _host(v)
     assert np.allclose(
         np_v[0:3, :], [0.0, 0.0, 0.0]
     )  # The elements at indices 0-2 should be zero_vec
@@ -120,6 +141,11 @@ def test_fill_label_vector(executor):
 
     # Verify all elements are filled
     assert neon.equal(v, 42)
+    assert np.all(_host(v) == 42)
+    if _is_gpu(name):
+        return
+
+    # writing through the NumPy view changes the vector
     np_v = np.asarray(v)
     assert np_v.shape == (10,)
     np_v[0:4] = 99
@@ -139,7 +165,7 @@ def test_fill_range_label_vector(executor):
     # Fill a range with a value
     neon.fill_range(v, 99, 1, 5)
 
-    np_v = np.asarray(v)
+    np_v = _host(v)
     assert np.allclose(np_v[0:1], 0)  # The elements at index 0 should be 0
     assert np.allclose(np_v[1:5], 99)  # The elements at indices 1-4 should be 99
     assert np.allclose(np_v[5:], 0)  # The elements at indices 5-9 should be 0
