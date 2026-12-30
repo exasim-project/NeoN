@@ -131,4 +131,59 @@ TEMPLATE_TEST_CASE("BoundedDiv", "[template]", NeoN::scalar, NeoN::Vec3)
     }
 }
 
+// The strategy entry of divSchemes selects the loop of the wrapper and of the inner
+// scheme; both strategies agree to round-off for a non-conservative flux of both signs.
+TEMPLATE_TEST_CASE(
+    "BoundedDiv faceBased and cellBased loop strategies agree", "[template]", scalar, Vec3
+)
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+    auto surfaceBCs = fvcc::createCalculatedBCs<fvcc::SurfaceBoundary<scalar>>(mesh);
+    auto volumeBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<TestType>>(mesh);
+
+    fvcc::SurfaceField<scalar> faceFlux(exec, "faceFlux", mesh, surfaceBCs);
+    Catch::randomizeVector(faceFlux.internalVector());
+    Catch::randomizeVector(faceFlux.boundaryData().value());
+    auto fluxV = faceFlux.internalVector().view();
+    parallelFor(
+        exec, {0, mesh.nInternalFaces()}, NEON_LAMBDA(const localIdx i) { fluxV[i] -= scalar(1.5); }
+    );
+
+    fvcc::VolumeField<TestType> phi(exec, "phi", mesh, volumeBCs);
+    Catch::randomizeVector(phi);
+    phi.correctBoundaryConditions();
+
+    auto makeOp = [&](const std::string& strategy, Operator::Type type)
+    {
+        Dictionary fvSchemes;
+        fvSchemes.insert(
+            "divSchemes",
+            Dictionary(
+                {{"strategy", strategy},
+                 {"div(faceFlux,phi)",
+                  TokenList({std::string("bounded"), std::string("Gauss"), std::string("upwind")})}}
+            )
+        );
+        fvcc::DivOperator<TestType> op(type, faceFlux, phi);
+        op.read(fvSchemes);
+        return op;
+    };
+
+    auto resultFace = Vector<TestType>(exec, phi.size(), zero<TestType>());
+    auto resultCell = Vector<TestType>(exec, phi.size(), zero<TestType>());
+    makeOp("faceBased", Operator::Type::Explicit).explicitOperation(resultFace);
+    makeOp("cellBased", Operator::Type::Explicit).explicitOperation(resultCell);
+    REQUIRE_THAT(resultCell, Equals(resultFace, RoundOff {}));
+
+    auto lsFace = la::createEmptyLinearSystem<TestType>(mesh);
+    auto lsCell = la::createEmptyLinearSystem<TestType>(mesh);
+    makeOp("faceBased", Operator::Type::Implicit).implicitOperation(lsFace);
+    makeOp("cellBased", Operator::Type::Implicit).implicitOperation(lsCell);
+    REQUIRE_THAT(lsCell.matrix().values(), Equals(lsFace.matrix().values(), RoundOff {}));
+    REQUIRE_THAT(lsCell.rhs(), Equals(lsFace.rhs(), RoundOff {}));
+}
+
 } // namespace NeoN

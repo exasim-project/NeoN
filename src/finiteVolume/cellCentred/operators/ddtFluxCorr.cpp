@@ -17,7 +17,7 @@ scalar ddtFluxCorrLimiter(const scalar fluxMag, const scalar corrMag)
 {
     constexpr scalar small = 1.0e-30;
     const auto ratio = corrMag / (fluxMag + small);
-    return scalar(1) - Kokkos::min(ratio, scalar(1));
+    return scalar(1) - NeoN::min(ratio, scalar(1));
 }
 
 void ddtFluxCorrBDF1Kernel(

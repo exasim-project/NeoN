@@ -337,4 +337,50 @@ TEST_CASE("cellLimited tensor gradient")
     }
 }
 
+// The strategy argument of the factory selects the loop of the limiter and of the base scheme; both
+// strategies agree to round-off, for the scalar and the tensor gradient.
+TEST_CASE("cellLimited gradient faceBased and cellBased loop strategies agree")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    auto mesh = create3DUniformMesh(exec, 4, 3, 2, 1.0, 1.0, 1.0);
+
+    auto makeLimited = [&](const std::string& strategy)
+    {
+        Input input = TokenList(
+            {std::string("cellLimited"), std::string("Gauss"), std::string("linear"), scalar(0.5)}
+        );
+        auto op = fvcc::GradOperatorFactory<Vec3>::create(
+            exec, mesh, input, fvcc::loopStrategyFromString(strategy)
+        );
+        REQUIRE(op->loopStrategy() == fvcc::loopStrategyFromString(strategy));
+        return op;
+    };
+    const auto faceBased = makeLimited("faceBased");
+    const auto cellBased = makeLimited("cellBased");
+
+    fvcc::VolumeField<scalar> phi(
+        exec, "phi", mesh, fvcc::createCalculatedBCs<fvcc::VolumeBoundary<scalar>>(mesh)
+    );
+    Catch::randomizeVector(phi);
+    phi.correctBoundaryConditions();
+    REQUIRE_THAT(
+        cellBased->grad(phi, dsl::Coeff {}).internalVector(),
+        Equals(faceBased->grad(phi, dsl::Coeff {}).internalVector(), RoundOff {})
+    );
+
+    fvcc::VolumeField<Vec3> u(
+        exec, "U", mesh, fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Vec3>>(mesh)
+    );
+    Catch::randomizeVector(u);
+    u.correctBoundaryConditions();
+    auto tensorBCs = fvcc::createCalculatedBCs<fvcc::VolumeBoundary<Tensor>>(mesh);
+    fvcc::VolumeField<Tensor> gradFace(exec, "gradFace", mesh, tensorBCs);
+    fvcc::VolumeField<Tensor> gradCell(exec, "gradCell", mesh, tensorBCs);
+    faceBased->gradTensor(u, gradFace, dsl::Coeff {});
+    cellBased->gradTensor(u, gradCell, dsl::Coeff {});
+    REQUIRE_THAT(gradCell.internalVector(), Equals(gradFace.internalVector(), RoundOff {}));
+}
+
 } // namespace NeoN

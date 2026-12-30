@@ -56,7 +56,7 @@ void computeLinearInterpolation(
         NEON_LAMBDA(const localIdx facei) {
             auto own = ownerS[facei];
             auto nei = neighS[facei];
-            dstS[facei] = weightS[facei] * srcS[own] + (1 - weightS[facei]) * srcS[nei];
+            dstS[facei] = weightS[facei] * (srcS[own] - srcS[nei]) + srcS[nei];
         },
         "computeLinearInterpolationInternal"
     );

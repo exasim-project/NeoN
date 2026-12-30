@@ -10,7 +10,7 @@ However, currently no construction from disc is supported, thus it is mainly use
    - Currently no method to read meshes from disc is implemented. Thus
      mesh data needs to be provided by the user or a converter such as NeoFOAM needs to be used.
 
-Further details `unstructuredMesh  <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1UnstructuredMesh.html>`_
+Further details :doxy:`unstructuredMesh <classNeoN_1_1UnstructuredMesh.html>`
 
 BoundaryMesh
 ^^^^^^^^^^^^
@@ -23,7 +23,7 @@ The `boundaryMesh` information are stored in a continuous array and the index fo
    - unable to read the boundary mesh from disc
    - boundary mesh data needs to be provided by the user
 
-Further details `boundaryMesh <https://exasim-project.com/NeoN/latest/doxygen/html/classNeoN_1_1BoundaryMesh.html>`_
+Further details :doxy:`boundaryMesh <classNeoN_1_1BoundaryMesh.html>`
 
 Distributed meshes and processor faces
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

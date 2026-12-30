@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/view.hpp"
 
 namespace NeoN::la
@@ -52,7 +53,7 @@ struct SparsityView
             }
             if (colIdxs[localCol] > j) break;
         }
-        Kokkos::abort("Memory not allocated for CSR matrix component.");
+        NeoN::abort("Memory not allocated for CSR matrix component.");
         return 0; // compiler warning suppression.
     }
 

@@ -173,6 +173,16 @@ if(${NeoN_WITH_UMPIRE})
       set_target_properties(${_umpire_tgt} PROPERTIES INSTALL_RPATH "\$ORIGIN")
     endif()
   endforeach()
+
+  # With SYCL, Umpire's public headers include <sycl/sycl.hpp>, but Umpire adds -fsycl only to the
+  # CMAKE_CXX_FLAGS of its own directory. Pass it on to everything linking umpire, e.g. Ginkgo's
+  # Umpire glue, which does not link Kokkos and so would not get -fsycl otherwise.
+  if(Kokkos_ENABLE_SYCL
+     AND TARGET umpire
+     AND CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|IntelLLVM)$")
+    target_compile_options(umpire INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-fsycl>)
+    target_link_options(umpire INTERFACE -fsycl)
+  endif()
 endif()
 
 if(${NeoN_WITH_ADIOS2})

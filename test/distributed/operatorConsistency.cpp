@@ -87,7 +87,8 @@ TEST_CASE("Distributed operators match serial")
         const auto scheme = GENERATE(
             TokenList({std::string("Gauss"), std::string("upwind")}),
             TokenList({std::string("Gauss"), std::string("linearUpwind")}),
-            TokenList({std::string("Gauss"), std::string("limitedLinear"), scalar(1)})
+            TokenList({std::string("Gauss"), std::string("limitedLinear"), scalar(1)}),
+            TokenList({std::string("Gauss"), std::string("vanLeer")})
         );
         auto serialOp = fvcc::DivOperator(dsl::Operator::Type::Explicit, phi, u, scheme);
         auto parallelOp = fvcc::DivOperator(dsl::Operator::Type::Explicit, phiPart, uPart, scheme);
