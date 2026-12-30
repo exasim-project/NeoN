@@ -4,17 +4,22 @@
 
 if(NeoN_WITH_MPI)
   add_subdirectory(mpi)
+  neon_unit_test(allReduce MPI_SIZE 3)
+else()
+  neon_unit_test(allReduce)
 endif()
 
 add_subdirectory(database)
 add_subdirectory(primitives)
 add_subdirectory(vector)
 neon_unit_test(array)
+neon_unit_test(atomicOps)
 neon_unit_test(dictionary)
 neon_unit_test(tokenList)
 neon_unit_test(input)
 neon_unit_test(executor)
 neon_unit_test(parallelAlgorithms)
+neon_unit_test(deviceFunctions)
 neon_unit_test(view)
 neon_unit_test(segmentedVector)
 

@@ -22,7 +22,7 @@ void registerReconstruct(nb::module_& m)
 
     m.def(
         "reconstruct",
-        &fvcc::reconstruct,
+        [](const fvcc::SurfaceField<scalar>& ssf) { return fvcc::reconstruct(ssf); },
         "ssf"_a,
         "Reconstruct a cell vector field from a surface scalar flux."
     );

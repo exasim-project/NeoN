@@ -91,7 +91,7 @@ TEST_CASE("timeIntegration: ddtPhiCorr on single-cell mesh", "[timeIntegration][
                 const Scalar d = (sfV[i] & uf0BV[i]);
                 const auto tfluxCorr = (flux0FieldV[i] - d);
                 const auto ratio = NeoN::mag(tfluxCorr) / (NeoN::mag(flux0FieldV[i]) + 1.0e-30);
-                const auto coeff = 1.0 - Kokkos::min(ratio, Scalar(1));
+                const auto coeff = 1.0 - NeoN::min(ratio, Scalar(1));
 
                 e[static_cast<sizeType>(i)] = coeff * invDt * tfluxCorr;
             }

@@ -107,9 +107,9 @@ public:
      * @return A pair of indices representing the start and end of the segment.
      */
     KOKKOS_INLINE_FUNCTION
-    Kokkos::pair<IndexType, IndexType> bounds(localIdx segI) const
+    NeoN::pair<IndexType, IndexType> bounds(localIdx segI) const
     {
-        return Kokkos::pair<IndexType, IndexType> {segments[segI], segments[segI + 1]};
+        return NeoN::pair<IndexType, IndexType> {segments[segI], segments[segI + 1]};
     }
 
     /**
@@ -119,9 +119,9 @@ public:
      * @return A pair of indices representing the start and length of the segment.
      */
     KOKKOS_INLINE_FUNCTION
-    Kokkos::pair<IndexType, IndexType> range(localIdx segI) const
+    NeoN::pair<IndexType, IndexType> range(localIdx segI) const
     {
-        return Kokkos::pair<IndexType, IndexType> {
+        return NeoN::pair<IndexType, IndexType> {
             segments[segI], segments[segI + 1] - segments[segI]
         };
     }

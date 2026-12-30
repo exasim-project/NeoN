@@ -187,6 +187,33 @@ void registerUnstructuredMesh(nb::module_& m)
         "Each cell has a left and right face. Useful for 1D simulations\n"
         "and testing finite volume schemes."
     );
+
+    m.def(
+        "create_2d_uniform_mesh",
+        &NeoN::create2DUniformMesh,
+        "exec"_a,
+        "nx"_a,
+        "ny"_a,
+        "Lx"_a = 1.0,
+        "Ly"_a = 1.0,
+        "Create a uniform mesh of nx x ny cells on [0, Lx] x [0, Ly], one cell of size 1 thick in "
+        "z.\n\n"
+        "Four patches: x = 0, x = Lx, y = 0, y = Ly."
+    );
+
+    m.def(
+        "create_3d_uniform_mesh",
+        &NeoN::create3DUniformMesh,
+        "exec"_a,
+        "nx"_a,
+        "ny"_a,
+        "nz"_a,
+        "Lx"_a = 1.0,
+        "Ly"_a = 1.0,
+        "Lz"_a = 1.0,
+        "Create a uniform mesh of nx x ny x nz cells on [0, Lx] x [0, Ly] x [0, Lz].\n\n"
+        "Six patches: x = 0, x = Lx, y = 0, y = Ly, z = 0, z = Lz."
+    );
 }
 
 } // namespace NeoN::bindings
