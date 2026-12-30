@@ -14,6 +14,20 @@
 namespace NeoN::finiteVolume::cellCentred
 {
 
+/* @brief assembles the internal faces of the fused implicit upwind div (coefficient coeffA) and
+ * Laplacian (coefficient coeffB) into ls (defined in gaussGreenDivLaplacian.cpp)
+ */
+template<typename FieldValueType, typename AssemblyType>
+void computeDivLaplacianIntImpl(
+    la::LinearSystem<AssemblyType, FieldValueType>& ls,
+    const SurfaceField<scalar>& phi,
+    const SurfaceField<scalar>& gamma,
+    const FaceNormalGradient<FieldValueType>& faceNormalGradient,
+    const dsl::Coeff coeffA,
+    const dsl::Coeff coeffB,
+    const LoopStrategy loopStrategy
+);
+
 
 /* @brief
  *
@@ -57,6 +71,9 @@ private:
     // BoundedDiv path -- without it the momentum matrix loses its boundedness stabilisation and the
     // solve diverges.
     bool bounded_ = false;
+
+    // read from the div entry, else the laplacian entry, else the global loopStrategy
+    LoopStrategy loopStrategy_ = DEFAULT_LOOP_STRATEGY;
 };
 
 // Required on MSVC: without extern template, each TU (DLL and EXE) gets its own

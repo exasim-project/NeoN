@@ -21,7 +21,8 @@ void registerCoNum(nb::module_& m)
 
     m.def(
         "compute_co_num",
-        &fvcc::computeCoNum,
+        [](const fvcc::SurfaceField<scalar>& faceFlux, const scalar dt)
+        { return fvcc::computeCoNum(faceFlux, dt); },
         "face_flux"_a,
         "dt"_a,
         "Compute the maximum and mean Courant number from a face-flux surface field."

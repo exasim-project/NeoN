@@ -28,14 +28,10 @@ Vector<scalar> interpolateOnRamp(
     const Executor& exec,
     const std::vector<scalar>& cellValues,
     const scalar boundaryValue,
-    const scalar k,
-    const bool cellLimitedGrad = false
+    const Input& input
 )
 {
     auto mesh = create1DUniformMesh(exec, static_cast<localIdx>(cellValues.size()));
-    Input input = cellLimitedGrad
-                    ? TokenList({std::string("limitedLinear"), k, std::string("cellLimited")})
-                    : TokenList({std::string("limitedLinear"), k});
     auto scheme = SurfaceInterpolation<scalar>(exec, mesh, input);
 
     std::vector<fvcc::VolumeBoundary<scalar>> vbcs {};
@@ -59,6 +55,20 @@ Vector<scalar> interpolateOnRamp(
 
     scheme.interpolate(flux, in, out);
     return out.internalVector().copyToHost();
+}
+
+Vector<scalar> interpolateOnRamp(
+    const Executor& exec,
+    const std::vector<scalar>& cellValues,
+    const scalar boundaryValue,
+    const scalar k,
+    const bool cellLimitedGrad = false
+)
+{
+    const TokenList input =
+        cellLimitedGrad ? TokenList({std::string("limitedLinear"), k, std::string("cellLimited")})
+                        : TokenList({std::string("limitedLinear"), k});
+    return interpolateOnRamp(exec, cellValues, boundaryValue, Input(input));
 }
 
 } // namespace
@@ -207,6 +217,45 @@ TEST_CASE("limitedLinear rejects an unknown gradient marker")
         {std::string("limitedLinear"), static_cast<scalar>(1.0), std::string("leastSquares")}
     );
     REQUIRE_THROWS_AS(SurfaceInterpolation<scalar>(exec, mesh, bogus), NeoN::NeoNException);
+}
+
+// On phi_i = i^2 the face next to the upwind cell i has the TVD ratio r = (2i - 1)/(2i + 1), so the
+// van Leer limiter 2r/(1 + r) is (2i - 1)/(2i). The faces at the boundary cells are excluded, as
+// their gradient depends on the boundary value.
+TEST_CASE("vanLeer blends with the van Leer limiter")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    std::vector<scalar> cellValues(10);
+    for (sizeType i = 0; i < cellValues.size(); i++)
+    {
+        cellValues[i] = static_cast<scalar>(i * i);
+    }
+    auto outHost =
+        interpolateOnRamp(exec, cellValues, 0.0, Input(TokenList({std::string("vanLeer")})));
+
+    for (localIdx i = 1; i < 8; i++)
+    {
+        const scalar c = static_cast<scalar>(i);
+        const scalar limiter = (2 * c - 1) / (2 * c);
+        const scalar expected = c * c + limiter * 0.5 * (2 * c + 1);
+        REQUIRE(outHost.view()[i] == Catch::Approx(expected).margin(1e-12));
+    }
+}
+
+TEST_CASE("vanLeer reduces to upwind at a local extremum")
+{
+    auto [execName, exec] = GENERATE(allAvailableExecutor());
+    INFO("executor: " << execName);
+
+    std::vector<scalar> cellValues(10, 0.0);
+    cellValues[5] = 1.0;
+    auto outHost =
+        interpolateOnRamp(exec, cellValues, 0.0, Input(TokenList({std::string("vanLeer")})));
+
+    REQUIRE(outHost.view()[4] == Catch::Approx(0.0).margin(1e-12)); // upwind cell 4 -> 0
+    REQUIRE(outHost.view()[5] == Catch::Approx(1.0).margin(1e-12)); // upwind cell 5 -> 1
 }
 
 } // namespace NeoN

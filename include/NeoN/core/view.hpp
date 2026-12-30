@@ -10,6 +10,7 @@
 #include <span>
 #include <type_traits>
 
+#include "NeoN/core/deviceFunctions.hpp"
 #include "NeoN/core/primitives/label.hpp"
 #include "NeoN/helpers/exceptions.hpp"
 
@@ -63,7 +64,7 @@ public:
         {
             if (abortOnFail)
             {
-                Kokkos::abort("Index is out of range.");
+                NeoN::abort("Index is out of range.");
             }
             else
             {

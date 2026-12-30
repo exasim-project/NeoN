@@ -11,6 +11,7 @@ neon_unit_test(boundedDiv)
 neon_unit_test(gaussGreenDivLaplacian)
 neon_unit_test(sourceTerm)
 neon_unit_test(reconstruct)
+neon_unit_test(loopStrategy)
 
 if(NeoN_WITH_MPI)
   neon_unit_test(distributedReconstruct MPI_SIZE 3)
