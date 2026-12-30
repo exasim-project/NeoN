@@ -136,6 +136,14 @@ public:
         return boundaryConditions_;
     }
 
+    /** @brief New per-face values of the boundary condition of a patch (see
+     * VolumeBoundaryFactory::setPatchValues); in effect at the next correctBoundaryConditions().
+     */
+    void setPatchValues(localIdx patchID, const Vector<ValueType>& values)
+    {
+        boundaryConditions_.at(static_cast<std::size_t>(patchID)).setPatchValues(values);
+    }
+
 private:
 
     std::vector<VolumeBoundary<ValueType>> boundaryConditions_; // The vector of boundary conditions
