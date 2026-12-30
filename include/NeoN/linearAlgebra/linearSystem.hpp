@@ -138,6 +138,10 @@ public:
           faceFluxCorrection_(ls.faceFluxCorrection_),
           keepFaceFluxCorrection_(ls.keepFaceFluxCorrection_),
           diagCmpt_(ls.diagCmpt_ ? std::make_shared<Vector<RHSValueType>>(*ls.diagCmpt_) : nullptr),
+          diagCmptBounds_(
+              ls.diagCmptBounds_ ? std::make_shared<Vector<RHSValueType>>(*ls.diagCmptBounds_)
+                                 : nullptr
+          ),
           meshIteratorContext_(ls.meshIteratorContext_)
 #ifdef NF_WITH_MPI_SUPPORT
           ,
@@ -214,6 +218,25 @@ public:
         return *diagCmpt_;
     }
 
+    /// @brief Per-cell bounds of the implicit transform-BC diagonal, summed over the cell's
+    ///        transform faces: [0] = sum of max_c |d_c|, [1] = sum of min_c |d_c| ([2] unused).
+    ///        fvMatrix::relax() adds the first to the diagonal before the dominance clamp and the
+    ///        division by alpha and removes the second after it. nullptr when no such patch.
+    [[nodiscard]] const std::shared_ptr<Vector<RHSValueType>>& diagCmptBounds() const
+    {
+        return diagCmptBounds_;
+    }
+
+    [[nodiscard]] Vector<RHSValueType>& ensureDiagCmptBounds()
+    {
+        if (!diagCmptBounds_)
+        {
+            diagCmptBounds_ =
+                std::make_shared<Vector<RHSValueType>>(exec(), rhs_.size(), zero<RHSValueType>());
+        }
+        return *diagCmptBounds_;
+    }
+
 
     [[nodiscard]] LinearSystem<MatrixValueType, RHSValueType, SystemMatrixType, BoundaryMatrixType>
     copyToExecutor(Executor exec) const override
@@ -228,6 +251,11 @@ public:
         if (diagCmpt_)
         {
             ls.diagCmpt_ = std::make_shared<Vector<RHSValueType>>(diagCmpt_->copyToExecutor(exec));
+            if (diagCmptBounds_)
+            {
+                ls.diagCmptBounds_ =
+                    std::make_shared<Vector<RHSValueType>>(diagCmptBounds_->copyToExecutor(exec));
+            }
         }
 #ifdef NF_WITH_MPI_SUPPORT
         ls.commPattern_ = commPattern_;
@@ -243,6 +271,7 @@ public:
         fill(boundaryRhs_, zero<RHSValueType>());
         fill(offDiagonalMatrix_.values(), zero<MatrixValueType>());
         if (diagCmpt_) fill(*diagCmpt_, zero<RHSValueType>());
+        if (diagCmptBounds_) fill(*diagCmptBounds_, zero<RHSValueType>());
     }
 
     [[nodiscard]] LinearSystemView<
@@ -353,6 +382,7 @@ private:
     // adjacent to an implicit transform patch. Lazily allocated by ensureDiagCmpt(); stays nullptr
     // (and the shared scalar matrix / multi-RHS fast path is used) whenever no such patch exists.
     std::shared_ptr<Vector<RHSValueType>> diagCmpt_ = nullptr;
+    std::shared_ptr<Vector<RHSValueType>> diagCmptBounds_ = nullptr;
 
     std::shared_ptr<MeshIteratorContext> meshIteratorContext_ = nullptr;
 

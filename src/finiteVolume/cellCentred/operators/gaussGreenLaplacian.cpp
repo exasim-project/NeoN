@@ -234,6 +234,7 @@ void computeLaplacianImplicitTransformDiagImpl(
             const auto bFaceAreas = mesh.boundaryMesh().faceAreas().view();
             const auto atomic = atomicOps(exec);
             auto diagCmptV = ls.ensureDiagCmpt().view();
+            auto diagBoundsV = ls.ensureDiagCmptBounds().view();
             const auto bUnitNormals = mesh.boundaryMesh().faceUnitNormals().view();
             const auto nBoundaries = toLocalIdx(mesh.nBoundaries());
 
@@ -255,8 +256,15 @@ void computeLaplacianImplicitTransformDiagImpl(
                                        * bDeltaCoeffs[bfi];
                         // per-component contribution scaled by |n_c| (a corner cell may own several
                         // boundary faces, hence the atomics)
-                        atomic(diagCmptV[own]) +=
-                            w * Vec3(NeoN::abs(n[0]), NeoN::abs(n[1]), NeoN::abs(n[2]));
+                        const scalar an0 = NeoN::abs(n[0]);
+                        const scalar an1 = NeoN::abs(n[1]);
+                        const scalar an2 = NeoN::abs(n[2]);
+                        atomic(diagCmptV[own]) += w * Vec3(an0, an1, an2);
+                        // bounds for the equation relaxation (fvMatrix::relax: cmptMax before the
+                        // division by alpha, cmptMin after), per face, as magnitudes
+                        const scalar aw = NeoN::abs(w);
+                        atomic(diagBoundsV[own][0]) += aw * NeoN::max(an0, NeoN::max(an1, an2));
+                        atomic(diagBoundsV[own][1]) += aw * NeoN::min(an0, NeoN::min(an1, an2));
                     },
                     "computeImplicitTransformDiag"
                 );
